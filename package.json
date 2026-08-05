@@ -12,6 +12,15 @@
         "lint:check": "eslint .",
         "types:check": "tsc --noEmit"
     },
+    "lint-staged": {
+        "resources/**/*.{js,jsx,ts,tsx}": [
+            "prettier --write",
+            "eslint --fix"
+        ],
+        "**/*.php": [
+            "./vendor/bin/pint"
+        ]
+    },
     "devDependencies": {
         "@eslint/js": "^9.19.0",
         "@laravel/vite-plugin-wayfinder": "^0.1.3",

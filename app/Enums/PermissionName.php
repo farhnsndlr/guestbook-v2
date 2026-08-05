@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Enums;
+
+enum PermissionName: string
+{
+    // User Management
+    case USERS_VIEW = 'users.view';
+    case USERS_CREATE = 'users.create';
+    case USERS_EDIT = 'users.edit';
+    case USERS_DELETE = 'users.delete';
+
+    // Role & Permission Management
+    case ROLES_VIEW = 'roles.view';
+    case ROLES_MANAGE = 'roles.manage';
+
+    // Master Data
+    case MASTER_DATA_VIEW = 'master-data.view';
+    case MASTER_DATA_MANAGE = 'master-data.manage';
+
+    // Visitor Management
+    case VISITORS_VIEW = 'visitors.view';
+    case VISITORS_CREATE = 'visitors.create';
+    case VISITORS_EDIT = 'visitors.edit';
+    case VISITORS_DELETE = 'visitors.delete';
+
+    // Appointment Management
+    case APPOINTMENTS_VIEW = 'appointments.view';
+    case APPOINTMENTS_CREATE = 'appointments.create';
+    case APPOINTMENTS_REVIEW = 'appointments.review';
+    case APPOINTMENTS_RESCHEDULE = 'appointments.reschedule';
+    case APPOINTMENTS_CANCEL = 'appointments.cancel';
+
+    // Verification
+    case VERIFICATION_VIEW = 'verification.view';
+    case VERIFICATION_VERIFY = 'verification.verify';
+
+    // Visitor Service & Operations
+    case VISITOR_SERVICE_MANAGE = 'visitor-service.manage';
+    case VISITOR_SERVICE_CHECK_IN = 'visitor-service.check-in';
+
+    // Feedback
+    case FEEDBACK_VIEW = 'feedback.view';
+    case FEEDBACK_CREATE = 'feedback.create';
+
+    // Dashboard
+    case DASHBOARD_VIEW = 'dashboard.view';
+    case DASHBOARD_MANAGEMENT = 'dashboard.management';
+
+    // Reporting
+    case REPORTS_VIEW = 'reports.view';
+    case REPORTS_EXPORT = 'reports.export';
+
+    // Settings
+    case SETTINGS_VIEW = 'settings.view';
+    case SETTINGS_MANAGE = 'settings.manage';
+
+    /**
+     * Get all permission values as an array.
+     *
+     * @return array<string>
+     */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+
+    /**
+     * Get the group name for this permission.
+     */
+    public function group(): string
+    {
+        return match ($this) {
+            self::USERS_VIEW, self::USERS_CREATE, self::USERS_EDIT, self::USERS_DELETE => 'User Management',
+            self::ROLES_VIEW, self::ROLES_MANAGE => 'Role Management',
+            self::MASTER_DATA_VIEW, self::MASTER_DATA_MANAGE => 'Master Data',
+            self::VISITORS_VIEW, self::VISITORS_CREATE, self::VISITORS_EDIT, self::VISITORS_DELETE => 'Visitor Management',
+            self::APPOINTMENTS_VIEW, self::APPOINTMENTS_CREATE, self::APPOINTMENTS_REVIEW, self::APPOINTMENTS_RESCHEDULE, self::APPOINTMENTS_CANCEL => 'Appointment Management',
+            self::VERIFICATION_VIEW, self::VERIFICATION_VERIFY => 'Verification',
+            self::VISITOR_SERVICE_MANAGE, self::VISITOR_SERVICE_CHECK_IN => 'Visitor Service',
+            self::FEEDBACK_VIEW, self::FEEDBACK_CREATE => 'Feedback',
+            self::DASHBOARD_VIEW, self::DASHBOARD_MANAGEMENT => 'Dashboard',
+            self::REPORTS_VIEW, self::REPORTS_EXPORT => 'Reporting',
+            self::SETTINGS_VIEW, self::SETTINGS_MANAGE => 'Settings',
+        };
+    }
+}

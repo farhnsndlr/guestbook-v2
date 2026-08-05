@@ -4,7 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
-use App\Enums\UserRoleName;
+use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -25,11 +25,14 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
-            'full_name' => $input['full_name'] ?? $input['name'] ?? '',
+        $user = User::create([
+            'name' => $input['name'] ?? $input['full_name'] ?? '',
             'email' => $input['email'],
             'password' => $input['password'],
-            'role' => UserRoleName::GUEST,
         ]);
+
+        $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+        return $user;
     }
 }

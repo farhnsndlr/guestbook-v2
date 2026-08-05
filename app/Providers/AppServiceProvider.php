@@ -2,12 +2,16 @@
 
 namespace App\Providers;
 
+use App\Enums\RoleName;
+use App\Models\User;
+use App\Policies\UserPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -29,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiting();
+        $this->configureAuthorization();
     }
 
     /**
@@ -66,6 +71,19 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('global', function (Request $request) {
             return Limit::perMinute(1000)->by($request->ip());
+        });
+    }
+
+    /**
+     * Configure application authorization policies and gates.
+     */
+    protected function configureAuthorization(): void
+    {
+        Gate::policy(User::class, UserPolicy::class);
+
+        // Implicitly grant Administrator role all permissions
+        Gate::before(function (User $user, string $ability): ?bool {
+            return $user->hasRole(RoleName::ADMINISTRATOR->value) ? true : null;
         });
     }
 }

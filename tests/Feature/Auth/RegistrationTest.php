@@ -1,11 +1,15 @@
 <?php
 
-use App\Enums\UserRoleName;
+use App\Enums\RoleName;
 use App\Models\User;
+use App\Services\RbacService;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::registration());
+
+    $rbacService = app(RbacService::class);
+    $rbacService->syncRolesAndPermissions();
 });
 
 test('registration screen can be rendered', function () {
@@ -27,8 +31,8 @@ test('new users can register', function () {
 
     $user = User::where('email', 'test@example.com')->first();
     expect($user)->not->toBeNull();
-    expect($user->full_name)->toBe('Test User');
-    expect($user->role)->toBe(UserRoleName::GUEST);
+    expect($user->name)->toBe('Test User');
+    expect($user->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
 });
 
 test('registration fails if email already exists', function () {

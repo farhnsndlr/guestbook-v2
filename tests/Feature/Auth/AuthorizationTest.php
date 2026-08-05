@@ -1,7 +1,13 @@
 <?php
 
-use App\Enums\UserRoleName;
+use App\Enums\RoleName;
 use App\Models\User;
+use App\Services\RbacService;
+
+beforeEach(function () {
+    $rbacService = app(RbacService::class);
+    $rbacService->syncRolesAndPermissions();
+});
 
 test('unauthenticated users are redirected from protected routes', function () {
     $response = $this->get(route('dashboard'));
@@ -11,6 +17,7 @@ test('unauthenticated users are redirected from protected routes', function () {
 
 test('unverified users are redirected to verification notice when accessing verified routes', function () {
     $user = User::factory()->unverified()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
 
     $response = $this->actingAs($user)->get(route('dashboard'));
 
@@ -18,27 +25,33 @@ test('unverified users are redirected to verification notice when accessing veri
 });
 
 test('verified users can access the dashboard', function () {
-    $user = User::factory()->create(['role' => UserRoleName::GUEST]);
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
 
     $response = $this->actingAs($user)->get(route('dashboard'));
 
     $response->assertOk();
 });
 
-test('user role helper methods correctly identify roles', function () {
-    $admin = User::factory()->create(['role' => UserRoleName::ADMINISTRATOR]);
-    $employee = User::factory()->create(['role' => UserRoleName::EMPLOYEE]);
-    $guest = User::factory()->create(['role' => UserRoleName::GUEST]);
+test('user roles correctly identify role assignments', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
-    expect($admin->role->isAdministrator())->toBeTrue();
-    expect($admin->role->isEmployee())->toBeFalse();
-    expect($admin->role->isGuest())->toBeFalse();
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
 
-    expect($employee->role->isEmployee())->toBeTrue();
-    expect($employee->role->isAdministrator())->toBeFalse();
-    expect($employee->role->isGuest())->toBeFalse();
+    $staff = User::factory()->create();
+    $staff->assignRole(RoleName::STAFF->value);
 
-    expect($guest->role->isGuest())->toBeTrue();
-    expect($guest->role->isAdministrator())->toBeFalse();
-    expect($guest->role->isEmployee())->toBeFalse();
+    $management = User::factory()->create();
+    $management->assignRole(RoleName::MANAGEMENT->value);
+
+    $visitor = User::factory()->create();
+    $visitor->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+    expect($admin->hasRole(RoleName::ADMINISTRATOR->value))->toBeTrue();
+    expect($frontOffice->hasRole(RoleName::FRONT_OFFICE->value))->toBeTrue();
+    expect($staff->hasRole(RoleName::STAFF->value))->toBeTrue();
+    expect($management->hasRole(RoleName::MANAGEMENT->value))->toBeTrue();
+    expect($visitor->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
 });

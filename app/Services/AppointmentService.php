@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Appointment;
+use App\Models\Staff;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+
+class AppointmentService
+{
+    /**
+     * Get paginated appointments with optional filters and sorting.
+     *
+     * @param  array{
+     *     search?: string|null,
+     *     status?: string|null,
+     *     staff_id?: string|null,
+     *     visitor_id?: string|null,
+     *     sort_by?: string|null,
+     *     sort_direction?: string|null,
+     * }  $filters
+     */
+    public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
+    {
+        $query = Appointment::query()->with(['visitor:id,name,phone', 'staff:id,name', 'service:id,code,name']);
+
+        if (! empty($filters['search'])) {
+            $query->search($filters['search']);
+        }
+
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['staff_id'])) {
+            $query->where('staff_id', $filters['staff_id']);
+        }
+
+        if (! empty($filters['visitor_id'])) {
+            $query->where('visitor_id', $filters['visitor_id']);
+        }
+
+        $allowedSorts = ['scheduled_at', 'status', 'created_at'];
+        $sortBy = in_array($filters['sort_by'] ?? null, $allowedSorts, true)
+            ? $filters['sort_by']
+            : 'scheduled_at';
+
+        $sortDirection = strtolower($filters['sort_direction'] ?? 'asc') === 'desc'
+            ? 'desc'
+            : 'asc';
+
+        $query->orderBy($sortBy, $sortDirection);
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Create a new appointment.
+     *
+     * @param  array{
+     *     visitor_id: string,
+     *     staff_id: string,
+     *     service_id: string,
+     *     scheduled_at: string,
+     *     purpose?: string|null,
+     *     description?: string|null,
+     * }  $data
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function create(array $data): Appointment
+    {
+        $staff = Staff::with('services')->findOrFail($data['staff_id']);
+
+        if (! $staff->is_active) {
+            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
+        }
+
+        $serviceId = $data['service_id'];
+        if (! $staff->services()->where('service_id', $serviceId)->exists()) {
+            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+        }
+
+        return DB::transaction(function () use ($data) {
+            return Appointment::create([
+                'visitor_id' => $data['visitor_id'],
+                'staff_id' => $data['staff_id'],
+                'service_id' => $data['service_id'],
+                'scheduled_at' => $data['scheduled_at'],
+                'purpose' => isset($data['purpose']) ? trim($data['purpose']) : null,
+                'description' => isset($data['description']) ? trim($data['description']) : null,
+                'status' => 'Pending',
+            ]);
+        });
+    }
+
+    /**
+     * Update an existing appointment.
+     *
+     * @param  array{
+     *     staff_id?: string,
+     *     service_id?: string,
+     *     scheduled_at?: string,
+     *     purpose?: string|null,
+     *     description?: string|null,
+     * }  $data
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function update(Appointment $appointment, array $data): Appointment
+    {
+        $staffId = $data['staff_id'] ?? $appointment->staff_id;
+
+        $staff = Staff::with('services')->findOrFail($staffId);
+
+        if (! $staff->is_active) {
+            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
+        }
+
+        $serviceId = $data['service_id'] ?? $appointment->service_id;
+        if (! $staff->services()->where('service_id', $serviceId)->exists()) {
+            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+        }
+
+        return DB::transaction(function () use ($appointment, $data) {
+            $appointment->update([
+                'staff_id' => $data['staff_id'] ?? $appointment->staff_id,
+                'service_id' => $data['service_id'] ?? $appointment->service_id,
+                'scheduled_at' => $data['scheduled_at'] ?? $appointment->scheduled_at,
+                'purpose' => array_key_exists('purpose', $data)
+                    ? ($data['purpose'] !== null ? trim($data['purpose']) : null)
+                    : $appointment->purpose,
+                'description' => array_key_exists('description', $data)
+                    ? ($data['description'] !== null ? trim($data['description']) : null)
+                    : $appointment->description,
+            ]);
+
+            return $appointment->fresh();
+        });
+    }
+
+    /**
+     * Soft delete an appointment.
+     */
+    public function delete(Appointment $appointment): bool
+    {
+        return DB::transaction(function () use ($appointment) {
+            return (bool) $appointment->delete();
+        });
+    }
+}

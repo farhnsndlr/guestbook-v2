@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\AppointmentFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property string $id
+ * @property string $visitor_id
+ * @property string $staff_id
+ * @property string $service_id
+ * @property Carbon $scheduled_at
+ * @property string|null $purpose
+ * @property string|null $description
+ * @property string $status
+ * @property string|null $rejection_reason
+ * @property Carbon|null $rescheduled_to
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read Visitor $visitor
+ * @property-read Staff $staff
+ * @property-read Service $service
+ */
+class Appointment extends Model
+{
+    /** @use HasFactory<AppointmentFactory> */
+    use HasFactory, HasUuids, SoftDeletes;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'appointments';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'visitor_id',
+        'staff_id',
+        'service_id',
+        'scheduled_at',
+        'purpose',
+        'description',
+        'status',
+        'rejection_reason',
+        'rescheduled_to',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'scheduled_at' => 'datetime',
+            'rescheduled_to' => 'datetime',
+        ];
+    }
+
+    /**
+     * Get the visitor for this appointment.
+     */
+    public function visitor(): BelongsTo
+    {
+        return $this->belongsTo(Visitor::class, 'visitor_id', 'id');
+    }
+
+    /**
+     * Get the staff member for this appointment.
+     */
+    public function staff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'staff_id', 'id');
+    }
+
+    /**
+     * Get the service for this appointment.
+     */
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class, 'service_id', 'id');
+    }
+
+    /**
+     * Scope a query to filter by status.
+     *
+     * @param  Builder<Appointment>  $query
+     * @return Builder<Appointment>
+     */
+    public function scopeStatus(Builder $query, string $status): Builder
+    {
+        return $query->where('status', $status);
+    }
+
+    /**
+     * Scope a query to only include pending appointments.
+     *
+     * @param  Builder<Appointment>  $query
+     * @return Builder<Appointment>
+     */
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->where('status', 'Pending');
+    }
+
+    /**
+     * Scope a query to search appointments by visitor name or purpose.
+     *
+     * @param  Builder<Appointment>  $query
+     * @return Builder<Appointment>
+     */
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        if (! $search) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($search) {
+            $q->where('purpose', 'like', "%{$search}%")
+                ->orWhere('description', 'like', "%{$search}%")
+                ->orWhereHas('visitor', function (Builder $vq) use ($search) {
+                    $vq->where('name', 'like', "%{$search}%");
+                });
+        });
+    }
+}

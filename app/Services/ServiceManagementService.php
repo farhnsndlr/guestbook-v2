@@ -6,7 +6,7 @@ use App\Models\Service;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
-class VisitorService
+class ServiceManagementService
 {
     /**
      * Get paginated services with optional filters and sorting.

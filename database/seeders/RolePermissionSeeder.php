@@ -29,6 +29,7 @@ class RolePermissionSeeder extends Seeder
                 PermissionName::VISITOR_SERVICE_MANAGE,
                 PermissionName::VISITOR_SERVICE_CHECK_IN,
                 PermissionName::APPOINTMENTS_VIEW,
+                PermissionName::APPOINTMENTS_CREATE,
                 PermissionName::FEEDBACK_VIEW,
                 PermissionName::DASHBOARD_VIEW,
             ],

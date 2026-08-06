@@ -1,3 +1,4 @@
+export type * from './appointment';
 export type * from './auth';
 export type * from './common';
 export type * from './navigation';
@@ -6,3 +7,4 @@ export type * from './service';
 export type * from './staff';
 export type * from './team';
 export type * from './ui';
+export type * from './visitor';

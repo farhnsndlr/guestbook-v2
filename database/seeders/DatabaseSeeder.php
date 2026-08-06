@@ -24,6 +24,8 @@ class DatabaseSeeder extends Seeder
             PositionSeeder::class,
             ServiceSeeder::class,
             StaffSeeder::class,
+            VisitorSeeder::class,
+            AppointmentSeeder::class,
         ]);
 
         $admin = User::firstOrCreate(

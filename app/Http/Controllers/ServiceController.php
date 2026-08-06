@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Service\StoreServiceRequest;
 use App\Http\Requests\Service\UpdateServiceRequest;
 use App\Models\Service;
-use App\Services\VisitorService;
+use App\Services\ServiceManagementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,7 +14,7 @@ use Inertia\Response;
 class ServiceController extends Controller
 {
     public function __construct(
-        protected VisitorService $visitorService,
+        protected ServiceManagementService $serviceManagementService,
     ) {}
 
     /**
@@ -25,7 +25,7 @@ class ServiceController extends Controller
         $this->authorize('viewAny', Service::class);
 
         $filters = $request->only(['search', 'sort_by', 'sort_direction', 'is_active']);
-        $services = $this->visitorService->list($filters, 10);
+        $services = $this->serviceManagementService->list($filters, 10);
 
         return Inertia::render('services/index', [
             'services' => $services,
@@ -56,7 +56,7 @@ class ServiceController extends Controller
      */
     public function store(StoreServiceRequest $request): RedirectResponse
     {
-        $this->visitorService->create($request->validated());
+        $this->serviceManagementService->create($request->validated());
 
         return redirect()
             ->route('services.index')
@@ -96,7 +96,7 @@ class ServiceController extends Controller
      */
     public function update(UpdateServiceRequest $request, Service $service): RedirectResponse
     {
-        $this->visitorService->update($service, $request->validated());
+        $this->serviceManagementService->update($service, $request->validated());
 
         return redirect()
             ->route('services.index')
@@ -110,7 +110,7 @@ class ServiceController extends Controller
     {
         $this->authorize('delete', $service);
 
-        $this->visitorService->delete($service);
+        $this->serviceManagementService->delete($service);
 
         return redirect()
             ->route('services.index')

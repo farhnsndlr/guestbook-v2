@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Enums\RoleName;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\WorkUnit;
+use App\Policies\TeamPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WorkUnitPolicy;
 use Carbon\CarbonImmutable;
@@ -83,6 +85,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(WorkUnit::class, WorkUnitPolicy::class);
+        Gate::policy(Team::class, TeamPolicy::class);
 
         // Implicitly grant Administrator role all permissions
         Gate::before(function (User $user, string $ability): ?bool {

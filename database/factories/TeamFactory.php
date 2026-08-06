@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Models\Team;
-use App\Models\WorkUnit;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -28,7 +27,6 @@ class TeamFactory extends Factory
         $code = strtoupper(fake()->unique()->bothify('TM-###'));
 
         return [
-            'work_unit_id' => WorkUnit::factory(),
             'code' => $code,
             'name' => fake()->unique()->words(3, true).' Team '.$code,
             'description' => fake()->sentence(),

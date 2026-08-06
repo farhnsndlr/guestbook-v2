@@ -7,13 +7,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
- * @property string $work_unit_id
  * @property string $code
  * @property string $name
  * @property string|null $description
@@ -41,7 +40,6 @@ class Team extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'work_unit_id',
         'code',
         'name',
         'description',
@@ -62,11 +60,13 @@ class Team extends Model
     }
 
     /**
-     * Get the work unit that this team belongs to.
+     * Get the staff members belonging to this team.
+     *
+     * @return HasMany<Staff>
      */
-    public function workUnit(): BelongsTo
+    public function staff(): HasMany
     {
-        return $this->belongsTo(WorkUnit::class, 'work_unit_id', 'id');
+        return $this->hasMany(Staff::class, 'team_id', 'id');
     }
 
     /**

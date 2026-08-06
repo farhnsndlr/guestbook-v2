@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Team\StoreTeamRequest;
 use App\Http\Requests\Team\UpdateTeamRequest;
 use App\Models\Team;
-use App\Models\WorkUnit;
 use App\Services\TeamService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,15 +24,13 @@ class TeamController extends Controller
     {
         $this->authorize('viewAny', Team::class);
 
-        $filters = $request->only(['search', 'work_unit_id', 'sort_by', 'sort_direction', 'is_active']);
+        $filters = $request->only(['search', 'sort_by', 'sort_direction', 'is_active']);
         $teams = $this->teamService->list($filters, 10);
 
         return Inertia::render('teams/index', [
-            'workUnits' => WorkUnit::active()->orderBy('name')->get(['id', 'code', 'name']),
             'teams' => $teams,
             'filters' => [
                 'search' => $filters['search'] ?? '',
-                'work_unit_id' => $filters['work_unit_id'] ?? '',
                 'sort_by' => $filters['sort_by'] ?? 'name',
                 'sort_direction' => $filters['sort_direction'] ?? 'asc',
                 'is_active' => $filters['is_active'] ?? '',
@@ -51,9 +48,7 @@ class TeamController extends Controller
     {
         $this->authorize('create', Team::class);
 
-        return Inertia::render('teams/create', [
-            'workUnits' => WorkUnit::active()->orderBy('name')->get(['id', 'code', 'name']),
-        ]);
+        return Inertia::render('teams/create');
     }
 
     /**
@@ -65,7 +60,7 @@ class TeamController extends Controller
 
         return redirect()
             ->route('teams.index')
-            ->with('success', 'Team created successfully.');
+            ->with('success', 'Tim berhasil ditambahkan.');
     }
 
     /**
@@ -74,8 +69,6 @@ class TeamController extends Controller
     public function show(Request $request, Team $team): Response
     {
         $this->authorize('view', $team);
-
-        $team->load('workUnit');
 
         return Inertia::render('teams/show', [
             'team' => $team,
@@ -95,7 +88,6 @@ class TeamController extends Controller
 
         return Inertia::render('teams/edit', [
             'team' => $team,
-            'workUnits' => WorkUnit::active()->orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }
 
@@ -108,7 +100,7 @@ class TeamController extends Controller
 
         return redirect()
             ->route('teams.index')
-            ->with('success', 'Team updated successfully.');
+            ->with('success', 'Tim berhasil diperbarui.');
     }
 
     /**
@@ -122,6 +114,6 @@ class TeamController extends Controller
 
         return redirect()
             ->route('teams.index')
-            ->with('success', 'Team deleted successfully.');
+            ->with('success', 'Tim berhasil dihapus.');
     }
 }

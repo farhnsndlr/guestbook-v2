@@ -22,10 +22,9 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, Position, Team, WorkUnit } from '@/types';
+import type { BreadcrumbItem, Position, Team } from '@/types';
 
 type Props = {
-    workUnits: WorkUnit[];
     teams: Team[];
     positions: Position[];
 };
@@ -45,9 +44,8 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function StaffCreate({ workUnits, teams, positions }: Props) {
+export default function StaffCreate({ teams, positions }: Props) {
     const { data, setData, post, processing, errors } = useForm({
-        work_unit_id: '',
         team_id: '',
         position_id: '',
         employee_number: '',
@@ -100,42 +98,11 @@ export default function StaffCreate({ workUnits, teams, positions }: Props) {
                                 Informasi Pegawai
                             </CardTitle>
                             <CardDescription>
-                                Isi data pegawai dan pilih unit kerja, tim, serta jabatan.
+                                Isi data pegawai dan pilih tim serta jabatan.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <form onSubmit={handleSubmit} className="space-y-6">
-                                {/* Unit Kerja */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="work_unit_id">
-                                        Unit Kerja{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Select
-                                        value={data.work_unit_id}
-                                        onValueChange={(val) =>
-                                            setData('work_unit_id', val)
-                                        }
-                                    >
-                                        <SelectTrigger id="work_unit_id">
-                                            <SelectValue placeholder="Pilih unit kerja..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {workUnits.map((wu) => (
-                                                <SelectItem
-                                                    key={wu.id}
-                                                    value={wu.id}
-                                                >
-                                                    {wu.code} - {wu.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={errors.work_unit_id} />
-                                </div>
-
                                 {/* Tim */}
                                 <div className="space-y-2">
                                     <Label htmlFor="team_id">

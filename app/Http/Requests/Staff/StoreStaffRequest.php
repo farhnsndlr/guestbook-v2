@@ -25,11 +25,6 @@ class StoreStaffRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'work_unit_id' => [
-                'required',
-                'string',
-                'exists:work_units,id',
-            ],
             'team_id' => [
                 'required',
                 'string',

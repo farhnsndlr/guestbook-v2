@@ -25,11 +25,6 @@ class StoreTeamRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'work_unit_id' => [
-                'required',
-                'string',
-                'exists:work_units,id',
-            ],
             'code' => [
                 'required',
                 'string',
@@ -40,7 +35,7 @@ class StoreTeamRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('teams')->where('work_unit_id', $this->input('work_unit_id')),
+                Rule::unique(Team::class, 'name'),
             ],
             'description' => [
                 'nullable',

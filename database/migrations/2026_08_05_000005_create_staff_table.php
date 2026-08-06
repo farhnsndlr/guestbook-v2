@@ -14,10 +14,6 @@ return new class extends Migration
         Schema::create('staff', function (Blueprint $table) {
             $table->uuid('id')->primary();
 
-            $table->foreignUuid('work_unit_id')
-                ->constrained('work_units')
-                ->cascadeOnDelete();
-
             $table->foreignUuid('team_id')
                 ->constrained('teams')
                 ->cascadeOnDelete();

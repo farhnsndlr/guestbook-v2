@@ -33,11 +33,10 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, PaginatedData, Team, TeamFilters, WorkUnit } from '@/types';
+import type { BreadcrumbItem, PaginatedData, Team, TeamFilters } from '@/types';
 
 type Props = {
     teams: PaginatedData<Team>;
-    workUnits: WorkUnit[];
     filters: TeamFilters;
     can: {
         create: boolean;
@@ -54,15 +53,14 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: '#',
     },
     {
-        title: 'Teams',
+        title: 'Tim',
         href: '/teams',
     },
 ];
 
-export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
+export default function TeamIndex({ teams, filters, can }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.is_active || 'all');
-    const [workUnitFilter, setWorkUnitFilter] = useState(filters.work_unit_id || 'all');
     const [sortBy, setSortBy] = useState(filters.sort_by || 'name');
     const [sortDirection, setSortDirection] = useState(
         filters.sort_direction || 'asc',
@@ -76,7 +74,6 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
         const currentParams = {
             search: search || undefined,
             is_active: statusFilter !== 'all' ? statusFilter : undefined,
-            work_unit_id: workUnitFilter !== 'all' ? workUnitFilter : undefined,
             sort_by: sortBy,
             sort_direction: sortDirection,
             ...newOverrides,
@@ -97,11 +94,6 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
     const handleStatusChange = (val: string) => {
         setStatusFilter(val);
         applyFilters({ is_active: val !== 'all' ? val : undefined });
-    };
-
-    const handleWorkUnitChange = (val: string) => {
-        setWorkUnitFilter(val);
-        applyFilters({ work_unit_id: val !== 'all' ? val : undefined });
     };
 
     const handleSortChange = (field: string) => {
@@ -127,10 +119,10 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
             onSuccess: () => {
                 setDeleteModalOpen(false);
                 setSelectedTeam(null);
-                toast.success('Team deleted successfully.');
+                toast.success('Tim berhasil dihapus.');
             },
             onError: () => {
-                toast.error('Failed to delete team.');
+                toast.error('Gagal menghapus tim.');
             },
             onFinish: () => {
                 setIsDeleting(false);
@@ -140,17 +132,17 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Teams - Master Data" />
+            <Head title="Daftar Tim - Master Data" />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
                 {/* Header */}
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">
-                            Teams
+                            Daftar Tim
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            Manage organizational teams within work units.
+                            Kelola tim kerja dalam organisasi Direktorat Sumber Daya.
                         </p>
                     </div>
 
@@ -158,7 +150,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                         <Button asChild className="gap-2">
                             <Link href="/teams/create">
                                 <Plus className="h-4 w-4" />
-                                Add Team
+                                Tambah Tim
                             </Link>
                         </Button>
                     )}
@@ -175,7 +167,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     type="search"
-                                    placeholder="Search by code, name, or description..."
+                                    placeholder="Cari berdasarkan kode, nama, atau deskripsi..."
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     className="pl-9"
@@ -183,25 +175,6 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                             </div>
 
                             <div className="flex items-center gap-2">
-                                <Select
-                                    value={workUnitFilter}
-                                    onValueChange={handleWorkUnitChange}
-                                >
-                                    <SelectTrigger className="w-[160px]">
-                                        <SelectValue placeholder="Work Unit" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">
-                                            All Work Units
-                                        </SelectItem>
-                                        {workUnits.map((wu) => (
-                                            <SelectItem key={wu.id} value={wu.id}>
-                                                {wu.code}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-
                                 <Select
                                     value={statusFilter}
                                     onValueChange={handleStatusChange}
@@ -211,19 +184,19 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">
-                                            All Status
+                                            Semua Status
                                         </SelectItem>
                                         <SelectItem value="1">
-                                            Active
+                                            Aktif
                                         </SelectItem>
                                         <SelectItem value="0">
-                                            Inactive
+                                            Tidak Aktif
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
 
                                 <Button type="submit" variant="secondary">
-                                    Search
+                                    Cari
                                 </Button>
                             </div>
                         </form>
@@ -237,18 +210,18 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                             <Users className="h-8 w-8 text-muted-foreground" />
                         </div>
                         <h3 className="mt-4 text-lg font-semibold">
-                            No teams found
+                            Tidak ada tim
                         </h3>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {search || statusFilter !== 'all' || workUnitFilter !== 'all'
-                                ? 'No records match your search criteria. Try clearing the filter.'
-                                : 'Get started by creating your first organizational team.'}
+                            {search || statusFilter !== 'all'
+                                ? 'Tidak ada data yang sesuai. Coba bersihkan filter.'
+                                : 'Tambahkan tim kerja pertama untuk memulai.'}
                         </p>
                         {can.create && (
                             <Button asChild className="mt-6 gap-2">
                                 <Link href="/teams/create">
                                     <FolderPlus className="h-4 w-4" />
-                                    Add Team
+                                    Tambah Tim
                                 </Link>
                             </Button>
                         )}
@@ -267,7 +240,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                             }
                                         >
                                             <div className="flex items-center gap-1">
-                                                Code
+                                                Kode
                                                 {sortBy === 'code' && (
                                                     <span>
                                                         {sortDirection === 'asc'
@@ -285,7 +258,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                             }
                                         >
                                             <div className="flex items-center gap-1">
-                                                Name
+                                                Nama
                                                 {sortBy === 'name' && (
                                                     <span>
                                                         {sortDirection === 'asc'
@@ -299,13 +272,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                             scope="col"
                                             className="hidden px-6 py-3.5 md:table-cell"
                                         >
-                                            Work Unit
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="hidden px-6 py-3.5 md:table-cell"
-                                        >
-                                            Description
+                                            Deskripsi
                                         </th>
                                         <th
                                             scope="col"
@@ -329,7 +296,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                             scope="col"
                                             className="px-6 py-3.5 text-right"
                                         >
-                                            Actions
+                                            Aksi
                                         </th>
                                     </tr>
                                 </thead>
@@ -350,18 +317,6 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                                     {team.name}
                                                 </Link>
                                             </td>
-                                            <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">
-                                                {team.work_unit ? (
-                                                    <Link
-                                                        href={`/work-units/${team.work_unit.id}`}
-                                                        className="hover:underline"
-                                                    >
-                                                        {team.work_unit.code} - {team.work_unit.name}
-                                                    </Link>
-                                                ) : (
-                                                    '-'
-                                                )}
-                                            </td>
                                             <td className="hidden max-w-xs truncate px-6 py-4 text-muted-foreground md:table-cell">
                                                 {team.description || '-'}
                                             </td>
@@ -372,7 +327,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                                         className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700"
                                                     >
                                                         <CheckCircle2 className="h-3 w-3" />
-                                                        Active
+                                                        Aktif
                                                     </Badge>
                                                 ) : (
                                                     <Badge
@@ -380,7 +335,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                                         className="gap-1 text-muted-foreground"
                                                     >
                                                         <XCircle className="h-3 w-3" />
-                                                        Inactive
+                                                        Tidak Aktif
                                                     </Badge>
                                                 )}
                                             </td>
@@ -396,7 +351,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                                         >
                                                             <MoreHorizontal className="h-4 w-4" />
                                                             <span className="sr-only">
-                                                                Actions
+                                                                Aksi
                                                             </span>
                                                         </Button>
                                                     </DropdownMenuTrigger>
@@ -409,7 +364,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                                                 className="gap-2"
                                                             >
                                                                 <Eye className="h-4 w-4" />
-                                                                View Details
+                                                                Lihat Detail
                                                             </Link>
                                                         </DropdownMenuItem>
                                                         {can.create && (
@@ -422,7 +377,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                                                         className="gap-2"
                                                                     >
                                                                         <Pencil className="h-4 w-4" />
-                                                                        Edit
+                                                                        Ubah
                                                                     </Link>
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuItem
@@ -434,7 +389,7 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
                                                                     className="gap-2 text-destructive focus:text-destructive"
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
-                                                                    Delete
+                                                                    Hapus
                                                                 </DropdownMenuItem>
                                                             </>
                                                         )}
@@ -464,9 +419,9 @@ export default function TeamIndex({ teams, workUnits, filters, can }: Props) {
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Delete Team"
-                description={`Are you sure you want to delete "${selectedTeam?.name}" (${selectedTeam?.code})? This will soft-delete the record.`}
-                confirmText="Delete"
+                title="Hapus Tim"
+                description={`Apakah Anda yakin ingin menghapus "${selectedTeam?.name}" (${selectedTeam?.code})? Data akan dihapus secara lunak (soft-delete).`}
+                confirmText="Hapus"
                 variant="destructive"
                 loading={isDeleting}
                 onConfirm={handleConfirmDelete}

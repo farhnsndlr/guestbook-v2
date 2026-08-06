@@ -8,13 +8,11 @@ use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\User;
-use App\Models\WorkUnit;
 use App\Policies\PositionPolicy;
 use App\Policies\ServicePolicy;
 use App\Policies\StaffPolicy;
 use App\Policies\TeamPolicy;
 use App\Policies\UserPolicy;
-use App\Policies\WorkUnitPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -90,7 +88,6 @@ class AppServiceProvider extends ServiceProvider
     protected function configureAuthorization(): void
     {
         Gate::policy(User::class, UserPolicy::class);
-        Gate::policy(WorkUnit::class, WorkUnitPolicy::class);
         Gate::policy(Team::class, TeamPolicy::class);
         Gate::policy(Position::class, PositionPolicy::class);
         Gate::policy(Service::class, ServicePolicy::class);

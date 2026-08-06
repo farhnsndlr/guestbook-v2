@@ -5,7 +5,6 @@ use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\User;
-use App\Models\WorkUnit;
 use App\Services\RbacService;
 
 beforeEach(function () {
@@ -15,11 +14,9 @@ beforeEach(function () {
 
 function createStaffWithRelations(): Staff
 {
-    $wu = WorkUnit::factory()->create();
-    $team = Team::factory()->create(['work_unit_id' => $wu->id]);
+    $team = Team::factory()->create();
 
     return Staff::factory()->create([
-        'work_unit_id' => $wu->id,
         'team_id' => $team->id,
         'is_active' => true,
     ]);
@@ -155,7 +152,6 @@ test('non-admin users cannot remove services', function () {
             ->assertForbidden();
     }
 
-    // Management: can't remove
     $management = User::factory()->create();
     $management->assignRole(RoleName::MANAGEMENT->value);
     $this->actingAs($management)->delete(route('staff.services.remove', [$staff, $service]))

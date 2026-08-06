@@ -33,11 +33,10 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, PaginatedData, Staff, StaffFilters, Team, WorkUnit } from '@/types';
+import type { BreadcrumbItem, PaginatedData, Staff, StaffFilters, Team } from '@/types';
 
 type Props = {
     staff: PaginatedData<Staff>;
-    workUnits: WorkUnit[];
     teams: Team[];
     filters: StaffFilters;
     can: {
@@ -60,10 +59,9 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function StaffIndex({ staff, workUnits, teams, filters, can }: Props) {
+export default function StaffIndex({ staff, teams, filters, can }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.is_active || 'all');
-    const [workUnitFilter, setWorkUnitFilter] = useState(filters.work_unit_id || 'all');
     const [teamFilter, setTeamFilter] = useState(filters.team_id || 'all');
     const [sortBy, setSortBy] = useState(filters.sort_by || 'name');
     const [sortDirection, setSortDirection] = useState(
@@ -78,7 +76,6 @@ export default function StaffIndex({ staff, workUnits, teams, filters, can }: Pr
         const currentParams = {
             search: search || undefined,
             is_active: statusFilter !== 'all' ? statusFilter : undefined,
-            work_unit_id: workUnitFilter !== 'all' ? workUnitFilter : undefined,
             team_id: teamFilter !== 'all' ? teamFilter : undefined,
             sort_by: sortBy,
             sort_direction: sortDirection,
@@ -100,12 +97,6 @@ export default function StaffIndex({ staff, workUnits, teams, filters, can }: Pr
     const handleStatusChange = (val: string) => {
         setStatusFilter(val);
         applyFilters({ is_active: val !== 'all' ? val : undefined });
-    };
-
-    const handleWorkUnitChange = (val: string) => {
-        setWorkUnitFilter(val);
-        setTeamFilter('all');
-        applyFilters({ work_unit_id: val !== 'all' ? val : undefined, team_id: undefined });
     };
 
     const handleTeamChange = (val: string) => {
@@ -193,34 +184,15 @@ export default function StaffIndex({ staff, workUnits, teams, filters, can }: Pr
 
                             <div className="flex items-center gap-2">
                                 <Select
-                                    value={workUnitFilter}
-                                    onValueChange={handleWorkUnitChange}
-                                >
-                                    <SelectTrigger className="w-[140px]">
-                                        <SelectValue placeholder="Unit Kerja" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">
-                                            Semua
-                                        </SelectItem>
-                                        {workUnits.map((wu) => (
-                                            <SelectItem key={wu.id} value={wu.id}>
-                                                {wu.code}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-
-                                <Select
                                     value={teamFilter}
                                     onValueChange={handleTeamChange}
                                 >
-                                    <SelectTrigger className="w-[120px]">
+                                    <SelectTrigger className="w-[140px]">
                                         <SelectValue placeholder="Tim" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">
-                                            Semua
+                                            Semua Tim
                                         </SelectItem>
                                         {teams.map((t) => (
                                             <SelectItem key={t.id} value={t.id}>
@@ -268,7 +240,7 @@ export default function StaffIndex({ staff, workUnits, teams, filters, can }: Pr
                             Tidak ada pegawai
                         </h3>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {search || statusFilter !== 'all' || workUnitFilter !== 'all' || teamFilter !== 'all'
+                            {search || statusFilter !== 'all' || teamFilter !== 'all'
                                 ? 'Tidak ada data yang sesuai. Coba bersihkan filter.'
                                 : 'Tambahkan pegawai pertama untuk memulai.'}
                         </p>
@@ -327,12 +299,6 @@ export default function StaffIndex({ staff, workUnits, teams, filters, can }: Pr
                                             scope="col"
                                             className="hidden px-6 py-3.5 md:table-cell"
                                         >
-                                            Unit Kerja
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="hidden px-6 py-3.5 md:table-cell"
-                                        >
                                             Tim
                                         </th>
                                         <th
@@ -386,18 +352,6 @@ export default function StaffIndex({ staff, workUnits, teams, filters, can }: Pr
                                             </td>
                                             <td className="px-6 py-4 font-mono text-muted-foreground">
                                                 {s.employee_number || '-'}
-                                            </td>
-                                            <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">
-                                                {s.work_unit ? (
-                                                    <Link
-                                                        href={`/work-units/${s.work_unit.id}`}
-                                                        className="hover:underline"
-                                                    >
-                                                        {s.work_unit.code}
-                                                    </Link>
-                                                ) : (
-                                                    '-'
-                                                )}
                                             </td>
                                             <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">
                                                 {s.team ? (

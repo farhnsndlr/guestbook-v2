@@ -1,7 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Building2,
     Calendar,
     CheckCircle2,
     Clock,
@@ -41,7 +40,7 @@ export default function TeamShow({ team, can }: Props) {
             href: '/dashboard',
         },
         {
-            title: 'Teams',
+            title: 'Tim',
             href: '/teams',
         },
         {
@@ -57,10 +56,10 @@ export default function TeamShow({ team, can }: Props) {
         setIsDeleting(true);
         router.delete(`/teams/${team.id}`, {
             onSuccess: () => {
-                toast.success('Team deleted successfully.');
+                toast.success('Tim berhasil dihapus.');
             },
             onError: () => {
-                toast.error('Failed to delete team.');
+                toast.error('Gagal menghapus tim.');
                 setIsDeleting(false);
             },
         });
@@ -68,7 +67,7 @@ export default function TeamShow({ team, can }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`${team.name} - Team Details`} />
+            <Head title={`${team.name} - Detail Tim`} />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
                 {/* Header */}
@@ -77,7 +76,7 @@ export default function TeamShow({ team, can }: Props) {
                         <Button variant="outline" size="icon" asChild>
                             <Link href="/teams">
                                 <ArrowLeft className="h-4 w-4" />
-                                <span className="sr-only">Back</span>
+                                <span className="sr-only">Kembali</span>
                             </Link>
                         </Button>
                         <div>
@@ -85,7 +84,7 @@ export default function TeamShow({ team, can }: Props) {
                                 {team.name}
                             </h1>
                             <p className="text-sm text-muted-foreground font-mono">
-                                Code: {team.code}
+                                Kode: {team.code}
                             </p>
                         </div>
                     </div>
@@ -95,7 +94,7 @@ export default function TeamShow({ team, can }: Props) {
                             <Button variant="outline" asChild className="gap-2">
                                 <Link href={`/teams/${team.id}/edit`}>
                                     <Pencil className="h-4 w-4" />
-                                    Edit
+                                    Ubah
                                 </Link>
                             </Button>
                         )}
@@ -106,7 +105,7 @@ export default function TeamShow({ team, can }: Props) {
                                 className="gap-2"
                             >
                                 <Trash2 className="h-4 w-4" />
-                                Delete
+                                Hapus
                             </Button>
                         )}
                     </div>
@@ -118,18 +117,17 @@ export default function TeamShow({ team, can }: Props) {
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-lg font-semibold">
                                 <Users className="h-5 w-5 text-primary" />
-                                Team Overview
+                                Profil Tim
                             </CardTitle>
                             <CardDescription>
-                                Key operational and descriptive details for this
-                                team.
+                                Detail operasional tim kerja.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-1">
                                     <span className="text-xs font-medium uppercase text-muted-foreground">
-                                        Team Code
+                                        Kode Tim
                                     </span>
                                     <p className="font-mono text-base font-semibold text-foreground">
                                         {team.code}
@@ -138,7 +136,7 @@ export default function TeamShow({ team, can }: Props) {
 
                                 <div className="space-y-1">
                                     <span className="text-xs font-medium uppercase text-muted-foreground">
-                                        Operational Status
+                                        Status Operasional
                                     </span>
                                     <div>
                                         {team.is_active ? (
@@ -147,7 +145,7 @@ export default function TeamShow({ team, can }: Props) {
                                                 className="gap-1 bg-emerald-600 text-white"
                                             >
                                                 <CheckCircle2 className="h-3 w-3" />
-                                                Active
+                                                Aktif
                                             </Badge>
                                         ) : (
                                             <Badge
@@ -155,36 +153,16 @@ export default function TeamShow({ team, can }: Props) {
                                                 className="gap-1 text-muted-foreground"
                                             >
                                                 <XCircle className="h-3 w-3" />
-                                                Inactive
+                                                Tidak Aktif
                                             </Badge>
                                         )}
                                     </div>
                                 </div>
                             </div>
 
-                            {team.work_unit && (
-                                <div className="space-y-1 border-t pt-4">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">
-                                        Parent Work Unit
-                                    </span>
-                                    <div className="flex items-center gap-2">
-                                        <Building2 className="h-4 w-4 text-muted-foreground" />
-                                        <Link
-                                            href={`/work-units/${team.work_unit.id}`}
-                                            className="text-base font-medium text-foreground hover:underline"
-                                        >
-                                            {team.work_unit.name}
-                                        </Link>
-                                        <span className="font-mono text-sm text-muted-foreground">
-                                            ({team.work_unit.code})
-                                        </span>
-                                    </div>
-                                </div>
-                            )}
-
                             <div className="space-y-1 border-t pt-4">
                                 <span className="text-xs font-medium uppercase text-muted-foreground">
-                                    Full Team Name
+                                    Nama Lengkap Tim
                                 </span>
                                 <p className="text-base font-medium text-foreground">
                                     {team.name}
@@ -193,11 +171,11 @@ export default function TeamShow({ team, can }: Props) {
 
                             <div className="space-y-1 border-t pt-4">
                                 <span className="text-xs font-medium uppercase text-muted-foreground">
-                                    Description & Scope
+                                    Deskripsi
                                 </span>
                                 <p className="text-sm leading-relaxed text-muted-foreground">
                                     {team.description ||
-                                        'No description provided for this team.'}
+                                        'Tidak ada deskripsi untuk tim ini.'}
                                 </p>
                             </div>
                         </CardContent>
@@ -207,10 +185,10 @@ export default function TeamShow({ team, can }: Props) {
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base font-semibold">
-                                System Metadata
+                                Metadata Sistem
                             </CardTitle>
                             <CardDescription>
-                                Audit and tracking identifiers
+                                Identitas dan jejak audit
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4 text-sm">
@@ -218,7 +196,7 @@ export default function TeamShow({ team, can }: Props) {
                                 <Hash className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
                                 <div className="space-y-0.5 overflow-hidden">
                                     <p className="text-xs font-medium text-muted-foreground">
-                                        UUID Key
+                                        UUID
                                     </p>
                                     <p className="font-mono text-xs text-foreground truncate">
                                         {team.id}
@@ -230,7 +208,7 @@ export default function TeamShow({ team, can }: Props) {
                                 <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
                                 <div className="space-y-0.5">
                                     <p className="text-xs font-medium text-muted-foreground">
-                                        Created At
+                                        Dibuat
                                     </p>
                                     <p className="text-xs text-foreground">
                                         {new Date(
@@ -244,7 +222,7 @@ export default function TeamShow({ team, can }: Props) {
                                 <Clock className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
                                 <div className="space-y-0.5">
                                     <p className="text-xs font-medium text-muted-foreground">
-                                        Last Updated
+                                        Terakhir Diperbarui
                                     </p>
                                     <p className="text-xs text-foreground">
                                         {new Date(
@@ -262,9 +240,9 @@ export default function TeamShow({ team, can }: Props) {
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Delete Team"
-                description={`Are you sure you want to delete "${team.name}" (${team.code})? This will soft-delete the record.`}
-                confirmText="Delete"
+                title="Hapus Tim"
+                description={`Apakah Anda yakin ingin menghapus "${team.name}" (${team.code})? Data akan dihapus secara lunak (soft-delete).`}
+                confirmText="Hapus"
                 variant="destructive"
                 loading={isDeleting}
                 onConfirm={handleConfirmDelete}

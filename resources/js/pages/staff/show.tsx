@@ -2,7 +2,6 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     Briefcase,
-    Building2,
     Calendar,
     CheckCircle2,
     ClipboardList,
@@ -228,23 +227,6 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                                 </div>
                             </div>
 
-                            {staff.work_unit && (
-                                <div className="space-y-1 border-t pt-4">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground flex items-center gap-1">
-                                        <Building2 className="h-3 w-3" /> Unit Kerja
-                                    </span>
-                                    <Link
-                                        href={`/work-units/${staff.work_unit.id}`}
-                                        className="text-base font-medium text-foreground hover:underline"
-                                    >
-                                        {staff.work_unit.name}
-                                    </Link>
-                                    <span className="font-mono text-sm text-muted-foreground ml-2">
-                                        ({staff.work_unit.code})
-                                    </span>
-                                </div>
-                            )}
-
                             {staff.team && (
                                 <div className="space-y-1 border-t pt-4">
                                     <span className="text-xs font-medium uppercase text-muted-foreground flex items-center gap-1">
@@ -345,7 +327,6 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {/* Assigned services */}
                             {staff.services && staff.services.length > 0 ? (
                                 <div className="space-y-2">
                                     {staff.services.map((svc) => (
@@ -385,7 +366,6 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                                 </p>
                             )}
 
-                            {/* Assign new service */}
                             {can.update && unassignedServices.length > 0 && (
                                 <form
                                     onSubmit={handleAssignService}

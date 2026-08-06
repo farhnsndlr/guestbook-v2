@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Models\Position;
 use App\Models\Staff;
 use App\Models\Team;
-use App\Models\WorkUnit;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -28,7 +27,6 @@ class StaffFactory extends Factory
     public function definition(): array
     {
         return [
-            'work_unit_id' => WorkUnit::factory(),
             'team_id' => Team::factory(),
             'position_id' => Position::factory(),
             'user_id' => null,

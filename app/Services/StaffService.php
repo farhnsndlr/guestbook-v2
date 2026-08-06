@@ -13,7 +13,6 @@ class StaffService
      *
      * @param  array{
      *     search?: string|null,
-     *     work_unit_id?: string|null,
      *     team_id?: string|null,
      *     sort_by?: string|null,
      *     sort_direction?: string|null,
@@ -22,14 +21,10 @@ class StaffService
      */
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Staff::query()->with(['workUnit:id,code,name', 'team:id,code,name', 'position:id,code,name']);
+        $query = Staff::query()->with(['team:id,code,name', 'position:id,code,name']);
 
         if (! empty($filters['search'])) {
             $query->search($filters['search']);
-        }
-
-        if (! empty($filters['work_unit_id'])) {
-            $query->where('work_unit_id', $filters['work_unit_id']);
         }
 
         if (! empty($filters['team_id'])) {
@@ -61,7 +56,6 @@ class StaffService
      * Create a new staff record.
      *
      * @param  array{
-     *     work_unit_id: string,
      *     team_id: string,
      *     position_id?: string|null,
      *     employee_number?: string|null,
@@ -75,7 +69,6 @@ class StaffService
     {
         return DB::transaction(function () use ($data) {
             return Staff::create([
-                'work_unit_id' => $data['work_unit_id'],
                 'team_id' => $data['team_id'],
                 'position_id' => $data['position_id'] ?? null,
                 'employee_number' => isset($data['employee_number']) ? trim($data['employee_number']) : null,
@@ -91,7 +84,6 @@ class StaffService
      * Update an existing staff record.
      *
      * @param  array{
-     *     work_unit_id?: string,
      *     team_id?: string,
      *     position_id?: string|null,
      *     employee_number?: string|null,
@@ -105,7 +97,6 @@ class StaffService
     {
         return DB::transaction(function () use ($staff, $data) {
             $staff->update([
-                'work_unit_id' => $data['work_unit_id'] ?? $staff->work_unit_id,
                 'team_id' => $data['team_id'] ?? $staff->team_id,
                 'position_id' => array_key_exists('position_id', $data)
                     ? $data['position_id']

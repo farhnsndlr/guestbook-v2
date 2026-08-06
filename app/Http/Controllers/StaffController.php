@@ -9,7 +9,6 @@ use App\Models\Position;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
-use App\Models\WorkUnit;
 use App\Services\StaffAssignmentService;
 use App\Services\StaffService;
 use Illuminate\Http\RedirectResponse;
@@ -31,16 +30,14 @@ class StaffController extends Controller
     {
         $this->authorize('viewAny', Staff::class);
 
-        $filters = $request->only(['search', 'work_unit_id', 'team_id', 'sort_by', 'sort_direction', 'is_active']);
+        $filters = $request->only(['search', 'team_id', 'sort_by', 'sort_direction', 'is_active']);
         $staff = $this->staffService->list($filters, 10);
 
         return Inertia::render('staff/index', [
-            'workUnits' => WorkUnit::active()->orderBy('name')->get(['id', 'code', 'name']),
             'teams' => Team::active()->orderBy('name')->get(['id', 'code', 'name']),
             'staff' => $staff,
             'filters' => [
                 'search' => $filters['search'] ?? '',
-                'work_unit_id' => $filters['work_unit_id'] ?? '',
                 'team_id' => $filters['team_id'] ?? '',
                 'sort_by' => $filters['sort_by'] ?? 'name',
                 'sort_direction' => $filters['sort_direction'] ?? 'asc',
@@ -60,7 +57,6 @@ class StaffController extends Controller
         $this->authorize('create', Staff::class);
 
         return Inertia::render('staff/create', [
-            'workUnits' => WorkUnit::active()->orderBy('name')->get(['id', 'code', 'name']),
             'teams' => Team::active()->orderBy('name')->get(['id', 'code', 'name']),
             'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
         ]);
@@ -85,7 +81,7 @@ class StaffController extends Controller
     {
         $this->authorize('view', $staff);
 
-        $staff->load(['workUnit', 'team', 'position', 'user', 'services']);
+        $staff->load(['team', 'position', 'user', 'services']);
 
         return Inertia::render('staff/show', [
             'staff' => $staff,
@@ -106,7 +102,6 @@ class StaffController extends Controller
 
         return Inertia::render('staff/edit', [
             'staff' => $staff,
-            'workUnits' => WorkUnit::active()->orderBy('name')->get(['id', 'code', 'name']),
             'teams' => Team::active()->orderBy('name')->get(['id', 'code', 'name']),
             'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
         ]);

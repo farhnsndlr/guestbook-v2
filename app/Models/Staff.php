@@ -15,7 +15,6 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
- * @property string $work_unit_id
  * @property string $team_id
  * @property string|null $position_id
  * @property int|null $user_id
@@ -27,7 +26,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
- * @property-read WorkUnit $workUnit
  * @property-read Team $team
  * @property-read Position|null $position
  * @property-read User|null $user
@@ -51,7 +49,6 @@ class Staff extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'work_unit_id',
         'team_id',
         'position_id',
         'user_id',
@@ -72,14 +69,6 @@ class Staff extends Model
         return [
             'is_active' => 'boolean',
         ];
-    }
-
-    /**
-     * Get the work unit that this staff belongs to.
-     */
-    public function workUnit(): BelongsTo
-    {
-        return $this->belongsTo(WorkUnit::class, 'work_unit_id', 'id');
     }
 
     /**
@@ -107,17 +96,6 @@ class Staff extends Model
     }
 
     /**
-     * Scope a query to only include active staff.
-     *
-     * @param  Builder<Staff>  $query
-     * @return Builder<Staff>
-     */
-    public function scopeActive(Builder $query): Builder
-    {
-        return $query->where('is_active', true);
-    }
-
-    /**
      * Get the services assigned to this staff member.
      *
      * @return BelongsToMany<Service>
@@ -127,6 +105,17 @@ class Staff extends Model
         return $this->belongsToMany(Service::class, 'staff_service', 'staff_id', 'service_id')
             ->using(StaffService::class)
             ->withTimestamps();
+    }
+
+    /**
+     * Scope a query to only include active staff.
+     *
+     * @param  Builder<Staff>  $query
+     * @return Builder<Staff>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
     }
 
     /**

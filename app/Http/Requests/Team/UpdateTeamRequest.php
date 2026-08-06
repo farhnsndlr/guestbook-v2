@@ -32,11 +32,6 @@ class UpdateTeamRequest extends FormRequest
         $id = $team?->id;
 
         return [
-            'work_unit_id' => [
-                'required',
-                'string',
-                'exists:work_units,id',
-            ],
             'code' => [
                 'required',
                 'string',
@@ -47,7 +42,7 @@ class UpdateTeamRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('teams')->where('work_unit_id', $this->input('work_unit_id'))->ignore($id),
+                Rule::unique(Team::class, 'name')->ignore($id),
             ],
             'description' => [
                 'nullable',

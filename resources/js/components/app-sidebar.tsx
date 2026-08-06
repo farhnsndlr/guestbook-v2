@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, Building2, FolderGit2, LayoutGrid, Users } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -47,11 +47,6 @@ export function AppSidebar() {
         },
         ...(canViewMasterData
             ? [
-                  {
-                      title: 'Work Units',
-                      href: '/work-units',
-                      icon: Building2,
-                  },
                   {
                       title: 'Teams',
                       href: '/teams',

@@ -14,12 +14,8 @@ return new class extends Migration
         Schema::create('teams', function (Blueprint $table) {
             $table->uuid('id')->primary();
 
-            $table->foreignUuid('work_unit_id')
-                ->constrained('work_units')
-                ->cascadeOnDelete();
-
             $table->string('code')->unique();
-            $table->string('name');
+            $table->string('name')->unique();
             $table->text('description')->nullable();
 
             $table->foreignId('leader_staff_id')
@@ -31,7 +27,6 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->unique(['work_unit_id', 'name']);
             $table->index('is_active');
         });
     }

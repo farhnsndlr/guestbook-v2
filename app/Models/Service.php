@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -54,6 +55,18 @@ class Service extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Get the staff members assigned to this service.
+     *
+     * @return BelongsToMany<Staff>
+     */
+    public function staff(): BelongsToMany
+    {
+        return $this->belongsToMany(Staff::class, 'staff_service', 'service_id', 'staff_id')
+            ->using(StaffService::class)
+            ->withTimestamps();
     }
 
     /**

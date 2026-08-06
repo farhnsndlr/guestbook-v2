@@ -5,11 +5,13 @@ namespace App\Providers;
 use App\Enums\RoleName;
 use App\Models\Position;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\WorkUnit;
 use App\Policies\PositionPolicy;
 use App\Policies\ServicePolicy;
+use App\Policies\StaffPolicy;
 use App\Policies\TeamPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WorkUnitPolicy;
@@ -92,6 +94,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Team::class, TeamPolicy::class);
         Gate::policy(Position::class, PositionPolicy::class);
         Gate::policy(Service::class, ServicePolicy::class);
+        Gate::policy(Staff::class, StaffPolicy::class);
 
         // Implicitly grant Administrator role all permissions
         Gate::before(function (User $user, string $ability): ?bool {

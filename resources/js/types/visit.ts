@@ -1,0 +1,43 @@
+import type { Appointment, Service, Staff, Visitor } from '@/types';
+
+export type Visit = {
+    id: string;
+    visitor_id: string;
+    appointment_id: string | null;
+    staff_id: string;
+    service_id: string;
+    visit_source: 'Walk-in' | 'Appointment';
+    visit_status: 'Created' | 'Verified' | 'Checked-in' | 'Waiting' | 'In Service' | 'Completed';
+    institution_name: string | null;
+    visitor_position: string | null;
+    institution_type: string | null;
+    notes: string | null;
+    arrived_at: string | null;
+    completed_at: string | null;
+    visitor?: Visitor;
+    appointment?: Appointment | null;
+    staff?: Staff;
+    service?: Service;
+    logs?: VisitLogEntry[];
+    assignment_letter?: { id: string; file_name: string; file_size: number } | null;
+    created_at: string;
+    updated_at: string;
+};
+
+export type VisitLogEntry = {
+    id: string;
+    previous_status: string | null;
+    new_status: string;
+    remarks: string | null;
+    created_at: string;
+    actor?: { id: string | number; name: string } | null;
+};
+
+export type VisitFilters = {
+    search?: string;
+    visit_status?: string;
+    visit_source?: string;
+    staff_id?: string;
+    sort_by?: string;
+    sort_direction?: 'asc' | 'desc';
+};

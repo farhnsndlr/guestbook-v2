@@ -60,6 +60,13 @@ return [
             'report' => false,
         ],
 
+        'assignment-letters' => [
+            'driver' => 'local',
+            'root' => storage_path('app/assignment-letters'),
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

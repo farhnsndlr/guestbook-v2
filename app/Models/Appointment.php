@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -28,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property-read Visitor $visitor
  * @property-read Staff $staff
  * @property-read Service $service
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, AppointmentLog> $logs
+ * @property-read AssignmentLetter|null $assignmentLetter
  */
 class Appointment extends Model
 {
@@ -93,6 +97,26 @@ class Appointment extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class, 'service_id', 'id');
+    }
+
+    /**
+     * Get the logs for this appointment.
+     *
+     * @return HasMany<AppointmentLog>
+     */
+    public function logs(): HasMany
+    {
+        return $this->hasMany(AppointmentLog::class, 'appointment_id', 'id')->orderBy('created_at');
+    }
+
+    /**
+     * Get the assignment letter attached to this appointment.
+     *
+     * @return MorphOne<AssignmentLetter>
+     */
+    public function assignmentLetter(): MorphOne
+    {
+        return $this->morphOne(AssignmentLetter::class, 'assignable');
     }
 
     /**

@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\VisitFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property string $id
+ * @property string $visitor_id
+ * @property string|null $appointment_id
+ * @property string $staff_id
+ * @property string $service_id
+ * @property string $visit_source
+ * @property string $visit_status
+ * @property string|null $institution_name
+ * @property string|null $visitor_position
+ * @property string|null $institution_type
+ * @property string|null $notes
+ * @property Carbon|null $arrived_at
+ * @property Carbon|null $completed_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read Visitor $visitor
+ * @property-read Appointment|null $appointment
+ * @property-read Staff $staff
+ * @property-read Service $service
+ * @property-read AssignmentLetter|null $assignmentLetter
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, VisitLog> $logs
+ */
+class Visit extends Model
+{
+    /** @use HasFactory<VisitFactory> */
+    use HasFactory, HasUuids, SoftDeletes;
+
+    protected $table = 'visits';
+
+    protected $fillable = [
+        'visitor_id',
+        'appointment_id',
+        'staff_id',
+        'service_id',
+        'visit_source',
+        'visit_status',
+        'institution_name',
+        'visitor_position',
+        'institution_type',
+        'notes',
+        'arrived_at',
+        'completed_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'arrived_at' => 'datetime',
+            'completed_at' => 'datetime',
+        ];
+    }
+
+    public function visitor(): BelongsTo
+    {
+        return $this->belongsTo(Visitor::class, 'visitor_id', 'id');
+    }
+
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class, 'appointment_id', 'id');
+    }
+
+    public function staff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'staff_id', 'id');
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class, 'service_id', 'id');
+    }
+
+    public function assignmentLetter(): MorphOne
+    {
+        return $this->morphOne(AssignmentLetter::class, 'assignable');
+    }
+
+    public function logs(): HasMany
+    {
+        return $this->hasMany(VisitLog::class, 'visit_id', 'id')->orderBy('created_at');
+    }
+
+    public function scopeSource(Builder $query, string $source): Builder
+    {
+        return $query->where('visit_source', $source);
+    }
+
+    public function scopeStatus(Builder $query, string $status): Builder
+    {
+        return $query->where('visit_status', $status);
+    }
+
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        if (! $search) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($search) {
+            $q->where('notes', 'like', "%{$search}%")
+                ->orWhere('institution_name', 'like', "%{$search}%")
+                ->orWhereHas('visitor', fn (Builder $vq) => $vq->where('name', 'like', "%{$search}%"));
+        });
+    }
+}

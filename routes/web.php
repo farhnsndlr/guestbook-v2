@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\VisitController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\StaffController;
@@ -19,6 +20,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('staff', StaffController::class);
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);
+    Route::resource('visits', VisitController::class);
+
+    Route::prefix('visits/{visit}')->name('visits.')->group(function () {
+        Route::post('letter', [VisitController::class, 'uploadLetter'])->name('letter.upload');
+        Route::delete('letter', [VisitController::class, 'deleteLetter'])->name('letter.delete');
+        Route::post('verify', [VisitController::class, 'verify'])->name('verify');
+        Route::post('check-in', [VisitController::class, 'checkIn'])->name('check-in');
+        Route::post('waiting', [VisitController::class, 'waiting'])->name('waiting');
+        Route::post('start-service', [VisitController::class, 'startService'])->name('start-service');
+        Route::post('complete', [VisitController::class, 'complete'])->name('complete');
+    });
+
+    Route::prefix('appointments/{appointment}')->name('appointments.')->group(function () {
+        Route::post('approve', [AppointmentController::class, 'approve'])->name('approve');
+        Route::post('reject', [AppointmentController::class, 'reject'])->name('reject');
+        Route::post('cancel', [AppointmentController::class, 'cancel'])->name('cancel');
+        Route::post('reschedule', [AppointmentController::class, 'reschedule'])->name('reschedule');
+        Route::post('no-show', [AppointmentController::class, 'markNoShow'])->name('no-show');
+        Route::post('letter', [AppointmentController::class, 'uploadLetter'])->name('letter.upload');
+        Route::delete('letter', [AppointmentController::class, 'deleteLetter'])->name('letter.delete');
+    });
 
     Route::prefix('staff/{staff}')->name('staff.')->group(function () {
         Route::post('services', [StaffController::class, 'assignService'])->name('services.assign');

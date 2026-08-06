@@ -9,6 +9,7 @@ use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\Visit;
 use App\Models\Visitor;
 use App\Policies\AppointmentPolicy;
 use App\Policies\PositionPolicy;
@@ -16,6 +17,7 @@ use App\Policies\ServicePolicy;
 use App\Policies\StaffPolicy;
 use App\Policies\TeamPolicy;
 use App\Policies\UserPolicy;
+use App\Policies\VisitPolicy;
 use App\Policies\VisitorPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -98,6 +100,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Staff::class, StaffPolicy::class);
         Gate::policy(Visitor::class, VisitorPolicy::class);
         Gate::policy(Appointment::class, AppointmentPolicy::class);
+        Gate::policy(Visit::class, VisitPolicy::class);
 
         // Implicitly grant Administrator role all permissions
         Gate::before(function (User $user, string $ability): ?bool {

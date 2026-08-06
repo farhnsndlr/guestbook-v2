@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Requests\Visit;
+
+use App\Models\Visit;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreVisitRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->can('create', Visit::class) ?? false;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'visitor_id' => ['required', 'string', 'exists:visitors,id'],
+            'appointment_id' => ['nullable', 'string', 'exists:appointments,id'],
+            'staff_id' => ['required', 'string', 'exists:staff,id'],
+            'service_id' => ['required', 'string', 'exists:services,id'],
+            'visit_source' => ['required', 'string', 'in:Walk-in,Appointment'],
+            'institution_name' => ['nullable', 'string', 'max:255'],
+            'visitor_position' => ['nullable', 'string', 'max:255'],
+            'institution_type' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ];
+    }
+}

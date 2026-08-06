@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Appointment;
+use App\Models\Staff;
+use App\Models\Visit;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+
+class VisitManagementService
+{
+    public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
+    {
+        $query = Visit::query()->with(['visitor:id,name,phone', 'staff:id,name', 'service:id,code,name', 'appointment:id,status']);
+
+        if (! empty($filters['search'])) {
+            $query->search($filters['search']);
+        }
+        if (! empty($filters['visit_status'])) {
+            $query->where('visit_status', $filters['visit_status']);
+        }
+        if (! empty($filters['visit_source'])) {
+            $query->where('visit_source', $filters['visit_source']);
+        }
+        if (! empty($filters['staff_id'])) {
+            $query->where('staff_id', $filters['staff_id']);
+        }
+
+        $allowedSorts = ['created_at', 'visit_status', 'visit_source', 'arrived_at'];
+        $sortBy = in_array($filters['sort_by'] ?? null, $allowedSorts, true) ? $filters['sort_by'] : 'created_at';
+        $sortDirection = strtolower($filters['sort_direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+
+        $query->orderBy($sortBy, $sortDirection);
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    public function create(array $data): Visit
+    {
+        // Validate staff-service assignment
+        $staff = Staff::with('services')->findOrFail($data['staff_id']);
+        if (! $staff->is_active) {
+            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
+        }
+        if (! $staff->services()->where('service_id', $data['service_id'])->exists()) {
+            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+        }
+
+        // Validate appointment if provided
+        if (! empty($data['appointment_id'])) {
+            $appointment = Appointment::findOrFail($data['appointment_id']);
+
+            if ($appointment->status !== 'Approved') {
+                throw new \InvalidArgumentException('Janji temu harus disetujui terlebih dahulu.');
+            }
+            if ($appointment->visitor_id !== $data['visitor_id']) {
+                throw new \InvalidArgumentException('Janji temu bukan milik pengunjung ini.');
+            }
+            if ($appointment->staff_id !== $data['staff_id']) {
+                throw new \InvalidArgumentException('Pegawai tidak sesuai dengan janji temu.');
+            }
+            if ($appointment->service_id !== $data['service_id']) {
+                throw new \InvalidArgumentException('Layanan tidak sesuai dengan janji temu.');
+            }
+        }
+
+        return DB::transaction(function () use ($data) {
+            $visit = Visit::create([
+                'visitor_id' => $data['visitor_id'],
+                'appointment_id' => $data['appointment_id'] ?? null,
+                'staff_id' => $data['staff_id'],
+                'service_id' => $data['service_id'],
+                'visit_source' => $data['visit_source'],
+                'visit_status' => 'Created',
+                'institution_name' => $data['institution_name'] ?? null,
+                'visitor_position' => $data['visitor_position'] ?? null,
+                'institution_type' => $data['institution_type'] ?? null,
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            // Create initial log entry
+            \App\Models\VisitLog::create([
+                'visit_id' => $visit->id,
+                'previous_status' => null,
+                'new_status' => 'Created',
+                'remarks' => $data['visit_source'] === 'Appointment'
+                    ? 'Kunjungan dibuat dari janji temu yang disetujui.'
+                    : 'Kunjungan walk-in dibuat.',
+            ]);
+
+            return $visit;
+        });
+    }
+
+    public function update(Visit $visit, array $data): Visit
+    {
+        $staff = Staff::with('services')->findOrFail($data['staff_id'] ?? $visit->staff_id);
+        if (! $staff->is_active) {
+            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
+        }
+        $serviceId = $data['service_id'] ?? $visit->service_id;
+        if (! $staff->services()->where('service_id', $serviceId)->exists()) {
+            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+        }
+
+        return DB::transaction(function () use ($visit, $data) {
+            $visit->update([
+                'staff_id' => $data['staff_id'] ?? $visit->staff_id,
+                'service_id' => $data['service_id'] ?? $visit->service_id,
+                'institution_name' => array_key_exists('institution_name', $data) ? $data['institution_name'] : $visit->institution_name,
+                'visitor_position' => array_key_exists('visitor_position', $data) ? $data['visitor_position'] : $visit->visitor_position,
+                'institution_type' => array_key_exists('institution_type', $data) ? $data['institution_type'] : $visit->institution_type,
+                'notes' => array_key_exists('notes', $data) ? $data['notes'] : $visit->notes,
+            ]);
+            return $visit->fresh();
+        });
+    }
+
+    public function delete(Visit $visit): bool
+    {
+        return DB::transaction(fn () => (bool) $visit->delete());
+    }
+}

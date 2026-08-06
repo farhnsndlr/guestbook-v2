@@ -9,6 +9,8 @@ use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Visitor;
 use App\Services\AppointmentService;
+use App\Services\AppointmentWorkflowService;
+use App\Services\AssignmentLetterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,6 +20,8 @@ class AppointmentController extends Controller
 {
     public function __construct(
         protected AppointmentService $appointmentService,
+        protected AppointmentWorkflowService $workflowService,
+        protected AssignmentLetterService $letterService,
     ) {}
 
     /**
@@ -86,10 +90,20 @@ class AppointmentController extends Controller
     {
         $this->authorize('view', $appointment);
 
-        $appointment->load(['visitor', 'staff', 'service']);
+        $appointment->load(['visitor', 'staff', 'service', 'logs.actor', 'assignmentLetter']);
+
+        // Determine available transitions for the frontend
+        $transitions = [
+            'can_approve' => in_array($appointment->status, ['Pending'], true),
+            'can_reject' => in_array($appointment->status, ['Pending'], true),
+            'can_cancel' => in_array($appointment->status, ['Pending', 'Approved'], true),
+            'can_reschedule' => in_array($appointment->status, ['Pending', 'Approved'], true),
+            'can_no_show' => $appointment->status === 'Approved',
+        ];
 
         return Inertia::render('appointments/show', [
             'appointment' => $appointment,
+            'transitions' => $transitions,
             'can' => [
                 'update' => $request->user()?->can('update', $appointment) ?? false,
                 'delete' => $request->user()?->can('delete', $appointment) ?? false,
@@ -142,5 +156,132 @@ class AppointmentController extends Controller
         return redirect()
             ->route('appointments.index')
             ->with('success', 'Janji temu berhasil dihapus.');
+    }
+
+    /**
+     * Approve the appointment.
+     */
+    public function approve(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('update', $appointment);
+
+        try {
+            $this->workflowService->approve($appointment, actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Janji temu disetujui.');
+    }
+
+    /**
+     * Reject the appointment.
+     */
+    public function reject(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('update', $appointment);
+
+        $reason = $request->input('reason');
+        if (empty($reason)) {
+            return redirect()->back()->with('error', 'Alasan penolakan wajib diisi.');
+        }
+
+        try {
+            $this->workflowService->reject($appointment, $reason, actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Janji temu ditolak.');
+    }
+
+    /**
+     * Cancel the appointment.
+     */
+    public function cancel(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('update', $appointment);
+
+        try {
+            $this->workflowService->cancel($appointment, $request->input('remarks'), actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Janji temu dibatalkan.');
+    }
+
+    /**
+     * Reschedule the appointment.
+     */
+    public function reschedule(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('update', $appointment);
+
+        $newScheduledAt = $request->input('scheduled_at');
+        if (empty($newScheduledAt)) {
+            return redirect()->back()->with('error', 'Jadwal baru wajib diisi.');
+        }
+
+        try {
+            $this->workflowService->reschedule($appointment, $newScheduledAt, $request->input('remarks'), actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Janji temu dijadwal ulang.');
+    }
+
+    /**
+     * Mark the appointment as No Show.
+     */
+    public function markNoShow(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('update', $appointment);
+
+        try {
+            $this->workflowService->markNoShow($appointment, $request->input('remarks'), actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Janji temu ditandai sebagai No Show.');
+    }
+
+    /**
+     * Upload assignment letter for the appointment.
+     */
+    public function uploadLetter(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('update', $appointment);
+
+        $request->validate([
+            'letter' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+        ]);
+
+        try {
+            $this->letterService->upload($appointment, $request->file('letter'));
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Surat tugas berhasil diunggah.');
+    }
+
+    /**
+     * Delete assignment letter from the appointment.
+     */
+    public function deleteLetter(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('update', $appointment);
+
+        $letter = $appointment->assignmentLetter;
+        if (! $letter) {
+            return redirect()->back()->with('error', 'Tidak ada surat tugas untuk dihapus.');
+        }
+
+        $this->letterService->delete($letter);
+
+        return redirect()->back()->with('success', 'Surat tugas berhasil dihapus.');
     }
 }

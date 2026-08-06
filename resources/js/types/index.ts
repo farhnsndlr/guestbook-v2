@@ -7,4 +7,5 @@ export type * from './service';
 export type * from './staff';
 export type * from './team';
 export type * from './ui';
+export type * from './visit';
 export type * from './visitor';

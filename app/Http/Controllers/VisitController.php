@@ -1,0 +1,209 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\Visit\StoreVisitRequest;
+use App\Http\Requests\Visit\UpdateVisitRequest;
+use App\Models\Service;
+use App\Models\Staff;
+use App\Models\Visit;
+use App\Models\Visitor;
+use App\Services\AssignmentLetterService;
+use App\Services\VisitManagementService;
+use App\Services\VisitWorkflowService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class VisitController extends Controller
+{
+    public function __construct(
+        protected VisitManagementService $visitService,
+        protected AssignmentLetterService $letterService,
+        protected VisitWorkflowService $workflowService,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $this->authorize('viewAny', Visit::class);
+
+        $filters = $request->only(['search', 'visit_status', 'visit_source', 'staff_id', 'sort_by', 'sort_direction']);
+        $visits = $this->visitService->list($filters, 10);
+
+        return Inertia::render('visits/index', [
+            'visits' => $visits,
+            'staff' => Staff::active()->orderBy('name')->get(['id', 'name']),
+            'filters' => [
+                'search' => $filters['search'] ?? '',
+                'visit_status' => $filters['visit_status'] ?? '',
+                'visit_source' => $filters['visit_source'] ?? '',
+                'staff_id' => $filters['staff_id'] ?? '',
+                'sort_by' => $filters['sort_by'] ?? 'created_at',
+                'sort_direction' => $filters['sort_direction'] ?? 'desc',
+            ],
+            'can' => [
+                'create' => $request->user()?->can('create', Visit::class) ?? false,
+            ],
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $this->authorize('create', Visit::class);
+
+        return Inertia::render('visits/create', [
+            'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
+            'staff' => Staff::active()->with('services')->orderBy('name')->get(),
+            'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+        ]);
+    }
+
+    public function store(StoreVisitRequest $request): RedirectResponse
+    {
+        try {
+            $this->visitService->create($request->validated());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('visits.index')->with('success', 'Kunjungan berhasil dibuat.');
+    }
+
+    public function show(Request $request, Visit $visit): Response
+    {
+        $this->authorize('view', $visit);
+
+        $visit->load(['visitor', 'appointment', 'staff', 'service', 'logs.actor', 'assignmentLetter']);
+
+        return Inertia::render('visits/show', [
+            'visit' => $visit,
+            'transitions' => [
+                'can_verify' => $visit->visit_status === 'Created',
+                'can_check_in' => $visit->visit_status === 'Verified',
+                'can_waiting' => $visit->visit_status === 'Checked-in',
+                'can_start_service' => $visit->visit_status === 'Waiting',
+                'can_complete' => $visit->visit_status === 'In Service',
+            ],
+            'can' => [
+                'update' => $request->user()?->can('update', $visit) ?? false,
+                'delete' => $request->user()?->can('delete', $visit) ?? false,
+            ],
+        ]);
+    }
+
+    public function edit(Request $request, Visit $visit): Response
+    {
+        $this->authorize('update', $visit);
+
+        return Inertia::render('visits/edit', [
+            'visit' => $visit,
+            'staff' => Staff::active()->with('services')->orderBy('name')->get(),
+            'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+        ]);
+    }
+
+    public function update(UpdateVisitRequest $request, Visit $visit): RedirectResponse
+    {
+        try {
+            $this->visitService->update($visit, $request->validated());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('visits.index')->with('success', 'Kunjungan berhasil diperbarui.');
+    }
+
+    public function destroy(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('delete', $visit);
+
+        $this->visitService->delete($visit);
+
+        return redirect()->route('visits.index')->with('success', 'Kunjungan berhasil dihapus.');
+    }
+
+    public function uploadLetter(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('update', $visit);
+
+        $request->validate(['letter' => ['required', 'file', 'mimes:pdf', 'max:10240']]);
+
+        try {
+            $this->letterService->upload($visit, $request->file('letter'));
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Surat tugas berhasil diunggah.');
+    }
+
+    public function deleteLetter(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('update', $visit);
+
+        $letter = $visit->assignmentLetter;
+        if (! $letter) {
+            return redirect()->back()->with('error', 'Tidak ada surat tugas.');
+        }
+
+        $this->letterService->delete($letter);
+
+        return redirect()->back()->with('success', 'Surat tugas berhasil dihapus.');
+    }
+
+    public function verify(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('update', $visit);
+        try {
+            $this->workflowService->verify($visit, $request->input('remarks'), actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+        return redirect()->back()->with('success', 'Kunjungan diverifikasi.');
+    }
+
+    public function checkIn(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('update', $visit);
+        try {
+            $this->workflowService->checkIn($visit, $request->input('remarks'), actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+        return redirect()->back()->with('success', 'Pengunjung berhasil check-in.');
+    }
+
+    public function waiting(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('update', $visit);
+        try {
+            $this->workflowService->waiting($visit, $request->input('remarks'), actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+        return redirect()->back()->with('success', 'Pengunjung menunggu.');
+    }
+
+    public function startService(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('update', $visit);
+        try {
+            $this->workflowService->startService($visit, $request->input('remarks'), actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+        return redirect()->back()->with('success', 'Pelayanan dimulai.');
+    }
+
+    public function complete(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('update', $visit);
+        try {
+            $this->workflowService->complete($visit, $request->input('remarks'), actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+        return redirect()->back()->with('success', 'Kunjungan selesai.');
+    }
+}

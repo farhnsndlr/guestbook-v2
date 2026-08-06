@@ -1,6 +1,7 @@
 export type * from './appointment';
 export type * from './auth';
 export type * from './common';
+export type * from './feedback';
 export type * from './navigation';
 export type * from './position';
 export type * from './service';

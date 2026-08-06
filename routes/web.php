@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\ServiceController;
@@ -21,6 +22,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);
     Route::resource('visits', VisitController::class);
+    Route::resource('feedback', FeedbackController::class)->only(['index', 'show', 'destroy']);
+    Route::post('visits/{visit}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
 
     Route::prefix('visits/{visit}')->name('visits.')->group(function () {
         Route::post('letter', [VisitController::class, 'uploadLetter'])->name('letter.upload');

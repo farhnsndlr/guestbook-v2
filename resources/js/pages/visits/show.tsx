@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Calendar, CheckCircle2, Clock, FileText, Hash, Pencil, Trash2, Upload, User, Users, XCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle2, Clock, FileText, Hash, MessageSquare, Pencil, Star, Trash2, Upload, User, Users, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
@@ -11,6 +11,44 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem, Visit } from '@/types';
+
+function FeedbackForm({ visitId }: { visitId: string }) {
+    const { data, setData, post, processing, errors } = useForm({
+        rating: 0,
+        comment: '',
+    });
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        post(`/visits/${visitId}/feedback`, {
+            onSuccess: () => toast.success('Feedback berhasil dikirim. Terima kasih!'),
+            onError: () => toast.error('Gagal mengirim feedback.'),
+        });
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <Label className="text-sm">Rating <span className="text-destructive">*</span></Label>
+                <div className="flex gap-1 mt-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                        <button key={star} type="button" onClick={() => setData('rating', star)} className="focus:outline-none">
+                            <Star className={`h-8 w-8 transition-colors ${star <= data.rating ? 'fill-amber-400 text-amber-400' : 'text-muted hover:text-amber-300'}`} />
+                        </button>
+                    ))}
+                </div>
+                {errors.rating && <p className="text-xs text-destructive mt-1">{errors.rating}</p>}
+            </div>
+            <div>
+                <Label htmlFor="comment" className="text-sm">Komentar <span className="text-xs text-muted-foreground">(Opsional)</span></Label>
+                <textarea id="comment" rows={3} className="flex w-full rounded-md border px-3 py-2 text-sm mt-1" placeholder="Tulis komentar..." value={data.comment} onChange={(e) => setData('comment', e.target.value)} />
+            </div>
+            <Button type="submit" disabled={processing || data.rating === 0} className="gap-2">
+                {processing && <Spinner />}Kirim Feedback
+            </Button>
+        </form>
+    );
+}
 
 type Props = {
     visit: Visit;
@@ -94,6 +132,33 @@ export default function VisitShow({ visit, transitions, can }: Props) {
                         </CardContent>
                     </Card>
                 </div>
+
+                {/* Feedback Section */}
+                {visit.visit_status === 'Completed' && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-lg font-semibold flex items-center gap-2"><MessageSquare className="h-5 w-5 text-primary" />Feedback</CardTitle>
+                            <CardDescription>Umpan balik dari pengunjung.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {(visit as any).feedback ? (
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm text-muted-foreground">Rating:</span>
+                                        <div className="flex gap-0.5">{Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-5 w-5 ${i < ((visit as any).feedback.rating) ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} />)}</div>
+                                        <span className="text-sm font-medium">{((visit as any).feedback.rating)}/5</span>
+                                    </div>
+                                    {((visit as any).feedback.comment) && (
+                                        <div><span className="text-sm text-muted-foreground">Komentar: </span><span className="text-sm">{((visit as any).feedback.comment)}</span></div>
+                                    )}
+                                    <p className="text-xs text-muted-foreground">Dikirim: {new Date(((visit as any).feedback.submitted_at)).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                                </div>
+                            ) : (
+                                <FeedbackForm visitId={visit.id} />
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* Riwayat Status */}
                 <Card><CardHeader><CardTitle className="text-lg font-semibold">Riwayat Status</CardTitle><CardDescription>Log perubahan status kunjungan.</CardDescription></CardHeader>

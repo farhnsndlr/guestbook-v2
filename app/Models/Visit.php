@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -90,6 +91,11 @@ class Visit extends Model
     public function assignmentLetter(): MorphOne
     {
         return $this->morphOne(AssignmentLetter::class, 'assignable');
+    }
+
+    public function feedback(): HasOne
+    {
+        return $this->hasOne(Feedback::class, 'visit_id', 'id');
     }
 
     public function logs(): HasMany

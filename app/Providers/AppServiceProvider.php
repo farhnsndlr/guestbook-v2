@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\RoleName;
 use App\Models\Appointment;
+use App\Models\Feedback;
 use App\Models\Position;
 use App\Models\Service;
 use App\Models\Staff;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Policies\AppointmentPolicy;
+use App\Policies\FeedbackPolicy;
 use App\Policies\PositionPolicy;
 use App\Policies\ServicePolicy;
 use App\Policies\StaffPolicy;
@@ -101,6 +103,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Visitor::class, VisitorPolicy::class);
         Gate::policy(Appointment::class, AppointmentPolicy::class);
         Gate::policy(Visit::class, VisitPolicy::class);
+        Gate::policy(Feedback::class, FeedbackPolicy::class);
 
         // Implicitly grant Administrator role all permissions
         Gate::before(function (User $user, string $ability): ?bool {

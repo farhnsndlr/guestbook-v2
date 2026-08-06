@@ -32,6 +32,7 @@ class RbacService
                 PermissionName::APPOINTMENTS_VIEW,
                 PermissionName::APPOINTMENTS_CREATE,
                 PermissionName::FEEDBACK_VIEW,
+                PermissionName::FEEDBACK_CREATE,
                 PermissionName::DASHBOARD_VIEW,
             ],
 

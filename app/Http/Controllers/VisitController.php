@@ -74,7 +74,7 @@ class VisitController extends Controller
     {
         $this->authorize('view', $visit);
 
-        $visit->load(['visitor', 'appointment', 'staff', 'service', 'logs.actor', 'assignmentLetter']);
+        $visit->load(['visitor', 'appointment', 'staff', 'service', 'logs.actor', 'assignmentLetter', 'feedback']);
 
         return Inertia::render('visits/show', [
             'visit' => $visit,

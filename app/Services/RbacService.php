@@ -5,10 +5,9 @@ namespace App\Services;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\PermissionRegistrar;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\RoleSeeder;
 
 class RbacService
 {
@@ -53,6 +52,7 @@ class RbacService
                 PermissionName::FEEDBACK_VIEW,
                 PermissionName::VISITORS_VIEW,
                 PermissionName::APPOINTMENTS_VIEW,
+                PermissionName::MASTER_DATA_VIEW,
             ],
 
             RoleName::REGISTERED_VISITOR->value => [
@@ -64,32 +64,6 @@ class RbacService
                 PermissionName::DASHBOARD_VIEW,
             ],
         ];
-    }
-
-    /**
-     * Synchronize and seed all roles, permissions, and their mappings in the database.
-     */
-    public function syncRolesAndPermissions(): void
-    {
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-        DB::transaction(function (): void {
-            // 1. Create or update all permissions
-            foreach (PermissionName::cases() as $permissionEnum) {
-                Permission::findOrCreate($permissionEnum->value, 'web');
-            }
-
-            // 2. Create or update all roles and assign mapped permissions
-            $map = $this->getRolePermissionsMap();
-
-            foreach ($map as $roleName => $permissionEnums) {
-                $role = Role::findOrCreate($roleName, 'web');
-                $permissionNames = array_map(fn (PermissionName $p) => $p->value, $permissionEnums);
-                $role->syncPermissions($permissionNames);
-            }
-        });
-
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     /**
@@ -116,5 +90,16 @@ class RbacService
     public function hasPermission(User $user, PermissionName $permission): bool
     {
         return $user->hasPermissionTo($permission->value);
+    }
+
+    /**
+     * Synchronize and seed all roles, permissions, and their mappings in the database.
+     * Convenience method for seeding; delegates to dedicated seeders.
+     */
+    public function syncRolesAndPermissions(): void
+    {
+        (new PermissionSeeder)->run();
+        (new RoleSeeder)->run();
+        (new RolePermissionSeeder)->run();
     }
 }

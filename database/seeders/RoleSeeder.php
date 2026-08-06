@@ -19,5 +19,7 @@ class RoleSeeder extends Seeder
         foreach (RoleName::cases() as $roleEnum) {
             Role::findOrCreate($roleEnum->value, 'web');
         }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

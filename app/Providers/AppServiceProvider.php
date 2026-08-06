@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Enums\RoleName;
 use App\Models\User;
+use App\Models\WorkUnit;
 use App\Policies\UserPolicy;
+use App\Policies\WorkUnitPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -80,6 +82,7 @@ class AppServiceProvider extends ServiceProvider
     protected function configureAuthorization(): void
     {
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(WorkUnit::class, WorkUnitPolicy::class);
 
         // Implicitly grant Administrator role all permissions
         Gate::before(function (User $user, string $ability): ?bool {

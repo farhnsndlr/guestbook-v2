@@ -19,5 +19,7 @@ class PermissionSeeder extends Seeder
         foreach (PermissionName::cases() as $permissionEnum) {
             Permission::findOrCreate($permissionEnum->value, 'web');
         }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

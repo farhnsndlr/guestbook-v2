@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             WorkUnitSeeder::class,
             TeamSeeder::class,
+            PositionSeeder::class,
         ]);
 
         $admin = User::firstOrCreate(

@@ -47,6 +47,44 @@ class StorePublicGuestbookRequest extends FormRequest
     }
 
     /**
+     * Custom validation messages in Indonesian.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
+            'nama_lengkap.string' => 'Nama lengkap harus berupa teks.',
+            'nama_lengkap.max' => 'Nama lengkap maksimal 255 karakter.',
+            'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'jenis_kelamin.in' => 'Pilihan jenis kelamin tidak valid.',
+            'alamat.required' => 'Alamat tempat tinggal wajib diisi.',
+            'alamat.max' => 'Alamat tempat tinggal maksimal 1000 karakter.',
+            'jenis_identitas.required' => 'Jenis identitas wajib dipilih.',
+            'jenis_identitas.in' => 'Pilihan jenis identitas tidak valid.',
+            'nomor_identitas.required' => 'Nomor identitas wajib diisi.',
+            'nomor_identitas.max' => 'Nomor identitas maksimal 50 karakter.',
+            'telepon.required' => 'Nomor telepon wajib diisi.',
+            'telepon.max' => 'Nomor telepon maksimal 20 karakter.',
+            'email.email' => 'Format alamat email tidak valid.',
+            'email.max' => 'Alamat email maksimal 255 karakter.',
+            'instansi.required' => 'Nama instansi wajib diisi.',
+            'instansi.max' => 'Nama instansi maksimal 255 karakter.',
+            'jabatan.required' => 'Jabatan wajib diisi.',
+            'jabatan.max' => 'Jabatan maksimal 255 karakter.',
+            'layanan_id.required' => 'Layanan wajib dipilih.',
+            'layanan_id.exists' => 'Layanan yang dipilih tidak valid.',
+            'pegawai_id.required' => 'Pegawai yang dituju wajib dipilih.',
+            'pegawai_id.exists' => 'Pegawai yang dipilih tidak valid.',
+            'catatan.max' => 'Catatan tambahan maksimal 5000 karakter.',
+            'surat_tugas.file' => 'Surat tugas harus berupa file.',
+            'surat_tugas.mimes' => 'Surat tugas harus berformat PDF.',
+            'surat_tugas.max' => 'Ukuran surat tugas maksimal 10 MB.',
+        ];
+    }
+
+    /**
      * Custom validation attribute names in Indonesian.
      *
      * @return array<string, string>

@@ -23,6 +23,22 @@ class GuestbookController extends Controller
      */
     public function create(): Response
     {
+        $nowWib = now()->setTimezone('Asia/Jakarta');
+        $dayOfWeek = (int) $nowWib->isoFormat('E');
+        $isClosedDay = $dayOfWeek < 1 || $dayOfWeek > 4;
+        $isClosedTime = $nowWib->format('H:i:s') > '16:00:00';
+        $isClosed = $isClosedDay || $isClosedTime;
+
+        $closedReason = null;
+        $closedMessage = null;
+        if ($isClosedDay) {
+            $closedReason = 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.';
+            $closedMessage = 'Silakan kembali pada hari dan jam layanan tersebut untuk mengajukan kunjungan langsung.';
+        } elseif ($isClosedTime) {
+            $closedReason = 'Maaf, layanan kunjungan langsung untuk hari ini sudah ditutup.';
+            $closedMessage = 'Silakan kembali pada hari layanan berikutnya.';
+        }
+
         return Inertia::render('public/guestbook', [
             'services' => Service::active()
                 ->orderBy('name')
@@ -32,6 +48,10 @@ class GuestbookController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name', 'email']),
             'identificationTypes' => IdentificationType::values(),
+            'isClosed' => $isClosed,
+            'closedReason' => $closedReason,
+            'closedMessage' => $closedMessage,
+            'serverTime' => $nowWib->format('H:i:s'),
         ]);
     }
 

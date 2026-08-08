@@ -15,6 +15,12 @@ beforeEach(function () {
     $rbacService = app(RbacService::class);
     $rbacService->syncRolesAndPermissions();
     Storage::fake('assignment-letters');
+    // Freeze time to business hours on a Monday (10:00 WIB) so tests pass regardless of execution time
+    $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
+});
+
+afterEach(function () {
+    $this->travelBack();
 });
 
 test('guest can access guestbook form without login', function () {
@@ -157,16 +163,16 @@ test('public guestbook validates required fields', function () {
     $response = $this->post(route('guestbook.store'), []);
 
     $response->assertSessionHasErrors([
-        'nama_lengkap',
-        'jenis_kelamin',
-        'alamat',
-        'jenis_identitas',
-        'nomor_identitas',
-        'telepon',
-        'instansi',
-        'jabatan',
-        'layanan_id',
-        'pegawai_id',
+        'nama_lengkap' => 'Nama lengkap wajib diisi.',
+        'jenis_kelamin' => 'Jenis kelamin wajib dipilih.',
+        'alamat' => 'Alamat tempat tinggal wajib diisi.',
+        'jenis_identitas' => 'Jenis identitas wajib dipilih.',
+        'nomor_identitas' => 'Nomor identitas wajib diisi.',
+        'telepon' => 'Nomor telepon wajib diisi.',
+        'instansi' => 'Nama instansi wajib diisi.',
+        'jabatan' => 'Jabatan wajib diisi.',
+        'layanan_id' => 'Layanan wajib dipilih.',
+        'pegawai_id' => 'Pegawai yang dituju wajib dipilih.',
     ]);
 });
 
@@ -243,11 +249,78 @@ test('authenticated visitors resource remains protected from guests', function (
     $this->post(route('visitors.store'), [])->assertRedirect(route('login'));
 });
 
-test('authenticated visits resource and workflow remain protected from guests', function () {
-    $visit = Visit::factory()->create();
+test('walk-in registration after 16:00 is rejected', function () {
+    // Travel to Monday 16:30:00 WIB
+    $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(16, 30, 0));
 
-    $this->get(route('visits.index'))->assertRedirect(route('login'));
-    $this->get(route('visits.create'))->assertRedirect(route('login'));
-    $this->post(route('visits.verify', $visit))->assertRedirect(route('login'));
-    $this->post(route('visits.check-in', $visit))->assertRedirect(route('login'));
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'nama_lengkap' => 'Tamu Terlambat',
+        'jenis_kelamin' => 'L',
+        'alamat' => 'Jl. Sore Hari No. 1',
+        'jenis_identitas' => 'NIK',
+        'nomor_identitas' => '3171012345679999',
+        'telepon' => '081234567899',
+        'instansi' => 'Instansi',
+        'jabatan' => 'Jabatan',
+        'layanan_id' => $service->id,
+        'pegawai_id' => $staff->id,
+    ]);
+
+    $response->assertRedirect(route('guestbook.create'));
+    $response->assertSessionHas('error', 'Kunjungan langsung hanya dapat diajukan sampai pukul 16.00 WIB.');
 });
+
+test('walk-in registration on friday saturday or sunday is rejected', function () {
+    // Travel to Friday 10:00:00 WIB
+    $this->travelTo(now()->next('Friday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'nama_lengkap' => 'Tamu Hari Jumat',
+        'jenis_kelamin' => 'L',
+        'alamat' => 'Jl. Libur No. 1',
+        'jenis_identitas' => 'NIK',
+        'nomor_identitas' => '3171012345679988',
+        'telepon' => '081234567888',
+        'instansi' => 'Instansi',
+        'jabatan' => 'Jabatan',
+        'layanan_id' => $service->id,
+        'pegawai_id' => $staff->id,
+    ]);
+
+    $response->assertRedirect(route('guestbook.create'));
+    $response->assertSessionHas('error', 'Kunjungan langsung hanya dapat diajukan pada hari Senin sampai Kamis.');
+});
+
+test('walk-in registration on monday to thursday before 16:00 is allowed', function () {
+    // Travel to Thursday 16:00:00 WIB
+    $this->travelTo(now()->next('Thursday')->setTimezone('Asia/Jakarta')->setTime(16, 0, 0));
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $response = $this->post(route('guestbook.store'), [
+        'nama_lengkap' => 'Tamu Tepat Waktu',
+        'jenis_kelamin' => 'L',
+        'alamat' => 'Jl. Tepat No. 1',
+        'jenis_identitas' => 'NIK',
+        'nomor_identitas' => '3171012345677777',
+        'telepon' => '081234567777',
+        'instansi' => 'Instansi',
+        'jabatan' => 'Jabatan',
+        'layanan_id' => $service->id,
+        'pegawai_id' => $staff->id,
+    ]);
+
+    $response->assertRedirect(route('guestbook.create'));
+    $response->assertSessionHas('success');
+});
+

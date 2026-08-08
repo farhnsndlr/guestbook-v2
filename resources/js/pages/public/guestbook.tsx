@@ -1,6 +1,14 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import React, { useId, useMemo, useRef } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 
 type ServiceItem = {
     id: string;
@@ -19,15 +27,75 @@ type Props = {
     services: ServiceItem[];
     staff: StaffItem[];
     identificationTypes?: string[];
+    isClosed?: boolean;
+    closedReason?: string | null;
+    closedMessage?: string | null;
+    serverTime?: string;
 };
 
-export default function GuestbookCreate({ services, staff }: Props) {
+export default function GuestbookCreate({ services, staff, isClosed, closedReason, closedMessage }: Props) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const dateInputId = useId();
     const timeInputId = useId();
     const { flash } = usePage<{ flash?: { success?: string; error?: string } }>().props;
 
-    const { data, setData, post, processing, errors, reset } = useForm<{
+    // Realtime live clock for current guestbook submission
+    const [currentTime, setCurrentTime] = React.useState(() => {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} WIB`;
+    });
+
+    // Determine if schedule is closed (Monday-Thursday only, 00:00 - 16:00 WIB)
+    const scheduleStatus = useMemo(() => {
+        if (isClosed !== undefined) {
+            return {
+                isClosed,
+                reason: closedReason || (isClosed ? 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.' : ''),
+                actionText: closedMessage || (isClosed ? 'Silakan kembali pada hari dan jam layanan tersebut untuk mengajukan kunjungan langsung.' : ''),
+            };
+        }
+
+        const now = new Date();
+        const day = now.getDay(); // 0 = Sunday, 1 = Monday, ..., 4 = Thursday, 5 = Friday, 6 = Saturday
+        const isNotMonToThu = day < 1 || day > 4;
+        const isPast16 = now.getHours() > 16 || (now.getHours() === 16 && (now.getMinutes() > 0 || now.getSeconds() > 0));
+
+        if (isNotMonToThu) {
+            return {
+                isClosed: true,
+                reason: 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.',
+                actionText: 'Silakan kembali pada hari dan jam layanan tersebut untuk mengajukan kunjungan langsung.',
+            };
+        }
+
+        if (isPast16) {
+            return {
+                isClosed: true,
+                reason: 'Maaf, layanan kunjungan langsung untuk hari ini sudah ditutup.',
+                actionText: 'Silakan kembali pada hari layanan berikutnya.',
+            };
+        }
+
+        return { isClosed: false, reason: '', actionText: '' };
+    }, [isClosed, closedReason, closedMessage]);
+
+    // Automatically open closed modal on initial visit if service is closed
+    const [isClosedModalOpen, setIsClosedModalOpen] = useState(scheduleStatus.isClosed);
+
+    const handleCloseServiceModal = () => {
+        setIsClosedModalOpen(false);
+        router.visit('/');
+    };
+
+    React.useEffect(() => {
+        const timer = setInterval(() => {
+            const d = new Date();
+            setCurrentTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} WIB`);
+        }, 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    const { data, setData, post, processing, errors, reset, clearErrors } = useForm<{
         nama_lengkap: string;
         jenis_kelamin: string;
         alamat: string;
@@ -45,7 +113,7 @@ export default function GuestbookCreate({ services, staff }: Props) {
         nama_lengkap: '',
         jenis_kelamin: '',
         alamat: '',
-        jenis_identitas: 'KTP',
+        jenis_identitas: '',
         nomor_identitas: '',
         telepon: '',
         email: '',
@@ -56,6 +124,68 @@ export default function GuestbookCreate({ services, staff }: Props) {
         catatan: '',
         surat_tugas: null,
     });
+
+    const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+    const mergedErrors = useMemo(() => ({
+        ...errors,
+        ...clientErrors,
+    }), [errors, clientErrors]);
+
+    const clearFieldError = (field: string) => {
+        if (clientErrors[field]) {
+            setClientErrors((prev) => {
+                const next = { ...prev };
+                delete next[field];
+                return next;
+            });
+        }
+        if (errors[field as keyof typeof errors]) {
+            clearErrors(field as keyof typeof errors);
+        }
+    };
+
+    const validateForm = () => {
+        const newErrors: Record<string, string> = {};
+
+        if (!data.nama_lengkap.trim()) {
+            newErrors.nama_lengkap = 'Nama lengkap wajib diisi.';
+        }
+        if (!data.jenis_kelamin) {
+            newErrors.jenis_kelamin = 'Jenis kelamin wajib dipilih.';
+        }
+        if (!data.alamat.trim()) {
+            newErrors.alamat = 'Alamat tempat tinggal wajib diisi.';
+        }
+        if (!data.jenis_identitas) {
+            newErrors.jenis_identitas = 'Jenis identitas wajib dipilih.';
+        }
+        if (!data.nomor_identitas.trim()) {
+            newErrors.nomor_identitas = 'Nomor identitas wajib diisi.';
+        }
+        if (!data.telepon.trim()) {
+            newErrors.telepon = 'Nomor telepon wajib diisi.';
+        }
+        if (data.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+            newErrors.email = 'Format alamat email tidak valid.';
+        }
+        if (!data.instansi.trim()) {
+            newErrors.instansi = 'Nama instansi wajib diisi.';
+        }
+        if (!data.jabatan.trim()) {
+            newErrors.jabatan = 'Jabatan wajib diisi.';
+        }
+        if (!data.layanan_id) {
+            newErrors.layanan_id = 'Layanan wajib dipilih.';
+        }
+        if (!data.pegawai_id) {
+            newErrors.pegawai_id = 'Pegawai yang dituju wajib dipilih.';
+        }
+
+        setClientErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
 
     // Display currentDate (formatted in Indonesian)
     const todayFormatted = useMemo(() => {
@@ -80,6 +210,8 @@ export default function GuestbookCreate({ services, staff }: Props) {
 
     const handleServiceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const newServiceId = e.target.value;
+        clearFieldError('layanan_id');
+        clearFieldError('pegawai_id');
         setData((prev) => ({
             ...prev,
             layanan_id: newServiceId,
@@ -89,15 +221,39 @@ export default function GuestbookCreate({ services, staff }: Props) {
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
+            clearFieldError('surat_tugas');
             setData('surat_tugas', e.target.files[0]);
         }
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (scheduleStatus.isClosed) {
+            toast.error(scheduleStatus.reason || 'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.');
+            return;
+        }
+
+        if (processing) return;
+
+        if (validateForm()) {
+            setIsConfirmOpen(true);
+        }
+    };
+
+    const handleConfirmSubmit = () => {
+        if (scheduleStatus.isClosed) {
+            setIsConfirmOpen(false);
+            toast.error(scheduleStatus.reason || 'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.');
+            return;
+        }
+
+        if (processing) return;
+
         post('/guestbook', {
             forceFormData: true,
             onSuccess: () => {
+                setIsConfirmOpen(false);
+                setClientErrors({});
                 reset();
                 if (fileInputRef.current) {
                     fileInputRef.current.value = '';
@@ -105,6 +261,7 @@ export default function GuestbookCreate({ services, staff }: Props) {
                 toast.success('Buku tamu berhasil diisi.');
             },
             onError: () => {
+                setIsConfirmOpen(false);
                 toast.error('Mohon periksa kembali isian formulir.');
             },
         });
@@ -172,7 +329,13 @@ export default function GuestbookCreate({ services, staff }: Props) {
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-8">
+                    {flash?.error && (
+                        <div className="mb-8 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium">
+                            {flash.error}
+                        </div>
+                    )}
+
+                    <form onSubmit={handleFormSubmit} noValidate className="space-y-8">
                         {/* SECTION 1: DATA PENGUNJUNG */}
                         <div>
                             <h2 className="text-[18px] md:text-[20px] font-semibold text-[#00609b] mb-6 mt-4 flex items-center gap-2">
@@ -186,16 +349,22 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Nama Lengkap <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.nama_lengkap
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="nama_lengkap"
                                         name="nama_lengkap"
-                                        required
                                         type="text"
                                         value={data.nama_lengkap}
-                                        onChange={(e) => setData('nama_lengkap', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('nama_lengkap');
+                                            setData('nama_lengkap', e.target.value);
+                                        }}
                                     />
-                                    {errors.nama_lengkap && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.nama_lengkap}</span>
+                                    {mergedErrors.nama_lengkap && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.nama_lengkap}</span>
                                     )}
                                 </div>
 
@@ -205,19 +374,25 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Jenis Kelamin <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <select
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.jenis_kelamin
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="jenis_kelamin"
                                         name="jenis_kelamin"
-                                        required
                                         value={data.jenis_kelamin}
-                                        onChange={(e) => setData('jenis_kelamin', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('jenis_kelamin');
+                                            setData('jenis_kelamin', e.target.value);
+                                        }}
                                     >
                                         <option disabled value="">-- Pilih Jenis Kelamin --</option>
                                         <option value="L">Laki-laki</option>
                                         <option value="P">Perempuan</option>
                                     </select>
-                                    {errors.jenis_kelamin && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.jenis_kelamin}</span>
+                                    {mergedErrors.jenis_kelamin && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.jenis_kelamin}</span>
                                     )}
                                 </div>
 
@@ -227,16 +402,22 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Alamat Tempat Tinggal <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <textarea
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.alamat
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="alamat"
                                         name="alamat"
-                                        required
                                         rows={2}
                                         value={data.alamat}
-                                        onChange={(e) => setData('alamat', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('alamat');
+                                            setData('alamat', e.target.value);
+                                        }}
                                     />
-                                    {errors.alamat && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.alamat}</span>
+                                    {mergedErrors.alamat && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.alamat}</span>
                                     )}
                                 </div>
 
@@ -246,18 +427,25 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Jenis Identitas <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <select
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.jenis_identitas
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="jenis_identitas"
                                         name="jenis_identitas"
-                                        required
                                         value={data.jenis_identitas}
-                                        onChange={(e) => setData('jenis_identitas', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('jenis_identitas');
+                                            setData('jenis_identitas', e.target.value);
+                                        }}
                                     >
-                                        <option value="KTP">KTP / NIK</option>
+                                        <option disabled value="">Pilih Jenis Identitas</option>
+                                        <option value="NIK">NIK</option>
                                         <option value="NUPTK">NUPTK</option>
                                     </select>
-                                    {errors.jenis_identitas && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.jenis_identitas}</span>
+                                    {mergedErrors.jenis_identitas && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.jenis_identitas}</span>
                                     )}
                                 </div>
 
@@ -267,16 +455,22 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Nomor Identitas <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.nomor_identitas
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="nomor_identitas"
                                         name="nomor_identitas"
-                                        required
                                         type="text"
                                         value={data.nomor_identitas}
-                                        onChange={(e) => setData('nomor_identitas', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('nomor_identitas');
+                                            setData('nomor_identitas', e.target.value);
+                                        }}
                                     />
-                                    {errors.nomor_identitas && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.nomor_identitas}</span>
+                                    {mergedErrors.nomor_identitas && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.nomor_identitas}</span>
                                     )}
                                 </div>
 
@@ -286,15 +480,22 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Alamat Email
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.email
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="email"
                                         name="email"
                                         type="email"
                                         value={data.email}
-                                        onChange={(e) => setData('email', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('email');
+                                            setData('email', e.target.value);
+                                        }}
                                     />
-                                    {errors.email && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.email}</span>
+                                    {mergedErrors.email && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.email}</span>
                                     )}
                                 </div>
                             </div>
@@ -313,16 +514,22 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Nama Instansi <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.instansi
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="instansi"
                                         name="instansi"
-                                        required
                                         type="text"
                                         value={data.instansi}
-                                        onChange={(e) => setData('instansi', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('instansi');
+                                            setData('instansi', e.target.value);
+                                        }}
                                     />
-                                    {errors.instansi && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.instansi}</span>
+                                    {mergedErrors.instansi && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.instansi}</span>
                                     )}
                                 </div>
 
@@ -332,16 +539,22 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Jabatan <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.jabatan
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="jabatan"
                                         name="jabatan"
-                                        required
                                         type="text"
                                         value={data.jabatan}
-                                        onChange={(e) => setData('jabatan', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('jabatan');
+                                            setData('jabatan', e.target.value);
+                                        }}
                                     />
-                                    {errors.jabatan && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.jabatan}</span>
+                                    {mergedErrors.jabatan && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.jabatan}</span>
                                     )}
                                 </div>
 
@@ -351,16 +564,22 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Nomor Telepon <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.telepon
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="telepon"
                                         name="telepon"
-                                        required
                                         type="tel"
                                         value={data.telepon}
-                                        onChange={(e) => setData('telepon', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('telepon');
+                                            setData('telepon', e.target.value);
+                                        }}
                                     />
-                                    {errors.telepon && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.telepon}</span>
+                                    {mergedErrors.telepon && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.telepon}</span>
                                     )}
                                 </div>
                             </div>
@@ -379,10 +598,13 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Layanan <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <select
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.layanan_id
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="layanan"
                                         name="layanan_id"
-                                        required
                                         value={data.layanan_id}
                                         onChange={handleServiceChange}
                                     >
@@ -393,8 +615,8 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                             </option>
                                         ))}
                                     </select>
-                                    {errors.layanan_id && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.layanan_id}</span>
+                                    {mergedErrors.layanan_id && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.layanan_id}</span>
                                     )}
                                 </div>
 
@@ -404,13 +626,19 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Berkeinginan Bertemu <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <select
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.pegawai_id
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="pegawai"
                                         name="pegawai_id"
-                                        required
                                         disabled={!data.layanan_id}
                                         value={data.pegawai_id}
-                                        onChange={(e) => setData('pegawai_id', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('pegawai_id');
+                                            setData('pegawai_id', e.target.value);
+                                        }}
                                     >
                                         <option value="">
                                             {data.layanan_id
@@ -425,8 +653,8 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                             </option>
                                         ))}
                                     </select>
-                                    {errors.pegawai_id && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.pegawai_id}</span>
+                                    {mergedErrors.pegawai_id && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.pegawai_id}</span>
                                     )}
                                 </div>
 
@@ -451,13 +679,16 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Waktu Pertemuan <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] cursor-default opacity-85"
+                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] font-medium cursor-default opacity-90"
                                         id={timeInputId}
                                         name="waktu_pertemuan"
                                         readOnly
                                         type="text"
-                                        value="Saat Kedatangan (Langsung)"
+                                        value={currentTime}
                                     />
+                                    <span className="text-[11px] text-[#404751] mt-1">
+                                        Waktu real-time kedatangan (Layanan dibuka s.d. 16:00 WIB)
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -483,7 +714,11 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                                 fileInputRef.current?.click();
                                             }
                                         }}
-                                        className="w-full bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg border-2 border-dashed border-[#dce9ff] p-8 flex flex-col items-center justify-center cursor-pointer hover:bg-[#f8f9ff] transition-colors focus:outline-none focus:ring-2 focus:ring-[#00609b]/30"
+                                        className={`w-full bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg border-2 border-dashed p-8 flex flex-col items-center justify-center cursor-pointer hover:bg-[#f8f9ff] transition-colors focus:outline-none focus:ring-2 ${
+                                            mergedErrors.surat_tugas
+                                                ? 'border-[#ba1a1a] focus:ring-[#ba1a1a]/30'
+                                                : 'border-[#dce9ff] focus:ring-[#00609b]/30'
+                                        }`}
                                     >
                                         <span className="material-symbols-outlined text-4xl text-[#00609b] mb-3 opacity-80">
                                             upload_file
@@ -506,8 +741,8 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                             onChange={handleFileChange}
                                         />
                                     </div>
-                                    {errors.surat_tugas && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.surat_tugas}</span>
+                                    {mergedErrors.surat_tugas && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.surat_tugas}</span>
                                     )}
                                 </div>
 
@@ -516,16 +751,23 @@ export default function GuestbookCreate({ services, staff }: Props) {
                                         Catatan Tambahan
                                     </label>
                                     <textarea
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e]"
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                            mergedErrors.catatan
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
                                         id="catatan"
                                         name="catatan"
                                         placeholder="Tambahkan catatan jika perlu..."
                                         rows={4}
                                         value={data.catatan}
-                                        onChange={(e) => setData('catatan', e.target.value)}
+                                        onChange={(e) => {
+                                            clearFieldError('catatan');
+                                            setData('catatan', e.target.value);
+                                        }}
                                     />
-                                    {errors.catatan && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{errors.catatan}</span>
+                                    {mergedErrors.catatan && (
+                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.catatan}</span>
                                     )}
                                 </div>
                             </div>
@@ -541,15 +783,123 @@ export default function GuestbookCreate({ services, staff }: Props) {
                             </Link>
                             <button
                                 className="w-full md:w-auto bg-[#067ac1] text-white rounded-lg neo-raised py-3 px-8 font-semibold text-[16px] transition-all duration-200 hover:shadow-neo-subtle active:neo-sunken disabled:opacity-50 disabled:cursor-not-allowed"
-                                disabled={processing}
+                                disabled={processing || scheduleStatus.isClosed}
                                 type="submit"
                             >
-                                {processing ? 'Menyimpan...' : 'Simpan Kunjungan'}
+                                {processing ? 'Menyimpan...' : scheduleStatus.isClosed ? 'Layanan Ditutup' : 'Simpan Kunjungan'}
                             </button>
                         </div>
                     </form>
                 </div>
             </main>
+
+            {/* Custom Neumorphic Confirmation Dialog */}
+            <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+                <DialogContent
+                    className="bg-[#f8f9ff] rounded-2xl border border-white/60 p-6 sm:p-8 max-w-[440px] text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
+                >
+                    <div className="flex flex-col items-center text-center">
+                        {/* Subtle confirmation icon matching page theme */}
+                        <div className="size-12 rounded-full bg-[#f0f2f5] border border-white/70 shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff] p-2 flex items-center justify-center mb-4 text-[#00609b]">
+                            <span className="material-symbols-outlined text-2xl">help_outline</span>
+                        </div>
+
+                        <DialogHeader className="flex flex-col items-center text-center space-y-2">
+                            <DialogTitle className="text-[20px] font-bold text-[#00609b]">
+                                Konfirmasi Kunjungan
+                            </DialogTitle>
+                            <DialogDescription className="text-[14px] text-[#404751] leading-relaxed">
+                                Apakah Anda yakin data kunjungan yang Anda masukkan sudah benar?
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <p className="text-[12px] text-[#404751]/80 mt-2">
+                            Pastikan seluruh data sudah sesuai sebelum menyimpan kunjungan.
+                        </p>
+
+                        <DialogFooter className="mt-6 w-full flex flex-row justify-center gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setIsConfirmOpen(false)}
+                                disabled={processing}
+                                className="flex-1 bg-[#f8f9ff] text-[#00609b] rounded-lg border border-white/70 shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] py-2.5 px-4 font-semibold text-[14px] transition-all duration-200 hover:shadow-[1px_1px_3px_#d1d9e6,-1px_-1px_3px_#ffffff] active:shadow-[inset_2px_2px_4px_#d1d9e6,inset_-2px_-2px_4px_#ffffff] disabled:opacity-50"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleConfirmSubmit}
+                                disabled={processing}
+                                className="flex-1 bg-[#067ac1] text-white rounded-lg shadow-[2px_2px_5px_#045282] py-2.5 px-4 font-semibold text-[14px] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner disabled:opacity-50 flex items-center justify-center gap-2"
+                            >
+                                {processing && (
+                                    <span className="material-symbols-outlined text-sm animate-spin">
+                                        progress_activity
+                                    </span>
+                                )}
+                                {processing ? 'Menyimpan...' : 'Simpan Kunjungan'}
+                            </button>
+                        </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* Custom Neumorphic Service Closed Information Dialog */}
+            <Dialog
+                open={isClosedModalOpen}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        handleCloseServiceModal();
+                    } else {
+                        setIsClosedModalOpen(true);
+                    }
+                }}
+            >
+                <DialogContent
+                    className="bg-[#f8f9ff] rounded-2xl border border-white/60 p-6 sm:p-8 max-w-[420px] text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
+                >
+                    <div className="flex flex-col items-center text-center">
+                        {/* Warning/info icon */}
+                        <div className="size-12 rounded-full bg-[#f0f2f5] border border-white/70 shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff] p-2 flex items-center justify-center mb-4 text-[#ba1a1a]">
+                            <span className="material-symbols-outlined text-2xl">event_busy</span>
+                        </div>
+
+                        <DialogHeader className="flex flex-col items-center text-center space-y-2">
+                            <DialogTitle className="text-[20px] font-bold text-[#00609b]">
+                                Layanan Kunjungan Ditutup
+                            </DialogTitle>
+                            <DialogDescription className="text-[14px] text-[#404751] leading-relaxed">
+                                {scheduleStatus.reason}
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        {/* Schedule Info Box */}
+                        <div className="w-full bg-[#f0f2f5] border border-white/80 shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] rounded-xl p-3.5 mt-4 text-left">
+                            <span className="text-[11px] font-semibold text-[#00609b] uppercase tracking-wider block mb-1.5">
+                                Jadwal Layanan
+                            </span>
+                            <div className="flex items-center justify-between text-[13px] font-medium text-[#0d1c2e]">
+                                <span>Senin–Kamis</span>
+                                <span className="font-semibold text-[#067ac1]">08.00–16.00 WIB</span>
+                            </div>
+                        </div>
+
+                        <p className="text-[12px] text-[#404751]/80 mt-4 leading-relaxed">
+                            {scheduleStatus.actionText}
+                        </p>
+
+                        <DialogFooter className="mt-6 w-full flex flex-row justify-center">
+                            <button
+                                type="button"
+                                onClick={handleCloseServiceModal}
+                                className="w-full bg-[#067ac1] text-white rounded-lg shadow-[2px_2px_5px_#045282] py-2.5 px-6 font-semibold text-[14px] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner"
+                            >
+                                Mengerti
+                            </button>
+                        </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
 
         <footer className="w-full text-center pb-4 pt-4">

@@ -41,6 +41,20 @@ class PublicGuestbookService
      */
     public function registerWalkIn(array $data, ?UploadedFile $letter = null): Visit
     {
+        // Enforce walk-in schedule: Monday-Thursday only, cutoff after 16:00 (Asia/Jakarta / WIB)
+        $nowWib = now()->setTimezone('Asia/Jakarta');
+
+        // Day of week: 1 = Monday, 4 = Thursday, 5 = Friday, 6 = Saturday, 7 = Sunday
+        $dayOfWeek = (int) $nowWib->isoFormat('E');
+        if ($dayOfWeek < 1 || $dayOfWeek > 4) {
+            throw new \InvalidArgumentException('Kunjungan langsung hanya dapat diajukan pada hari Senin sampai Kamis.');
+        }
+
+        // At exactly 16:00:00 is allowed; after 16:00 is not allowed
+        if ($nowWib->format('H:i:s') > '16:00:00') {
+            throw new \InvalidArgumentException('Kunjungan langsung hanya dapat diajukan sampai pukul 16.00 WIB.');
+        }
+
         // Validate staff handles the selected service
         $staff = Staff::with('services')->findOrFail($data['pegawai_id']);
         if (! $staff->is_active) {

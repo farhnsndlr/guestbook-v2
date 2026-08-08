@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers\Public;
+
+use App\Enums\IdentificationType;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Public\StorePublicGuestbookRequest;
+use App\Models\Service;
+use App\Models\Staff;
+use App\Services\PublicGuestbookService;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class GuestbookController extends Controller
+{
+    public function __construct(
+        protected PublicGuestbookService $guestbookService,
+    ) {}
+
+    /**
+     * Display the public walk-in guestbook form.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('public/guestbook', [
+            'services' => Service::active()
+                ->orderBy('name')
+                ->get(['id', 'code', 'name']),
+            'staff' => Staff::active()
+                ->with(['services:id,code,name'])
+                ->orderBy('name')
+                ->get(['id', 'name', 'email']),
+            'identificationTypes' => IdentificationType::values(),
+        ]);
+    }
+
+    /**
+     * Store a new public walk-in registration.
+     */
+    public function store(StorePublicGuestbookRequest $request): RedirectResponse
+    {
+        try {
+            $this->guestbookService->registerWalkIn(
+                $request->validated(),
+                $request->file('surat_tugas'),
+            );
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('guestbook.create')->with('success', 'Buku tamu berhasil diisi. Silakan menuju meja resepsionis untuk verifikasi.');
+    }
+}

@@ -15,8 +15,10 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property int|null $user_id
  * @property string $name
+ * @property string|null $gender
  * @property string $phone
  * @property string|null $email
+ * @property string|null $address
  * @property string|null $identification_type
  * @property string|null $identification_number
  * @property bool $is_active
@@ -45,8 +47,10 @@ class Visitor extends Model
     protected $fillable = [
         'user_id',
         'name',
+        'gender',
         'phone',
         'email',
+        'address',
         'identification_type',
         'identification_number',
         'is_active',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Visitor;
 
+use App\Enums\IdentificationType;
 use App\Models\Visitor;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -30,6 +31,11 @@ class StoreVisitorRequest extends FormRequest
                 'string',
                 'max:255',
             ],
+            'gender' => [
+                'nullable',
+                'string',
+                'in:L,P',
+            ],
             'phone' => [
                 'required',
                 'string',
@@ -40,10 +46,15 @@ class StoreVisitorRequest extends FormRequest
                 'email',
                 'max:255',
             ],
+            'address' => [
+                'nullable',
+                'string',
+                'max:1000',
+            ],
             'identification_type' => [
                 'nullable',
                 'string',
-                'in:NIK,NUPTK',
+                Rule::in(IdentificationType::values()),
             ],
             'identification_number' => [
                 'nullable',

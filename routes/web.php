@@ -3,15 +3,20 @@
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
-use App\Http\Controllers\VisitController;
 use App\Http\Controllers\PositionController;
+use App\Http\Controllers\Public\GuestbookController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\VisitController;
 use App\Http\Controllers\VisitorController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'public/home')->name('home');
+
+// Public Guestbook Routes
+Route::get('guestbook', [GuestbookController::class, 'create'])->name('guestbook.create');
+Route::post('guestbook', [GuestbookController::class, 'store'])->name('guestbook.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');

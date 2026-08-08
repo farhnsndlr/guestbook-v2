@@ -52,8 +52,10 @@ class VisitorManagementService
      *
      * @param  array{
      *     name: string,
+     *     gender?: string|null,
      *     phone: string,
      *     email?: string|null,
+     *     address?: string|null,
      *     identification_type?: string|null,
      *     identification_number?: string|null,
      *     is_active?: bool,
@@ -64,8 +66,10 @@ class VisitorManagementService
         return DB::transaction(function () use ($data) {
             return Visitor::create([
                 'name' => trim($data['name']),
+                'gender' => $data['gender'] ?? null,
                 'phone' => trim($data['phone']),
                 'email' => isset($data['email']) ? trim($data['email']) : null,
+                'address' => isset($data['address']) ? trim($data['address']) : null,
                 'identification_type' => $data['identification_type'] ?? null,
                 'identification_number' => isset($data['identification_number']) ? trim($data['identification_number']) : null,
                 'is_active' => $data['is_active'] ?? true,
@@ -78,8 +82,10 @@ class VisitorManagementService
      *
      * @param  array{
      *     name?: string,
+     *     gender?: string|null,
      *     phone?: string,
      *     email?: string|null,
+     *     address?: string|null,
      *     identification_type?: string|null,
      *     identification_number?: string|null,
      *     is_active?: bool,
@@ -90,10 +96,14 @@ class VisitorManagementService
         return DB::transaction(function () use ($visitor, $data) {
             $visitor->update([
                 'name' => isset($data['name']) ? trim($data['name']) : $visitor->name,
+                'gender' => array_key_exists('gender', $data) ? $data['gender'] : $visitor->gender,
                 'phone' => isset($data['phone']) ? trim($data['phone']) : $visitor->phone,
                 'email' => array_key_exists('email', $data)
                     ? ($data['email'] !== null ? trim($data['email']) : null)
                     : $visitor->email,
+                'address' => array_key_exists('address', $data)
+                    ? ($data['address'] !== null ? trim($data['address']) : null)
+                    : $visitor->address,
                 'identification_type' => array_key_exists('identification_type', $data)
                     ? $data['identification_type']
                     : $visitor->identification_type,

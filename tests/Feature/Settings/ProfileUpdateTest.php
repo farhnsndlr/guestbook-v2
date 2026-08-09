@@ -1,8 +1,17 @@
 <?php
 
+use App\Enums\RoleName;
 use App\Models\User;
+use App\Models\Visitor;
+use App\Services\RbacService;
+use Inertia\Testing\AssertableInertia as Assert;
 
-test('profile page is displayed', function () {
+beforeEach(function () {
+    $rbacService = app(RbacService::class);
+    $rbacService->syncRolesAndPermissions();
+});
+
+test('profile page is displayed for regular user', function () {
     $user = User::factory()->create();
 
     $response = $this
@@ -10,6 +19,24 @@ test('profile page is displayed', function () {
         ->get(route('profile.edit'));
 
     $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('settings/profile')
+    );
+});
+
+test('visitor sees visitor profile layout', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('profile.edit'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('settings/profile-visitor')
+    );
 });
 
 test('profile information can be updated', function () {

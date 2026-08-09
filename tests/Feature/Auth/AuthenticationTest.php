@@ -1,9 +1,17 @@
 <?php
 
 use App\Models\User;
+use App\Models\Visitor;
+use App\Enums\RoleName;
+use App\Services\RbacService;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Features;
+
+beforeEach(function () {
+    $rbacService = app(RbacService::class);
+    $rbacService->syncRolesAndPermissions();
+});
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
@@ -58,6 +66,22 @@ test('users can logout', function () {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post(route('logout'));
+
+    $response->assertRedirect(route('home'));
+
+    $this->assertGuest();
+});
+
+test('registered visitor can logout from visitor dashboard', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    $this->assertAuthenticatedAs($user);
+
+    $response = $this->post(route('logout'));
 
     $response->assertRedirect(route('home'));
 

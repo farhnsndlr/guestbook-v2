@@ -89,7 +89,7 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
 
     const handleGoToAppointment = () => {
         setIsClosedModalOpen(false);
-        router.visit('/login');
+        router.visit('/janji-temu');
     };
 
     React.useEffect(() => {

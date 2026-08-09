@@ -13,10 +13,12 @@ createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
-                return null;
             case name === 'public/home':
-                return null;
             case name === 'public/guestbook':
+            case name === 'dashboard/visitor':
+            case name.startsWith('appointments/visitor/'):
+            case name === 'appointments/create-visitor':
+            case name === 'settings/profile-visitor':
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

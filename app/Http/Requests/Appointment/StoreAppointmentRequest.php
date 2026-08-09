@@ -17,6 +17,20 @@ class StoreAppointmentRequest extends FormRequest
     }
 
     /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        // Auto-resolve visitor_id for Registered Visitors
+        if ($this->user()?->hasRole('Registered Visitor')) {
+            $visitor = $this->user()->visitor;
+            if ($visitor) {
+                $this->merge(['visitor_id' => $visitor->id]);
+            }
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, array<int, ValidationRule|array<mixed>|string>>
@@ -25,7 +39,7 @@ class StoreAppointmentRequest extends FormRequest
     {
         return [
             'visitor_id' => [
-                'required',
+                $this->user()?->hasRole('Registered Visitor') ? 'nullable' : 'required',
                 'string',
                 'exists:visitors,id',
             ],
@@ -53,6 +67,12 @@ class StoreAppointmentRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:5000',
+            ],
+            'letter' => [
+                'nullable',
+                'file',
+                'mimes:pdf',
+                'max:10240',
             ],
         ];
     }

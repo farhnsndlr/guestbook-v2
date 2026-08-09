@@ -1,5 +1,22 @@
 import type { Service, Staff, Visitor } from '@/types';
 
+export type AssignmentLetter = {
+    id: string;
+    file_path: string;
+    file_name: string;
+    file_size: number;
+    created_at: string;
+};
+
+export type AppointmentLog = {
+    id: string;
+    previous_status: string;
+    new_status: string;
+    remarks: string | null;
+    actor?: { name: string } | null;
+    created_at: string;
+};
+
 export type Appointment = {
     id: string;
     visitor_id: string;
@@ -14,6 +31,8 @@ export type Appointment = {
     visitor?: Visitor;
     staff?: Staff;
     service?: Service;
+    assignment_letter?: AssignmentLetter | null;
+    logs?: AppointmentLog[];
     created_at: string;
     updated_at: string;
 };

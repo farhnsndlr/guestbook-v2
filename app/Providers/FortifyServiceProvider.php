@@ -21,7 +21,10 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(
+            LaravelFortifyContractsLoginResponse::class,
+            AppHttpResponsesLoginResponse::class,
+        );
     }
 
     /**

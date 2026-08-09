@@ -198,3 +198,184 @@ test('management and staff roles cannot create appointments', function () {
         ])->assertForbidden();
     }
 });
+
+test('registered visitor sees visitor specific detail page for their own appointment', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    $visitor->update(['user_id' => $user->id]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+    ]);
+
+    $response = $this->actingAs($user)->get(route('appointments.show', $appointment));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/visitor/show')
+        ->where('appointment.id', $appointment->id)
+        ->has('appointment.service')
+        ->has('appointment.staff')
+    );
+});
+
+test('registered visitor cannot view another visitors appointment', function () {
+    $userA = User::factory()->create();
+    $userA->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorA = Visitor::factory()->create(['user_id' => $userA->id]);
+
+    $userB = User::factory()->create();
+    $userB->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorB = Visitor::factory()->create(['user_id' => $userB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $appointmentB = Appointment::factory()->create([
+        'visitor_id' => $visitorB->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+    ]);
+
+    $response = $this->actingAs($userA)->get(route('appointments.show', $appointmentB));
+    $response->assertForbidden();
+});
+
+test('admin sees standard admin detail page', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('appointments.show', $appointment));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/show')
+        ->where('appointment.id', $appointment->id)
+    );
+});
+
+test('registered visitor can reschedule their own pending appointment', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    $visitor->update(['user_id' => $user->id]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => 'Pending',
+    ]);
+
+    $newSchedule = now()->addDays(5)->format('Y-m-d\TH:i');
+
+    $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
+        'scheduled_at' => $newSchedule,
+        'remarks' => 'Berhalangan hadir besok',
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHas('success');
+
+    $appointment->refresh();
+
+    expect($appointment->status)->toBe('Pending');
+    // Datetime formatting sometimes varies slightly with seconds, so we check using Carbon
+    expect(\Carbon\Carbon::parse($appointment->scheduled_at)->format('Y-m-d\TH:i'))->toBe($newSchedule);
+    expect($appointment->logs()->count())->toBe(2);
+});
+
+test('registered visitor cannot reschedule another visitors appointment', function () {
+    $userA = User::factory()->create();
+    $userA->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorA = Visitor::factory()->create(['user_id' => $userA->id]);
+
+    $userB = User::factory()->create();
+    $userB->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorB = Visitor::factory()->create(['user_id' => $userB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $appointmentB = Appointment::factory()->create([
+        'visitor_id' => $visitorB->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => 'Pending',
+    ]);
+
+    $response = $this->actingAs($userA)->post(route('appointments.reschedule', $appointmentB), [
+        'scheduled_at' => now()->addDays(5)->format('Y-m-d\TH:i'),
+    ]);
+
+    $response->assertForbidden();
+});
+
+test('registered visitor can cancel their own pending appointment', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    $visitor->update(['user_id' => $user->id]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => 'Pending',
+    ]);
+
+    $response = $this->actingAs($user)->post(route('appointments.cancel', $appointment));
+
+    $response->assertRedirect();
+    $response->assertSessionHas('success');
+
+    $appointment->refresh();
+
+    expect($appointment->status)->toBe('Cancelled');
+    expect($appointment->logs()->count())->toBe(1);
+    expect($appointment->logs()->first()->new_status)->toBe('Cancelled');
+});
+
+test('registered visitor cannot cancel another visitors appointment', function () {
+    $userA = User::factory()->create();
+    $userA->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorA = Visitor::factory()->create(['user_id' => $userA->id]);
+
+    $userB = User::factory()->create();
+    $userB->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorB = Visitor::factory()->create(['user_id' => $userB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $appointmentB = Appointment::factory()->create([
+        'visitor_id' => $visitorB->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => 'Pending',
+    ]);
+
+    $response = $this->actingAs($userA)->post(route('appointments.cancel', $appointmentB));
+
+    $response->assertForbidden();
+});

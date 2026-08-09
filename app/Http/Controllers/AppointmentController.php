@@ -13,8 +13,10 @@ use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AppointmentController extends Controller
 {
@@ -83,6 +85,25 @@ class AppointmentController extends Controller
             ->with('success', 'Janji temu berhasil dibuat.');
     }
 
+        /**
+     * Show the form for creating a new resource as a visitor.
+     */
+    public function createVisitor(Request $request): Response
+    {
+        $this->authorize('create', Appointment::class);
+
+        $user = $request->user();
+        if (! $user || ! $user->hasRole('Registered Visitor')) {
+            abort(403);
+        }
+
+        return Inertia::render('appointments/create-visitor', [
+            'staff' => Staff::active()->with('services')->orderBy('name')->get(),
+            'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'visitor' => $user->visitor,
+        ]);
+    }
+
     /**
      * Display the specified resource.
      */
@@ -97,17 +118,25 @@ class AppointmentController extends Controller
             'can_approve' => in_array($appointment->status, ['Pending'], true),
             'can_reject' => in_array($appointment->status, ['Pending'], true),
             'can_cancel' => in_array($appointment->status, ['Pending', 'Approved'], true),
-            'can_reschedule' => in_array($appointment->status, ['Pending', 'Approved'], true),
+            'can_reschedule' => in_array($appointment->status, ['Pending'], true),
             'can_no_show' => $appointment->status === 'Approved',
         ];
 
-        return Inertia::render('appointments/show', [
+        $user = $request->user();
+        $can = [
+            'update' => $user?->can('update', $appointment) ?? false,
+            'delete' => $user?->can('delete', $appointment) ?? false,
+        ];
+
+        // Registered Visitors get a visitor-specific detail page
+        $page = ($user && $user->hasRole('Registered Visitor'))
+            ? 'appointments/visitor/show'
+            : 'appointments/show';
+
+        return Inertia::render($page, [
             'appointment' => $appointment,
             'transitions' => $transitions,
-            'can' => [
-                'update' => $request->user()?->can('update', $appointment) ?? false,
-                'delete' => $request->user()?->can('delete', $appointment) ?? false,
-            ],
+            'can' => $can,
         ]);
     }
 
@@ -266,6 +295,29 @@ class AppointmentController extends Controller
         }
 
         return redirect()->back()->with('success', 'Surat tugas berhasil diunggah.');
+    }
+
+    /**
+     * Download the appointment's assignment letter.
+     */
+    public function downloadLetter(Request $request, Appointment $appointment): BinaryFileResponse|RedirectResponse
+    {
+        $this->authorize('view', $appointment);
+
+        $letter = $appointment->assignmentLetter;
+        if (! $letter) {
+            return redirect()->back()->with('error', 'Surat tugas tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('assignment-letters');
+        if (! $disk->exists($letter->file_path)) {
+            return redirect()->back()->with('error', 'File surat tugas tidak ditemukan.');
+        }
+
+        return response()->download(
+            $disk->path($letter->file_path),
+            $letter->file_name
+        );
     }
 
     /**

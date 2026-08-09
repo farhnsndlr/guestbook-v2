@@ -92,7 +92,7 @@ export default function Home() {
                             </p>
                         </div>
                         <Link
-                            href="/login"
+                            href="/janji-temu"
                             className="w-full inline-block text-center py-3 sm:py-3.5 lg:py-4 px-6 bg-[#f0f2f5] text-[#067ac1] neo-raised rounded-xl text-[11px] sm:text-[12px] leading-[16px] tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase border border-white/50"
                         >
                             Masuk atau Daftar

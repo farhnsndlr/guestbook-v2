@@ -27,6 +27,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('staff', StaffController::class);
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);
+    Route::get('janji-temu', [AppointmentController::class, 'createVisitor'])->name('appointments.visitor.create');
     Route::resource('visits', VisitController::class);
     Route::resource('feedback', FeedbackController::class)->only(['index', 'show', 'destroy']);
     Route::post('visits/{visit}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
@@ -47,6 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('cancel', [AppointmentController::class, 'cancel'])->name('cancel');
         Route::post('reschedule', [AppointmentController::class, 'reschedule'])->name('reschedule');
         Route::post('no-show', [AppointmentController::class, 'markNoShow'])->name('no-show');
+        Route::get('letter', [AppointmentController::class, 'downloadLetter'])->name('letter.download');
         Route::post('letter', [AppointmentController::class, 'uploadLetter'])->name('letter.upload');
         Route::delete('letter', [AppointmentController::class, 'deleteLetter'])->name('letter.delete');
     });

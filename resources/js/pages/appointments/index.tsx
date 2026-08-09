@@ -2,14 +2,11 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Calendar,
     CalendarPlus,
-    CheckCircle2,
-    Clock,
     Eye,
     MoreHorizontal,
     Pencil,
     Search,
     Trash2,
-    XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -33,6 +30,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { appointmentStatusLabel, appointmentStatusVariant } from '@/lib/appointment-status';
 import type { Appointment, AppointmentFilters, BreadcrumbItem, PaginatedData, Staff as StaffType } from '@/types';
 
 type Props = {
@@ -45,22 +43,7 @@ type Props = {
 };
 
 const statusBadge = (status: string) => {
-    switch (status) {
-        case 'Pending':
-            return <Badge variant="secondary" className="gap-1"><Clock className="h-3 w-3" />Menunggu</Badge>;
-        case 'Approved':
-            return <Badge variant="default" className="gap-1 bg-emerald-600 text-white"><CheckCircle2 className="h-3 w-3" />Disetujui</Badge>;
-        case 'Rejected':
-            return <Badge variant="destructive" className="gap-1"><XCircle className="h-3 w-3" />Ditolak</Badge>;
-        case 'Rescheduled':
-            return <Badge variant="secondary" className="gap-1 text-amber-600"><Clock className="h-3 w-3" />Dijadwal Ulang</Badge>;
-        case 'Cancelled':
-            return <Badge variant="secondary" className="gap-1 text-muted-foreground"><XCircle className="h-3 w-3" />Dibatalkan</Badge>;
-        case 'No Show':
-            return <Badge variant="outline" className="gap-1 text-red-600"><XCircle className="h-3 w-3" />No Show</Badge>;
-        default:
-            return <Badge>{status}</Badge>;
-    }
+    return <Badge variant={appointmentStatusVariant(status)}>{appointmentStatusLabel(status)}</Badge>;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -178,9 +161,12 @@ export default function AppointmentIndex({ appointments, staff, filters, can }: 
                                     <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Semua Status</SelectItem>
-                                        <SelectItem value="Pending">Menunggu</SelectItem>
+                                        <SelectItem value="Pending">Menunggu Verifikasi</SelectItem>
                                         <SelectItem value="Approved">Disetujui</SelectItem>
                                         <SelectItem value="Rejected">Ditolak</SelectItem>
+                                        <SelectItem value="Rescheduled">Dijadwalkan Ulang</SelectItem>
+                                        <SelectItem value="Cancelled">Dibatalkan</SelectItem>
+                                        <SelectItem value="No Show">Tidak Hadir</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <Select value={staffFilter} onValueChange={handleStaffChange}>
@@ -206,8 +192,8 @@ export default function AppointmentIndex({ appointments, staff, filters, can }: 
                         <h3 className="mt-4 text-lg font-semibold">Tidak ada janji temu</h3>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {search || statusFilter !== 'all' || staffFilter !== 'all'
-                                ? 'Tidak ada data yang sesuai. Coba bersihkan filter.'
-                                : 'Buat janji temu pertama untuk memulai.'}
+                                ? 'Janji Temu Tidak Ditemukan'
+                                : 'Belum Ada Janji Temu'}
                         </p>
                     </Card>
                 ) : (

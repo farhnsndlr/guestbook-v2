@@ -13,12 +13,13 @@ type ConfirmationDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     title: string;
-    description: string;
+    description?: React.ReactNode;
     confirmText?: string;
     cancelText?: string;
     variant?: 'destructive' | 'default';
     loading?: boolean;
     onConfirm: () => void;
+    children?: React.ReactNode;
 };
 
 export function ConfirmationDialog({
@@ -31,14 +32,16 @@ export function ConfirmationDialog({
     variant = 'destructive',
     loading = false,
     onConfirm,
+    children,
 }: ConfirmationDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>{description}</DialogDescription>
+                    {description && <DialogDescription className="whitespace-pre-wrap">{description}</DialogDescription>}
                 </DialogHeader>
+                {children && <div className="py-2">{children}</div>}
                 <DialogFooter className="mt-4 gap-2">
                     <Button
                         type="button"

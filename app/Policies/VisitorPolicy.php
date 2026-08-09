@@ -35,7 +35,7 @@ class VisitorPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, Visitor $visitor): bool
+    public function update(User $user, Visitor|string $visitor): bool
     {
         return $user->hasPermissionTo(PermissionName::VISITORS_EDIT->value);
     }
@@ -43,7 +43,7 @@ class VisitorPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, Visitor $visitor): bool
+    public function delete(User $user, Visitor|string $visitor): bool
     {
         return $user->hasPermissionTo(PermissionName::VISITORS_DELETE->value);
     }

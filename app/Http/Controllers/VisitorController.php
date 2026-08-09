@@ -37,6 +37,8 @@ class VisitorController extends Controller
             ],
             'can' => [
                 'create' => $request->user()?->can('create', Visitor::class) ?? false,
+                'update' => $request->user()?->can('update', Visitor::class) ?? false,
+                'delete' => $request->user()?->can('delete', Visitor::class) ?? false,
             ],
         ]);
     }
@@ -112,7 +114,13 @@ class VisitorController extends Controller
     {
         $this->authorize('delete', $visitor);
 
-        $this->visitorService->delete($visitor);
+        try {
+            $this->visitorService->delete($visitor);
+        } catch (\InvalidArgumentException $e) {
+            return redirect()
+                ->back()
+                ->with('error', $e->getMessage());
+        }
 
         return redirect()
             ->route('visitors.index')

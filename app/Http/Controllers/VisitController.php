@@ -44,6 +44,8 @@ class VisitController extends Controller
             ],
             'can' => [
                 'create' => $request->user()?->can('create', Visit::class) ?? false,
+                'update' => $request->user()?->can('update', Visit::class) ?? false,
+                'delete' => $request->user()?->can('delete', Visit::class) ?? false,
             ],
         ]);
     }

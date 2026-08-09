@@ -40,6 +40,8 @@ type Props = {
     filters: VisitorFilters;
     can: {
         create: boolean;
+        update: boolean;
+        delete: boolean;
     };
 };
 
@@ -362,31 +364,31 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                                                                 Lihat Detail
                                                             </Link>
                                                         </DropdownMenuItem>
-                                                        {can.create && (
-                                                            <>
-                                                                <DropdownMenuItem
-                                                                    asChild
+                                                        {can.update && (
+                                                            <DropdownMenuItem
+                                                                asChild
+                                                            >
+                                                                <Link
+                                                                    href={`/visitors/${v.id}/edit`}
+                                                                    className="gap-2"
                                                                 >
-                                                                    <Link
-                                                                        href={`/visitors/${v.id}/edit`}
-                                                                        className="gap-2"
-                                                                    >
-                                                                        <Pencil className="h-4 w-4" />
-                                                                        Ubah
-                                                                    </Link>
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem
-                                                                    onClick={() =>
-                                                                        handleDeleteClick(
-                                                                            v,
-                                                                        )
-                                                                    }
-                                                                    className="gap-2 text-destructive focus:text-destructive"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                    Hapus
-                                                                </DropdownMenuItem>
-                                                            </>
+                                                                    <Pencil className="h-4 w-4" />
+                                                                    Ubah
+                                                                </Link>
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        {can.delete && (
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    handleDeleteClick(
+                                                                        v,
+                                                                    )
+                                                                }
+                                                                className="gap-2 text-destructive focus:text-destructive"
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                                Hapus
+                                                            </DropdownMenuItem>
                                                         )}
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>

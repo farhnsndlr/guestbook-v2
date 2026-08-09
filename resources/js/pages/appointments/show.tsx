@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Calendar, CheckCircle2, Clock, FileText, Hash, Pencil, Trash2, Upload, User, Users, XCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, Download, FileText, Hash, Pencil, Trash2, Upload, User, Users, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
+import { appointmentStatusLabel, appointmentStatusVariant } from '@/lib/appointment-status';
 import type { Appointment, BreadcrumbItem } from '@/types';
 
 type LogEntry = {
@@ -34,21 +34,8 @@ type Props = {
     can: { update: boolean; delete: boolean };
 };
 
-const statusLabel: Record<string, string> = {
-    Pending: 'Menunggu', Approved: 'Disetujui', Rejected: 'Ditolak',
-    Rescheduled: 'Dijadwal Ulang', Cancelled: 'Dibatalkan', 'No Show': 'No Show',
-};
-
 const statusBadge = (status: string) => {
-    switch (status) {
-        case 'Pending': return <Badge variant="secondary" className="gap-1"><Clock className="h-3 w-3" />{statusLabel[status]}</Badge>;
-        case 'Approved': return <Badge variant="default" className="gap-1 bg-emerald-600 text-white"><CheckCircle2 className="h-3 w-3" />{statusLabel[status]}</Badge>;
-        case 'Rejected': return <Badge variant="destructive" className="gap-1"><XCircle className="h-3 w-3" />{statusLabel[status]}</Badge>;
-        case 'Rescheduled': return <Badge variant="secondary" className="gap-1 text-amber-600"><Clock className="h-3 w-3" />{statusLabel[status]}</Badge>;
-        case 'Cancelled': return <Badge variant="secondary" className="gap-1 text-muted-foreground"><XCircle className="h-3 w-3" />{statusLabel[status]}</Badge>;
-        case 'No Show': return <Badge variant="outline" className="gap-1 text-red-600"><XCircle className="h-3 w-3" />{statusLabel[status]}</Badge>;
-        default: return <Badge>{status}</Badge>;
-    }
+    return <Badge variant={appointmentStatusVariant(status)}>{appointmentStatusLabel(status)}</Badge>;
 };
 
 export default function AppointmentShow({ appointment, transitions, can }: Props) {
@@ -63,28 +50,41 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
     const [showRejectForm, setShowRejectForm] = useState(false);
     const [showRescheduleForm, setShowRescheduleForm] = useState(false);
 
+    const [approveModalOpen, setApproveModalOpen] = useState(false);
+    const [isApproving, setIsApproving] = useState(false);
+    const [cancelModalOpen, setCancelModalOpen] = useState(false);
+    const [isCancelling, setIsCancelling] = useState(false);
+    const [noShowModalOpen, setNoShowModalOpen] = useState(false);
+    const [isNoShowing, setIsNoShowing] = useState(false);
+
     const rejectForm = useForm({ reason: '' });
     const rescheduleForm = useForm({ scheduled_at: appointment.scheduled_at.slice(0, 16), remarks: '' });
     const letterForm = useForm({ letter: null as File | null });
 
     const handleApprove = () => {
+        setIsApproving(true);
         router.post(`/appointments/${appointment.id}/approve`, {}, {
-            onSuccess: () => toast.success('Janji temu disetujui.'),
+            onSuccess: () => { setApproveModalOpen(false); toast.success('Janji temu disetujui.'); },
             onError: () => toast.error('Gagal menyetujui janji temu.'),
+            onFinish: () => setIsApproving(false),
         });
     };
 
-    const handleCancel = () => {
+    const handleCancelAppt = () => {
+        setIsCancelling(true);
         router.post(`/appointments/${appointment.id}/cancel`, {}, {
-            onSuccess: () => toast.success('Janji temu dibatalkan.'),
+            onSuccess: () => { setCancelModalOpen(false); toast.success('Janji temu dibatalkan.'); },
             onError: () => toast.error('Gagal membatalkan janji temu.'),
+            onFinish: () => setIsCancelling(false),
         });
     };
 
     const handleMarkNoShow = () => {
+        setIsNoShowing(true);
         router.post(`/appointments/${appointment.id}/no-show`, {}, {
-            onSuccess: () => toast.success('Janji temu ditandai sebagai No Show.'),
+            onSuccess: () => { setNoShowModalOpen(false); toast.success('Janji temu ditandai sebagai Tidak Hadir.'); },
             onError: () => toast.error('Gagal menandai janji temu.'),
+            onFinish: () => setIsNoShowing(false),
         });
     };
 
@@ -165,11 +165,11 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
                                 <div className="space-y-2 border-t pt-4">
                                     <span className="text-xs font-medium uppercase text-muted-foreground">Aksi</span>
                                     <div className="flex flex-wrap gap-2">
-                                        {transitions.can_approve && <Button size="sm" onClick={handleApprove} className="gap-1 bg-emerald-600 hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" />Setujui</Button>}
-                                        {transitions.can_reject && <Button size="sm" variant="destructive" onClick={() => setShowRejectForm(!showRejectForm)} className="gap-1"><XCircle className="h-4 w-4" />Tolak</Button>}
-                                        {transitions.can_reschedule && <Button size="sm" variant="outline" onClick={() => setShowRescheduleForm(!showRescheduleForm)} className="gap-1"><Clock className="h-4 w-4" />Jadwal Ulang</Button>}
-                                        {transitions.can_cancel && <Button size="sm" variant="secondary" onClick={handleCancel} className="gap-1"><XCircle className="h-4 w-4" />Batalkan</Button>}
-                                        {transitions.can_no_show && <Button size="sm" variant="outline" onClick={handleMarkNoShow} className="gap-1 text-red-600"><XCircle className="h-4 w-4" />No Show</Button>}
+                                        {transitions.can_approve && <Button size="sm" onClick={() => setApproveModalOpen(true)} className="gap-1 bg-emerald-600 hover:bg-emerald-700">Setujui</Button>}
+                                        {transitions.can_reject && <Button size="sm" variant="destructive" onClick={() => setShowRejectForm(!showRejectForm)} className="gap-1">Tolak</Button>}
+                                        {transitions.can_reschedule && <Button size="sm" variant="outline" onClick={() => setShowRescheduleForm(!showRescheduleForm)} className="gap-1">Jadwal Ulang</Button>}
+                                        {transitions.can_cancel && <Button size="sm" variant="secondary" onClick={() => setCancelModalOpen(true)} className="gap-1">Batalkan</Button>}
+                                        {transitions.can_no_show && <Button size="sm" variant="outline" onClick={() => setNoShowModalOpen(true)} className="gap-1 text-red-600">Tidak Hadir</Button>}
                                     </div>
 
                                     {showRejectForm && (
@@ -254,11 +254,16 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
                                                 </p>
                                             </div>
                                         </div>
-                                        {can.update && (
-                                            <Button variant="ghost" size="sm" onClick={handleDeleteLetter} className="text-destructive hover:text-destructive">
-                                                <Trash2 className="h-4 w-4" /> Hapus
+                                        <div className="flex items-center gap-2">
+                                            <Button variant="outline" size="sm" asChild className="gap-1">
+                                                <a href={`/appointments/${appointment.id}/letter`}><Download className="h-4 w-4" /> Unduh</a>
                                             </Button>
-                                        )}
+                                            {can.update && (
+                                                <Button variant="ghost" size="sm" onClick={handleDeleteLetter} className="text-destructive hover:text-destructive gap-1">
+                                                    <Trash2 className="h-4 w-4" /> Hapus
+                                                </Button>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             ) : (
@@ -307,9 +312,9 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
                                         </div>
                                         <div className="flex-1">
                                             <div className="flex items-center gap-2">
-                                                <span className="text-xs px-1.5 py-0.5 rounded bg-muted">{statusLabel[log.previous_status] || log.previous_status}</span>
+                                                <span className="text-xs px-1.5 py-0.5 rounded bg-muted">{appointmentStatusLabel(log.previous_status)}</span>
                                                 <span className="text-xs text-muted-foreground">→</span>
-                                                <span className="text-xs px-1.5 py-0.5 rounded bg-muted">{statusLabel[log.new_status] || log.new_status}</span>
+                                                <span className="text-xs px-1.5 py-0.5 rounded bg-muted">{appointmentStatusLabel(log.new_status)}</span>
                                             </div>
                                             {log.remarks && <p className="text-xs text-muted-foreground mt-1">{log.remarks}</p>}
                                         </div>
@@ -326,6 +331,38 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
                 </Card>
             </div>
             <ConfirmationDialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen} title="Hapus Janji Temu" description={`Apakah Anda yakin ingin menghapus janji temu dengan "${appointment.visitor?.name}"?`} confirmText="Hapus" variant="destructive" loading={isDeleting} onConfirm={handleConfirmDelete} />
+
+            <ConfirmationDialog
+                open={approveModalOpen}
+                onOpenChange={setApproveModalOpen}
+                title="Setujui Janji Temu?"
+                description={`Apakah Anda yakin ingin menyetujui janji temu ini?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nJadwal: ${new Date(appointment.scheduled_at).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
+                confirmText="Setujui"
+                loading={isApproving}
+                onConfirm={handleApprove}
+            />
+
+            <ConfirmationDialog
+                open={cancelModalOpen}
+                onOpenChange={setCancelModalOpen}
+                title="Batalkan Janji Temu?"
+                description={`Apakah Anda yakin ingin membatalkan janji temu ini?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nJadwal: ${new Date(appointment.scheduled_at).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
+                confirmText="Batalkan Janji Temu"
+                variant="destructive"
+                loading={isCancelling}
+                onConfirm={handleCancelAppt}
+            />
+
+            <ConfirmationDialog
+                open={noShowModalOpen}
+                onOpenChange={setNoShowModalOpen}
+                title="Tandai Tidak Hadir?"
+                description={`Apakah Anda yakin ingin menandai pengunjung sebagai tidak hadir?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nJadwal: ${new Date(appointment.scheduled_at).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
+                confirmText="Tandai Tidak Hadir"
+                variant="destructive"
+                loading={isNoShowing}
+                onConfirm={handleMarkNoShow}
+            />
         </AppLayout>
     );
 }

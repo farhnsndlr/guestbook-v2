@@ -119,9 +119,22 @@ class VisitorManagementService
 
     /**
      * Soft delete a visitor.
+     *
+     * Visitors with historical appointments or visits cannot be deleted.
+     *
+     * @throws \InvalidArgumentException
      */
     public function delete(Visitor $visitor): bool
     {
+        $hasAppointments = \App\Models\Appointment::where('visitor_id', $visitor->id)->exists();
+        $hasVisits = \App\Models\Visit::where('visitor_id', $visitor->id)->exists();
+
+        if ($hasAppointments || $hasVisits) {
+            throw new \InvalidArgumentException(
+                'Pengunjung tidak dapat dihapus karena masih memiliki riwayat janji temu atau kunjungan.',
+            );
+        }
+
         return DB::transaction(function () use ($visitor) {
             return (bool) $visitor->delete();
         });

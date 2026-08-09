@@ -11,26 +11,20 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { visitStatusLabel, visitStatusVariant, VISIT_STATUS } from '@/lib/visit-status';
 import type { BreadcrumbItem, PaginatedData, Staff as StaffType, Visit, VisitFilters } from '@/types';
 
 type Props = {
     visits: PaginatedData<Visit>;
     staff: StaffType[];
     filters: VisitFilters;
-    can: { create: boolean };
+    can: { create: boolean; update: boolean; delete: boolean };
 };
 
-const statusLabel: Record<string, string> = {
-    Created: 'Dibuat', Verified: 'Terverifikasi', 'Checked-in': 'Check-in',
-    Waiting: 'Menunggu', 'In Service': 'Dalam Layanan', Completed: 'Selesai',
-};
 const sourceLabel: Record<string, string> = { 'Walk-in': 'Walk-in', Appointment: 'Janji Temu' };
 
 const statusBadge = (status: string) => {
-    const color = status === 'Completed' ? 'bg-emerald-600 text-white' :
-        status === 'In Service' ? 'bg-blue-600 text-white' :
-        status === 'Created' ? 'bg-muted' : 'bg-muted';
-    return <Badge variant={status === 'Completed' ? 'default' : 'secondary'} className={`gap-1 ${color}`}>{statusLabel[status] || status}</Badge>;
+    return <Badge variant={visitStatusVariant(status)}>{visitStatusLabel(status)}</Badge>;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -89,7 +83,10 @@ export default function VisitIndex({ visits, staff, filters, can }: Props) {
                             </Select>
                             <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); applyFilters({ visit_status: v !== 'all' ? v : undefined }); }}>
                                 <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
-                                <SelectContent>{Object.entries(statusLabel).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua</SelectItem>
+                                    {Object.entries(VISIT_STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+                                </SelectContent>
                             </Select>
                             <Button type="submit" variant="secondary">Cari</Button>
                         </div>
@@ -118,8 +115,8 @@ export default function VisitIndex({ visits, staff, filters, can }: Props) {
                                         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem asChild><Link href={`/visits/${v.id}`} className="gap-2"><Eye className="h-4 w-4" />Lihat Detail</Link></DropdownMenuItem>
-                                                {can.create && <DropdownMenuItem asChild><Link href={`/visits/${v.id}/edit`} className="gap-2"><Pencil className="h-4 w-4" />Ubah</Link></DropdownMenuItem>}
-                                                {can.create && <DropdownMenuItem onClick={() => handleDelete(v)} className="gap-2 text-destructive"><Trash2 className="h-4 w-4" />Hapus</DropdownMenuItem>}
+                                                {can.update && <DropdownMenuItem asChild><Link href={`/visits/${v.id}/edit`} className="gap-2"><Pencil className="h-4 w-4" />Ubah</Link></DropdownMenuItem>}
+                                                {can.delete && <DropdownMenuItem onClick={() => handleDelete(v)} className="gap-2 text-destructive focus:text-destructive"><Trash2 className="h-4 w-4" />Hapus</DropdownMenuItem>}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </td>

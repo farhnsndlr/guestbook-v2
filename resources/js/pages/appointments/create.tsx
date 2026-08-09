@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, CalendarPlus } from 'lucide-react';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
+import { filterStaffByService } from '@/lib/appointment-status';
 import type { BreadcrumbItem, Service, Staff as StaffType, Visitor } from '@/types';
 
 type Props = {
@@ -32,6 +34,11 @@ export default function AppointmentCreate({ visitors, staff, services }: Props) 
         purpose: '',
         description: '',
     });
+
+    const filteredStaff = useMemo(
+        () => filterStaffByService(staff, data.service_id),
+        [staff, data.service_id],
+    );
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -75,7 +82,7 @@ export default function AppointmentCreate({ visitors, staff, services }: Props) 
 
                                 <div className="space-y-2">
                                     <Label htmlFor="service_id">Layanan <span className="text-destructive">*</span></Label>
-                                    <Select value={data.service_id} onValueChange={(val) => setData('service_id', val)}>
+                                    <Select value={data.service_id} onValueChange={(val) => { setData('service_id', val); setData('staff_id', ''); }}>
                                         <SelectTrigger id="service_id"><SelectValue placeholder="Pilih layanan..." /></SelectTrigger>
                                         <SelectContent>
                                             {services.map((s) => <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>)}
@@ -86,10 +93,16 @@ export default function AppointmentCreate({ visitors, staff, services }: Props) 
 
                                 <div className="space-y-2">
                                     <Label htmlFor="staff_id">Pegawai <span className="text-destructive">*</span></Label>
-                                    <Select value={data.staff_id} onValueChange={(val) => setData('staff_id', val)}>
+                                    <Select value={data.staff_id} onValueChange={(val) => setData('staff_id', val)} disabled={!data.service_id}>
                                         <SelectTrigger id="staff_id"><SelectValue placeholder="Pilih pegawai..." /></SelectTrigger>
                                         <SelectContent>
-                                            {staff.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                            {!data.service_id ? (
+                                                <div className="px-2 py-4 text-sm text-muted-foreground text-center">Pilih layanan terlebih dahulu.</div>
+                                            ) : filteredStaff.length === 0 ? (
+                                                <div className="px-2 py-4 text-sm text-muted-foreground text-center">Belum ada pegawai yang tersedia untuk layanan ini.</div>
+                                            ) : (
+                                                filteredStaff.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)
+                                            )}
                                         </SelectContent>
                                     </Select>
                                     <InputError message={errors.staff_id} />

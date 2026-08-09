@@ -1,7 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { CalendarPlus, CheckCircle, FileText, Upload, X } from 'lucide-react';
-import TextLink from '@/components/text-link';
 import { Spinner } from '@/components/ui/spinner';
 import { home } from '@/routes';
 import { store } from '@/routes/appointments';

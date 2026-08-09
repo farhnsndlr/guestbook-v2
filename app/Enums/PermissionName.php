@@ -42,6 +42,7 @@ enum PermissionName: string
     // Feedback
     case FEEDBACK_VIEW = 'feedback.view';
     case FEEDBACK_CREATE = 'feedback.create';
+    case FEEDBACK_DELETE = 'feedback.delete';
 
     // Dashboard
     case DASHBOARD_VIEW = 'dashboard.view';
@@ -78,7 +79,7 @@ enum PermissionName: string
             self::APPOINTMENTS_VIEW, self::APPOINTMENTS_CREATE, self::APPOINTMENTS_REVIEW, self::APPOINTMENTS_RESCHEDULE, self::APPOINTMENTS_CANCEL => 'Appointment Management',
             self::VERIFICATION_VIEW, self::VERIFICATION_VERIFY => 'Verification',
             self::VISITOR_SERVICE_MANAGE, self::VISITOR_SERVICE_CHECK_IN => 'Visitor Service',
-            self::FEEDBACK_VIEW, self::FEEDBACK_CREATE => 'Feedback',
+            self::FEEDBACK_VIEW, self::FEEDBACK_CREATE, self::FEEDBACK_DELETE => 'Feedback',
             self::DASHBOARD_VIEW, self::DASHBOARD_MANAGEMENT => 'Dashboard',
             self::REPORTS_VIEW, self::REPORTS_EXPORT => 'Reporting',
             self::SETTINGS_VIEW, self::SETTINGS_MANAGE => 'Settings',

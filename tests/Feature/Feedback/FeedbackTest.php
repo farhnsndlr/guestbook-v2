@@ -48,7 +48,16 @@ test('front office can submit feedback on completed visit', function () {
 test('registered visitor can submit feedback', function () {
     $rv = User::factory()->create();
     $rv->assignRole(RoleName::REGISTERED_VISITOR);
-    [$visit] = fbSetup('Completed');
+    $visitor = Visitor::factory()->create(['user_id' => $rv->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
 
     $this->actingAs($rv)->post(route('feedback.store', $visit), ['rating' => 5])
         ->assertRedirect();
@@ -123,4 +132,269 @@ test('unauthenticated cannot submit feedback', function () {
     [$visit] = fbSetup('Completed');
     $this->post(route('feedback.store', $visit), ['rating' => 3])
         ->assertRedirect(route('login'));
+});
+
+// ── SECURITY: Cross-owner submission ──
+
+test('registered visitor cannot submit feedback for another visitors visit', function () {
+    $rvA = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorA = Visitor::factory()->create(['user_id' => $rvA->id]);
+
+    $rvB = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorB = Visitor::factory()->create(['user_id' => $rvB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visitB = Visit::factory()->create([
+        'visitor_id' => $visitorB->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+
+    $response = $this->actingAs($rvA)->post(route('feedback.store', $visitB), ['rating' => 5]);
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error');
+    expect($visitB->fresh()->feedback)->toBeNull();
+});
+
+// ── SECURITY: Index scoping ──
+
+test('registered visitor sees only own feedback on index', function () {
+    $rvA = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorA = Visitor::factory()->create(['user_id' => $rvA->id]);
+
+    $rvB = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorB = Visitor::factory()->create(['user_id' => $rvB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visitA = Visit::factory()->create([
+        'visitor_id' => $visitorA->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+    $visitB = Visit::factory()->create([
+        'visitor_id' => $visitorB->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+
+    Feedback::factory()->create(['visit_id' => $visitA->id, 'rating' => 4, 'comment' => 'Feedback A']);
+    Feedback::factory()->create(['visit_id' => $visitB->id, 'rating' => 2, 'comment' => 'Feedback B']);
+
+    $response = $this->actingAs($rvA)->get(route('feedback.index'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('feedback.data', 1)
+        ->where('feedback.data.0.comment', 'Feedback A')
+    );
+});
+
+// ── SECURITY: Show authorization ──
+
+test('registered visitor can view detail of own feedback', function () {
+    $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $rv->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+    $feedback = Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 5]);
+
+    $this->actingAs($rv)->get(route('feedback.show', $feedback))->assertOk();
+});
+
+test('registered visitor cannot view detail of another visitors feedback', function () {
+    $rvA = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorA = Visitor::factory()->create(['user_id' => $rvA->id]);
+
+    $rvB = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorB = Visitor::factory()->create(['user_id' => $rvB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visitB = Visit::factory()->create([
+        'visitor_id' => $visitorB->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+    $feedbackB = Feedback::factory()->create(['visit_id' => $visitB->id, 'rating' => 3]);
+
+    $this->actingAs($rvA)->get(route('feedback.show', $feedbackB))->assertForbidden();
+});
+
+// ── SECURITY: Delete authorization ──
+
+test('registered visitor cannot delete feedback', function () {
+    $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $rv->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+    $feedback = Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 4]);
+
+    $this->actingAs($rv)->delete(route('feedback.destroy', $feedback))->assertForbidden();
+    $this->assertNotSoftDeleted('feedback', ['id' => $feedback->id]);
+});
+
+// ── Admin regression ──
+
+test('admin can still view all feedback', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    $rvA = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorA = Visitor::factory()->create(['user_id' => $rvA->id]);
+
+    $rvB = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorB = Visitor::factory()->create(['user_id' => $rvB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visitA = Visit::factory()->create([
+        'visitor_id' => $visitorA->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+    $visitB = Visit::factory()->create([
+        'visitor_id' => $visitorB->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+    Feedback::factory()->create(['visit_id' => $visitA->id, 'rating' => 5]);
+    Feedback::factory()->create(['visit_id' => $visitB->id, 'rating' => 3]);
+
+    $this->actingAs($admin)->get(route('feedback.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('feedback.data', 2));
+});
+
+test('admin can delete feedback with feedback.delete permission', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visit] = fbSetup('Completed');
+    $feedback = Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 4]);
+
+    $this->actingAs($admin)->delete(route('feedback.destroy', $feedback))
+        ->assertRedirect();
+    $this->assertSoftDeleted('feedback', ['id' => $feedback->id]);
+});
+
+// ── Validation ──
+
+test('comment exceeding max length is rejected', function () {
+    $fo = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE);
+    [$visit] = fbSetup('Completed');
+
+    $this->actingAs($fo)->post(route('feedback.store', $visit), [
+        'rating' => 3,
+        'comment' => str_repeat('a', 5001),
+    ])->assertSessionHasErrors('comment');
+});
+
+// ── Eligible Visits ──
+
+test('registered visitor sees eligible completed visit without feedback', function () {
+    $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $rv->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+
+    $response = $this->actingAs($rv)->get(route('feedback.index'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('eligibleVisits', 1)
+        ->where('eligibleVisits.0.id', $visit->id)
+    );
+});
+
+test('registered visitor does not see completed visit that already has feedback', function () {
+    $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $rv->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+    Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 5]);
+
+    $response = $this->actingAs($rv)->get(route('feedback.index'));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('eligibleVisits', 0)
+        ->has('feedback.data', 1)
+    );
+});
+
+test('eligible visits do not include another visitors visits', function () {
+    $rvA = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorA = Visitor::factory()->create(['user_id' => $rvA->id]);
+
+    $rvB = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitorB = Visitor::factory()->create(['user_id' => $rvB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    Visit::factory()->create([
+        'visitor_id' => $visitorA->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+    Visit::factory()->create([
+        'visitor_id' => $visitorB->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
+    ]);
+
+    $response = $this->actingAs($rvA)->get(route('feedback.index'));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('eligibleVisits', 1)
+    );
+});
+
+test('incomplete visits are not eligible for feedback', function () {
+    $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $rv->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    foreach (['Created', 'Verified', 'Checked-in', 'Waiting', 'In Service'] as $status) {
+        Visit::factory()->create([
+            'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+            'visit_source' => 'Walk-in', 'visit_status' => $status,
+        ]);
+    }
+
+    $response = $this->actingAs($rv)->get(route('feedback.index'));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('eligibleVisits', 0)
+    );
 });

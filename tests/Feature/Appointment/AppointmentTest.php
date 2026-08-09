@@ -379,3 +379,66 @@ test('registered visitor cannot cancel another visitors appointment', function (
 
     $response->assertForbidden();
 });
+
+test('visitor dashboard only shows their own appointments', function () {
+    $userA = User::factory()->create();
+    $userA->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorA = Visitor::factory()->create(['user_id' => $userA->id]);
+
+    $userB = User::factory()->create();
+    $userB->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorB = Visitor::factory()->create(['user_id' => $userB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    Appointment::factory()->create([
+        'visitor_id' => $visitorA->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'scheduled_at' => now()->addDay(), 'purpose' => 'Appointment A',
+    ]);
+    Appointment::factory()->create([
+        'visitor_id' => $visitorB->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(2), 'purpose' => 'Appointment B',
+    ]);
+
+    $response = $this->actingAs($userA)->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('latestAppointments', 1)
+        ->where('latestAppointments.0.purpose', 'Appointment A')
+    );
+});
+
+test('visitor appointment list only shows their own appointments', function () {
+    $userA = User::factory()->create();
+    $userA->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorA = Visitor::factory()->create(['user_id' => $userA->id]);
+
+    $userB = User::factory()->create();
+    $userB->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitorB = Visitor::factory()->create(['user_id' => $userB->id]);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    Appointment::factory()->create([
+        'visitor_id' => $visitorA->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'scheduled_at' => now()->addDay(), 'purpose' => 'Visitor A Appointment',
+    ]);
+    Appointment::factory()->create([
+        'visitor_id' => $visitorB->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(2), 'purpose' => 'Visitor B Appointment',
+    ]);
+
+    $response = $this->actingAs($userA)->get(route('appointments.index'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/visitor/index')
+        ->has('appointments.data', 1)
+        ->where('appointments.data.0.purpose', 'Visitor A Appointment')
+    );
+});

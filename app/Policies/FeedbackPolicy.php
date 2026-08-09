@@ -15,6 +15,10 @@ class FeedbackPolicy
 
     public function view(User $user, Feedback $feedback): bool
     {
+        if ($user->hasRole('Registered Visitor')) {
+            return $feedback->visit->visitor->user_id === $user->id;
+        }
+
         return $user->hasPermissionTo(PermissionName::FEEDBACK_VIEW->value);
     }
 
@@ -25,7 +29,6 @@ class FeedbackPolicy
 
     public function delete(User $user, Feedback $feedback): bool
     {
-        // Only Administrator can delete feedback (super admin gate covers this)
-        return $user->hasPermissionTo(PermissionName::FEEDBACK_CREATE->value);
+        return $user->hasPermissionTo(PermissionName::FEEDBACK_DELETE->value);
     }
 }

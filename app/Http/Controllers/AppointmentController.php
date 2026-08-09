@@ -33,7 +33,22 @@ class AppointmentController extends Controller
     {
         $this->authorize('viewAny', Appointment::class);
 
+        $user = $request->user();
         $filters = $request->only(['search', 'status', 'staff_id', 'sort_by', 'sort_direction']);
+
+        // Visitor-specific: scope to own appointments, render visitor page
+        if ($user && $user->hasRole('Registered Visitor')) {
+            $filters['visitor_id'] = $user->visitor?->id;
+            $appointments = $this->appointmentService->list($filters, 10);
+
+            return Inertia::render('appointments/visitor/index', [
+                'appointments' => $appointments,
+                'filters' => [
+                    'status' => $filters['status'] ?? '',
+                ],
+            ]);
+        }
+
         $appointments = $this->appointmentService->list($filters, 10);
 
         return Inertia::render('appointments/index', [

@@ -21,7 +21,31 @@ class FeedbackController extends Controller
     {
         $this->authorize('viewAny', Feedback::class);
 
+        $user = $request->user();
         $filters = $request->only(['search', 'sort_by', 'sort_direction']);
+
+        // Visitor-specific: scope to own feedback only
+        if ($user && $user->hasRole('Registered Visitor') && $user->visitor) {
+            $feedback = Feedback::query()
+                ->with(['visit.visitor:id,name', 'visit.staff:id,name', 'visit.service:id,name'])
+                ->whereHas('visit', fn ($q) => $q->where('visitor_id', $user->visitor->id))
+                ->orderBy('submitted_at', 'desc')
+                ->paginate(10)
+                ->withQueryString();
+
+            $eligibleVisits = $this->feedbackService->eligibleVisits($user->visitor);
+
+            return Inertia::render('feedback/visitor/index', [
+                'feedback' => $feedback,
+                'eligibleVisits' => $eligibleVisits,
+                'filters' => [
+                    'search' => $filters['search'] ?? '',
+                    'sort_by' => $filters['sort_by'] ?? 'submitted_at',
+                    'sort_direction' => $filters['sort_direction'] ?? 'desc',
+                ],
+            ]);
+        }
+
         $feedback = $this->feedbackService->list($filters, 10);
 
         return Inertia::render('feedback/index', [
@@ -40,10 +64,15 @@ class FeedbackController extends Controller
 
         $feedback->load(['visit.visitor', 'visit.staff', 'visit.service']);
 
-        return Inertia::render('feedback/show', [
+        $user = $request->user();
+        $page = ($user && $user->hasRole('Registered Visitor'))
+            ? 'feedback/visitor/show'
+            : 'feedback/show';
+
+        return Inertia::render($page, [
             'feedback' => $feedback,
             'can' => [
-                'delete' => $request->user()?->can('delete', $feedback) ?? false,
+                'delete' => $user?->can('delete', $feedback) ?? false,
             ],
         ]);
     }
@@ -54,7 +83,12 @@ class FeedbackController extends Controller
     public function store(StoreFeedbackRequest $request, Visit $visit): RedirectResponse
     {
         try {
-            $this->feedbackService->submit($visit, (int) $request->validated('rating'), $request->validated('comment'));
+            $this->feedbackService->submit(
+                $visit,
+                (int) $request->validated('rating'),
+                $request->validated('comment'),
+                $request->user(),
+            );
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

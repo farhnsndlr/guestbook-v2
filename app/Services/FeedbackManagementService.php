@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\Feedback;
 use App\Models\Visit;
+use App\Models\Visitor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class FeedbackManagementService
@@ -27,7 +29,10 @@ class FeedbackManagementService
     /**
      * @throws \InvalidArgumentException
      */
-    public function submit(Visit $visit, int $rating, ?string $comment): Feedback
+    /**
+     * @throws \InvalidArgumentException
+     */
+    public function submit(Visit $visit, int $rating, ?string $comment, mixed $user = null): Feedback
     {
         if ($visit->visit_status !== 'Completed') {
             throw new \InvalidArgumentException('Feedback hanya dapat diberikan untuk kunjungan yang telah selesai.');
@@ -35,6 +40,13 @@ class FeedbackManagementService
 
         if ($visit->feedback()->exists()) {
             throw new \InvalidArgumentException('Feedback sudah pernah diberikan untuk kunjungan ini.');
+        }
+
+        // Registered Visitors can only submit feedback on their own visits
+        if ($user && $user instanceof \App\Models\User && $user->hasRole('Registered Visitor')) {
+            if (! $visit->visitor || $visit->visitor->user_id !== $user->id) {
+                throw new \InvalidArgumentException('Anda hanya dapat memberikan feedback untuk kunjungan Anda sendiri.');
+            }
         }
 
         return DB::transaction(function () use ($visit, $rating, $comment) {
@@ -50,5 +62,19 @@ class FeedbackManagementService
     public function delete(Feedback $feedback): bool
     {
         return DB::transaction(fn () => (bool) $feedback->delete());
+    }
+
+    /**
+     * Get completed visits belonging to a visitor that do not yet have feedback.
+     */
+    public function eligibleVisits(Visitor $visitor): Collection
+    {
+        return Visit::query()
+            ->where('visitor_id', $visitor->id)
+            ->where('visit_status', 'Completed')
+            ->whereDoesntHave('feedback')
+            ->with(['service:id,name', 'staff:id,name'])
+            ->latest('completed_at')
+            ->get(['id', 'service_id', 'staff_id', 'completed_at', 'visit_status']);
     }
 }

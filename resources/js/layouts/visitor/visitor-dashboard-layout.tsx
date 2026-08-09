@@ -1,5 +1,5 @@
 import { Link, usePage, router, useForm } from '@inertiajs/react';
-import { Home, Calendar, User as UserIcon, LogOut, Menu, X, AlertCircle } from 'lucide-react';
+import { Home, Calendar, User as UserIcon, LogOut, Menu, X, AlertCircle, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import { logout } from '@/routes';
 import { Spinner } from '@/components/ui/spinner';
@@ -24,6 +24,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
     const isCurrentRoute = (path: string) => {
         if (path === '/dashboard' && url.startsWith('/dashboard')) return true;
         if (path === '/appointments' && url.startsWith('/appointments') && !url.includes('janji-temu')) return true;
+        if (path === '/feedback' && url.startsWith('/feedback')) return true;
         if (path === '/settings/profile' && url.startsWith('/settings/profile')) return true;
         return false;
     };
@@ -51,6 +52,17 @@ export default function VisitorDashboardLayout({ children }: Props) {
             >
                 <Calendar className="w-5 h-5" />
                 <span>Janji Temu Saya</span>
+            </Link>
+            <Link
+                href="/feedback"
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                    isCurrentRoute('/feedback')
+                        ? 'bg-[#067ac1]/10 text-[#067ac1] font-semibold'
+                        : 'text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]'
+                }`}
+            >
+                <MessageSquare className="w-5 h-5" />
+                <span>Feedback</span>
             </Link>
             <Link
                 href="/settings/profile"

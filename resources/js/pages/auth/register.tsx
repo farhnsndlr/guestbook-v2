@@ -1,10 +1,9 @@
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
+import { useEmailValidation } from '@/hooks/use-email-validation';
 import PasswordInput from '@/components/password-input';
+import { Check, X } from 'lucide-react';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
@@ -14,107 +13,307 @@ type Props = {
 };
 
 export default function Register({ passwordRules }: Props) {
+    const { data, setData, post, processing, errors } = useForm({
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+        password_confirmation: ''
+    });
+
+    const [focusedFields, setFocusedFields] = useState<Record<string, boolean>>({});
+    const { emailError, isEmailValid, setEmailTouched } = useEmailValidation(data.email, errors.email);
+
+    const handleFocus = (field: string) => {
+        setFocusedFields(prev => ({ ...prev, [field]: true }));
+    };
+
+    const handleBlur = (field: string) => {
+        setFocusedFields(prev => ({ ...prev, [field]: false }));
+    };
+
+const allRequirementsMet = data.password.length >= 8;
+    
+    const isConfirmationMatching = data.password.length > 0 && data.password_confirmation.length > 0 && data.password === data.password_confirmation;
+
+    const translatedErrors = useMemo(() => {
+        const result: Record<string, string> = {};
+
+        if (errors.name) {
+            if (errors.name.includes('required')) result.name = 'Nama lengkap wajib diisi.';
+            else result.name = errors.name;
+        }
+
+        if (errors.phone) {
+            if (errors.phone.includes('required')) result.phone = 'Nomor telepon wajib diisi.';
+            else result.phone = errors.phone;
+        }
+
+        if (errors.password) {
+            if (errors.password.includes('required')) result.password = 'Kata sandi wajib diisi.';
+            else if (errors.password.includes('match') || errors.password.includes('confirmation')) result.password = 'Konfirmasi kata sandi tidak sesuai.';
+            else if (errors.password.includes('least')) result.password = 'Kata sandi belum memenuhi persyaratan.';
+            else result.password = errors.password;
+        }
+
+        if (errors.password_confirmation) {
+            if (errors.password_confirmation.includes('required')) result.password_confirmation = 'Konfirmasi kata sandi wajib diisi.';
+            else if (errors.password_confirmation.includes('match')) result.password_confirmation = 'Konfirmasi kata sandi tidak sesuai.';
+            else result.password_confirmation = errors.password_confirmation;
+        }
+
+        if (Object.keys(errors).length > 0 && Object.keys(result).length === 0) {
+            if (Object.values(errors).some(e => typeof e === 'string' && (e.includes('match') || e.includes('confirmation')))) {
+                result.password_confirmation = 'Konfirmasi kata sandi tidak sesuai.';
+            } else {
+                result.general = 'Terjadi kendala saat membuat akun. Silakan coba lagi.';
+            }
+        }
+
+        return result;
+    }, [errors]);
+
+    const isFormValid =
+        data.name.trim() !== '' &&
+        isEmailValid &&
+        data.phone.trim() !== '' &&
+        allRequirementsMet &&
+        data.password_confirmation !== '';
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        post(store().url);
+    };
+
     return (
         <>
-            <Head title="Register" />
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
-                disableWhileProcessing
-                className="flex flex-col gap-6"
+            <Head title="Daftar Akun" />
+            {translatedErrors.general && (
+                <div className="mb-6 p-4 rounded-xl bg-red-50 text-red-600 text-sm border border-red-100 text-center font-medium shadow-sm">
+                    {translatedErrors.general}
+                </div>
+            )}
+            <form
+                onSubmit={submit}
+                className="flex flex-col gap-5"
             >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-                                <Input
-                                    id="name"
-                                    type="text"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="name"
-                                    name="name"
-                                    placeholder="Full name"
-                                />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
-                                />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="email"
-                                    name="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
-                                <PasswordInput
-                                    id="password"
-                                    required
-                                    tabIndex={3}
-                                    autoComplete="new-password"
-                                    name="password"
-                                    placeholder="Password"
-                                    passwordrules={passwordRules}
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    Confirm password
-                                </Label>
-                                <PasswordInput
-                                    id="password_confirmation"
-                                    required
-                                    tabIndex={4}
-                                    autoComplete="new-password"
-                                    name="password_confirmation"
-                                    placeholder="Confirm password"
-                                    passwordrules={passwordRules}
-                                />
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={5}
-                                data-test="register-user-button"
+                <div className="grid gap-5">
+                    <div className="grid gap-2">
+                        <div className="relative">
+                            <input
+                                id="name"
+                                type="text"
+                                required
+                                autoFocus
+                                tabIndex={1}
+                                autoComplete="name"
+                                name="name"
+                                value={data.name}
+                                onChange={(e) => setData('name', e.target.value)}
+                                onFocus={() => handleFocus('name')}
+                                onBlur={() => handleBlur('name')}
+                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${translatedErrors.name ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                aria-invalid={translatedErrors.name ? 'true' : 'false'}
+                                aria-describedby={translatedErrors.name ? 'name-error' : undefined}
+                            />
+                            <label
+                                htmlFor="name"
+                                className={`absolute left-4 transition-all duration-200 pointer-events-none ${
+                                    focusedFields.name || data.name
+                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
+                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                }`}
                             >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
+                                Nama Lengkap
+                            </label>
                         </div>
+                        {translatedErrors.name && (
+                            <p id="name-error" className="text-sm font-medium text-red-500 mt-1">
+                                {translatedErrors.name}
+                            </p>
+                        )}
+                    </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6}>
-                                Log in
-                            </TextLink>
+                    <div className="grid gap-2">
+                        <div className="relative">
+                            <input
+                                id="email"
+                                type="email"
+                                required
+                                tabIndex={2}
+                                autoComplete="email"
+                                name="email"
+                                value={data.email}
+                                onChange={(e) => setData('email', e.target.value)}
+                                onFocus={() => handleFocus('email')}
+                                onBlur={() => { handleBlur('email'); setEmailTouched(); }}
+                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${emailError ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                aria-invalid={emailError ? 'true' : 'false'}
+                                aria-describedby={emailError ? 'email-error' : undefined}
+                            />
+                            <label
+                                htmlFor="email"
+                                className={`absolute left-4 transition-all duration-200 pointer-events-none ${
+                                    focusedFields.email || data.email
+                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
+                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                }`}
+                            >
+                                Alamat Email
+                            </label>
                         </div>
-                    </>
-                )}
-            </Form>
+                        {emailError && (
+                            <p id="email-error" className="text-sm font-medium text-red-500 mt-1">
+                                {emailError}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="grid gap-2">
+                        <div className="relative">
+                            <input
+                                id="phone"
+                                type="text"
+                                required
+                                tabIndex={3}
+                                autoComplete="tel"
+                                name="phone"
+                                value={data.phone}
+                                onChange={(e) => setData('phone', e.target.value)}
+                                onFocus={() => handleFocus('phone')}
+                                onBlur={() => handleBlur('phone')}
+                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${translatedErrors.phone ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                aria-invalid={translatedErrors.phone ? 'true' : 'false'}
+                                aria-describedby={translatedErrors.phone ? 'phone-error' : undefined}
+                            />
+                            <label
+                                htmlFor="phone"
+                                className={`absolute left-4 transition-all duration-200 pointer-events-none ${
+                                    focusedFields.phone || data.phone
+                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
+                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                }`}
+                            >
+                                Nomor Telepon
+                            </label>
+                        </div>
+                        {translatedErrors.phone && (
+                            <p id="phone-error" className="text-sm font-medium text-red-500 mt-1">
+                                {translatedErrors.phone}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="grid gap-2">
+                        <div>
+                        <div className="relative">
+                            <PasswordInput
+                                id="password"
+                                required
+                                tabIndex={4}
+                                autoComplete="new-password"
+                                name="password"
+                                passwordrules={passwordRules}
+                                value={data.password}
+                                onChange={(e) => setData('password', e.target.value)}
+                                onFocus={() => handleFocus('password')}
+                                onBlur={() => handleBlur('password')}
+                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-[#067ac1]/20 transition-all ${translatedErrors.password ? 'border-red-300 focus-within:ring-red-500/20' : 'border-white/40'}`}
+                                aria-invalid={translatedErrors.password ? 'true' : 'false'}
+                                aria-describedby={translatedErrors.password ? 'password-error' : undefined}
+                                inputClassName="pb-2 pt-6"
+                            />
+                            <label
+                                htmlFor="password"
+                                className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
+                                    focusedFields.password || data.password
+                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
+                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                }`}
+                            >
+                                Kata Sandi
+                            </label>
+                        </div>
+                        {!translatedErrors.password && (
+                            <p className={`text-xs font-medium mt-1.5 pl-1 transition-colors ${allRequirementsMet ? 'text-green-600' : 'text-[#404751]/60'}`}>
+                                Kata sandi minimal 8 karakter.
+                            </p>
+                        )}
+                        </div>
+                        {translatedErrors.password && (
+                            <p id="password-error" className="text-sm font-medium text-red-500 mt-1">
+                                {translatedErrors.password}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="grid gap-2">
+                        <div>
+                        <div className="relative">
+                            <PasswordInput
+                                id="password_confirmation"
+                                required
+                                tabIndex={5}
+                                autoComplete="new-password"
+                                name="password_confirmation"
+                                passwordrules={passwordRules}
+                                value={data.password_confirmation}
+                                onChange={(e) => setData('password_confirmation', e.target.value)}
+                                onFocus={() => handleFocus('password_confirmation')}
+                                onBlur={() => handleBlur('password_confirmation')}
+                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-[#067ac1]/20 transition-all ${translatedErrors.password_confirmation ? 'border-red-300 focus-within:ring-red-500/20' : 'border-white/40'}`}
+                                aria-invalid={translatedErrors.password_confirmation ? 'true' : 'false'}
+                                aria-describedby={translatedErrors.password_confirmation ? 'password_confirmation-error' : undefined}
+                                inputClassName="pb-2 pt-6"
+                            />
+                            <label
+                                htmlFor="password_confirmation"
+                                className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
+                                    focusedFields.password_confirmation || data.password_confirmation
+                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
+                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                }`}
+                            >
+                                Konfirmasi Kata Sandi
+                            </label>
+                        </div>
+                        {data.password_confirmation.length > 0 && !isConfirmationMatching && !translatedErrors.password_confirmation && (
+                            <div className="mt-1.5 text-xs font-medium text-red-500 flex items-center gap-1 pl-1">
+                                Konfirmasi kata sandi tidak sesuai.
+                            </div>
+                        )}
+                        </div>
+                        {translatedErrors.password_confirmation && (
+                            <p id="password_confirmation-error" className="text-sm font-medium text-red-500 mt-1">
+                                {translatedErrors.password_confirmation}
+                            </p>
+                        )}
+                    </div>
+
+                    <button
+                        type="submit"
+                        className="mt-4 w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                        tabIndex={6}
+                        disabled={processing || !isFormValid}
+                        data-test="register-user-button"
+                    >
+                        {processing && <Spinner className="w-4 h-4" />}
+                        {processing ? 'Mendaftarkan...' : 'Daftar'}
+                    </button>
+                </div>
+
+                <div className="text-center text-sm text-[#404751] mt-4">
+                    Sudah memiliki akun?{' '}
+                    <TextLink href={login()} tabIndex={7} className="font-semibold text-[#067ac1] hover:underline">
+                        Masuk
+                    </TextLink>
+                </div>
+            </form>
         </>
     );
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Daftar Akun',
+    description: 'Buat akun untuk mengajukan dan mengelola janji temu.',
 };

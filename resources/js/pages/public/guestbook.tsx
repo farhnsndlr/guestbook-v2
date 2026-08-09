@@ -51,7 +51,7 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
             return {
                 isClosed,
                 reason: closedReason || (isClosed ? 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.' : ''),
-                actionText: closedMessage || (isClosed ? 'Silakan kembali pada hari dan jam layanan tersebut untuk mengajukan kunjungan langsung.' : ''),
+                actionText: closedMessage || (isClosed ? 'Jika Anda ingin mengatur kunjungan di luar jam layanan, Anda dapat mengajukan janji temu.' : ''),
             };
         }
 
@@ -64,7 +64,7 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
             return {
                 isClosed: true,
                 reason: 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.',
-                actionText: 'Silakan kembali pada hari dan jam layanan tersebut untuk mengajukan kunjungan langsung.',
+                actionText: 'Jika Anda ingin mengatur kunjungan di luar jam layanan, Anda dapat mengajukan janji temu.',
             };
         }
 
@@ -72,7 +72,7 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
             return {
                 isClosed: true,
                 reason: 'Maaf, layanan kunjungan langsung untuk hari ini sudah ditutup.',
-                actionText: 'Silakan kembali pada hari layanan berikutnya.',
+                actionText: 'Jika Anda tetap ingin melakukan kunjungan, Anda dapat mengajukan janji temu.',
             };
         }
 
@@ -82,9 +82,14 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
     // Automatically open closed modal on initial visit if service is closed
     const [isClosedModalOpen, setIsClosedModalOpen] = useState(scheduleStatus.isClosed);
 
-    const handleCloseServiceModal = () => {
+    const handleBackToHome = () => {
         setIsClosedModalOpen(false);
         router.visit('/');
+    };
+
+    const handleGoToAppointment = () => {
+        setIsClosedModalOpen(false);
+        router.visit('/login');
     };
 
     React.useEffect(() => {
@@ -849,7 +854,7 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                 open={isClosedModalOpen}
                 onOpenChange={(open) => {
                     if (!open) {
-                        handleCloseServiceModal();
+                        handleBackToHome();
                     } else {
                         setIsClosedModalOpen(true);
                     }
@@ -888,13 +893,20 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                             {scheduleStatus.actionText}
                         </p>
 
-                        <DialogFooter className="mt-6 w-full flex flex-row justify-center">
+                        <DialogFooter className="mt-6 w-full flex flex-row justify-center gap-3">
                             <button
                                 type="button"
-                                onClick={handleCloseServiceModal}
-                                className="w-full bg-[#067ac1] text-white rounded-lg shadow-[2px_2px_5px_#045282] py-2.5 px-6 font-semibold text-[14px] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner"
+                                onClick={handleBackToHome}
+                                className="flex-1 bg-[#f8f9ff] text-[#00609b] rounded-lg border border-white/70 shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] py-2.5 px-4 font-semibold text-[14px] transition-all duration-200 hover:shadow-[1px_1px_3px_#d1d9e6,-1px_-1px_3px_#ffffff] active:shadow-[inset_2px_2px_4px_#d1d9e6,inset_-2px_-2px_4px_#ffffff]"
                             >
-                                Mengerti
+                                Kembali
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleGoToAppointment}
+                                className="flex-1 bg-[#067ac1] text-white rounded-lg shadow-[2px_2px_5px_#045282] py-2.5 px-4 font-semibold text-[14px] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner"
+                            >
+                                Ajukan Janji Temu
                             </button>
                         </DialogFooter>
                     </div>
@@ -904,8 +916,7 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
 
         <footer className="w-full text-center pb-4 pt-4">
             <p className="text-[12px] font-medium text-[#404751]/60">
-                Copyright 2026 Direktorat Sumber Daya, Kementerian Pendidikan Tinggi, Sains, dan Teknologi
-            </p>
+                © 2026 Direktorat Sumber Daya - Kementerian Pendidikan Tinggi, Sains, dan Teknologi            </p>
         </footer>
     </div>
 );

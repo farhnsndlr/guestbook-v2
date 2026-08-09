@@ -33,10 +33,10 @@ class GuestbookController extends Controller
         $closedMessage = null;
         if ($isClosedDay) {
             $closedReason = 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.';
-            $closedMessage = 'Silakan kembali pada hari dan jam layanan tersebut untuk mengajukan kunjungan langsung.';
+            $closedMessage = 'Jika Anda ingin mengatur kunjungan di luar jam layanan, Anda dapat mengajukan janji temu.';
         } elseif ($isClosedTime) {
             $closedReason = 'Maaf, layanan kunjungan langsung untuk hari ini sudah ditutup.';
-            $closedMessage = 'Silakan kembali pada hari layanan berikutnya.';
+            $closedMessage = 'Jika Anda tetap ingin melakukan kunjungan, Anda dapat mengajukan janji temu.';
         }
 
         return Inertia::render('public/guestbook', [

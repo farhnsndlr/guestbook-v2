@@ -150,8 +150,7 @@ export default function Home() {
                 {/* Section 5: Footer */}
                 <footer className="w-full text-center pt-4 sm:pt-6 pb-2 sm:pb-3">
                     <p className="text-[10px] sm:text-[11px] lg:text-[12px] tracking-[0.03em] font-medium text-[#404751]/70">
-                        Copyright 2026 Direktorat Sumber Daya, Kementerian Pendidikan Tinggi, Sains, dan Teknologi
-                    </p>
+                        © 2026 Direktorat Sumber Daya - Kementerian Pendidikan Tinggi, Sains, dan Teknologi                    </p>
                 </footer>
             </main>
         </div>

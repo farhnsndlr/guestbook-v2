@@ -1,16 +1,14 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link, useForm } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
+import { useEmailValidation } from '@/hooks/use-email-validation';
 import InputError from '@/components/input-error';
-import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
+import { Check } from 'lucide-react';
 
 type Props = {
     status?: string;
@@ -18,92 +16,210 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
+    const { data, setData, post, processing, errors } = useForm({
+        email: '',
+        password: '',
+        remember: false,
+    });
+
+    const [emailFocused, setEmailFocused] = useState(false);
+    const { emailError, isEmailValid, setEmailTouched } = useEmailValidation(data.email, errors.email);
+    const [passwordFocused, setPasswordFocused] = useState(false);
+
+    // Form validity for disabled button state
+    const isFormValid = isEmailValid && data.password !== '';
+
+    // Translate common backend errors to Indonesian while avoiding sensitive detail exposure
+    const translatedErrors = useMemo(() => {
+        const result: Record<string, string> = {};
+
+        // Handle credential verification errors generically
+        if (
+            errors.email?.includes('These credentials do not match') ||
+            errors.password?.includes('These credentials do not match') ||
+            errors.email?.includes('The provided password') ||
+            errors.password?.includes('The provided password') ||
+            errors.email?.includes('Unauthenticated') ||
+            errors.password?.includes('Unauthenticated') ||
+            errors.email?.toLowerCase().includes('match') ||
+            errors.password?.toLowerCase().includes('match')
+        ) {
+            result.general = 'Kombinasi email atau kata sandi tidak cocok. Silakan periksa kembali.';
+        }
+
+        // Handle Rate limiting
+        if (errors.email?.includes('Too many login attempts') || errors.email?.includes('throttle')) {
+            result.general = 'Percobaan masuk terlalu banyak. Silakan tunggu beberapa saat sebelum mencoba kembali.';
+        }
+
+        // Email errors handled by useEmailValidation hook, we just catch the general fallbacks
+        if (errors.email && !result.general && emailError === errors.email) {
+            // Unhandled email error
+            result.general = 'Terjadi kendala saat memproses permintaan. Silakan coba lagi beberapa saat.';
+        }
+
+        if (errors.password && !result.general && errors.password.includes('required')) {
+            result.password = 'Kata sandi wajib diisi.';
+        } else if (errors.password && !result.general) {
+            // Prevent exact password-specific errors from leaking
+            if (!result.general) {
+                result.general = 'Terjadi kendala saat memproses permintaan. Silakan coba lagi beberapa saat.';
+            }
+        }
+
+        return result;
+    }, [errors]);
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        // Client-side validation before sending request
+        if (!isFormValid) {
+             return;
+        }
+
+        post(store().url);
+    };
+
     return (
         <>
-            <Head title="Log in" />
+            <Head title="Masuk" />
 
-            <PasskeyVerify />
+            {translatedErrors.general && (
+                <div className="mb-6 p-4 rounded-xl bg-red-50 text-red-600 text-sm border border-red-100 text-center font-medium shadow-sm">
+                    {translatedErrors.general}
+                </div>
+            )}
 
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+            <form
+                onSubmit={submit}
+                className="flex flex-col gap-5"
             >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
-                                        >
-                                            Forgot your password?
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <PasswordInput
-                                    id="password"
-                                    name="password"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="current-password"
-                                    placeholder="Password"
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">Remember me</Label>
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
-                                disabled={processing}
-                                data-test="login-button"
+                <div className="grid gap-5">
+                    <div className="grid gap-2">
+                        <div className="relative">
+                            <input
+                                id="email"
+                                type="email"
+                                name="email"
+                                required
+                                autoFocus
+                                tabIndex={1}
+                                autoComplete="email"
+                                value={data.email}
+                                onChange={(e) => setData('email', e.target.value)}
+                                onFocus={() => setEmailFocused(true)}
+                                onBlur={() => { setEmailFocused(false); setEmailTouched(); }}
+                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${emailError ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                aria-invalid={emailError ? 'true' : 'false'}
+                                aria-describedby={emailError ? 'email-error' : undefined}
+                            />
+                            <label
+                                htmlFor="email"
+                                className={`absolute left-4 transition-all duration-200 pointer-events-none ${
+                                    emailFocused || data.email
+                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
+                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                }`}
                             >
-                                {processing && <Spinner />}
-                                Log in
-                            </Button>
+                                Alamat Email
+                            </label>
+                        </div>
+                        {emailError && !translatedErrors.general && (
+                            <p id="email-error" className="text-sm font-medium text-red-500 mt-1">
+                                {emailError}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="grid gap-2">
+                        <div className="relative">
+                            <PasswordInput
+                                id="password"
+                                name="password"
+                                required
+                                tabIndex={2}
+                                autoComplete="current-password"
+                                value={data.password}
+                                onChange={(e) => setData('password', e.target.value)}
+                                onFocus={() => setPasswordFocused(true)}
+                                onBlur={() => setPasswordFocused(false)}
+                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-[#067ac1]/20 transition-all ${translatedErrors.password ? 'border-red-300 focus-within:ring-red-500/20' : 'border-white/40'}`}
+                                inputClassName="pb-2 pt-6"
+                                aria-invalid={translatedErrors.password ? 'true' : 'false'}
+                                aria-describedby={translatedErrors.password ? 'password-error' : undefined}
+                            />
+                            <label
+                                htmlFor="password"
+                                className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
+                                    passwordFocused || data.password
+                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
+                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                }`}
+                            >
+                                Kata Sandi
+                            </label>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Don't have an account?{' '}
-                            <TextLink href={register()} tabIndex={5}>
-                                Sign up
-                            </TextLink>
+                        <div className="flex justify-end mt-0.5">
+                            {canResetPassword && (
+                                <TextLink
+                                    href={request()}
+                                    className="text-xs text-[#067ac1] hover:underline transition-colors focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 rounded-sm"
+                                    tabIndex={5}
+                                >
+                                    Lupa kata sandi?
+                                </TextLink>
+                            )}
                         </div>
-                    </>
-                )}
-            </Form>
+
+                        {translatedErrors.password && (
+                            <p id="password-error" className="text-sm font-medium text-red-500 mt-1">
+                                {translatedErrors.password}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="flex items-center space-x-3 mt-1">
+                        <label className="relative flex items-center cursor-pointer" htmlFor="remember">
+                            <input
+                                type="checkbox"
+                                id="remember"
+                                name="remember"
+                                tabIndex={3}
+                                className="peer sr-only"
+                                onChange={(e) => setData('remember', e.target.checked)}
+                                checked={data.remember}
+                            />
+                            <div className="w-5 h-5 rounded-md bg-[#f0f2f5] neo-sunken border border-white/40 flex items-center justify-center text-transparent peer-checked:bg-[#067ac1] peer-checked:text-white peer-checked:shadow-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#067ac1]/30 transition-all">
+                                <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                            </div>
+                        </label>
+                        <label htmlFor="remember" className="text-sm text-[#404751] select-none cursor-pointer">Ingat saya</label>
+                    </div>
+
+                    <button
+                        type="submit"
+                        className="mt-4 w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                        tabIndex={4}
+                        disabled={processing || !isFormValid}
+                        data-test="login-button"
+                    >
+                        {processing && <Spinner className="w-4 h-4" />}
+                        {processing ? 'Memproses...' : 'Masuk'}
+                    </button>
+                </div>
+
+                <div className="text-center text-sm text-[#404751] mt-4">
+                    Belum memiliki akun?{' '}
+                    <TextLink href={register()} tabIndex={5} className="font-semibold text-[#067ac1] hover:underline focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 rounded-sm px-1 py-0.5">
+                        Daftar
+                    </TextLink>
+                </div>
+            </form>
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-4 text-center text-sm font-medium text-green-600 mt-4">
                     {status}
                 </div>
             )}
@@ -112,6 +228,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Masuk',
+    description: 'Masuk untuk mengajukan dan mengelola janji temu.',
 };

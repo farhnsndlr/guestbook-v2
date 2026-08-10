@@ -2,24 +2,31 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     Building2,
+    CalendarDays,
     CheckCircle2,
+    ClipboardCheck,
     MapPin,
+    MessageSquare,
     Pencil,
     Phone,
     Star,
     Trash2,
-    User,
-    Users,
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { visitStatusConfig } from '@/lib/visit-status';
-import type { Appointment, BreadcrumbItem, Feedback, Visitor, Visit } from '@/types';
+import type { Appointment, Feedback, Visitor, Visit } from '@/types';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -64,14 +71,14 @@ function StatusBadge({ status, type = 'appointment' }: { status: string; type?: 
     );
 }
 
-function InfoItem({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string | React.ReactNode }) {
+function InfoItem({ label, value, primary = false }: { label: string; value: string | React.ReactNode; primary?: boolean }) {
     return (
-        <div className="space-y-1">
-            <span className="flex items-center gap-1 text-xs font-medium uppercase text-[#404751]">
-                <Icon className="h-3 w-3" />
-                {label}
-            </span>
-            <p className="text-sm font-medium text-[#0d1c2e]">{value || '—'}</p>
+        <div className="min-w-0 space-y-1">
+            <span className="text-xs font-medium text-[#404751]">{label}</span>
+            <p className={cn(
+                'break-words text-[#0d1c2e]',
+                primary ? 'text-base font-semibold' : 'text-sm',
+            )}>{value || '—'}</p>
         </div>
     );
 }
@@ -87,12 +94,16 @@ function formatDate(iso: string | null | undefined): string {
     });
 }
 
-function formatShortDate(iso: string | null | undefined): string {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-    });
+function EmptyHistory({ icon: Icon, title, description }: { icon: React.ComponentType<{ className?: string }>; title: string; description: string }) {
+    return (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-6 py-8 text-center neo-sunken">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-[#404751]/45 neo-raised">
+                <Icon className="h-5 w-5" />
+            </div>
+            <h3 className="text-sm font-semibold text-[#0d1c2e]">{title}</h3>
+            <p className="mt-1 text-xs text-[#404751]">{description}</p>
+        </div>
+    );
 }
 
 export default function VisitorShow({ visitor, appointments, visits, feedback, can }: Props) {
@@ -112,6 +123,8 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
         });
     };
 
+    const genderLabel = visitor.gender === 'L' ? 'Laki-laki' : visitor.gender === 'P' ? 'Perempuan' : '—';
+
     return (
         <AdminDashboardLayout>
             <Head title={visitor.name} />
@@ -119,25 +132,22 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
             <main className="flex flex-1 flex-col gap-4 p-4">
                 {/* Header */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-3">
-                            <Link
-                                href="/visitors"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
-                            >
-                                <ArrowLeft className="h-4 w-4" />
-                            </Link>
-                            <div className="min-w-0">
-                                <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">{visitor.name}</h1>
-                                <p className="truncate text-xs text-[#404751]">
-                                    {visitor.identification_type
-                                        ? `${visitor.identification_type}: ${visitor.identification_number}`
-                                        : 'Tanpa identitas'}
-                                </p>
-                            </div>
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/visitors"
+                            aria-label="Kembali ke Pengunjung"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                        </Link>
+                        <div className="min-w-0 flex-1">
+                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">{visitor.name}</h1>
+                            <p className="truncate text-xs text-[#404751]">
+                                {[visitor.institution_name, visitor.phone].filter(Boolean).join(' · ') || '—'}
+                            </p>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-2">
                             {can.update && (
                                 <Link
                                     href={`/visitors/${visitor.id}/edit`}
@@ -148,22 +158,40 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
                                 </Link>
                             )}
                             {can.delete && (
-                                <Button
-                                    onClick={() => setDeleteModalOpen(true)}
-                                    className="h-9 rounded-lg bg-red-500 px-3 text-xs font-medium text-white neo-raised active:neo-recessed hover:bg-red-600"
-                                >
-                                    <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                                    Hapus
-                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label="Aksi pengunjung"
+                                            className="h-9 w-9 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                                        >
+                                            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                                                <circle cx="12" cy="6" r="1.5" />
+                                                <circle cx="12" cy="12" r="1.5" />
+                                                <circle cx="12" cy="18" r="1.5" />
+                                            </svg>
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+                                        <DropdownMenuItem
+                                            onClick={() => setDeleteModalOpen(true)}
+                                            className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                            Hapus
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             )}
                         </div>
                     </div>
                 </section>
 
-                {/* Profile */}
+                {/* Informasi Pengunjung */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
                     <div className="mb-4 flex items-center justify-between">
-                        <h2 className="text-sm font-semibold text-[#0d1c2e]">Profil</h2>
+                        <h2 className="text-sm font-semibold text-[#0d1c2e]">Informasi Pengunjung</h2>
                         {visitor.is_active ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
                                 <CheckCircle2 className="h-3 w-3" />
@@ -178,101 +206,112 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <InfoItem icon={User} label="Nama" value={visitor.name} />
-                        <InfoItem icon={Phone} label="Telepon" value={visitor.phone} />
-                        <InfoItem
-                            icon={User}
-                            label="Jenis Kelamin"
-                            value={visitor.gender === 'L' ? 'Laki-laki' : visitor.gender === 'P' ? 'Perempuan' : '—'}
-                        />
-                        <InfoItem icon={Building2} label="Instansi" value={visitor.institution_name || '—'} />
-                        <InfoItem icon={MapPin} label="Alamat" value={visitor.address || '—'} />
-                    </div>
-
-                    <div className="mt-4 border-t border-white/40 pt-4">
-                        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[#404751]">Identitas</p>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            <InfoItem icon={Users} label="Tipe Identitas" value={visitor.identification_type || '—'} />
-                            <InfoItem icon={Users} label="Nomor Identitas" value={visitor.identification_number || '—'} />
-                        </div>
+                        <InfoItem label="Nama" value={visitor.name} primary />
+                        <InfoItem label="Jenis Kelamin" value={genderLabel} />
+                        <InfoItem label="Nomor Telepon" value={visitor.phone} />
+                        <InfoItem label="Instansi" value={visitor.institution_name} />
+                        <InfoItem label="Alamat" value={visitor.address} />
                     </div>
                 </section>
 
-                {/* History */}
-                <div className="grid gap-4 lg:grid-cols-3">
-                    {/* Appointments */}
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
-                        <h2 className="mb-3 text-sm font-semibold text-[#0d1c2e]">Janji Temu</h2>
-                        {appointments.length === 0 ? (
-                            <p className="text-xs text-[#404751]">Belum ada janji temu</p>
-                        ) : (
-                            <div className="space-y-2">
-                                {appointments.map((apt) => (
-                                    <div key={apt.id} className="rounded-lg border border-white/40 bg-[#f0f2f5] p-3">
-                                        <div className="mb-2 flex items-center justify-between">
-                                            <StatusBadge status={apt.status} type="appointment" />
-                                            <span className="text-[10px] text-[#404751]">{formatShortDate(apt.scheduled_at)}</span>
-                                        </div>
-                                        <p className="truncate text-xs font-medium text-[#0d1c2e]">{apt.service?.name}</p>
-                                        <p className="truncate text-[10px] text-[#404751]">{apt.staff?.name || '—'}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </section>
+                {/* Identitas */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Identitas</h2>
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <InfoItem label="Jenis Identitas" value={visitor.identification_type} />
+                        <InfoItem label="Nomor Identitas" value={visitor.identification_number} />
+                    </div>
+                </section>
 
-                    {/* Visits */}
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
-                        <h2 className="mb-3 text-sm font-semibold text-[#0d1c2e]">Kunjungan</h2>
-                        {visits.length === 0 ? (
-                            <p className="text-xs text-[#404751]">Belum ada kunjungan</p>
-                        ) : (
-                            <div className="space-y-2">
-                                {visits.map((visit) => (
-                                    <div key={visit.id} className="rounded-lg border border-white/40 bg-[#f0f2f5] p-3">
-                                        <div className="mb-2 flex items-center justify-between">
-                                            <StatusBadge status={visit.visit_status} type="visit" />
-                                            <span className="text-[10px] text-[#404751]">{formatShortDate(visit.created_at)}</span>
-                                        </div>
-                                        <p className="truncate text-xs font-medium text-[#0d1c2e]">{visit.service?.name}</p>
-                                        <p className="truncate text-[10px] text-[#404751]">{visit.staff?.name || '—'}</p>
+                {/* Riwayat Janji Temu */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Riwayat Janji Temu</h2>
+                    {appointments.length === 0 ? (
+                        <EmptyHistory
+                            icon={CalendarDays}
+                            title="Belum Ada Janji Temu"
+                            description="Pengunjung ini belum memiliki riwayat janji temu."
+                        />
+                    ) : (
+                        <div className="space-y-2">
+                            {appointments.map((apt) => (
+                                <div key={apt.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium text-[#0d1c2e]">{apt.service?.name ?? '-'}</p>
+                                        <p className="truncate text-xs text-[#404751]">{apt.staff?.name ?? '—'} · {formatDate(apt.scheduled_at)}</p>
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                    </section>
+                                    <StatusBadge status={apt.status} type="appointment" />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
 
-                    {/* Feedback */}
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
-                        <h2 className="mb-3 text-sm font-semibold text-[#0d1c2e]">Feedback</h2>
-                        {feedback.length === 0 ? (
-                            <p className="text-xs text-[#404751]">Belum ada feedback</p>
-                        ) : (
-                            <div className="space-y-2">
-                                {feedback.map((fb) => (
-                                    <div key={fb.id} className="rounded-lg border border-white/40 bg-[#f0f2f5] p-3">
-                                        <div className="mb-1 flex items-center gap-1 text-amber-400">
+                {/* Riwayat Kunjungan */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Riwayat Kunjungan</h2>
+                    {visits.length === 0 ? (
+                        <EmptyHistory
+                            icon={ClipboardCheck}
+                            title="Belum Ada Kunjungan"
+                            description="Pengunjung ini belum memiliki riwayat kunjungan."
+                        />
+                    ) : (
+                        <div className="space-y-2">
+                            {visits.map((visit) => (
+                                <div key={visit.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium text-[#0d1c2e]">{visit.service?.name ?? '-'}</p>
+                                        <p className="truncate text-xs text-[#404751]">{visit.staff?.name ?? '—'} · {formatDate(visit.created_at)}</p>
+                                    </div>
+                                    <StatusBadge status={visit.visit_status} type="visit" />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                {/* Feedback */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Feedback</h2>
+                    {feedback.length === 0 ? (
+                        <EmptyHistory
+                            icon={MessageSquare}
+                            title="Belum Ada Feedback"
+                            description="Pengunjung ini belum memberikan feedback."
+                        />
+                    ) : (
+                        <div className="space-y-2">
+                            {feedback.map((fb) => (
+                                <div key={fb.id} className="rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-1 text-amber-400">
                                             {Array.from({ length: 5 }, (_, i) => (
                                                 <Star
                                                     key={i}
                                                     className={cn(
-                                                        'h-2.5 w-2.5',
+                                                        'h-3.5 w-3.5',
                                                         i < fb.rating ? 'fill-current' : 'text-[#404751]/20',
                                                     )}
                                                 />
                                             ))}
-                                            <span className="ml-1 text-[10px] text-[#404751]">({fb.rating})</span>
+                                            <span className="ml-1 text-xs text-[#404751]">({fb.rating})</span>
                                         </div>
-                                        <p className="line-clamp-2 text-[10px] text-[#404751]">
-                                            {fb.comment || 'Tanpa komentar'}
-                                        </p>
-                                        <p className="mt-1 text-[10px] text-[#404751]">{formatShortDate(fb.submitted_at)}</p>
+                                        <span className="shrink-0 text-xs text-[#404751]">{formatDate(fb.submitted_at)}</span>
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-                </div>
+                                    <p className="mt-1.5 text-xs leading-relaxed text-[#404751]">
+                                        {fb.comment
+                                            ? fb.comment
+                                            : <span className="italic text-[#404751]/60">Tanpa komentar</span>}
+                                    </p>
+                                    {fb.visit?.service?.name && (
+                                        <p className="mt-1 text-xs text-[#404751]/70">{fb.visit.service.name}</p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
             </main>
 
             {/* Confirmation Dialog */}

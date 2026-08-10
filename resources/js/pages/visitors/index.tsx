@@ -138,7 +138,6 @@ function VisitorIdentity({ visitor }: { visitor: Visitor }) {
                 >
                     {visitor.name}
                 </Link>
-                <p className="truncate text-xs text-[#404751]">{visitor.phone}</p>
             </div>
         </div>
     );
@@ -254,6 +253,7 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#404751]" />
                             <Input
                                 type="search"
+                                aria-label="Cari pengunjung"
                                 placeholder="Cari nama, telepon, atau nomor identitas..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
@@ -263,7 +263,7 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
 
                         <div className="flex items-center gap-2">
                             <Select value={statusFilter} onValueChange={handleStatusChange}>
-                                <SelectTrigger className="h-10 w-[130px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                <SelectTrigger aria-label="Filter status" className="h-10 w-[130px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -296,17 +296,27 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
 
                 {/* Data Surface */}
                 {visitors.data.length === 0 ? (
-                    <section className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] py-12 text-center neo-sunken">
-                        <Users className="mb-3 h-9 w-9 text-[#404751]/40" />
+                    <section className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-6 py-12 text-center neo-sunken">
+                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-[#404751]/45 neo-raised">
+                            <Users className="h-6 w-6" />
+                        </div>
                         <h3 className="text-sm font-semibold text-[#0d1c2e]">
                             {hasFilter ? 'Pengunjung Tidak Ditemukan' : 'Belum Ada Pengunjung'}
                         </h3>
                         <p className="mt-1 text-xs text-[#404751]">
                             {hasFilter
-                                ? 'Coba ubah kata kunci atau filter.'
-                                : 'Tambahkan data pengunjung pertama.'}
+                                ? 'Tidak ada pengunjung yang sesuai dengan pencarian atau filter.'
+                                : 'Belum ada data pengunjung yang tersedia.'}
                         </p>
-                        {can.create && !hasFilter && (
+                        {hasFilter ? (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 text-xs font-medium text-[#067ac1] neo-raised active:neo-recessed"
+                            >
+                                Reset Filter
+                            </button>
+                        ) : can.create ? (
                             <Link
                                 href="/visitors/create"
                                 className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed"
@@ -314,16 +324,7 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Pengunjung
                             </Link>
-                        )}
-                        {hasFilter && (
-                            <button
-                                type="button"
-                                onClick={resetFilters}
-                                className="mt-4 text-xs font-medium text-[#067ac1] hover:underline"
-                            >
-                                Reset Filter
-                            </button>
-                        )}
+                        ) : null}
                     </section>
                 ) : (
                     <section className="overflow-hidden rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken">

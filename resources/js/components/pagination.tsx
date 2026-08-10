@@ -22,20 +22,20 @@ export function Pagination({
 
     return (
         <div
-            className={`flex flex-col items-center justify-between gap-4 py-4 sm:flex-row ${className}`}
+            className={`flex flex-col items-center justify-between gap-3 sm:flex-row ${className}`}
         >
             {total !== undefined && from !== undefined && to !== undefined && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-xs text-[#404751]">
                     Showing{' '}
-                    <span className="font-medium text-foreground">
+                    <span className="font-medium text-[#0d1c2e]">
                         {from ?? 0}
-                    </span>{' '}
-                    to{' '}
-                    <span className="font-medium text-foreground">
+                    </span>
+                    –
+                    <span className="font-medium text-[#0d1c2e]">
                         {to ?? 0}
                     </span>{' '}
                     of{' '}
-                    <span className="font-medium text-foreground">{total}</span>{' '}
+                    <span className="font-medium text-[#0d1c2e]">{total}</span>{' '}
                     results
                 </div>
             )}
@@ -55,7 +55,7 @@ export function Pagination({
                         return (
                             <span
                                 key={index}
-                                className="inline-flex min-w-[2.25rem] items-center justify-center rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground opacity-50 cursor-not-allowed"
+                                className="inline-flex min-w-[2rem] items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-1.5 text-xs text-[#404751]/40 neo-sunken"
                                 dangerouslySetInnerHTML={{ __html: cleanLabel }}
                             />
                         );
@@ -67,10 +67,10 @@ export function Pagination({
                             href={link.url}
                             preserveScroll
                             preserveState
-                            className={`inline-flex min-w-[2.25rem] items-center justify-center rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                            className={`inline-flex min-w-[2rem] items-center justify-center rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
                                 link.active
-                                    ? 'bg-primary text-primary-foreground shadow-sm'
-                                    : 'border border-border text-foreground hover:bg-muted'
+                                    ? 'bg-[#067ac1] text-white neo-raised'
+                                    : 'border border-white/40 bg-[#f0f2f5] text-[#404751] hover:text-[#067ac1] hover:shadow-neo-subtle active:neo-recessed'
                             }`}
                             dangerouslySetInnerHTML={{ __html: cleanLabel }}
                         />

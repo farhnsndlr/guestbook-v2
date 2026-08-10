@@ -15,7 +15,9 @@ createInertiaApp({
             case name === 'welcome':
             case name === 'public/home':
             case name === 'public/guestbook':
+            case name === 'dashboard/index':
             case name === 'dashboard/visitor':
+            case name.startsWith('visitors/'):
             case name.startsWith('appointments/visitor/'):
             case name === 'appointments/create-visitor':
             case name === 'settings/profile-visitor':

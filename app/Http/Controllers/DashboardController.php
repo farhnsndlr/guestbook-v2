@@ -38,10 +38,10 @@ class DashboardController extends Controller
         }
 
         return Inertia::render('dashboard/index', [
-            'summary' => $this->dashboard->summary(),
-            'latestAppointments' => $this->dashboard->latestAppointments(),
-            'latestVisits' => $this->dashboard->latestVisits(),
-            'latestFeedback' => $this->dashboard->latestFeedback(),
+            'summary' => $this->dashboard->summary($user),
+            'latestAppointments' => $this->dashboard->latestAppointments($user),
+            'latestVisits' => $this->dashboard->latestVisits($user),
+            'latestFeedback' => $this->dashboard->latestFeedback($user),
         ]);
     }
 }

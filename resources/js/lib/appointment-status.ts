@@ -2,16 +2,19 @@ type AppointmentStatus = 'Pending' | 'Approved' | 'Rejected' | 'Rescheduled' | '
 
 type StatusConfig = {
     label: string;
-    variant: 'secondary' | 'default' | 'destructive' | 'outline';
+    variant: 'default' | 'destructive' | 'secondary' | 'outline';
+    textColor: string;
+    dotColor: string;
+    semantic: 'warning' | 'success' | 'info' | 'destructive' | 'neutral';
 };
 
 export const APPOINTMENT_STATUS: Record<AppointmentStatus, StatusConfig> = {
-    Pending: { label: 'Menunggu Verifikasi', variant: 'secondary' },
-    Approved: { label: 'Disetujui', variant: 'default' },
-    Rejected: { label: 'Ditolak', variant: 'destructive' },
-    Rescheduled: { label: 'Dijadwalkan Ulang', variant: 'secondary' },
-    Cancelled: { label: 'Dibatalkan', variant: 'secondary' },
-    'No Show': { label: 'Tidak Hadir', variant: 'destructive' },
+    Pending: { label: 'Menunggu', variant: 'outline', textColor: 'text-amber-700', dotColor: 'bg-amber-500', semantic: 'warning' },
+    Approved: { label: 'Disetujui', variant: 'default', textColor: 'text-green-700', dotColor: 'bg-green-500', semantic: 'success' },
+    Rejected: { label: 'Ditolak', variant: 'destructive', textColor: 'text-red-700', dotColor: 'bg-red-500', semantic: 'destructive' },
+    Rescheduled: { label: 'Dijadwalkan Ulang', variant: 'outline', textColor: 'text-blue-700', dotColor: 'bg-blue-500', semantic: 'info' },
+    Cancelled: { label: 'Dibatalkan', variant: 'destructive', textColor: 'text-red-700', dotColor: 'bg-red-500', semantic: 'destructive' },
+    'No Show': { label: 'Tidak Hadir', variant: 'destructive', textColor: 'text-red-700', dotColor: 'bg-red-500', semantic: 'destructive' },
 };
 
 export function appointmentStatusLabel(status: string): string {
@@ -20,6 +23,16 @@ export function appointmentStatusLabel(status: string): string {
 
 export function appointmentStatusVariant(status: string) {
     return APPOINTMENT_STATUS[status as AppointmentStatus]?.variant ?? 'secondary';
+}
+
+export function appointmentStatusConfig(status: string): StatusConfig {
+    return APPOINTMENT_STATUS[status as AppointmentStatus] ?? {
+        label: status,
+        variant: 'secondary',
+        textColor: 'text-[#404751]',
+        dotColor: 'bg-gray-400',
+        semantic: 'neutral',
+    };
 }
 
 export function filterStaffByService<

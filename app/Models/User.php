@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
@@ -28,11 +29,11 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  *
- * @mixin \Spatie\Permission\Traits\HasRoles
+ * @mixin HasRoles
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements PasskeyUser, MustVerifyEmail
+class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -54,8 +55,16 @@ class User extends Authenticatable implements PasskeyUser, MustVerifyEmail
     /**
      * Get the visitor profile associated with this user.
      */
-    public function visitor()
+    public function visitor(): HasOne
     {
         return $this->hasOne(Visitor::class, 'user_id', 'id');
+    }
+
+    /**
+     * Get the staff profile associated with this user.
+     */
+    public function staff(): HasOne
+    {
+        return $this->hasOne(Staff::class, 'user_id', 'id');
     }
 }

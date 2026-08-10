@@ -25,6 +25,52 @@ function dashSetup(): array
     return [$visitor, $staff, $service];
 }
 
+function dashCreateStaffOperationalData(Staff $staff, string $label): array
+{
+    $visitor = Visitor::factory()->create(['name' => "Visitor {$label}"]);
+    $service = Service::factory()->create(['is_active' => true, 'name' => "Service {$label}"]);
+    $staff->services()->attach($service->id);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now(),
+        'purpose' => "Appointment {$label}",
+        'status' => 'No Show',
+    ]);
+
+    $visit = Visit::factory()->walkIn()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_status' => 'Waiting',
+        'notes' => "Visit {$label}",
+    ]);
+
+    $feedback = Feedback::factory()->create([
+        'visit_id' => $visit->id,
+        'rating' => 5,
+        'comment' => "Feedback {$label}",
+    ]);
+
+    return [$appointment, $visit, $feedback];
+}
+
+function dashCreateStaffUser(string $name): array
+{
+    $user = User::factory()->create(['name' => $name]);
+    $user->assignRole(RoleName::STAFF->value);
+
+    $staff = Staff::factory()->create([
+        'user_id' => $user->id,
+        'name' => $name,
+        'is_active' => true,
+    ]);
+
+    return [$user, $staff];
+}
+
 test('dashboard loads for authenticated users', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
     $response = $this->actingAs($admin)->get(route('dashboard'));
@@ -85,6 +131,127 @@ test('dashboard shows latest feedback', function () {
 
     $response = $this->actingAs($admin)->get(route('dashboard'));
     $response->assertInertia(fn (Assert $page) => $page->has('latestFeedback', 1));
+});
+
+test('administrator receives global dashboard data', function () {
+    [, $staffA] = dashCreateStaffUser('Staff A');
+    [, $staffB] = dashCreateStaffUser('Staff B');
+    dashCreateStaffOperationalData($staffA, 'A');
+    dashCreateStaffOperationalData($staffB, 'B');
+
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $response = $this->actingAs($admin)->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('dashboard/index')
+        ->where('summary.total_visits_today', 2)
+        ->where('summary.appointments_today', 2)
+        ->where('summary.walk_in_today', 2)
+        ->where('summary.waiting', 2)
+        ->where('summary.no_show', 2)
+        ->has('latestAppointments', 2)
+        ->has('latestVisits', 2)
+        ->has('latestFeedback', 2),
+    );
+});
+
+test('front office receives global dashboard data', function () {
+    [, $staffA] = dashCreateStaffUser('Staff A');
+    [, $staffB] = dashCreateStaffUser('Staff B');
+    dashCreateStaffOperationalData($staffA, 'A');
+    dashCreateStaffOperationalData($staffB, 'B');
+
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $response = $this->actingAs($frontOffice)->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('dashboard/index')
+        ->where('summary.total_visits_today', 2)
+        ->where('summary.appointments_today', 2)
+        ->has('latestAppointments', 2)
+        ->has('latestVisits', 2)
+        ->has('latestFeedback', 2),
+    );
+});
+
+test('staff receives only assigned dashboard data', function () {
+    [$userA, $staffA] = dashCreateStaffUser('Staff A');
+    [, $staffB] = dashCreateStaffUser('Staff B');
+    [$appointmentA, $visitA, $feedbackA] = dashCreateStaffOperationalData($staffA, 'A');
+    dashCreateStaffOperationalData($staffB, 'B');
+
+    $response = $this->actingAs($userA)->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('dashboard/index')
+        ->where('summary.total_visits_today', 1)
+        ->where('summary.appointments_today', 1)
+        ->where('summary.walk_in_today', 1)
+        ->where('summary.waiting', 1)
+        ->where('summary.no_show', 1)
+        ->has('latestAppointments', 1)
+        ->where('latestAppointments.0.id', $appointmentA->id)
+        ->where('latestAppointments.0.purpose', 'Appointment A')
+        ->has('latestVisits', 1)
+        ->where('latestVisits.0.id', $visitA->id)
+        ->where('latestVisits.0.notes', 'Visit A')
+        ->has('latestFeedback', 1)
+        ->where('latestFeedback.0.id', $feedbackA->id)
+        ->where('latestFeedback.0.comment', 'Feedback A'),
+    );
+});
+
+test('staff without linked staff profile receives no dashboard records', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+    [, $otherStaff] = dashCreateStaffUser('Staff B');
+    dashCreateStaffOperationalData($otherStaff, 'B');
+
+    $response = $this->actingAs($user)->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('dashboard/index')
+        ->where('summary.total_visits_today', 0)
+        ->where('summary.appointments_today', 0)
+        ->where('summary.walk_in_today', 0)
+        ->where('summary.waiting', 0)
+        ->where('summary.in_service', 0)
+        ->where('summary.completed', 0)
+        ->where('summary.no_show', 0)
+        ->has('latestAppointments', 0)
+        ->has('latestVisits', 0)
+        ->has('latestFeedback', 0),
+    );
+});
+
+test('management receives global dashboard data', function () {
+    [, $staffA] = dashCreateStaffUser('Staff A');
+    [, $staffB] = dashCreateStaffUser('Staff B');
+    dashCreateStaffOperationalData($staffA, 'A');
+    dashCreateStaffOperationalData($staffB, 'B');
+
+    $management = User::factory()->create();
+    $management->assignRole(RoleName::MANAGEMENT->value);
+
+    $response = $this->actingAs($management)->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('dashboard/index')
+        ->where('summary.total_visits_today', 2)
+        ->where('summary.appointments_today', 2)
+        ->has('latestAppointments', 2)
+        ->has('latestVisits', 2)
+        ->has('latestFeedback', 2),
+    );
 });
 
 test('dashboard shows no show count', function () {

@@ -1,16 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, UserPlus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -22,23 +14,8 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-    {
-        title: 'Pengunjung',
-        href: '/visitors',
-    },
-    {
-        title: 'Tambah',
-        href: '/visitors/create',
-    },
-];
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { cn } from '@/lib/utils';
 
 export default function VisitorCreate() {
     const { data, setData, post, processing, errors } = useForm({
@@ -66,233 +43,176 @@ export default function VisitorCreate() {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AdminDashboardLayout>
             <Head title="Tambah Pengunjung" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" asChild>
-                        <Link href="/visitors">
+            <main className="flex flex-1 flex-col gap-4 p-4">
+                {/* Header */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/visitors"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                        >
                             <ArrowLeft className="h-4 w-4" />
-                            <span className="sr-only">Kembali</span>
                         </Link>
-                    </Button>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Tambah Pengunjung
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Tambahkan data pengunjung baru ke dalam sistem.
-                        </p>
+                        <div>
+                            <h1 className="text-lg font-semibold text-[#0d1c2e]">Tambah Pengunjung</h1>
+                            <p className="text-xs text-[#404751]">Tambah data pengunjung baru</p>
+                        </div>
                     </div>
-                </div>
+                </section>
 
-                <div className="max-w-2xl">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <UserPlus className="h-5 w-5 text-primary" />
-                                Informasi Pengunjung
-                            </CardTitle>
-                            <CardDescription>
-                                Isi data identitas dan kontak pengunjung.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                {/* Nama */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="name">
-                                        Nama{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        type="text"
-                                        placeholder="Nama lengkap pengunjung"
-                                        value={data.name}
-                                        onChange={(e) =>
-                                            setData('name', e.target.value)
-                                        }
-                                        required
-                                    />
-                                    <InputError message={errors.name} />
-                                </div>
+                {/* Form */}
+                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                    {/* Basic Info */}
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Informasi Dasar</h2>
+                        <div className="space-y-4">
+                            {/* Nama */}
+                            <div className="space-y-1.5">
+                                <Label htmlFor="name" className="text-sm font-medium text-[#404751]">
+                                    Nama <span className="text-red-500">*</span>
+                                </Label>
+                                <Input
+                                    id="name"
+                                    type="text"
+                                    placeholder="Nama lengkap"
+                                    value={data.name}
+                                    onChange={(e) => setData('name', e.target.value)}
+                                    className="h-11 rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40"
+                                />
+                                <InputError message={errors.name} />
+                            </div>
 
-                                {/* Jenis Kelamin */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="gender">
-                                        Jenis Kelamin{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Select
-                                        value={data.gender}
-                                        onValueChange={(val) =>
-                                            setData('gender', val)
-                                        }
-                                    >
-                                        <SelectTrigger id="gender">
-                                            <SelectValue placeholder="Pilih jenis kelamin..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="L">Laki-laki</SelectItem>
-                                            <SelectItem value="P">Perempuan</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={errors.gender} />
-                                </div>
+                            {/* Jenis Kelamin */}
+                            <div className="space-y-1.5">
+                                <Label htmlFor="gender" className="text-sm font-medium text-[#404751]">
+                                    Jenis Kelamin
+                                </Label>
+                                <Select value={data.gender} onValueChange={(val) => setData('gender', val)}>
+                                    <SelectTrigger id="gender" className="h-11 rounded-xl border border-white/40 bg-[#f0f2f5] text-sm">
+                                        <SelectValue placeholder="Pilih..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="L">Laki-laki</SelectItem>
+                                        <SelectItem value="P">Perempuan</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.gender} />
+                            </div>
 
-                                {/* Telepon */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="phone">
-                                        Telepon{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="phone"
-                                        type="text"
-                                        placeholder="Nomor telepon"
-                                        value={data.phone}
-                                        onChange={(e) =>
-                                            setData('phone', e.target.value)
-                                        }
-                                        required
-                                    />
-                                    <InputError message={errors.phone} />
-                                </div>
+                            {/* Telepon */}
+                            <div className="space-y-1.5">
+                                <Label htmlFor="phone" className="text-sm font-medium text-[#404751]">
+                                    Telepon <span className="text-red-500">*</span>
+                                </Label>
+                                <Input
+                                    id="phone"
+                                    type="text"
+                                    placeholder="Nomor telepon"
+                                    value={data.phone}
+                                    onChange={(e) => setData('phone', e.target.value)}
+                                    className="h-11 rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40"
+                                />
+                                <InputError message={errors.phone} />
+                            </div>
 
-                                {/* Email */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="email">
-                                        Email{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        placeholder="Alamat email"
-                                        value={data.email}
-                                        onChange={(e) =>
-                                            setData('email', e.target.value)
-                                        }
-                                    />
-                                    <InputError message={errors.email} />
-                                </div>
+                            {/* Email */}
+                            <div className="space-y-1.5">
+                                <Label htmlFor="email" className="text-sm font-medium text-[#404751]">
+                                    Email
+                                </Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    placeholder="Alamat email"
+                                    value={data.email}
+                                    onChange={(e) => setData('email', e.target.value)}
+                                    className="h-11 rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40"
+                                />
+                                <InputError message={errors.email} />
+                            </div>
+                        </div>
+                    </section>
 
-                                {/* Tipe Identitas */}
-                                <div className="space-y-2 pt-2">
-                                    <Label htmlFor="identification_type">
-                                        Tipe Identitas{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Select
-                                        value={data.identification_type}
-                                        onValueChange={(val) =>
-                                            setData('identification_type', val)
-                                        }
-                                    >
-                                        <SelectTrigger id="identification_type">
-                                            <SelectValue placeholder="Pilih tipe identitas..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="KTP">KTP</SelectItem>
-                                            <SelectItem value="NIK">NIK</SelectItem>
-                                            <SelectItem value="NIDN">NIDN</SelectItem>
-                                            <SelectItem value="NUPTK">NUPTK</SelectItem>
-                                            <SelectItem value="Paspor">Paspor</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={errors.identification_type} />
-                                </div>
+                    {/* Identity Info */}
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Identitas</h2>
+                        <div className="space-y-4">
+                            {/* Tipe Identitas */}
+                            <div className="space-y-1.5">
+                                <Label htmlFor="identification_type" className="text-sm font-medium text-[#404751]">
+                                    Tipe Identitas
+                                </Label>
+                                <Select value={data.identification_type} onValueChange={(val) => setData('identification_type', val)}>
+                                    <SelectTrigger id="identification_type" className="h-11 rounded-xl border border-white/40 bg-[#f0f2f5] text-sm">
+                                        <SelectValue placeholder="Pilih..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="KTP">KTP</SelectItem>
+                                        <SelectItem value="NIK">NIK</SelectItem>
+                                        <SelectItem value="NIDN">NIDN</SelectItem>
+                                        <SelectItem value="NUPTK">NUPTK</SelectItem>
+                                        <SelectItem value="Paspor">Paspor</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.identification_type} />
+                            </div>
 
-                                {/* Nomor Identitas */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="identification_number">
-                                        Nomor Identitas{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="identification_number"
-                                        type="text"
-                                        placeholder="Nomor identitas"
-                                        value={data.identification_number}
-                                        onChange={(e) =>
-                                            setData('identification_number', e.target.value)
-                                        }
-                                        className="font-mono"
-                                    />
-                                    <InputError message={errors.identification_number} />
-                                </div>
+                            {/* Nomor Identitas */}
+                            <div className="space-y-1.5">
+                                <Label htmlFor="identification_number" className="text-sm font-medium text-[#404751]">
+                                    Nomor Identitas
+                                </Label>
+                                <Input
+                                    id="identification_number"
+                                    type="text"
+                                    placeholder="Nomor identitas"
+                                    value={data.identification_number}
+                                    onChange={(e) => setData('identification_number', e.target.value)}
+                                    className="h-11 rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 font-mono"
+                                />
+                                <InputError message={errors.identification_number} />
+                            </div>
+                        </div>
+                    </section>
 
-                                {/* Alamat */}
-                                <div className="space-y-2 pt-2">
-                                    <Label htmlFor="address">
-                                        Alamat{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Textarea
-                                        id="address"
-                                        placeholder="Alamat lengkap"
-                                        value={data.address}
-                                        onChange={(e) => setData('address', e.target.value)}
-                                        rows={3}
-                                    />
-                                    <InputError message={errors.address} />
-                                </div>
+                    {/* Address */}
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Alamat</h2>
+                        <div className="space-y-1.5">
+                            <Textarea
+                                id="address"
+                                placeholder="Alamat lengkap"
+                                value={data.address}
+                                onChange={(e) => setData('address', e.target.value)}
+                                rows={3}
+                                className="rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40"
+                            />
+                            <InputError message={errors.address} />
+                        </div>
+                    </section>
 
-                                {/* Status Aktif */}
-                                <div className="flex items-center space-x-2 pt-2">
-                                    <Checkbox
-                                        id="is_active"
-                                        checked={data.is_active}
-                                        onCheckedChange={(checked) =>
-                                            setData('is_active', Boolean(checked))
-                                        }
-                                    />
-                                    <Label
-                                        htmlFor="is_active"
-                                        className="text-sm font-medium leading-none cursor-pointer"
-                                    >
-                                        Status aktif
-                                    </Label>
-                                </div>
-
-                                {/* Actions */}
-                                <div className="flex items-center justify-end gap-3 pt-4 border-t">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        asChild
-                                    >
-                                        <Link href="/visitors">Batal</Link>
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={processing}
-                                    >
-                                        {processing && <Spinner />}
-                                        Simpan
-                                    </Button>
-                                </div>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-        </AppLayout>
+                    {/* Actions */}
+                    <section className="flex items-center justify-end gap-3">
+                        <Link
+                            href="/visitors"
+                            className="inline-flex h-11 items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-5 text-sm font-medium text-[#404751] neo-raised active:neo-recessed"
+                        >
+                            Batal
+                        </Link>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="h-11 rounded-xl bg-[#067ac1] px-5 text-sm font-medium text-white neo-raised hover:bg-[#067ac1]/90 active:neo-recessed disabled:opacity-50"
+                        >
+                            {processing ? <Spinner className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
+                            {processing ? 'Menyimpan...' : 'Simpan'}
+                        </Button>
+                    </section>
+                </form>
+            </main>
+        </AdminDashboardLayout>
     );
 }

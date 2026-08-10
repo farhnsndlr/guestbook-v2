@@ -1,10 +1,25 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Calendar, CalendarPlus, CircleCheck, Clock, Star, UserPlus, Users, UserX } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import AppLayout from '@/layouts/app-layout';
-import type { Appointment, BreadcrumbItem, Feedback, Visit } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import {
+    ArrowRight,
+    CalendarDays,
+    CheckCheck,
+    CircleDot,
+    ClipboardCheck,
+    Clock3,
+    MessageSquare,
+    Plus,
+    Star,
+    UserRoundX,
+    Users,
+} from 'lucide-react';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
+import { visitStatusConfig } from '@/lib/visit-status';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { index as appointmentsIndex } from '@/routes/appointments';
+import { index as feedbackIndex, show as showFeedback } from '@/routes/feedback';
+import { create as createVisit, index as visitsIndex } from '@/routes/visits';
+import type { Appointment, Auth, Feedback, Visit } from '@/types';
+import { cn } from '@/lib/utils';
 
 type Props = {
     summary: {
@@ -21,233 +36,385 @@ type Props = {
     latestFeedback: Feedback[];
 };
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
-
-const appointmentStatus: Record<string, { label: string; variant: 'secondary' | 'destructive' | 'default' }> = {
-    Pending: { label: 'Menunggu Verifikasi', variant: 'secondary' },
-    Approved: { label: 'Disetujui', variant: 'default' },
-    Rejected: { label: 'Ditolak', variant: 'destructive' },
-    Rescheduled: { label: 'Dijadwalkan Ulang', variant: 'secondary' },
-    Cancelled: { label: 'Dibatalkan', variant: 'secondary' },
-    'No Show': { label: 'Tidak Hadir', variant: 'destructive' },
+type DashboardPageProps = Props & {
+    auth: Auth;
 };
 
-const visitStatus: Record<string, { label: string; variant: 'secondary' | 'destructive' | 'default' }> = {
-    Created: { label: 'Dibuat', variant: 'secondary' },
-    Verified: { label: 'Terverifikasi', variant: 'secondary' },
-    'Checked-in': { label: 'Check-in', variant: 'secondary' },
-    Waiting: { label: 'Menunggu', variant: 'secondary' },
-    'In Service': { label: 'Dalam Layanan', variant: 'default' },
-    Completed: { label: 'Selesai', variant: 'default' },
+type KpiCardProps = {
+    accent: 'blue' | 'amber' | 'green';
+    icon: React.ComponentType<{ className?: string }>;
+    label: string;
+    value: number;
 };
 
-const statCards = [
-    { key: 'total_visits_today', label: 'Kunjungan Hari Ini', icon: Users },
-    { key: 'appointments_today', label: 'Janji Temu Hari Ini', icon: Calendar },
-    { key: 'walk_in_today', label: 'Walk-in Hari Ini', icon: UserPlus },
-    { key: 'no_show', label: 'Tidak Hadir Hari Ini', icon: UserX },
-    { key: 'waiting', label: 'Menunggu', icon: Clock },
-    { key: 'in_service', label: 'Sedang Dilayani', icon: CircleCheck },
-    { key: 'completed', label: 'Selesai Hari Ini', icon: CircleCheck },
-] as const;
+type OpStatusProps = {
+    accent: 'blue' | 'cyan' | 'red';
+    icon: React.ComponentType<{ className?: string }>;
+    label: string;
+    value: number;
+};
 
-export default function Dashboard({ summary, latestAppointments, latestVisits, latestFeedback }: Props) {
+const kpiCards: KpiCardProps[] = [
+    { label: 'Kunjungan', value: 0, icon: Users, accent: 'blue' },
+    { label: 'Janji Temu', value: 0, icon: CalendarDays, accent: 'blue' },
+    { label: 'Menunggu', value: 0, icon: Clock3, accent: 'amber' },
+    { label: 'Selesai', value: 0, icon: CheckCheck, accent: 'green' },
+];
+
+const opStatus: OpStatusProps[] = [
+    { label: 'Walk-in', value: 0, icon: Users, accent: 'blue' },
+    { label: 'Dilayani', value: 0, icon: CircleDot, accent: 'cyan' },
+    { label: 'Tidak Hadir', value: 0, icon: UserRoundX, accent: 'red' },
+];
+
+const accentConfig = {
+    blue: { border: 'border-blue-200', icon: 'text-blue-500' },
+    amber: { border: 'border-amber-200', icon: 'text-amber-500' },
+    green: { border: 'border-green-200', icon: 'text-green-500' },
+    cyan: { border: 'border-cyan-200', icon: 'text-cyan-500' },
+    red: { border: 'border-red-200', icon: 'text-red-500' },
+};
+
+function formatDateTime(
+    iso: string | null | undefined,
+    options: Intl.DateTimeFormatOptions,
+): string {
+    if (! iso) return '-';
+    const value = new Date(iso);
+    if (Number.isNaN(value.getTime())) return iso;
+    return value.toLocaleDateString('id-ID', options);
+}
+
+function formatFullDate(date: Date): string {
+    return date.toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+}
+
+function formatShortDate(iso: string | null | undefined): string {
+    if (! iso) return '-';
+    const value = new Date(iso);
+    if (Number.isNaN(value.getTime())) return iso;
+    return value.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+function KpiCard({ accent, icon: Icon, label, value }: KpiCardProps) {
+    const colors = accentConfig[accent];
+
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-                    <p className="text-sm text-muted-foreground">Ringkasan operasional layanan hari ini.</p>
+        <div className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-raised">
+            <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium text-[#404751]">{label}</p>
+                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-[#0d1c2e]">{value}</p>
                 </div>
-
-                {/* Summary Cards */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {statCards.map(({ key, label, icon: Icon }) => (
-                        <Card key={key}>
-                            <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardDescription>{label}</CardDescription>
-                                <Icon className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-3xl font-bold tracking-tight">
-                                    {summary[key as keyof typeof summary]}
-                                </p>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-
-                {/* Quick Actions */}
-                <Card>
-                    <CardHeader><CardTitle className="text-lg font-semibold">Aksi Cepat</CardTitle></CardHeader>
-                    <CardContent>
-                        <div className="flex flex-wrap gap-3">
-                            <Button asChild variant="outline" className="gap-2">
-                                <Link href="/visitors/create"><UserPlus className="h-4 w-4" />Tambah Pengunjung</Link>
-                            </Button>
-                            <Button asChild variant="outline" className="gap-2">
-                                <Link href="/appointments/create"><CalendarPlus className="h-4 w-4" />Tambah Janji Temu</Link>
-                            </Button>
-                            <Button asChild variant="outline" className="gap-2">
-                                <Link href="/visits/create"><Users className="h-4 w-4" />Tambah Kunjungan</Link>
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Latest Appointments */}
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <div>
-                            <CardTitle className="text-lg font-semibold">Janji Temu Terbaru</CardTitle>
-                            <CardDescription>10 janji temu terbaru.</CardDescription>
-                        </div>
-                        <Button variant="ghost" size="sm" asChild className="gap-1">
-                            <Link href="/appointments">Lihat Semua <ArrowRight className="h-4 w-4" /></Link>
-                        </Button>
-                    </CardHeader>
-                    <CardContent>
-                        {latestAppointments.length === 0 ? (
-                            <div className="py-8 text-center">
-                                <p className="text-sm font-medium text-muted-foreground">Belum Ada Janji Temu</p>
-                                <p className="text-xs text-muted-foreground mt-1">Belum ada data janji temu.</p>
-                            </div>
-                        ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
-                                    <thead className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                                        <tr>
-                                            <th className="px-4 py-2.5">Pengunjung</th>
-                                            <th className="hidden px-4 py-2.5 md:table-cell">Pegawai</th>
-                                            <th className="hidden px-4 py-2.5 md:table-cell">Layanan</th>
-                                            <th className="px-4 py-2.5">Jadwal</th>
-                                            <th className="px-4 py-2.5">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border">
-                                        {latestAppointments.map((a) => {
-                                            const s = appointmentStatus[a.status] ?? { label: a.status, variant: 'secondary' as const };
-                                            return (
-                                                <tr key={a.id} className="hover:bg-muted/40">
-                                                    <td className="px-4 py-2.5">
-                                                        <Link href={`/appointments/${a.id}`} className="font-medium hover:underline">{a.visitor?.name}</Link>
-                                                    </td>
-                                                    <td className="hidden px-4 py-2.5 text-muted-foreground md:table-cell">{a.staff?.name}</td>
-                                                    <td className="hidden px-4 py-2.5 text-muted-foreground md:table-cell">{a.service?.name ?? a.service?.code}</td>
-                                                    <td className="px-4 py-2.5 text-muted-foreground text-xs">
-                                                        {new Date(a.scheduled_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                                                    </td>
-                                                    <td className="px-4 py-2.5"><Badge variant={s.variant}>{s.label}</Badge></td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Two-column: Visits + Feedback */}
-                <div className="grid gap-6 lg:grid-cols-2">
-                    {/* Latest Visits */}
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle className="text-lg font-semibold">Kunjungan Terbaru</CardTitle>
-                                <CardDescription>10 kunjungan terbaru.</CardDescription>
-                            </div>
-                            <Button variant="ghost" size="sm" asChild className="gap-1">
-                                <Link href="/visits">Lihat Semua <ArrowRight className="h-4 w-4" /></Link>
-                            </Button>
-                        </CardHeader>
-                        <CardContent>
-                            {latestVisits.length === 0 ? (
-                                <div className="py-8 text-center">
-                                    <p className="text-sm font-medium text-muted-foreground">Belum Ada Kunjungan</p>
-                                    <p className="text-xs text-muted-foreground mt-1">Belum ada data kunjungan.</p>
-                                </div>
-                            ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left text-sm">
-                                        <thead className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                                            <tr>
-                                                <th className="px-4 py-2.5">Pengunjung</th>
-                                                <th className="hidden px-4 py-2.5 md:table-cell">Pegawai</th>
-                                                <th className="px-4 py-2.5">Layanan</th>
-                                                <th className="px-4 py-2.5">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-border">
-                                            {latestVisits.map((v) => {
-                                                const s = visitStatus[v.visit_status] ?? { label: v.visit_status, variant: 'secondary' as const };
-                                                return (
-                                                    <tr key={v.id} className="hover:bg-muted/40">
-                                                        <td className="px-4 py-2.5">
-                                                            <Link href={`/visits/${v.id}`} className="font-medium hover:underline">{v.visitor?.name}</Link>
-                                                        </td>
-                                                        <td className="hidden px-4 py-2.5 text-muted-foreground md:table-cell">{v.staff?.name}</td>
-                                                        <td className="px-4 py-2.5 text-muted-foreground">{v.service?.name ?? v.service?.code}</td>
-                                                        <td className="px-4 py-2.5"><Badge variant={s.variant}>{s.label}</Badge></td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    {/* Latest Feedback */}
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle className="text-lg font-semibold">Feedback Terbaru</CardTitle>
-                                <CardDescription>10 feedback terbaru.</CardDescription>
-                            </div>
-                            <Button variant="ghost" size="sm" asChild className="gap-1">
-                                <Link href="/feedback">Lihat Semua <ArrowRight className="h-4 w-4" /></Link>
-                            </Button>
-                        </CardHeader>
-                        <CardContent>
-                            {latestFeedback.length === 0 ? (
-                                <div className="py-8 text-center">
-                                    <p className="text-sm font-medium text-muted-foreground">Belum Ada Feedback</p>
-                                    <p className="text-xs text-muted-foreground mt-1">Belum ada data feedback.</p>
-                                </div>
-                            ) : (
-                                <div className="space-y-3">
-                                    {latestFeedback.map((f) => (
-                                        <div key={f.id} className="flex items-start justify-between border-b pb-3 last:border-0">
-                                            <div className="min-w-0 flex-1">
-                                                <Link href={`/feedback/${f.id}`} className="text-sm font-medium hover:underline">
-                                                    {f.visit?.visitor?.name}
-                                                </Link>
-                                                <div className="flex items-center gap-1 mt-1">
-                                                    {Array.from({ length: 5 }, (_, i) => (
-                                                        <Star key={i} className={`h-3.5 w-3.5 ${i < f.rating ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} />
-                                                    ))}
-                                                    <span className="text-xs ml-1 font-medium">{f.rating}/5</span>
-                                                </div>
-                                                {f.comment ? (
-                                                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{f.comment}</p>
-                                                ) : (
-                                                    <p className="text-xs text-muted-foreground/50 mt-1 italic">Tanpa komentar</p>
-                                                )}
-                                            </div>
-                                            <span className="text-xs text-muted-foreground shrink-0 ml-2">
-                                                {new Date(f.submitted_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                <div className={cn(
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] neo-sunken',
+                    colors.icon,
+                )}>
+                    <Icon className="h-4 w-4" />
                 </div>
             </div>
-        </AppLayout>
+        </div>
+    );
+}
+
+function OpStatusItem({ accent, icon: Icon, label, value }: OpStatusProps) {
+    const colors = accentConfig[accent];
+
+    return (
+        <div className="flex items-center justify-between rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2">
+            <span className="truncate text-xs text-[#404751]">{label}</span>
+            <div className="flex items-center gap-1.5">
+                <span className="text-sm font-semibold tabular-nums text-[#0d1c2e]">{value}</span>
+                <Icon className={cn('h-3.5 w-3.5', colors.icon)} />
+            </div>
+        </div>
+    );
+}
+
+function StatusDot({ variant }: { variant: string }) {
+    const dotColors: Record<string, string> = {
+        default: 'bg-blue-500',
+        destructive: 'bg-red-500',
+        secondary: 'bg-gray-400',
+        warning: 'bg-amber-500',
+        success: 'bg-green-500',
+        info: 'bg-blue-500',
+    };
+
+    return (
+        <span className={cn(
+            'mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full',
+            dotColors[variant] ?? 'bg-gray-400',
+        )} />
+    );
+}
+
+function StatusBadge({ status }: { status: string }) {
+    const config = appointmentStatusConfig(status);
+
+    return (
+        <span className="inline-flex items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium">
+            <StatusDot variant={config.variant} />
+            <span className={config.textColor}>{config.label}</span>
+        </span>
+    );
+}
+
+function VisitStatusBadge({ status }: { status: string }) {
+    const config = visitStatusConfig(status);
+
+    return (
+        <span className="inline-flex items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium">
+            <StatusDot variant={config.variant} />
+            <span className={config.textColor}>{config.label}</span>
+        </span>
+    );
+}
+
+function SectionCard({
+    action,
+    children,
+    title,
+}: {
+    action?: React.ReactNode;
+    children: React.ReactNode;
+    title: string;
+}) {
+    return (
+        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
+            <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[#0d1c2e]">{title}</h2>
+                {action}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+function EmptyState({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
+    return (
+        <div className="flex min-h-24 flex-col items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] py-6 text-center neo-sunken">
+            <Icon className="mb-1.5 h-4 w-4 text-[#404751]/40" />
+            <p className="text-xs text-[#404751]">{title}</p>
+        </div>
+    );
+}
+
+function AppointmentCard({ apt }: { apt: Appointment }) {
+    return (
+        <div className="flex items-start justify-between gap-2 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-[#0d1c2e]">{apt.visitor?.name ?? '-'}</p>
+                <p className="truncate text-xs text-[#404751]">{apt.service?.name ?? '-'}</p>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+                <StatusBadge status={apt.status} />
+                <span className="text-[10px] text-[#404751]">{formatShortDate(apt.scheduled_at)}</span>
+            </div>
+        </div>
+    );
+}
+
+function VisitCard({ visit }: { visit: Visit }) {
+    return (
+        <div className="flex items-start justify-between gap-2 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-[#0d1c2e]">{visit.visitor?.name ?? '-'}</p>
+                <p className="truncate text-xs text-[#404751]">{visit.service?.name ?? '-'}</p>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+                <VisitStatusBadge status={visit.visit_status} />
+                <span className="text-[10px] text-[#404751]">{formatShortDate(visit.arrived_at ?? visit.created_at)}</span>
+            </div>
+        </div>
+    );
+}
+
+export default function Dashboard({
+    summary,
+    latestAppointments,
+    latestVisits,
+    latestFeedback,
+}: Props) {
+    const { auth } = usePage<DashboardPageProps>().props;
+    const permissions = auth.user.permissions ?? [];
+    const canCreateVisit = permissions.includes('visitors.create')
+        || permissions.includes('visitor-service.check-in');
+
+    const primaryMetrics = [
+        { ...kpiCards[0], value: summary.total_visits_today },
+        { ...kpiCards[1], value: summary.appointments_today },
+        { ...kpiCards[2], value: summary.waiting },
+        { ...kpiCards[3], value: summary.completed },
+    ];
+
+    const opMetrics = [
+        { ...opStatus[0], value: summary.walk_in_today },
+        { ...opStatus[1], value: summary.in_service },
+        { ...opStatus[2], value: summary.no_show },
+    ];
+
+    const today = formatFullDate(new Date());
+
+    return (
+        <AdminDashboardLayout>
+            <Head title="Dashboard" />
+
+            <main className="flex flex-1 flex-col gap-4 p-4">
+                {/* Header */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">
+                                Selamat Datang, {auth.user.name}
+                            </h1>
+                            <p className="mt-0.5 text-xs text-[#404751]">{today}</p>
+                        </div>
+
+                        {canCreateVisit ? (
+                            <Link
+                                href={createVisit().url}
+                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed sm:text-sm"
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                Tambah Kunjungan
+                            </Link>
+                        ) : null}
+                    </div>
+                </section>
+
+                {/* KPI Cards */}
+                <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {primaryMetrics.map((metric) => (
+                        <KpiCard key={metric.label} {...metric} />
+                    ))}
+                </section>
+
+                {/* Operational Status */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-sunken">
+                    <div className="mb-2 text-xs font-semibold text-[#0d1c2e]">Status Operasional</div>
+                    <div className="grid grid-cols-3 gap-2">
+                        {opMetrics.map((metric) => (
+                            <OpStatusItem key={metric.label} {...metric} />
+                        ))}
+                    </div>
+                </section>
+
+                {/* Appointments & Visits */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <SectionCard
+                        title="Janji Temu Terbaru"
+                        action={
+                            <Link
+                                href={appointmentsIndex().url}
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[#067ac1] hover:underline"
+                            >
+                                Lihat
+                                <ArrowRight className="h-3 w-3" />
+                            </Link>
+                        }
+                    >
+                        {latestAppointments.length === 0 ? (
+                            <EmptyState title="Belum Ada Janji Temu" icon={CalendarDays} />
+                        ) : (
+                            <div className="space-y-2">
+                                {latestAppointments.map((apt) => (
+                                    <AppointmentCard key={apt.id} apt={apt} />
+                                ))}
+                            </div>
+                        )}
+                    </SectionCard>
+
+                    <SectionCard
+                        title="Kunjungan Terbaru"
+                        action={
+                            <Link
+                                href={visitsIndex().url}
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[#067ac1] hover:underline"
+                            >
+                                Lihat
+                                <ArrowRight className="h-3 w-3" />
+                            </Link>
+                        }
+                    >
+                        {latestVisits.length === 0 ? (
+                            <EmptyState title="Belum Ada Kunjungan" icon={ClipboardCheck} />
+                        ) : (
+                            <div className="space-y-2">
+                                {latestVisits.map((visit) => (
+                                    <VisitCard key={visit.id} visit={visit} />
+                                ))}
+                            </div>
+                        )}
+                    </SectionCard>
+                </div>
+
+                {/* Feedback */}
+                <SectionCard
+                    title="Feedback Terbaru"
+                    action={
+                        <Link
+                            href={feedbackIndex().url}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#067ac1] hover:underline"
+                        >
+                            Lihat
+                            <ArrowRight className="h-3 w-3" />
+                        </Link>
+                    }
+                >
+                    {latestFeedback.length === 0 ? (
+                        <EmptyState title="Belum Ada Feedback" icon={MessageSquare} />
+                    ) : (
+                        <div className="space-y-2">
+                            {latestFeedback.map((feedback) => (
+                                <Link
+                                    key={feedback.id}
+                                    href={showFeedback({ feedback: feedback.id }).url}
+                                    className="flex items-start gap-3 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5 transition-colors hover:bg-[#067ac1]/[0.02]"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2">
+                                            <p className="truncate text-sm font-medium text-[#0d1c2e]">
+                                                {feedback.visit?.visitor?.name ?? '-'}
+                                            </p>
+                                            <div className="flex items-center gap-0.5 text-amber-400">
+                                                {Array.from({ length: 5 }, (_, index) => (
+                                                    <Star
+                                                        key={index}
+                                                        className={cn(
+                                                            'h-2.5 w-2.5',
+                                                            index < feedback.rating ? 'fill-current' : 'text-[#404751]/20',
+                                                        )}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <p className="mt-0.5 line-clamp-1 text-xs text-[#404751]">
+                                            {feedback.comment || 'Tanpa komentar'}
+                                        </p>
+                                    </div>
+                                    <span className="shrink-0 text-[10px] text-[#404751]">
+                                        {formatDateTime(feedback.submitted_at, {
+                                            day: 'numeric',
+                                            month: 'short',
+                                        })}
+                                    </span>
+                                </Link>
+                            ))}
+                        </div>
+                    )}
+                </SectionCard>
+            </main>
+        </AdminDashboardLayout>
     );
 }

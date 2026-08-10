@@ -16,7 +16,12 @@ import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { Feedback, FeedbackFilters, PaginatedData } from '@/types';
 import { cn } from '@/lib/utils';
 
-type Props = { feedback: PaginatedData<Feedback>; filters: FeedbackFilters };
+type Props = {
+    feedback: PaginatedData<Feedback>;
+    filters: FeedbackFilters;
+    can: { delete: boolean };
+    layout_variant: 'admin' | 'staff';
+};
 
 function initials(name?: string | null): string {
     return (name ?? '')
@@ -73,7 +78,7 @@ function formatDate(iso: string): string {
     return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function RowActions({ feedback, onDelete }: { feedback: Feedback; onDelete: (f: Feedback) => void }) {
+function RowActions({ feedback, canDelete, onDelete }: { feedback: Feedback; canDelete: boolean; onDelete: (f: Feedback) => void }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -97,19 +102,21 @@ function RowActions({ feedback, onDelete }: { feedback: Feedback; onDelete: (f: 
                         Lihat Detail
                     </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                    onClick={() => onDelete(feedback)}
-                    className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
-                >
-                    <Trash2 className="h-4 w-4" />
-                    Hapus
-                </DropdownMenuItem>
+                {canDelete && (
+                    <DropdownMenuItem
+                        onClick={() => onDelete(feedback)}
+                        className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                        Hapus
+                    </DropdownMenuItem>
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );
 }
 
-export default function FeedbackIndex({ feedback, filters }: Props) {
+export default function FeedbackIndex({ feedback, filters, can, layout_variant }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [sortBy, setSortBy] = useState(filters.sort_by || 'submitted_at');
     const [sortDirection, setSortDirection] = useState(filters.sort_direction || 'desc');
@@ -158,7 +165,7 @@ export default function FeedbackIndex({ feedback, filters }: Props) {
         ) : null;
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title="Feedback" />
 
             <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
@@ -271,7 +278,7 @@ export default function FeedbackIndex({ feedback, filters }: Props) {
                                             </td>
                                             <td className="px-4 py-3 text-xs text-[#404751]">{formatDate(f.submitted_at)}</td>
                                             <td className="px-4 py-3 text-right">
-                                                <RowActions feedback={f} onDelete={handleDelete} />
+                                                <RowActions feedback={f} canDelete={can.delete} onDelete={handleDelete} />
                                             </td>
                                         </tr>
                                     ))}
@@ -307,7 +314,7 @@ export default function FeedbackIndex({ feedback, filters }: Props) {
                                         </div>
                                     </div>
                                     <div className="shrink-0">
-                                        <RowActions feedback={f} onDelete={handleDelete} />
+                                        <RowActions feedback={f} canDelete={can.delete} onDelete={handleDelete} />
                                     </div>
                                 </div>
                             ))}

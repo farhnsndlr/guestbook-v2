@@ -73,9 +73,9 @@ class VisitPolicy
 
     public function delete(User $user, Visit $visit): bool
     {
-        // Staff are isolated to their own assigned visits
+        // Staff never delete visits; deletion is a back-office capability only.
         if ($user->hasRole(RoleName::STAFF->value)) {
-            return $this->isStaffOwner($user, $visit);
+            return false;
         }
 
         return $user->hasPermissionTo(PermissionName::VISITORS_DELETE->value);

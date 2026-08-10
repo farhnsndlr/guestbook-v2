@@ -39,6 +39,7 @@ type Props = {
         create: boolean;
         update: boolean;
         delete: boolean;
+        viewIdentity: boolean;
     };
 };
 

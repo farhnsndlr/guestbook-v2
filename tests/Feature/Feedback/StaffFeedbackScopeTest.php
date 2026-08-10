@@ -87,3 +87,30 @@ test('administrator retains global feedback access', function () {
 
     $this->actingAs($admin)->get(route('feedback.show', $feedbackB))->assertOk();
 });
+
+test('feedback index search cannot bypass staff scope', function () {
+    [$userA, , $feedbackA, $feedbackB] = staffScopeSetup();
+    $feedbackA->update(['comment' => 'UNIQUE_OWN_FB']);
+    $feedbackB->update(['comment' => 'UNIQUE_OTHER_FB']);
+
+    // Searching for staff B's feedback comment returns nothing.
+    $other = $this->actingAs($userA)->get(route('feedback.index', ['search' => 'UNIQUE_OTHER_FB']));
+    $other->assertOk();
+    $other->assertInertia(fn (Assert $page) => $page->has('feedback.data', 0));
+    $this->assertNotContains($feedbackB->id, $other->viewData('page')['props']['feedback']['data'] ?? []);
+
+    // Own comment still resolves within scope.
+    $own = $this->actingAs($userA)->get(route('feedback.index', ['search' => 'UNIQUE_OWN_FB']));
+    $own->assertInertia(fn (Assert $page) => $page->has('feedback.data', 1)->where('feedback.data.0.id', $feedbackA->id));
+});
+
+test('staff without linked profile gets an empty feedback list', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+    [, , $feedbackA, $feedbackB] = staffScopeSetup();
+
+    $response = $this->actingAs($user)->get(route('feedback.index'));
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->has('feedback.data', 0));
+    $this->assertNotContains($feedbackB->id, $response->viewData('page')['props']['feedback']['data'] ?? []);
+});

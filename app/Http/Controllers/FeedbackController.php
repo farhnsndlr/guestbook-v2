@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Http\Requests\Feedback\StoreFeedbackRequest;
 use App\Models\Feedback;
 use App\Models\Visit;
@@ -47,11 +48,11 @@ class FeedbackController extends Controller
         }
 
         // Staff see only feedback for visits assigned to their own Staff profile.
-        $staff = null;
+        // An unlinked Staff user matches nothing (empty scope), never global.
+        // Non-Staff roles (Administrator, Front Office, Management) are unscoped.
         if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office', 'Management'])) {
-            $staff = $user->staff;
+            $filters['staff_id'] = $user->staff?->id ?? 'none';
         }
-        $filters['staff_id'] = $staff?->id;
 
         $feedback = $this->feedbackService->list($filters, 10);
 
@@ -61,6 +62,15 @@ class FeedbackController extends Controller
                 'search' => $filters['search'] ?? '',
                 'sort_by' => $filters['sort_by'] ?? 'submitted_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',
+            ],
+            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
+            'can' => [
+                // Delete is a per-model policy; a class-level answer would call
+                // FeedbackPolicy::delete without a model. Answer it from the same
+                // permission the policy checks, so the index hides Hapus for any
+                // role the backend would reject (no role currently holds
+                // FEEDBACK_DELETE).
+                'delete' => $user?->hasPermissionTo(PermissionName::FEEDBACK_DELETE->value) ?? false,
             ],
         ]);
     }
@@ -81,6 +91,7 @@ class FeedbackController extends Controller
             'can' => [
                 'delete' => $user?->can('delete', $feedback) ?? false,
             ],
+            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 

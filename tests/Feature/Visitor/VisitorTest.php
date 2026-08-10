@@ -290,6 +290,113 @@ test('valid identification types are accepted', function () {
     }
 });
 
+test('staff does not receive identity fields or the identity section', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole(RoleName::STAFF->value);
+
+    $visitor = Visitor::factory()->create([
+        'name' => 'Staff View',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273012345678901',
+    ]);
+
+    // Global read-only directory access preserved.
+    $list = $this->actingAs($staff)->get(route('visitors.index'));
+    $list->assertOk();
+
+    // Index does not render identity columns to Staff.
+    $list->assertInertia(fn (Assert $page) => $page
+        ->component('visitors/index')
+        ->has('visitors.data', 1)
+        ->missing('visitors.data.0.identification_type')
+        ->missing('visitors.data.0.identification_number')
+        ->where('can.viewIdentity', false));
+
+    // Detail opens, but identity section capability is withheld.
+    $detail = $this->actingAs($staff)->get(route('visitors.show', $visitor));
+    $detail->assertOk();
+    $detail->assertInertia(fn (Assert $page) => $page
+        ->component('visitors/show')
+        ->where('can.viewIdentity', false)
+        ->where('visitor.name', 'Staff View'));
+});
+
+test('administrator retains identity section and identity fields', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $visitor = Visitor::factory()->create([
+        'name' => 'Admin View',
+        'identification_type' => 'NUPTK',
+        'identification_number' => '9876543210987654',
+    ]);
+
+    $detail = $this->actingAs($admin)->get(route('visitors.show', $visitor));
+    $detail->assertOk();
+    $detail->assertInertia(fn (Assert $page) => $page
+        ->component('visitors/show')
+        ->where('can.viewIdentity', true)
+        ->where('visitor.identification_type', 'NUPTK')
+        ->where('visitor.identification_number', '9876543210987654'));
+
+    $list = $this->actingAs($admin)->get(route('visitors.index'));
+    $list->assertInertia(fn (Assert $page) => $page->where('can.viewIdentity', true));
+});
+
+test('front office retains identity fields in the detail payload', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $visitor = Visitor::factory()->create([
+        'identification_type' => 'NIK',
+        'identification_number' => '3273012345678902',
+    ]);
+
+    $detail = $this->actingAs($fo)->get(route('visitors.show', $visitor));
+    $detail->assertOk();
+    $detail->assertInertia(fn (Assert $page) => $page
+        ->where('can.viewIdentity', true)
+        ->where('visitor.identification_type', 'NIK')
+        ->where('visitor.identification_number', '3273012345678902'));
+});
+
+test('management does not receive identity fields or the identity section', function () {
+    $management = User::factory()->create();
+    $management->assignRole(RoleName::MANAGEMENT->value);
+
+    $visitor = Visitor::factory()->create([
+        'identification_type' => 'NIK',
+        'identification_number' => '3273012345678903',
+    ]);
+
+    $list = $this->actingAs($management)->get(route('visitors.index'));
+    $list->assertOk();
+    $list->assertInertia(fn (Assert $page) => $page->where('can.viewIdentity', false));
+
+    $detail = $this->actingAs($management)->get(route('visitors.show', $visitor));
+    $detail->assertOk();
+    $detail->assertInertia(fn (Assert $page) => $page->where('can.viewIdentity', false));
+});
+
+test('staff can search the global visitor directory by identity', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole(RoleName::STAFF->value);
+
+    Visitor::factory()->create([
+        'name' => 'Cari Saya',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273012345678904',
+        'phone' => '08129999999',
+    ]);
+
+    $response = $this->actingAs($staff)->get(route('visitors.index', ['search' => '08129999999']));
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('visitors/index')
+        ->has('visitors.data', 1)
+        ->missing('visitors.data.0.identification_number'));
+});
+
 test('invalid identification types are rejected', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);

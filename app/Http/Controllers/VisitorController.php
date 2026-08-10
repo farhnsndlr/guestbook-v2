@@ -31,6 +31,10 @@ class VisitorController extends Controller
         $filters = $request->only(['search', 'sort_by', 'sort_direction', 'is_active']);
         $visitors = $this->visitorService->list($filters, 10);
 
+        // Identity fields are not part of the directory list contract; keep them
+        // out of the payload for everyone. Search/sort still works on them.
+        $visitors = $this->visitorService->withoutIdentityFields($visitors);
+
         return Inertia::render('visitors/index', [
             'visitors' => $visitors,
             'filters' => [
@@ -43,6 +47,7 @@ class VisitorController extends Controller
                 'create' => $request->user()?->can('create', Visitor::class) ?? false,
                 'update' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false,
                 'delete' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_DELETE->value) ?? false,
+                'viewIdentity' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false,
             ],
         ]);
     }
@@ -116,6 +121,10 @@ class VisitorController extends Controller
             'can' => [
                 'update' => $request->user()?->can('update', $visitor) ?? false,
                 'delete' => $request->user()?->can('delete', $visitor) ?? false,
+                // Identity fields are sensitive; only data-entry-capable roles
+                // (those holding VISITORS_EDIT) may view them. Staff are read-only
+                // on the directory and must not see NIK/NUPTK.
+                'viewIdentity' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false,
             ],
         ]);
     }

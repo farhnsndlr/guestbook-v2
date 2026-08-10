@@ -39,6 +39,7 @@ type Props = {
     can: {
         create: boolean;
     };
+    layout_variant: 'admin' | 'staff';
 };
 
 function initials(name?: string | null): string {
@@ -158,7 +159,7 @@ function formatSchedule(iso: string): { date: string; time: string } {
     };
 }
 
-export default function AppointmentIndex({ appointments, staff, filters, can }: Props) {
+export default function AppointmentIndex({ appointments, staff, filters, can, layout_variant }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
     const [staffFilter, setStaffFilter] = useState(filters.staff_id || 'all');
@@ -242,7 +243,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can }: 
         ) : null;
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title="Janji Temu" />
 
             <main className="flex flex-1 flex-col gap-4 p-4">

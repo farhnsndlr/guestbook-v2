@@ -39,6 +39,7 @@ type Props = {
         create_visit: boolean;
     };
     staff_profile_linked: boolean;
+    layout_variant: 'admin' | 'staff';
 };
 
 type DashboardPageProps = Props & {
@@ -254,6 +255,7 @@ export default function Dashboard({
     latestFeedback,
     can,
     staff_profile_linked,
+    layout_variant,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
 
@@ -273,7 +275,7 @@ export default function Dashboard({
     const today = formatFullDate(new Date());
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title="Dashboard" />
 
             <main className="flex flex-1 flex-col gap-4 p-4">

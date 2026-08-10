@@ -37,6 +37,7 @@ type Props = {
     can: {
         update: boolean;
         delete: boolean;
+        viewIdentity: boolean;
     };
 };
 
@@ -215,13 +216,15 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
                 </section>
 
                 {/* Identitas */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                    <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Identitas</h2>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <InfoItem label="Jenis Identitas" value={visitor.identification_type} />
-                        <InfoItem label="Nomor Identitas" value={visitor.identification_number} />
-                    </div>
-                </section>
+                {can.viewIdentity && (
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Identitas</h2>
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <InfoItem label="Jenis Identitas" value={visitor.identification_type} />
+                            <InfoItem label="Nomor Identitas" value={visitor.identification_number} />
+                        </div>
+                    </section>
+                )}
 
                 {/* Riwayat Janji Temu */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">

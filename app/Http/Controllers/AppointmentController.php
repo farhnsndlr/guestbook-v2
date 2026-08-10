@@ -50,6 +50,12 @@ class AppointmentController extends Controller
             ]);
         }
 
+        // Staff see only appointments assigned to their own Staff profile.
+        // A Staff user without a linked profile matches nothing → empty list.
+        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office', 'Management'])) {
+            $filters['staff_id'] = $user->staff?->id ?? 'none';
+        }
+
         $appointments = $this->appointmentService->list($filters, 10);
 
         return Inertia::render('appointments/index', [
@@ -65,6 +71,7 @@ class AppointmentController extends Controller
             'can' => [
                 'create' => $request->user()?->can('create', Appointment::class) ?? false,
             ],
+            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 
@@ -175,6 +182,7 @@ class AppointmentController extends Controller
             'appointment' => $appointment,
             'transitions' => $transitions,
             'can' => $can,
+            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 
@@ -189,6 +197,7 @@ class AppointmentController extends Controller
             'appointment' => $appointment,
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 

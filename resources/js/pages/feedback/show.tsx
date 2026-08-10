@@ -14,7 +14,7 @@ import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { Feedback } from '@/types';
 import { cn } from '@/lib/utils';
 
-type Props = { feedback: Feedback; can: { delete: boolean } };
+type Props = { feedback: Feedback; can: { delete: boolean }; layout_variant: 'admin' | 'staff' };
 
 function InfoItem({ label, value, primary = false }: { label: string; value: string | React.ReactNode; primary?: boolean }) {
     return (
@@ -46,7 +46,7 @@ function formatDate(iso: string | null | undefined): string {
     );
 }
 
-export default function FeedbackShow({ feedback, can }: Props) {
+export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -61,7 +61,7 @@ export default function FeedbackShow({ feedback, can }: Props) {
     const visit = feedback.visit;
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Feedback - ${feedback.visit?.visitor?.name ?? 'Detail'}`} />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">

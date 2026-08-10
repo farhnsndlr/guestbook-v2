@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Visitor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 
 class VisitorManagementService
 {
@@ -45,6 +46,30 @@ class VisitorManagementService
         $query->orderBy($sortBy, $sortDirection);
 
         return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Strip identity fields from every visitor in a paginated result.
+     *
+     * Used for the directory index, where identity numbers are sensitive and
+     * only rendered to VISITORS_EDIT holders. The rows keep all other columns.
+     */
+    public function withoutIdentityFields(LengthAwarePaginator $paginator): LengthAwarePaginator
+    {
+        $rows = collect($paginator->items())->map(function (Visitor $visitor) {
+            $row = $visitor->toArray();
+            unset($row['identification_type'], $row['identification_number']);
+
+            return $row;
+        });
+
+        return new Paginator(
+            $rows->all(),
+            $paginator->total(),
+            $paginator->perPage(),
+            $paginator->currentPage(),
+            ['path' => $paginator->path(), 'query' => $paginator->getOptions()['query'] ?? []]
+        );
     }
 
     /**

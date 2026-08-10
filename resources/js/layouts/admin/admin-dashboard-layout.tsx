@@ -18,6 +18,11 @@ import { edit as editProfile } from '@/routes/profile';
 
 type Props = {
     children: React.ReactNode;
+    /**
+     * 'admin' → Portal Admin branding, admin nav order.
+     * 'staff' → Portal Staff branding, operational-first nav order.
+     */
+    variant?: 'admin' | 'staff';
 };
 
 type NavigationItem = {
@@ -26,7 +31,7 @@ type NavigationItem = {
     label: string;
 };
 
-const primaryNavigation: NavigationItem[] = [
+const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
@@ -34,11 +39,25 @@ const primaryNavigation: NavigationItem[] = [
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
+// Staff is an operational workspace: appointments and visits lead, the rest follow.
+const staffPrimaryNavigation: NavigationItem[] = [
+    { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
+    { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
+    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
+    { href: '/visitors', icon: Users, label: 'Pengunjung' },
+    { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
+];
+
 const secondaryNavigation: NavigationItem[] = [
     { href: editProfile().url, icon: UserCircle, label: 'Profil' },
 ];
 
-export default function AdminDashboardLayout({ children }: Props) {
+const brand = (variant: 'admin' | 'staff') =>
+    variant === 'staff'
+        ? { portal: 'Portal Staff', mobileMenu: 'Menu Staff' }
+        : { portal: 'Portal Admin', mobileMenu: 'Menu Admin' };
+
+export default function AdminDashboardLayout({ children, variant = 'admin' }: Props) {
     const { auth } = usePage().props as {
         auth: {
             user?: {
@@ -51,6 +70,9 @@ export default function AdminDashboardLayout({ children }: Props) {
     const [mobileOpen, setMobileOpen] = useState(false);
     const [logoutModalOpen, setLogoutModalOpen] = useState(false);
     const { post: logoutPost, processing: logoutProcessing } = useForm();
+
+    const primaryNavigation = variant === 'staff' ? staffPrimaryNavigation : adminPrimaryNavigation;
+    const branding = brand(variant);
 
     const handleLogout = () => {
         logoutPost(logout().url, {
@@ -99,7 +121,7 @@ export default function AdminDashboardLayout({ children }: Props) {
                             Sumber Daya
                         </p>
                         <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#404751]">
-                            Portal Admin
+                            {branding.portal}
                         </p>
                     </div>
                 </Link>
@@ -212,7 +234,7 @@ export default function AdminDashboardLayout({ children }: Props) {
                             src="/logo-kemdiktisaintek.webp"
                         />
                     </div>
-                    <span className="text-sm font-bold tracking-tight text-[#067ac1]">Portal Admin</span>
+                    <span className="text-sm font-bold tracking-tight text-[#067ac1]">{branding.portal}</span>
                 </Link>
                 <button
                     type="button"
@@ -227,7 +249,7 @@ export default function AdminDashboardLayout({ children }: Props) {
                 <div className="fixed inset-0 z-50 flex bg-[#0d1c2e]/20 backdrop-blur-sm md:hidden">
                     <div className="flex h-full w-64 flex-col bg-[#f0f2f5] neo-raised">
                         <div className="flex items-center justify-between border-b border-white/30 p-4">
-                            <span className="font-bold tracking-tight text-[#067ac1]">Menu Admin</span>
+                            <span className="font-bold tracking-tight text-[#067ac1]">{branding.mobileMenu}</span>
                             <button
                                 type="button"
                                 onClick={() => setMobileOpen(false)}

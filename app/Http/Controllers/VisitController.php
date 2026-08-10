@@ -29,6 +29,14 @@ class VisitController extends Controller
         $this->authorize('viewAny', Visit::class);
 
         $filters = $request->only(['search', 'visit_status', 'visit_source', 'staff_id', 'sort_by', 'sort_direction']);
+
+        // Staff see only visits assigned to their own Staff profile.
+        // A Staff user without a linked profile matches nothing → empty list.
+        $user = $request->user();
+        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office', 'Management'])) {
+            $filters['staff_id'] = $user->staff?->id ?? 'none';
+        }
+
         $visits = $this->visitService->list($filters, 10);
 
         return Inertia::render('visits/index', [
@@ -43,10 +51,16 @@ class VisitController extends Controller
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',
             ],
             'can' => [
+                // Model-scoped capabilities (update/delete/reception) cannot be answered
+                // against the bare class, so the index derives them from the user's role.
+                // The index list is already scoped to the user's own staff_id (above), so
+                // a uniform page-level flag is correct: any listed visit passes ownership.
                 'create' => $request->user()?->can('create', Visit::class) ?? false,
-                'update' => $request->user()?->can('update', Visit::class) ?? false,
-                'delete' => $request->user()?->can('delete', Visit::class) ?? false,
+                'update' => $request->user()?->hasAnyRole(['Administrator', 'Staff']) ?? false,
+                'delete' => $request->user()?->hasAnyRole(['Administrator']) ?? false,
+                'reception' => $request->user()?->hasAnyRole(['Administrator', 'Front Office']) ?? false,
             ],
+            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 
@@ -92,6 +106,7 @@ class VisitController extends Controller
                 'reception' => $request->user()?->can('reception', $visit) ?? false,
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
             ],
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 
@@ -103,6 +118,7 @@ class VisitController extends Controller
             'visit' => $visit,
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 

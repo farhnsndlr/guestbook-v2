@@ -13,7 +13,7 @@ import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { filterStaffByService } from '@/lib/appointment-status';
 import type { Service, Staff as StaffType, Visit } from '@/types';
 
-type Props = { visit: Visit; staff: StaffType[]; services: Service[] };
+type Props = { visit: Visit; staff: StaffType[]; services: Service[]; layout_variant: 'admin' | 'staff' };
 
 function initials(name?: string | null): string {
     return (name ?? '')
@@ -24,7 +24,7 @@ function initials(name?: string | null): string {
         .join('') || '?';
 }
 
-export default function VisitEdit({ visit, staff, services }: Props) {
+export default function VisitEdit({ visit, staff, services, layout_variant }: Props) {
     const { data, setData, put, processing, errors } = useForm({
         staff_id: visit.staff_id,
         service_id: visit.service_id,
@@ -61,7 +61,7 @@ export default function VisitEdit({ visit, staff, services }: Props) {
     const textareaClass = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Ubah Kunjungan - ${visit.visitor?.name}`} />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">

@@ -28,7 +28,8 @@ type Props = {
     visits: PaginatedData<Visit>;
     staff: StaffType[];
     filters: VisitFilters;
-    can: { create: boolean; update: boolean; delete: boolean };
+    can: { create: boolean; update: boolean; delete: boolean; reception: boolean };
+    layout_variant: 'admin' | 'staff';
 };
 
 function initials(name?: string | null): string {
@@ -108,6 +109,8 @@ function RowActions({
     canDelete: boolean;
     onDelete: (visit: Visit) => void;
 }) {
+    const showMenu = canUpdate || canDelete;
+    if (!showMenu) return null;
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -153,7 +156,7 @@ function RowActions({
     );
 }
 
-export default function VisitIndex({ visits, staff, filters, can }: Props) {
+export default function VisitIndex({ visits, staff, filters, can, layout_variant }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.visit_status || 'all');
     const [sourceFilter, setSourceFilter] = useState(filters.visit_source || 'all');
@@ -202,7 +205,7 @@ export default function VisitIndex({ visits, staff, filters, can }: Props) {
         ) : null;
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title="Kunjungan" />
 
             <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">

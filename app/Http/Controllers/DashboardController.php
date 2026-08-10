@@ -58,6 +58,10 @@ class DashboardController extends Controller
                 'create_visit' => $request->user()?->can('create', Visit::class) ?? false,
             ],
             'staff_profile_linked' => $this->staffProfileLinked($user),
+            // Sidebar variant is a layout concern, chosen by the backend so React
+            // never branches on role. Only the Staff role gets the operational
+            // staff sidebar; everyone else keeps the admin one.
+            'layout_variant' => $user->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
         ]);
     }
 

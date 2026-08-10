@@ -41,6 +41,7 @@ type Props = {
         can_no_show: boolean;
     };
     can: { update: boolean; delete: boolean };
+    layout_variant: 'admin' | 'staff';
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -89,7 +90,7 @@ function formatLogDate(iso: string) {
     );
 }
 
-export default function AppointmentShow({ appointment, transitions, can }: Props) {
+export default function AppointmentShow({ appointment, transitions, can, layout_variant }: Props) {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [letterDeleteModalOpen, setLetterDeleteModalOpen] = useState(false);
@@ -190,7 +191,7 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
     const inputCls = 'h-10 w-full rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50 focus:border-[#067ac1]/40 focus:ring-2 focus:ring-[#067ac1]/20';
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Janji Temu - ${appointment.service?.name ?? appointment.visitor?.name ?? 'Detail'}`} />
 
             <main className="flex flex-1 flex-col gap-4 p-4">

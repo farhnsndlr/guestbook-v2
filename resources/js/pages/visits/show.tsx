@@ -41,6 +41,7 @@ type Props = {
         can_complete: boolean;
     };
     can: { update: boolean; reception: boolean; delete: boolean };
+    layout_variant: 'admin' | 'staff';
 };
 
 function FeedbackForm({ visitId }: { visitId: string }) {
@@ -139,7 +140,7 @@ function formatDate(iso: string | null | undefined): string {
     );
 }
 
-export default function VisitShow({ visit, transitions, can }: Props) {
+export default function VisitShow({ visit, transitions, can, layout_variant }: Props) {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [letterDeleteModalOpen, setLetterDeleteModalOpen] = useState(false);
@@ -232,7 +233,7 @@ export default function VisitShow({ visit, transitions, can }: Props) {
     const inputCls = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Kunjungan - ${visit.visitor?.name}`} />
 
             <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">

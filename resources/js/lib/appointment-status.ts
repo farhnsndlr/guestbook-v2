@@ -9,7 +9,7 @@ type StatusConfig = {
 };
 
 export const APPOINTMENT_STATUS: Record<AppointmentStatus, StatusConfig> = {
-    Pending: { label: 'Menunggu', variant: 'outline', textColor: 'text-amber-700', dotColor: 'bg-amber-500', semantic: 'warning' },
+    Pending: { label: 'Menunggu Verifikasi', variant: 'outline', textColor: 'text-amber-700', dotColor: 'bg-amber-500', semantic: 'warning' },
     Approved: { label: 'Disetujui', variant: 'default', textColor: 'text-green-700', dotColor: 'bg-green-500', semantic: 'success' },
     Rejected: { label: 'Ditolak', variant: 'destructive', textColor: 'text-red-700', dotColor: 'bg-red-500', semantic: 'destructive' },
     Rescheduled: { label: 'Dijadwalkan Ulang', variant: 'outline', textColor: 'text-blue-700', dotColor: 'bg-blue-500', semantic: 'info' },

@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import AppLayout from '@/layouts/app-layout';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { BreadcrumbItem, Visit } from '@/types';
 
 function FeedbackForm({ visitId }: { visitId: string }) {
@@ -100,9 +100,9 @@ export default function VisitShow({ visit, transitions, can }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Dashboard', href: '/dashboard' }, { title: 'Kunjungan', href: '/visits' }, { title: visit.visitor?.name ?? 'Detail', href: `/visits/${visit.id}` }]}>
+        <AdminDashboardLayout>
             <Head title={`Kunjungan - ${visit.visitor?.name}`} />
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <main className="flex flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-4"><Button variant="outline" size="icon" asChild><Link href="/visits"><ArrowLeft className="h-4 w-4" /></Link></Button><div><h1 className="text-2xl font-bold">Kunjungan</h1><p className="text-sm text-muted-foreground">{visit.visitor?.name} — {visitStatusLabel(visit.visit_status)}</p></div></div>
                     <div className="flex items-center gap-2">{can.update && <Button variant="outline" asChild className="gap-2"><Link href={`/visits/${visit.id}/edit`}><Pencil className="h-4 w-4" />Ubah</Link></Button>}{can.delete && <Button variant="destructive" onClick={() => setDeleteModalOpen(true)} className="gap-2"><Trash2 className="h-4 w-4" />Hapus</Button>}</div>
@@ -184,7 +184,7 @@ export default function VisitShow({ visit, transitions, can }: Props) {
                         ) : <p className="text-sm text-muted-foreground">Belum ada riwayat.</p>}
                     </CardContent>
                 </Card>
-            </div>
+
             {/* Surat Tugas UI implementation */}
             <Card className="mt-6">
                 <CardHeader>
@@ -307,6 +307,7 @@ export default function VisitShow({ visit, transitions, can }: Props) {
                     <textarea id="remarks-complete" rows={2} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" placeholder="Tambahkan catatan (opsional)" value={wfData.remarks} onChange={(e) => setWfData('remarks', e.target.value)} disabled={wfProcessing} />
                 </div>
             </ConfirmationDialog>
-        </AppLayout>
+        </main>
+        </AdminDashboardLayout>
     );
 }

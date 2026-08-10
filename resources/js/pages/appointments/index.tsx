@@ -2,8 +2,8 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Calendar,
     CalendarPlus,
+    CalendarSearch,
     Eye,
-    MoreHorizontal,
     Pencil,
     Search,
     Trash2,
@@ -12,9 +12,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -29,9 +27,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import AppLayout from '@/layouts/app-layout';
-import { appointmentStatusLabel, appointmentStatusVariant } from '@/lib/appointment-status';
-import type { Appointment, AppointmentFilters, BreadcrumbItem, PaginatedData, Staff as StaffType } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
+import type { Appointment, AppointmentFilters, PaginatedData, Staff as StaffType } from '@/types';
+import { cn } from '@/lib/utils';
 
 type Props = {
     appointments: PaginatedData<Appointment>;
@@ -42,29 +41,129 @@ type Props = {
     };
 };
 
-const statusBadge = (status: string) => {
-    return <Badge variant={appointmentStatusVariant(status)}>{appointmentStatusLabel(status)}</Badge>;
-};
+function initials(name?: string | null): string {
+    return (name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? '')
+        .join('') || '?';
+}
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-    {
-        title: 'Janji Temu',
-        href: '/appointments',
-    },
-];
+function StatusDot({ variant }: { variant: string }) {
+    const dotColors: Record<string, string> = {
+        default: 'bg-blue-500',
+        destructive: 'bg-red-500',
+        secondary: 'bg-gray-400',
+        warning: 'bg-amber-500',
+        success: 'bg-green-500',
+        info: 'bg-blue-500',
+    };
+
+    return (
+        <span className={cn(
+            'mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full',
+            dotColors[variant] ?? 'bg-gray-400',
+        )} />
+    );
+}
+
+function StatusBadge({ status }: { status: string }) {
+    const config = appointmentStatusConfig(status);
+
+    return (
+        <span className="inline-flex items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium">
+            <StatusDot variant={config.variant} />
+            <span className={config.textColor}>{config.label}</span>
+        </span>
+    );
+}
+
+function RowActions({
+    appointment,
+    canUpdate,
+    onDelete,
+}: {
+    appointment: Appointment;
+    canUpdate: boolean;
+    onDelete: (appointment: Appointment) => void;
+}) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Aksi janji temu"
+                    className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                >
+                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="6" r="1.5" />
+                        <circle cx="12" cy="12" r="1.5" />
+                        <circle cx="12" cy="18" r="1.5" />
+                    </svg>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+                <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                    <Link href={`/appointments/${appointment.id}`} className="flex items-center gap-2">
+                        <Eye className="h-4 w-4" />
+                        Lihat Detail
+                    </Link>
+                </DropdownMenuItem>
+                {canUpdate && (
+                    <>
+                        <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                            <Link href={`/appointments/${appointment.id}/edit`} className="flex items-center gap-2">
+                                <Pencil className="h-4 w-4" />
+                                Ubah
+                            </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onClick={() => onDelete(appointment)}
+                            className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            Hapus
+                        </DropdownMenuItem>
+                    </>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function VisitorIdentity({ visitor }: { visitor?: Appointment['visitor'] }) {
+    return (
+        <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1] neo-sunken">
+                {initials(visitor?.name)}
+            </div>
+            <Link
+                href={`/visitors/${visitor?.id}`}
+                className="block truncate text-sm font-semibold text-[#0d1c2e] hover:text-[#067ac1]"
+            >
+                {visitor?.name ?? '-'}
+            </Link>
+        </div>
+    );
+}
+
+function formatSchedule(iso: string): { date: string; time: string } {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return { date: iso, time: '' };
+    return {
+        date: d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+        time: d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+    };
+}
 
 export default function AppointmentIndex({ appointments, staff, filters, can }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
     const [staffFilter, setStaffFilter] = useState(filters.staff_id || 'all');
     const [sortBy, setSortBy] = useState(filters.sort_by || 'scheduled_at');
-    const [sortDirection, setSortDirection] = useState(
-        filters.sort_direction || 'asc',
-    );
+    const [sortDirection, setSortDirection] = useState(filters.sort_direction || 'asc');
 
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [selected, setSelected] = useState<Appointment | null>(null);
@@ -103,8 +202,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can }: 
     };
 
     const handleSortChange = (field: string) => {
-        const nextDirection =
-            sortBy === field && sortDirection === 'asc' ? 'desc' : 'asc';
+        const nextDirection = sortBy === field && sortDirection === 'asc' ? 'desc' : 'asc';
         setSortBy(field);
         setSortDirection(nextDirection);
         applyFilters({ sort_by: field, sort_direction: nextDirection });
@@ -129,137 +227,269 @@ export default function AppointmentIndex({ appointments, staff, filters, can }: 
         });
     };
 
+    const hasFilter = Boolean(search) || statusFilter !== 'all' || staffFilter !== 'all';
+
+    const resetFilters = () => {
+        setSearch('');
+        setStatusFilter('all');
+        setStaffFilter('all');
+        router.get('/appointments', {}, { preserveState: true, replace: true });
+    };
+
+    const sortArrow = (field: string) =>
+        sortBy === field ? (
+            <span className="text-[#067ac1]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+        ) : null;
+
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Daftar Janji Temu" />
+        <AdminDashboardLayout>
+            <Head title="Janji Temu" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Daftar Janji Temu</h1>
-                        <p className="text-sm text-muted-foreground">Kelola janji temu dan permohonan pertemuan.</p>
-                    </div>
-                    {can.create && (
-                        <Button asChild className="gap-2">
-                            <Link href="/appointments/create">
-                                <CalendarPlus className="h-4 w-4" />
-                                Buat Janji Temu
-                            </Link>
-                        </Button>
-                    )}
-                </div>
-
-                <Card>
-                    <CardContent className="p-4">
-                        <form onSubmit={handleSearchSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                            <div className="relative flex-1">
-                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input type="search" placeholder="Cari berdasarkan pengunjung atau keperluan..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Select value={statusFilter} onValueChange={handleStatusChange}>
-                                    <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Semua Status</SelectItem>
-                                        <SelectItem value="Pending">Menunggu Verifikasi</SelectItem>
-                                        <SelectItem value="Approved">Disetujui</SelectItem>
-                                        <SelectItem value="Rejected">Ditolak</SelectItem>
-                                        <SelectItem value="Rescheduled">Dijadwalkan Ulang</SelectItem>
-                                        <SelectItem value="Cancelled">Dibatalkan</SelectItem>
-                                        <SelectItem value="No Show">Tidak Hadir</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Select value={staffFilter} onValueChange={handleStaffChange}>
-                                    <SelectTrigger className="w-[160px]"><SelectValue placeholder="Pegawai" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Semua Pegawai</SelectItem>
-                                        {staff.map((s) => (
-                                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <Button type="submit" variant="secondary">Cari</Button>
-                            </div>
-                        </form>
-                    </CardContent>
-                </Card>
-
-                {appointments.data.length === 0 ? (
-                    <Card className="flex flex-col items-center justify-center p-12 text-center">
-                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                            <Calendar className="h-8 w-8 text-muted-foreground" />
+            <main className="flex flex-1 flex-col gap-4 p-4">
+                {/* Header */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h1 className="text-lg font-semibold text-[#0d1c2e]">Janji Temu</h1>
+                            <p className="text-xs text-[#404751]">Kelola dan pantau seluruh janji temu</p>
                         </div>
-                        <h3 className="mt-4 text-lg font-semibold">Tidak ada janji temu</h3>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {search || statusFilter !== 'all' || staffFilter !== 'all'
-                                ? 'Janji Temu Tidak Ditemukan'
-                                : 'Belum Ada Janji Temu'}
+
+                        {can.create && (
+                            <Link
+                                href="/appointments/create"
+                                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed"
+                            >
+                                <CalendarPlus className="h-3.5 w-3.5" />
+                                Tambah Janji Temu
+                            </Link>
+                        )}
+                    </div>
+                </section>
+
+                {/* Search & Filters */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-sunken">
+                    <form onSubmit={handleSearchSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#404751]" />
+                            <Input
+                                type="search"
+                                aria-label="Cari janji temu"
+                                placeholder="Cari pengunjung, layanan, atau tujuan..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="h-10 rounded-lg border border-white/40 bg-[#f0f2f5] pl-9 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                            />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Select value={statusFilter} onValueChange={handleStatusChange}>
+                                <SelectTrigger aria-label="Filter status" className="h-10 w-[150px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua Status</SelectItem>
+                                    <SelectItem value="Pending">Menunggu Verifikasi</SelectItem>
+                                    <SelectItem value="Approved">Disetujui</SelectItem>
+                                    <SelectItem value="Rejected">Ditolak</SelectItem>
+                                    <SelectItem value="Rescheduled">Dijadwalkan Ulang</SelectItem>
+                                    <SelectItem value="Cancelled">Dibatalkan</SelectItem>
+                                    <SelectItem value="No Show">Tidak Hadir</SelectItem>
+                                </SelectContent>
+                            </Select>
+
+                            <Select value={staffFilter} onValueChange={handleStaffChange}>
+                                <SelectTrigger aria-label="Filter pegawai" className="h-10 w-[150px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua Pegawai</SelectItem>
+                                    {staff.map((s) => (
+                                        <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+
+                            <Button
+                                type="submit"
+                                className="h-10 rounded-lg bg-[#067ac1] px-4 text-sm text-white neo-raised active:neo-recessed"
+                            >
+                                Cari
+                            </Button>
+
+                            {hasFilter && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={resetFilters}
+                                    className="h-10 rounded-lg px-3 text-sm text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]"
+                                >
+                                    Reset
+                                </Button>
+                            )}
+                        </div>
+                    </form>
+                </section>
+
+                {/* Data Surface */}
+                {appointments.data.length === 0 ? (
+                    <section className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-6 py-12 text-center neo-sunken">
+                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-[#404751]/45 neo-raised">
+                            {hasFilter ? <CalendarSearch className="h-6 w-6" /> : <Calendar className="h-6 w-6" />}
+                        </div>
+                        <h3 className="text-sm font-semibold text-[#0d1c2e]">
+                            {hasFilter ? 'Janji Temu Tidak Ditemukan' : 'Belum Ada Janji Temu'}
+                        </h3>
+                        <p className="mt-1 text-xs text-[#404751]">
+                            {hasFilter
+                                ? 'Tidak ada janji temu yang sesuai dengan pencarian atau filter.'
+                                : 'Belum ada janji temu yang tersedia.'}
                         </p>
-                    </Card>
+                        {hasFilter ? (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 text-xs font-medium text-[#067ac1] neo-raised active:neo-recessed"
+                            >
+                                Reset Filter
+                            </button>
+                        ) : can.create ? (
+                            <Link
+                                href="/appointments/create"
+                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed"
+                            >
+                                <CalendarPlus className="h-3.5 w-3.5" />
+                                Tambah Janji Temu
+                            </Link>
+                        ) : null}
+                    </section>
                 ) : (
-                    <Card>
-                        <div className="overflow-x-auto">
+                    <section className="overflow-hidden rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken">
+                        {/* Desktop Table */}
+                        <div className="hidden lg:block">
                             <table className="w-full text-left text-sm">
-                                <thead className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                                    <tr>
-                                        <th scope="col" className="px-6 py-3.5">Pengunjung</th>
-                                        <th scope="col" className="hidden px-6 py-3.5 md:table-cell">Layanan</th>
-                                        <th scope="col" className="hidden px-6 py-3.5 md:table-cell">Pegawai</th>
-                                        <th scope="col" className="cursor-pointer px-6 py-3.5 hover:text-foreground" onClick={() => handleSortChange('scheduled_at')}>
-                                            <div className="flex items-center gap-1">Jadwal{sortBy === 'scheduled_at' && <span>{sortDirection === 'asc' ? '↑' : '↓'}</span>}</div>
+                                <thead>
+                                    <tr className="border-b border-white/40 text-xs uppercase tracking-wide text-[#404751]">
+                                        <th className="px-4 py-3 font-semibold">Pengunjung</th>
+                                        <th className="px-4 py-3 font-semibold">Instansi</th>
+                                        <th className="px-4 py-3 font-semibold">Layanan</th>
+                                        <th className="hidden px-4 py-3 font-semibold xl:table-cell">Pegawai</th>
+                                        <th
+                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-[#067ac1]"
+                                            onClick={() => handleSortChange('scheduled_at')}
+                                        >
+                                            <span className="flex items-center gap-1">
+                                                Jadwal {sortArrow('scheduled_at')}
+                                            </span>
                                         </th>
-                                        <th scope="col" className="cursor-pointer px-6 py-3.5 hover:text-foreground" onClick={() => handleSortChange('status')}>
-                                            <div className="flex items-center gap-1">Status{sortBy === 'status' && <span>{sortDirection === 'asc' ? '↑' : '↓'}</span>}</div>
+                                        <th
+                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-[#067ac1]"
+                                            onClick={() => handleSortChange('status')}
+                                        >
+                                            <span className="flex items-center gap-1">
+                                                Status {sortArrow('status')}
+                                            </span>
                                         </th>
-                                        <th scope="col" className="px-6 py-3.5 text-right">Aksi</th>
+                                        <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-border">
-                                    {appointments.data.map((a) => (
-                                        <tr key={a.id} className="transition-colors hover:bg-muted/40">
-                                            <td className="px-6 py-4">
-                                                <Link href={`/appointments/${a.id}`} className="font-medium text-foreground hover:underline">{a.visitor?.name}</Link>
-                                                {a.purpose && <div className="text-xs text-muted-foreground truncate max-w-[200px]">{a.purpose}</div>}
-                                            </td>
-                                            <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">{a.service?.code}</td>
-                                            <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">{a.staff?.name}</td>
-                                            <td className="px-6 py-4 text-muted-foreground">{new Date(a.scheduled_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
-                                            <td className="px-6 py-4">{statusBadge(a.status)}</td>
-                                            <td className="px-6 py-4 text-right">
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                            <MoreHorizontal className="h-4 w-4" />
-                                                            <span className="sr-only">Aksi</span>
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem asChild>
-                                                            <Link href={`/appointments/${a.id}`} className="gap-2"><Eye className="h-4 w-4" />Lihat Detail</Link>
-                                                        </DropdownMenuItem>
-                                                        {can.create && (
-                                                            <>
-                                                                <DropdownMenuItem asChild>
-                                                                    <Link href={`/appointments/${a.id}/edit`} className="gap-2"><Pencil className="h-4 w-4" />Ubah</Link>
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem onClick={() => handleDeleteClick(a)} className="gap-2 text-destructive focus:text-destructive"><Trash2 className="h-4 w-4" />Hapus</DropdownMenuItem>
-                                                            </>
-                                                        )}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                <tbody className="divide-y divide-white/30">
+                                    {appointments.data.map((a) => {
+                                        const schedule = formatSchedule(a.scheduled_at);
+                                        return (
+                                            <tr key={a.id} className="hover:bg-[#067ac1]/[0.02]">
+                                                <td className="px-4 py-3">
+                                                    <VisitorIdentity visitor={a.visitor} />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <span className="truncate text-sm text-[#404751]">
+                                                        {a.visitor?.institution_name || '—'}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <p className="truncate text-sm font-medium text-[#0d1c2e]">{a.service?.name ?? '-'}</p>
+                                                    {a.service?.code && (
+                                                        <p className="text-xs text-[#404751]">{a.service.code}</p>
+                                                    )}
+                                                </td>
+                                                <td className="hidden px-4 py-3 text-xs text-[#404751] xl:table-cell">
+                                                    {a.staff?.name ?? <span className="italic text-[#404751]/60">Belum ditugaskan</span>}
+                                                </td>
+                                                <td className="px-4 py-3 text-xs text-[#404751]">
+                                                    <p className="text-[#0d1c2e]">{schedule.date}</p>
+                                                    <p>{schedule.time}</p>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <StatusBadge status={a.status} />
+                                                </td>
+                                                <td className="px-4 py-3 text-right">
+                                                    <RowActions
+                                                        appointment={a}
+                                                        canUpdate={can.create}
+                                                        onDelete={handleDeleteClick}
+                                                    />
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
-                        <div className="border-t px-6">
-                            <Pagination links={appointments.links} from={appointments.from} to={appointments.to} total={appointments.total} />
-                        </div>
-                    </Card>
-                )}
-            </div>
 
+                        {/* Tablet / Mobile Cards */}
+                        <div className="divide-y divide-white/30 lg:hidden">
+                            {appointments.data.map((a) => {
+                                const schedule = formatSchedule(a.scheduled_at);
+                                return (
+                                    <div key={a.id} className="flex items-start justify-between gap-3 p-4">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1] neo-sunken">
+                                                    {initials(a.visitor?.name)}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <Link href={`/appointments/${a.id}`} className="block truncate text-sm font-semibold text-[#0d1c2e]">
+                                                        {a.visitor?.name ?? '-'}
+                                                    </Link>
+                                                    <p className="truncate text-xs text-[#404751]">
+                                                        {a.visitor?.institution_name || 'Tanpa instansi'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="mt-2 space-y-0.5">
+                                                <p className="truncate text-sm font-medium text-[#0d1c2e]">{a.service?.name ?? '-'}</p>
+                                                <p className="truncate text-xs text-[#404751]">{a.staff?.name ?? 'Belum ditugaskan'}</p>
+                                                <p className="text-xs text-[#404751]">{schedule.date} · {schedule.time}</p>
+                                            </div>
+                                            <div className="mt-2">
+                                                <StatusBadge status={a.status} />
+                                            </div>
+                                        </div>
+                                        <div className="shrink-0">
+                                            <RowActions
+                                                appointment={a}
+                                                canUpdate={can.create}
+                                                onDelete={handleDeleteClick}
+                                            />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Pagination */}
+                        <div className="border-t border-white/40 p-4">
+                            <Pagination
+                                links={appointments.links}
+                                from={appointments.from}
+                                to={appointments.to}
+                                total={appointments.total}
+                            />
+                        </div>
+                    </section>
+                )}
+            </main>
+
+            {/* Confirmation Dialog */}
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
@@ -270,6 +500,6 @@ export default function AppointmentIndex({ appointments, staff, filters, can }: 
                 loading={isDeleting}
                 onConfirm={handleConfirmDelete}
             />
-        </AppLayout>
+        </AdminDashboardLayout>
     );
 }

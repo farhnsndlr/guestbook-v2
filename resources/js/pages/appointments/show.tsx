@@ -1,29 +1,38 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Calendar, Download, FileText, Hash, Pencil, Trash2, Upload, User, Users, XCircle } from 'lucide-react';
+import {
+    ArrowLeft,
+    Building2,
+    CalendarDays,
+    FileText,
+    History,
+    Pencil,
+    Phone,
+    Trash2,
+    Upload,
+    Download,
+    User,
+    XCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import AppLayout from '@/layouts/app-layout';
-import { appointmentStatusLabel, appointmentStatusVariant } from '@/lib/appointment-status';
-import type { Appointment, BreadcrumbItem } from '@/types';
-
-type LogEntry = {
-    id: string;
-    previous_status: string;
-    new_status: string;
-    remarks: string | null;
-    created_at: string;
-    actor?: { id: string | number; name: string } | null;
-};
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { appointmentStatusConfig, appointmentStatusLabel } from '@/lib/appointment-status';
+import type { Appointment } from '@/types';
+import { cn } from '@/lib/utils';
 
 type Props = {
-    appointment: Appointment & { logs?: LogEntry[] };
+    appointment: Appointment;
     transitions: {
         can_approve: boolean;
         can_reject: boolean;
@@ -34,19 +43,57 @@ type Props = {
     can: { update: boolean; delete: boolean };
 };
 
-const statusBadge = (status: string) => {
-    return <Badge variant={appointmentStatusVariant(status)}>{appointmentStatusLabel(status)}</Badge>;
-};
+function StatusBadge({ status }: { status: string }) {
+    const config = appointmentStatusConfig(status);
+    return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-[#f0f2f5] px-2.5 py-1 text-xs font-medium">
+            <span className={cn('h-1.5 w-1.5 rounded-full', config.dotColor)} />
+            <span className={config.textColor}>{config.label}</span>
+        </span>
+    );
+}
+
+function InfoItem({ label, value, primary = false }: { label: string; value: string | React.ReactNode; primary?: boolean }) {
+    return (
+        <div className="min-w-0 space-y-1">
+            <span className="text-xs font-medium text-[#404751]">{label}</span>
+            <p className={cn('break-words text-[#0d1c2e]', primary ? 'text-base font-semibold' : 'text-sm')}>{value || '—'}</p>
+        </div>
+    );
+}
+
+function SectionTitle({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
+    return (
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+            <Icon className="h-4 w-4 text-[#067ac1]" />
+            {children}
+        </h2>
+    );
+}
+
+function formatJadwal(iso: string) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return { date: iso, time: '' };
+    return {
+        date: d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        time: d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+    };
+}
+
+function formatLogDate(iso: string) {
+    const d = new Date(iso);
+    return (
+        d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) +
+        ' · ' +
+        d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+    );
+}
 
 export default function AppointmentShow({ appointment, transitions, can }: Props) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Janji Temu', href: '/appointments' },
-        { title: appointment.visitor?.name ?? 'Detail', href: `/appointments/${appointment.id}` },
-    ];
-
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [letterDeleteModalOpen, setLetterDeleteModalOpen] = useState(false);
+    const [isLetterDeleting, setIsLetterDeleting] = useState(false);
     const [showRejectForm, setShowRejectForm] = useState(false);
     const [showRescheduleForm, setShowRescheduleForm] = useState(false);
 
@@ -97,9 +144,10 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
     };
 
     const handleDeleteLetter = () => {
+        setIsLetterDeleting(true);
         router.delete(`/appointments/${appointment.id}/letter`, {
-            onSuccess: () => toast.success('Surat tugas berhasil dihapus.'),
-            onError: () => toast.error('Gagal menghapus surat tugas.'),
+            onSuccess: () => { setLetterDeleteModalOpen(false); toast.success('Surat tugas berhasil dihapus.'); },
+            onError: () => { toast.error('Gagal menghapus surat tugas.'); setIsLetterDeleting(false); },
         });
     };
 
@@ -127,217 +175,398 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
         });
     };
 
+    const hasWorkflowActions = can.update && (
+        transitions.can_approve || transitions.can_reject || transitions.can_cancel ||
+        transitions.can_reschedule || transitions.can_no_show
+    );
+
+    const schedule = formatJadwal(appointment.scheduled_at);
+
+    const btnBase = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition-all active:neo-recessed disabled:cursor-not-allowed disabled:opacity-50';
+    const btnPrimary = `${btnBase} bg-[#067ac1] text-white neo-raised hover:bg-[#0580d0]`;
+    const btnNeutral = `${btnBase} border border-white/40 bg-[#f0f2f5] text-[#0d1c2e] neo-raised hover:text-[#067ac1]`;
+    const btnSoftRed = `${btnBase} border border-red-100 bg-red-50 text-red-600 neo-raised hover:bg-red-100`;
+
+    const inputCls = 'h-10 w-full rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50 focus:border-[#067ac1]/40 focus:ring-2 focus:ring-[#067ac1]/20';
+
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Janji Temu - ${appointment.visitor?.name}`} />
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-4">
-                        <Button variant="outline" size="icon" asChild><Link href="/appointments"><ArrowLeft className="h-4 w-4" /><span className="sr-only">Kembali</span></Link></Button>
-                        <div>
-                            <h1 className="text-2xl font-bold tracking-tight">Janji Temu</h1>
-                            <p className="text-sm text-muted-foreground">{appointment.visitor?.name}</p>
+        <AdminDashboardLayout>
+            <Head title={`Janji Temu - ${appointment.service?.name ?? appointment.visitor?.name ?? 'Detail'}`} />
+
+            <main className="flex flex-1 flex-col gap-4 p-4">
+                {/* Header */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                            href="/appointments"
+                            aria-label="Kembali ke Janji Temu"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                        </Link>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium uppercase tracking-wide text-[#404751]">Janji Temu</p>
+                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">
+                                {appointment.service?.name ?? 'Janji Temu'}
+                            </h1>
+                            <p className="truncate text-xs text-[#404751]">
+                                {appointment.visitor?.name ?? '—'}
+                                {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).length > 0 && (
+                                    <> · {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).join(' · ')}</>
+                                )}
+                            </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                            <StatusBadge status={appointment.status} />
+                            {(can.update || can.delete) && (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label="Aksi janji temu"
+                                            className="h-9 w-9 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                                        >
+                                            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                                                <circle cx="12" cy="6" r="1.5" />
+                                                <circle cx="12" cy="12" r="1.5" />
+                                                <circle cx="12" cy="18" r="1.5" />
+                                            </svg>
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+                                        {can.update && (
+                                            <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                                                <Link href={`/appointments/${appointment.id}/edit`} className="flex items-center gap-2">
+                                                    <Pencil className="h-4 w-4" />
+                                                    Ubah
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        )}
+                                        {can.delete && (
+                                            <DropdownMenuItem
+                                                onClick={() => setDeleteModalOpen(true)}
+                                                className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                                Hapus
+                                            </DropdownMenuItem>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            )}
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        {can.update && <Button variant="outline" asChild className="gap-2"><Link href={`/appointments/${appointment.id}/edit`}><Pencil className="h-4 w-4" />Ubah</Link></Button>}
-                        {can.delete && <Button variant="destructive" onClick={() => setDeleteModalOpen(true)} className="gap-2"><Trash2 className="h-4 w-4" />Hapus</Button>}
-                    </div>
-                </div>
+                </section>
 
-                <div className="grid gap-6 md:grid-cols-3">
-                    <Card className="md:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold"><Calendar className="h-5 w-5 text-primary" />Detail Janji Temu</CardTitle>
-                            <CardDescription>Informasi pertemuan dan status terkini.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-1"><span className="text-xs font-medium uppercase text-muted-foreground">Status</span><div>{statusBadge(appointment.status)}</div></div>
-                                <div className="space-y-1"><span className="text-xs font-medium uppercase text-muted-foreground">Jadwal</span><p className="text-base font-semibold">{new Date(appointment.scheduled_at).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p></div>
-                            </div>
-                            {appointment.purpose && <div className="space-y-1 border-t pt-4"><span className="text-xs font-medium uppercase text-muted-foreground">Keperluan</span><p className="text-sm text-foreground">{appointment.purpose}</p></div>}
-                            {appointment.description && <div className="space-y-1 border-t pt-4"><span className="text-xs font-medium uppercase text-muted-foreground">Deskripsi</span><p className="text-sm text-foreground">{appointment.description}</p></div>}
-                            {appointment.rejection_reason && <div className="space-y-1 border-t pt-4"><span className="text-xs font-medium uppercase text-muted-foreground text-destructive">Alasan Penolakan</span><p className="text-sm text-destructive">{appointment.rejection_reason}</p></div>}
-
-                            {/* Workflow actions */}
-                            {can.update && (transitions.can_approve || transitions.can_reject || transitions.can_cancel || transitions.can_reschedule || transitions.can_no_show) && (
-                                <div className="space-y-2 border-t pt-4">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">Aksi</span>
-                                    <div className="flex flex-wrap gap-2">
-                                        {transitions.can_approve && <Button size="sm" onClick={() => setApproveModalOpen(true)} className="gap-1 bg-emerald-600 hover:bg-emerald-700">Setujui</Button>}
-                                        {transitions.can_reject && <Button size="sm" variant="destructive" onClick={() => setShowRejectForm(!showRejectForm)} className="gap-1">Tolak</Button>}
-                                        {transitions.can_reschedule && <Button size="sm" variant="outline" onClick={() => setShowRescheduleForm(!showRescheduleForm)} className="gap-1">Jadwal Ulang</Button>}
-                                        {transitions.can_cancel && <Button size="sm" variant="secondary" onClick={() => setCancelModalOpen(true)} className="gap-1">Batalkan</Button>}
-                                        {transitions.can_no_show && <Button size="sm" variant="outline" onClick={() => setNoShowModalOpen(true)} className="gap-1 text-red-600">Tidak Hadir</Button>}
-                                    </div>
-
-                                    {showRejectForm && (
-                                        <form onSubmit={handleReject} className="mt-3 space-y-2 p-3 border rounded-md">
-                                            <Label htmlFor="reason">Alasan Penolakan <span className="text-destructive">*</span></Label>
-                                            <Input id="reason" value={rejectForm.data.reason} onChange={(e) => rejectForm.setData('reason', e.target.value)} placeholder="Alasan penolakan..." required />
-                                            <div className="flex gap-2">
-                                                <Button type="submit" size="sm" variant="destructive" disabled={rejectForm.processing}>{rejectForm.processing && <Spinner />}Kirim</Button>
-                                                <Button type="button" size="sm" variant="ghost" onClick={() => setShowRejectForm(false)}>Batal</Button>
-                                            </div>
-                                        </form>
-                                    )}
-
-                                    {showRescheduleForm && (
-                                        <form onSubmit={handleReschedule} className="mt-3 space-y-2 p-3 border rounded-md">
-                                            <div>
-                                                <Label htmlFor="new_schedule">Jadwal Baru <span className="text-destructive">*</span></Label>
-                                                <Input id="new_schedule" type="datetime-local" value={rescheduleForm.data.scheduled_at} onChange={(e) => rescheduleForm.setData('scheduled_at', e.target.value)} required />
-                                            </div>
-                                            <div>
-                                                <Label htmlFor="remarks">Catatan</Label>
-                                                <Input id="remarks" value={rescheduleForm.data.remarks} onChange={(e) => rescheduleForm.setData('remarks', e.target.value)} placeholder="Alasan penjadwalan ulang..." />
-                                            </div>
-                                            <div className="flex gap-2">
-                                                <Button type="submit" size="sm" disabled={rescheduleForm.processing}>{rescheduleForm.processing && <Spinner />}Simpan</Button>
-                                                <Button type="button" size="sm" variant="ghost" onClick={() => setShowRescheduleForm(false)}>Batal</Button>
-                                            </div>
-                                        </form>
-                                    )}
-                                </div>
+                {/* Workflow actions */}
+                {hasWorkflowActions && (
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-sunken">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {transitions.can_approve && (
+                                <button type="button" onClick={() => setApproveModalOpen(true)} className={btnPrimary}>
+                                    Setujui
+                                </button>
                             )}
-                        </CardContent>
-                    </Card>
+                            {transitions.can_reschedule && (
+                                <button type="button" onClick={() => setShowRescheduleForm(!showRescheduleForm)} className={btnNeutral}>
+                                    Jadwalkan Ulang
+                                </button>
+                            )}
+                            {transitions.can_cancel && (
+                                <button type="button" onClick={() => setCancelModalOpen(true)} className={btnNeutral}>
+                                    Batalkan
+                                </button>
+                            )}
+                            {transitions.can_no_show && (
+                                <button type="button" onClick={() => setNoShowModalOpen(true)} className={btnNeutral}>
+                                    <XCircle className="h-4 w-4 text-red-500" />
+                                    Tandai Tidak Hadir
+                                </button>
+                            )}
+                            {transitions.can_reject && (
+                                <button type="button" onClick={() => setShowRejectForm(!showRejectForm)} className={btnSoftRed}>
+                                    Tolak
+                                </button>
+                            )}
+                        </div>
 
-                    <Card>
-                        <CardHeader><CardTitle className="text-base font-semibold">Terkait</CardTitle></CardHeader>
-                        <CardContent className="space-y-4 text-sm">
-                            {appointment.visitor && (
-                                <div className="flex items-start gap-3">
-                                    <User className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                    <div className="space-y-0.5"><p className="text-xs font-medium text-muted-foreground">Pengunjung</p>
-                                        <Link href={`/visitors/${appointment.visitor.id}`} className="text-sm font-medium text-foreground hover:underline">{appointment.visitor.name}</Link>
-                                        <p className="text-xs text-muted-foreground">{appointment.visitor.phone}</p>
-                                    </div>
-                                </div>
-                            )}
-                            {appointment.staff && (
-                                <div className="flex items-start gap-3 border-t pt-3">
-                                    <Users className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                    <div className="space-y-0.5"><p className="text-xs font-medium text-muted-foreground">Pegawai</p>
-                                        <Link href={`/staff/${appointment.staff.id}`} className="text-sm font-medium text-foreground hover:underline">{appointment.staff.name}</Link>
-                                    </div>
-                                </div>
-                            )}
-                            {appointment.service && (
-                                <div className="flex items-start gap-3 border-t pt-3">
-                                    <Hash className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                    <div className="space-y-0.5"><p className="text-xs font-medium text-muted-foreground">Layanan</p><p className="text-sm font-medium text-foreground">{appointment.service.name} ({appointment.service.code})</p></div>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                    {/* Surat Tugas */}
-                    <Card className="mt-6">
-                        <CardHeader>
-                            <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                                <FileText className="h-5 w-5 text-primary" />
-                                Surat Tugas
-                            </CardTitle>
-                            <CardDescription>Surat tugas yang diunggah untuk janji temu ini.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {(appointment as any).assignment_letter ? (
-                                <div className="space-y-3">
-                                    <div className="flex items-center justify-between border rounded-md px-4 py-3">
-                                        <div className="flex items-center gap-3">
-                                            <FileText className="h-8 w-8 text-blue-600" />
-                                            <div>
-                                                <p className="text-sm font-medium">{(appointment as any).assignment_letter.file_name}</p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {((appointment as any).assignment_letter.file_size / 1024).toFixed(1)} KB
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Button variant="outline" size="sm" asChild className="gap-1">
-                                                <a href={`/appointments/${appointment.id}/letter`}><Download className="h-4 w-4" /> Unduh</a>
-                                            </Button>
-                                            {can.update && (
-                                                <Button variant="ghost" size="sm" onClick={handleDeleteLetter} className="text-destructive hover:text-destructive gap-1">
-                                                    <Trash2 className="h-4 w-4" /> Hapus
-                                                </Button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : (
+                        {showRejectForm && (
+                            <form onSubmit={handleReject} className="mt-4 space-y-3 rounded-lg border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
                                 <div>
-                                    <p className="text-sm text-muted-foreground mb-4">Belum ada surat tugas yang diunggah.</p>
-                                    {can.update && (
-                                        <form onSubmit={handleUploadLetter} className="space-y-3">
-                                            <div>
-                                                <Input
-                                                    type="file"
-                                                    accept=".pdf"
-                                                    onChange={(e) => {
-                                                        const file = e.target.files?.[0] || null;
-                                                        letterForm.setData('letter', file);
-                                                    }}
-                                                />
-                                                {letterForm.errors.letter && (
-                                                    <p className="text-xs text-destructive mt-1">{letterForm.errors.letter}</p>
-                                                )}
-                                            </div>
-                                            <Button type="submit" size="sm" disabled={letterForm.processing || !letterForm.data.letter} className="gap-2">
-                                                {letterForm.processing && <Spinner />}
-                                                <Upload className="h-4 w-4" /> Unggah
-                                            </Button>
-                                        </form>
+                                    <Label htmlFor="reject-reason" className="text-xs font-medium text-[#0d1c2e]">
+                                        Alasan Penolakan <span className="text-red-500">*</span>
+                                    </Label>
+                                    <Input
+                                        id="reject-reason"
+                                        value={rejectForm.data.reason}
+                                        onChange={(e) => rejectForm.setData('reason', e.target.value)}
+                                        placeholder="Alasan penolakan..."
+                                        required
+                                        className={cn(inputCls, 'mt-1')}
+                                    />
+                                    {rejectForm.errors.reason && (
+                                        <p className="mt-1 text-xs text-red-600">{rejectForm.errors.reason}</p>
                                     )}
                                 </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="submit" disabled={rejectForm.processing} className={`${btnSoftRed} h-9`}>
+                                        {rejectForm.processing && <Spinner className="h-3.5 w-3.5" />}
+                                        {rejectForm.processing ? 'Kirim...' : 'Kirim'}
+                                    </button>
+                                    <button type="button" onClick={() => setShowRejectForm(false)} className={`${btnNeutral} h-9`}>
+                                        Batal
+                                    </button>
+                                </div>
+                            </form>
+                        )}
 
-                {/* Riwayat Janji Temu */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-lg font-semibold">Riwayat Janji Temu</CardTitle>
-                        <CardDescription>Log perubahan status janji temu.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {appointment.logs && appointment.logs.length > 0 ? (
-                            <div className="space-y-3">
-                                {appointment.logs.map((log) => (
-                                    <div key={log.id} className="flex gap-3 items-start border-b pb-3 last:border-0 last:pb-0">
-                                        <div className="w-32 shrink-0 text-xs text-muted-foreground">
-                                            {new Date(log.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                                        </div>
-                                        <div className="flex-1">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs px-1.5 py-0.5 rounded bg-muted">{appointmentStatusLabel(log.previous_status)}</span>
-                                                <span className="text-xs text-muted-foreground">→</span>
-                                                <span className="text-xs px-1.5 py-0.5 rounded bg-muted">{appointmentStatusLabel(log.new_status)}</span>
-                                            </div>
-                                            {log.remarks && <p className="text-xs text-muted-foreground mt-1">{log.remarks}</p>}
-                                        </div>
-                                        <div className="w-24 shrink-0 text-xs text-muted-foreground text-right">
-                                            {log.actor?.name ?? 'Sistem'}
-                                        </div>
-                                    </div>
-                                ))}
+                        {showRescheduleForm && (
+                            <form onSubmit={handleReschedule} className="mt-4 space-y-3 rounded-lg border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
+                                <div>
+                                    <Label htmlFor="new-schedule" className="text-xs font-medium text-[#0d1c2e]">
+                                        Jadwal Baru <span className="text-red-500">*</span>
+                                    </Label>
+                                    <Input
+                                        id="new-schedule"
+                                        type="datetime-local"
+                                        value={rescheduleForm.data.scheduled_at}
+                                        onChange={(e) => rescheduleForm.setData('scheduled_at', e.target.value)}
+                                        required
+                                        className={cn(inputCls, 'mt-1')}
+                                    />
+                                    {rescheduleForm.errors.scheduled_at && (
+                                        <p className="mt-1 text-xs text-red-600">{rescheduleForm.errors.scheduled_at}</p>
+                                    )}
+                                </div>
+                                <div>
+                                    <Label htmlFor="reschedule-remarks" className="text-xs font-medium text-[#0d1c2e]">
+                                        Catatan
+                                    </Label>
+                                    <Input
+                                        id="reschedule-remarks"
+                                        value={rescheduleForm.data.remarks}
+                                        onChange={(e) => rescheduleForm.setData('remarks', e.target.value)}
+                                        placeholder="Alasan penjadwalan ulang..."
+                                        className={cn(inputCls, 'mt-1')}
+                                    />
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="submit" disabled={rescheduleForm.processing} className={`${btnPrimary} h-9`}>
+                                        {rescheduleForm.processing && <Spinner className="h-3.5 w-3.5" />}
+                                        {rescheduleForm.processing ? 'Menyimpan...' : 'Simpan'}
+                                    </button>
+                                    <button type="button" onClick={() => setShowRescheduleForm(false)} className={`${btnNeutral} h-9`}>
+                                        Batal
+                                    </button>
+                                </div>
+                            </form>
+                        )}
+                    </section>
+                )}
+
+                {/* Appointment + Visitor information */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <SectionTitle icon={CalendarDays}>Informasi Janji Temu</SectionTitle>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <InfoItem label="Layanan" value={appointment.service?.name ?? '—'} primary />
+                            <InfoItem
+                                label="Pegawai"
+                                value={appointment.staff?.name ?? <span className="italic text-[#404751]/60">Belum ditugaskan</span>}
+                            />
+                            <InfoItem
+                                label="Jadwal"
+                                value={
+                                    <>
+                                        <span className="block">{schedule.date}</span>
+                                        <span className="text-xs font-normal text-[#404751]">{schedule.time}</span>
+                                    </>
+                                }
+                            />
+                            <InfoItem label="Tujuan" value={appointment.purpose || '—'} />
+                            <div className="sm:col-span-2">
+                                <InfoItem label="Keterangan" value={appointment.description || '—'} />
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <SectionTitle icon={User}>Informasi Pengunjung</SectionTitle>
+                        {appointment.visitor ? (
+                            <div className="grid gap-4">
+                                <InfoItem
+                                    label="Nama"
+                                    primary
+                                    value={
+                                        <Link
+                                            href={`/visitors/${appointment.visitor.id}`}
+                                            className="text-[#067ac1] hover:underline"
+                                        >
+                                            {appointment.visitor.name}
+                                        </Link>
+                                    }
+                                />
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <InfoItem label="Instansi" value={appointment.visitor.institution_name || '—'} />
+                                    <InfoItem label="Nomor Telepon" value={appointment.visitor.phone || '—'} />
+                                </div>
                             </div>
                         ) : (
-                            <p className="text-sm text-muted-foreground">Belum ada riwayat perubahan status.</p>
+                            <p className="text-sm text-[#404751]">—</p>
                         )}
-                    </CardContent>
-                </Card>
-            </div>
-            <ConfirmationDialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen} title="Hapus Janji Temu" description={`Apakah Anda yakin ingin menghapus janji temu dengan "${appointment.visitor?.name}"?`} confirmText="Hapus" variant="destructive" loading={isDeleting} onConfirm={handleConfirmDelete} />
+                    </section>
+                </div>
+
+                {/* Rejection reason */}
+                {appointment.status === 'Rejected' && appointment.rejection_reason && (
+                    <section className="rounded-xl border border-red-100 bg-red-50/60 p-5">
+                        <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-red-700">
+                            <XCircle className="h-4 w-4" />
+                            Alasan Penolakan
+                        </h2>
+                        <p className="text-sm leading-relaxed text-red-600">{appointment.rejection_reason}</p>
+                    </section>
+                )}
+
+                {/* Assignment letter */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <SectionTitle icon={FileText}>Surat Tugas</SectionTitle>
+                    {appointment.assignment_letter ? (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <FileText className="h-8 w-8 shrink-0 text-[#067ac1]" />
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-medium text-[#0d1c2e]">
+                                        {appointment.assignment_letter.file_name}
+                                    </p>
+                                    <p className="text-xs text-[#404751]">
+                                        {(appointment.assignment_letter.file_size / 1024).toFixed(1)} KB
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <a href={`/appointments/${appointment.id}/letter`} className={`${btnNeutral} h-9`}>
+                                    <Download className="h-4 w-4" />
+                                    Unduh
+                                </a>
+                                {can.update && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setLetterDeleteModalOpen(true)}
+                                        className={`${btnSoftRed} h-9`}
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                        Hapus
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    ) : (
+                        <div>
+                            <p className="mb-4 text-sm text-[#404751]">Belum ada surat tugas yang diunggah.</p>
+                            {can.update && (
+                                <form onSubmit={handleUploadLetter} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                    <div className="flex-1">
+                                        <Input
+                                            type="file"
+                                            accept=".pdf"
+                                            aria-label="Unggah surat tugas"
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0] || null;
+                                                letterForm.setData('letter', file);
+                                            }}
+                                            className={inputCls}
+                                        />
+                                        {letterForm.errors.letter && (
+                                            <p className="mt-1 text-xs text-red-600">{letterForm.errors.letter}</p>
+                                        )}
+                                    </div>
+                                    <button
+                                        type="submit"
+                                        disabled={letterForm.processing || !letterForm.data.letter}
+                                        className={`${btnPrimary} shrink-0`}
+                                    >
+                                        {letterForm.processing && <Spinner className="h-3.5 w-3.5" />}
+                                        <Upload className="h-4 w-4" />
+                                        Unggah
+                                    </button>
+                                </form>
+                            )}
+                        </div>
+                    )}
+                </section>
+
+                {/* Audit timeline */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <SectionTitle icon={History}>Riwayat Perubahan</SectionTitle>
+                    {appointment.logs && appointment.logs.length > 0 ? (
+                        <ol className="relative space-y-6 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-[#d1d9e6]">
+                            {appointment.logs.map((log) => {
+                                const prevConfig = appointmentStatusConfig(log.previous_status);
+                                const newConfig = appointmentStatusConfig(log.new_status);
+                                return (
+                                    <li key={log.id} className="relative pl-6">
+                                        <span
+                                            className={cn(
+                                                'absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border border-white/40 bg-[#f0f2f5]',
+                                                newConfig.dotColor,
+                                            )}
+                                        />
+                                        <p className="text-sm font-medium text-[#0d1c2e]">
+                                            {log.actor?.name ?? 'Sistem'}
+                                        </p>
+                                        <p className="mt-0.5 text-xs">
+                                            <span className={prevConfig.textColor}>{appointmentStatusLabel(log.previous_status)}</span>
+                                            <span className="mx-1.5 text-[#404751]">→</span>
+                                            <span className={cn('font-medium', newConfig.textColor)}>
+                                                {appointmentStatusLabel(log.new_status)}
+                                            </span>
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-[#404751]">{formatLogDate(log.created_at)}</p>
+                                        {log.remarks && (
+                                            <p className="mt-1.5 text-xs leading-relaxed text-[#404751]">
+                                                <span className="font-medium text-[#0d1c2e]">Catatan:</span> {log.remarks}
+                                            </p>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    ) : (
+                        <p className="text-sm text-[#404751]">Belum ada riwayat perubahan status.</p>
+                    )}
+                </section>
+            </main>
+
+            <ConfirmationDialog
+                open={deleteModalOpen}
+                onOpenChange={setDeleteModalOpen}
+                title="Hapus Janji Temu"
+                description={`Apakah Anda yakin ingin menghapus janji temu dengan "${appointment.visitor?.name}"?`}
+                confirmText="Hapus"
+                variant="destructive"
+                loading={isDeleting}
+                onConfirm={handleConfirmDelete}
+            />
+
+            <ConfirmationDialog
+                open={letterDeleteModalOpen}
+                onOpenChange={setLetterDeleteModalOpen}
+                title="Hapus Surat Tugas"
+                description="Apakah Anda yakin ingin menghapus surat tugas ini?"
+                confirmText="Hapus"
+                variant="destructive"
+                loading={isLetterDeleting}
+                onConfirm={handleDeleteLetter}
+            />
 
             <ConfirmationDialog
                 open={approveModalOpen}
                 onOpenChange={setApproveModalOpen}
                 title="Setujui Janji Temu?"
                 description={`Apakah Anda yakin ingin menyetujui janji temu ini?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nJadwal: ${new Date(appointment.scheduled_at).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
-                confirmText="Setujui"
+                confirmText={isApproving ? 'Memproses...' : 'Setujui'}
                 loading={isApproving}
                 onConfirm={handleApprove}
             />
@@ -347,7 +576,7 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
                 onOpenChange={setCancelModalOpen}
                 title="Batalkan Janji Temu?"
                 description={`Apakah Anda yakin ingin membatalkan janji temu ini?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nJadwal: ${new Date(appointment.scheduled_at).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
-                confirmText="Batalkan Janji Temu"
+                confirmText={isCancelling ? 'Memproses...' : 'Batalkan Janji Temu'}
                 variant="destructive"
                 loading={isCancelling}
                 onConfirm={handleCancelAppt}
@@ -358,11 +587,11 @@ export default function AppointmentShow({ appointment, transitions, can }: Props
                 onOpenChange={setNoShowModalOpen}
                 title="Tandai Tidak Hadir?"
                 description={`Apakah Anda yakin ingin menandai pengunjung sebagai tidak hadir?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nJadwal: ${new Date(appointment.scheduled_at).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
-                confirmText="Tandai Tidak Hadir"
+                confirmText={isNoShowing ? 'Memproses...' : 'Tandai Tidak Hadir'}
                 variant="destructive"
                 loading={isNoShowing}
                 onConfirm={handleMarkNoShow}
             />
-        </AppLayout>
+        </AdminDashboardLayout>
     );
 }

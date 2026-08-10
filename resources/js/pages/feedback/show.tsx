@@ -2,16 +2,16 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Calendar, Hash, MessageSquare, Star, User, Users } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, Feedback } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { Feedback } from '@/types';
 
 type Props = { feedback: Feedback; can: { delete: boolean } };
 
 export default function FeedbackShow({ feedback }: Props) {
     return (
-        <AppLayout breadcrumbs={[{ title: 'Dashboard', href: '/dashboard' }, { title: 'Feedback', href: '/feedback' }, { title: feedback.visit?.visitor?.name ?? 'Detail', href: `/feedback/${feedback.id}` }]}>
+        <AdminDashboardLayout>
             <Head title={`Feedback - ${feedback.visit?.visitor?.name}`} />
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <main className="flex flex-1 flex-col gap-4 p-4">
                 <div className="flex items-center gap-4">
                     <Button variant="outline" size="icon" asChild><Link href="/feedback"><ArrowLeft className="h-4 w-4" /></Link></Button>
                     <div><h1 className="text-2xl font-bold">Detail Feedback</h1><p className="text-sm text-muted-foreground">{feedback.visit?.visitor?.name}</p></div>
@@ -33,7 +33,7 @@ export default function FeedbackShow({ feedback }: Props) {
                         </CardContent>
                     </Card>
                 </div>
-            </div>
-        </AppLayout>
+            </main>
+        </AdminDashboardLayout>
     );
 }

@@ -9,15 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import AppLayout from '@/layouts/app-layout';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { filterStaffByService } from '@/lib/appointment-status';
-import type { BreadcrumbItem, Service, Staff as StaffType, Visitor } from '@/types';
+import type { Service, Staff as StaffType, Visitor } from '@/types';
 
 type Props = { visitors: Visitor[]; staff: StaffType[]; services: Service[] };
-
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: '/dashboard' }, { title: 'Kunjungan', href: '/visits' }, { title: 'Tambah', href: '/visits/create' },
-];
 
 export default function VisitCreate({ visitors, staff, services }: Props) {
     const { data, setData, post, processing, errors } = useForm({
@@ -36,9 +32,9 @@ export default function VisitCreate({ visitors, staff, services }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AdminDashboardLayout>
             <Head title="Tambah Kunjungan" />
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <main className="flex flex-1 flex-col gap-4 p-4">
                 <div className="flex items-center gap-4">
                     <Button variant="outline" size="icon" asChild><Link href="/visits"><ArrowLeft className="h-4 w-4" /></Link></Button>
                     <div><h1 className="text-2xl font-bold">Tambah Kunjungan</h1><p className="text-sm text-muted-foreground">Buat kunjungan walk-in atau dari janji temu.</p></div>
@@ -92,7 +88,7 @@ export default function VisitCreate({ visitors, staff, services }: Props) {
                         <Button type="submit" disabled={processing}>{processing && <Spinner />}Simpan</Button>
                     </div>
                 </form></CardContent></Card></div>
-            </div>
-        </AppLayout>
+            </main>
+        </AdminDashboardLayout>
     );
 }

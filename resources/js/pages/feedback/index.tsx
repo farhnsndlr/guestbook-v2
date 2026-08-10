@@ -7,12 +7,10 @@ import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, Feedback, FeedbackFilters, PaginatedData } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { Feedback, FeedbackFilters, PaginatedData } from '@/types';
 
 type Props = { feedback: PaginatedData<Feedback>; filters: FeedbackFilters };
-
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }, { title: 'Feedback', href: '/feedback' }];
 
 export default function FeedbackIndex({ feedback, filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
@@ -33,9 +31,9 @@ export default function FeedbackIndex({ feedback, filters }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AdminDashboardLayout>
             <Head title="Daftar Feedback" />
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <main className="flex flex-1 flex-col gap-4 p-4">
                 <div><h1 className="text-2xl font-bold">Daftar Feedback</h1><p className="text-sm text-muted-foreground">Umpan balik dari pengunjung.</p></div>
                 <Card><CardContent className="p-4">
                     <form onSubmit={(e) => { e.preventDefault(); applyFilters(); }} className="flex gap-3">
@@ -68,8 +66,8 @@ export default function FeedbackIndex({ feedback, filters }: Props) {
                     </table></div>
                     <div className="border-t px-6"><Pagination links={feedback.links} from={feedback.from} to={feedback.to} total={feedback.total} /></div></Card>
                 )}
-            </div>
+            </main>
             <ConfirmationDialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen} title="Hapus Feedback" description={`Hapus feedback dari "${selected?.visit?.visitor?.name}"?`} confirmText="Hapus" variant="destructive" onConfirm={handleConfirmDelete} />
-        </AppLayout>
+        </AdminDashboardLayout>
     );
 }

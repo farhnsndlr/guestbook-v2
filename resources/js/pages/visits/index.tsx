@@ -10,9 +10,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import AppLayout from '@/layouts/app-layout';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { visitStatusLabel, visitStatusVariant, VISIT_STATUS } from '@/lib/visit-status';
-import type { BreadcrumbItem, PaginatedData, Staff as StaffType, Visit, VisitFilters } from '@/types';
+import type { PaginatedData, Staff as StaffType, Visit, VisitFilters } from '@/types';
 
 type Props = {
     visits: PaginatedData<Visit>;
@@ -26,11 +26,6 @@ const sourceLabel: Record<string, string> = { 'Walk-in': 'Walk-in', Appointment:
 const statusBadge = (status: string) => {
     return <Badge variant={visitStatusVariant(status)}>{visitStatusLabel(status)}</Badge>;
 };
-
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Kunjungan', href: '/visits' },
-];
 
 export default function VisitIndex({ visits, staff, filters, can }: Props) {
     const [search, setSearch] = useState(filters.search || '');
@@ -66,9 +61,9 @@ export default function VisitIndex({ visits, staff, filters, can }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AdminDashboardLayout>
             <Head title="Daftar Kunjungan" />
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <main className="flex flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div><h1 className="text-2xl font-bold tracking-tight">Daftar Kunjungan</h1><p className="text-sm text-muted-foreground">Kelola kunjungan walk-in dan janji temu.</p></div>
                     {can.create && <Button asChild className="gap-2"><Link href="/visits/create"><Plus className="h-4 w-4" />Tambah Kunjungan</Link></Button>}
@@ -126,8 +121,8 @@ export default function VisitIndex({ visits, staff, filters, can }: Props) {
                     </table></div>
                     <div className="border-t px-6"><Pagination links={visits.links} from={visits.from} to={visits.to} total={visits.total} /></div></Card>
                 )}
-            </div>
+            </main>
             <ConfirmationDialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen} title="Hapus Kunjungan" description={`Hapus kunjungan "${selected?.visitor?.name}"?`} confirmText="Hapus" variant="destructive" loading={isDeleting} onConfirm={handleConfirmDelete} />
-        </AppLayout>
+        </AdminDashboardLayout>
     );
 }

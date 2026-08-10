@@ -24,7 +24,7 @@ class VisitorFactory extends Factory
      */
     public function definition(): array
     {
-        $idType = fake()->randomElement(['NIK', 'KTP', 'NIDN', 'NUPTK', 'Paspor']);
+        $idType = fake()->randomElement(['NIK', 'NUPTK']);
 
         return [
             'user_id' => null,
@@ -33,6 +33,7 @@ class VisitorFactory extends Factory
             'phone' => fake()->phoneNumber(),
             'email' => fake()->unique()->safeEmail(),
             'address' => fake()->address(),
+            'institution_name' => fake()->company(),
             'identification_type' => $idType,
             'identification_number' => fake()->unique()->numerify('###############'),
             'is_active' => true,

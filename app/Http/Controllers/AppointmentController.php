@@ -86,6 +86,8 @@ class AppointmentController extends Controller
      */
     public function store(StoreAppointmentRequest $request): RedirectResponse
     {
+        // Registered Visitors must have a complete profile; StoreAppointmentRequest
+        // validates this via withValidator() before reaching here.
         try {
             $this->appointmentService->create($request->validated());
         } catch (\InvalidArgumentException $e) {
@@ -103,7 +105,7 @@ class AppointmentController extends Controller
         /**
      * Show the form for creating a new resource as a visitor.
      */
-    public function createVisitor(Request $request): Response
+    public function createVisitor(Request $request): Response|RedirectResponse
     {
         $this->authorize('create', Appointment::class);
 
@@ -112,10 +114,19 @@ class AppointmentController extends Controller
             abort(403);
         }
 
+        $visitor = $user->visitor;
+
+        // Block incomplete profiles from reaching the appointment form
+        if (! $visitor || ! $visitor->isProfileComplete()) {
+            return redirect()
+                ->route('profile.edit')
+                ->with('error', 'Lengkapi data diri Anda terlebih dahulu sebelum mengajukan janji temu.');
+        }
+
         return Inertia::render('appointments/create-visitor', [
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
-            'visitor' => $user->visitor,
+            'visitor' => $visitor,
         ]);
     }
 

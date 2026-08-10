@@ -1,0 +1,214 @@
+<?php
+
+use App\Enums\RoleName;
+use App\Models\Service;
+use App\Models\Staff;
+use App\Models\User;
+use App\Models\Visitor;
+use App\Services\RbacService;
+
+beforeEach(function () {
+    app(RbacService::class)->syncRolesAndPermissions();
+});
+
+test('registered visitor can complete their profile', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create([
+        'user_id' => $user->id,
+        'gender' => null,
+        'identification_type' => null,
+        'identification_number' => null,
+        'institution_name' => null,
+    ]);
+
+    expect($visitor->isProfileComplete())->toBeFalse();
+
+    $response = $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'gender' => 'L',
+        'phone' => '081234567890',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273011234560001',
+        'institution_name' => 'Universitas Gunadarma',
+        'address' => 'Depok',
+    ]);
+
+    $response->assertRedirect(route('profile.edit'));
+
+    $visitor->refresh();
+    expect($visitor->isProfileComplete())->toBeTrue();
+    expect($visitor->institution_name)->toBe('Universitas Gunadarma');
+});
+
+test('complete profile allows dashboard access', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)->get(route('dashboard'))->assertOk();
+});
+
+test('incomplete profile redirects from dashboard', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create([
+        'user_id' => $user->id,
+        'gender' => null,
+        'identification_type' => null,
+        'identification_number' => null,
+        'institution_name' => null,
+    ]);
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertRedirect(route('profile.edit'));
+});
+
+test('incomplete profile cannot create appointment', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create([
+        'user_id' => $user->id,
+        'gender' => null,
+        'identification_type' => null,
+        'identification_number' => null,
+        'institution_name' => null,
+    ]);
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $response = $this->actingAs($user)->post(route('appointments.store'), [
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+    ]);
+
+    $response->assertSessionHasErrors('visitor_id');
+});
+
+test('incomplete profile cannot access appointment form', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create([
+        'user_id' => $user->id,
+        'gender' => null,
+        'identification_type' => null,
+        'identification_number' => null,
+        'institution_name' => null,
+    ]);
+
+    $this->actingAs($user)->get(route('appointments.visitor.create'))
+        ->assertRedirect(route('profile.edit'));
+});
+
+test('arbitrary visitor_id cannot be injected for registered visitor', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create(['user_id' => $user->id]);
+
+    // Another visitor the attacker should not be able to target
+    $otherVisitor = Visitor::factory()->create();
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $response = $this->actingAs($user)->post(route('appointments.store'), [
+        'visitor_id' => $otherVisitor->id, // attempt injection
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+    ]);
+
+    $response->assertRedirect();
+
+    // Appointment must belong to the authenticated user's own visitor
+    $appointment = \App\Models\Appointment::first();
+    expect($appointment)->not->toBeNull();
+    expect($appointment->visitor_id)->toBe($visitor->id);
+    expect($appointment->visitor_id)->not->toBe($otherVisitor->id);
+});
+
+test('registered visitor profile accepts NIK', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'gender' => 'P',
+        'phone' => '081234567890',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273011234560002',
+        'institution_name' => 'Universitas Indonesia',
+    ])->assertRedirect(route('profile.edit'));
+});
+
+test('registered visitor profile accepts NUPTK', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'gender' => 'L',
+        'phone' => '081234567890',
+        'identification_type' => 'NUPTK',
+        'identification_number' => '012345678901',
+        'institution_name' => 'SMA Negeri 1 Depok',
+    ])->assertRedirect(route('profile.edit'));
+});
+
+test('registered visitor profile rejects KTP, NIDN, and Paspor', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+
+    foreach (['KTP', 'NIDN', 'Paspor'] as $type) {
+        $this->actingAs($user)->patch(route('profile.visitor.update'), [
+            'gender' => 'L',
+            'phone' => '081234567890',
+            'identification_type' => $type,
+            'identification_number' => 'ID-'.uniqid(),
+            'institution_name' => 'Instansi',
+        ])->assertSessionHasErrors('identification_type');
+    }
+});
+
+test('profile update ignores arbitrary visitor_id and only modifies own visitor', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create([
+        'user_id' => $user->id,
+        'institution_name' => 'Asal Instansi',
+    ]);
+
+    // Another visitor the attacker should not be able to modify
+    $otherVisitor = Visitor::factory()->create(['institution_name' => 'Instansi Lain']);
+
+    $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'visitor_id' => $otherVisitor->id, // attempt injection — must be ignored
+        'gender' => 'L',
+        'phone' => '081234567890',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273011234560004',
+        'institution_name' => 'Instansi Baru',
+    ])->assertRedirect(route('profile.edit'));
+
+    $visitor->refresh();
+    $otherVisitor->refresh();
+
+    expect($visitor->institution_name)->toBe('Instansi Baru');
+    expect($otherVisitor->institution_name)->toBe('Instansi Lain');
+});
+
+test('non-visitor roles cannot update visitor profile', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $this->actingAs($admin)->patch(route('profile.visitor.update'), [
+        'gender' => 'L',
+        'phone' => '081234567890',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273011234560003',
+        'institution_name' => 'Instansi',
+    ])->assertForbidden();
+});

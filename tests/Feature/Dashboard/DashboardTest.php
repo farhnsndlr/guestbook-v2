@@ -275,5 +275,20 @@ test('staff can view dashboard', function () {
 
 test('registered visitor can view dashboard', function () {
     $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    Visitor::factory()->create(['user_id' => $rv->id]);
     $this->actingAs($rv)->get(route('dashboard'))->assertOk();
+});
+
+test('registered visitor with incomplete profile is redirected to complete profile', function () {
+    $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    Visitor::factory()->create([
+        'user_id' => $rv->id,
+        'identification_type' => null,
+        'identification_number' => null,
+        'institution_name' => null,
+        'gender' => null,
+    ]);
+
+    $this->actingAs($rv)->get(route('dashboard'))
+        ->assertRedirect(route('profile.edit'));
 });

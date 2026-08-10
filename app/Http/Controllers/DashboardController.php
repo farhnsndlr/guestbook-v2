@@ -17,12 +17,21 @@ class DashboardController extends Controller
     /**
      * Show the operational dashboard.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): Response|\Illuminate\Http\RedirectResponse
     {
         $user = $request->user();
 
         // Visitor dashboard
         if ($user && $user->hasRole('Registered Visitor')) {
+            $visitor = $user->visitor;
+
+            // Route incomplete profiles to the completion/profile page
+            if (! $visitor || ! $visitor->isProfileComplete()) {
+                return redirect()
+                    ->route('profile.edit')
+                    ->with('error', 'Lengkapi data diri Anda terlebih dahulu.');
+            }
+
             $latestAppointments = [];
             if ($user->visitor) {
                 $latestAppointments = Appointment::where('visitor_id', $user->visitor->id)

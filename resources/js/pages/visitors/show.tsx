@@ -1,9 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Calendar,
+    Building2,
     CheckCircle2,
-    Clock,
     MapPin,
     Pencil,
     Phone,
@@ -186,9 +185,16 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
                             label="Jenis Kelamin"
                             value={visitor.gender === 'L' ? 'Laki-laki' : visitor.gender === 'P' ? 'Perempuan' : '—'}
                         />
+                        <InfoItem icon={Building2} label="Instansi" value={visitor.institution_name || '—'} />
                         <InfoItem icon={MapPin} label="Alamat" value={visitor.address || '—'} />
-                        <InfoItem icon={Users} label="Tipe Identitas" value={visitor.identification_type || '—'} />
-                        <InfoItem icon={Users} label="Nomor Identitas" value={visitor.identification_number || '—'} />
+                    </div>
+
+                    <div className="mt-4 border-t border-white/40 pt-4">
+                        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[#404751]">Identitas</p>
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <InfoItem icon={Users} label="Tipe Identitas" value={visitor.identification_type || '—'} />
+                            <InfoItem icon={Users} label="Nomor Identitas" value={visitor.identification_number || '—'} />
+                        </div>
                     </div>
                 </section>
 

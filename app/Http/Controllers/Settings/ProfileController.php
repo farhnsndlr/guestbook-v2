@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Http\Requests\Settings\UpdateVisitorProfileRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class ProfileController extends Controller
             return Inertia::render('settings/profile-visitor', [
                 'mustVerifyEmail' => $user instanceof MustVerifyEmail,
                 'status' => $request->session()->get('status'),
+                'visitorProfile' => $user->visitor,
             ]);
         }
 
@@ -50,6 +52,22 @@ class ProfileController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
         return to_route('profile.edit');
+    }
+
+    /**
+     * Update the visitor's personal profile (single source of truth for
+     * appointment prefill). Only Registered Visitors may update their own
+     * Visitor record; the visitor is resolved from the authenticated user.
+     */
+    public function updateVisitorProfile(UpdateVisitorProfileRequest $request): RedirectResponse
+    {
+        /** @var \App\Models\Visitor $visitor */
+        $visitor = $request->user()->visitor;
+
+        $visitor->update($request->validated());
+
+        return to_route('profile.edit')
+            ->with('success', 'Profil berhasil diperbarui.');
     }
 
     /**

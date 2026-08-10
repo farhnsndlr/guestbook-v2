@@ -6,8 +6,9 @@ export type Visitor = {
     phone: string;
     email: string | null;
     address: string | null;
-    identification_type: 'KTP' | 'NIK' | 'NIDN' | 'NUPTK' | 'Paspor' | null;
+    identification_type: 'NIK' | 'NUPTK' | null;
     identification_number: string | null;
+    institution_name: string | null;
     is_active: boolean;
     user?: {
         id: number;

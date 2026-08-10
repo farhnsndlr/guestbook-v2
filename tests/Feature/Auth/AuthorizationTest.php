@@ -2,6 +2,7 @@
 
 use App\Enums\RoleName;
 use App\Models\User;
+use App\Models\Visitor;
 use App\Services\RbacService;
 
 beforeEach(function () {
@@ -27,6 +28,7 @@ test('unverified users are redirected to verification notice when accessing veri
 test('verified users can access the dashboard', function () {
     $user = User::factory()->create();
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
 
     $response = $this->actingAs($user)->get(route('dashboard'));
 

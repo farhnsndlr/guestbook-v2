@@ -21,13 +21,33 @@ class StoreAppointmentRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        // Auto-resolve visitor_id for Registered Visitors
+        // Auto-resolve visitor_id for Registered Visitors from the authenticated
+        // user's own Visitor relationship. Any visitor_id submitted by the
+        // browser is overwritten here, so a malicious user cannot target
+        // another visitor's record.
         if ($this->user()?->hasRole('Registered Visitor')) {
             $visitor = $this->user()->visitor;
             if ($visitor) {
                 $this->merge(['visitor_id' => $visitor->id]);
             }
         }
+    }
+
+    /**
+     * Customize the after-validation hook to block incomplete profiles.
+     */
+    public function withValidator(\Illuminate\Validation\Validator $validator): void
+    {
+        $validator->after(function ($validator) {
+            $user = $this->user();
+
+            if ($user?->hasRole('Registered Visitor')) {
+                $visitor = $user->visitor;
+                if (! $visitor || ! $visitor->isProfileComplete()) {
+                    $validator->errors()->add('visitor_id', 'Lengkapi data diri Anda terlebih dahulu sebelum mengajukan janji temu.');
+                }
+            }
+        });
     }
 
     /**

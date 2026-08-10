@@ -43,6 +43,14 @@ test('administrator can view visitors list with search', function () {
         ->component('visitors/index')
         ->has('visitors.data', 1),
     );
+
+    // Search by identification number remains supported
+    $idSearch = $this->actingAs($admin)->get(route('visitors.index', ['search' => '081234567890']));
+    $idSearch->assertOk();
+    $idSearch->assertInertia(fn (Assert $page) => $page
+        ->component('visitors/index')
+        ->has('visitors.data', 1),
+    );
 });
 
 test('front office can view and create visitors', function () {
@@ -269,7 +277,7 @@ test('valid identification types are accepted', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
 
-    $types = ['KTP', 'NIK', 'NIDN', 'NUPTK', 'Paspor'];
+    $types = ['NIK', 'NUPTK'];
 
     foreach ($types as $type) {
         $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
@@ -282,16 +290,20 @@ test('valid identification types are accepted', function () {
     }
 });
 
-test('invalid identification type is rejected', function () {
+test('invalid identification types are rejected', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
 
-    $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
-        'name' => 'Test User',
-        'phone' => '081234567890',
-        'identification_type' => 'SIM', // Invalid type
-        'identification_number' => '12345',
-    ]);
+    $invalidTypes = ['KTP', 'NIDN', 'Paspor', 'SIM'];
 
-    $response->assertSessionHasErrors('identification_type');
+    foreach ($invalidTypes as $type) {
+        $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
+            'name' => 'Test User',
+            'phone' => '081234567890',
+            'identification_type' => $type,
+            'identification_number' => 'ID-'.uniqid(),
+        ]);
+
+        $response->assertSessionHasErrors('identification_type');
+    }
 });

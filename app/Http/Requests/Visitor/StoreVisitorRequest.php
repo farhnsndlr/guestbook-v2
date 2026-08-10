@@ -51,6 +51,11 @@ class StoreVisitorRequest extends FormRequest
                 'string',
                 'max:1000',
             ],
+            'institution_name' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
             'identification_type' => [
                 'nullable',
                 'string',
@@ -88,6 +93,8 @@ class StoreVisitorRequest extends FormRequest
             'email.max' => 'Email tidak boleh lebih dari 255 karakter.',
             'address.string' => 'Alamat harus berupa teks.',
             'address.max' => 'Alamat tidak boleh lebih dari 1000 karakter.',
+            'institution_name.string' => 'Instansi harus berupa teks.',
+            'institution_name.max' => 'Instansi tidak boleh lebih dari 255 karakter.',
             'identification_type.string' => 'Tipe identitas harus berupa teks.',
             'identification_type.in' => 'Tipe identitas yang dipilih tidak valid.',
             'identification_number.string' => 'Nomor identitas harus berupa teks.',

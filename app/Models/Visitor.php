@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $address
  * @property string|null $identification_type
  * @property string|null $identification_number
+ * @property string|null $institution_name
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -52,6 +53,7 @@ class Visitor extends Model
         'phone',
         'email',
         'address',
+        'institution_name',
         'identification_type',
         'identification_number',
         'is_active',
@@ -85,6 +87,21 @@ class Visitor extends Model
     public function visits(): HasMany
     {
         return $this->hasMany(Visit::class, 'visitor_id');
+    }
+
+    /**
+     * Determine whether the visitor profile is complete enough to create appointments.
+     *
+     * A registered visitor must provide identity details and institution before
+     * they can schedule an appointment. Derived from required fields rather than
+     * a stored flag, so no profile_completed boolean is needed.
+     */
+    public function isProfileComplete(): bool
+    {
+        return $this->gender
+            && $this->identification_type
+            && $this->identification_number
+            && $this->institution_name;
     }
 
     /**

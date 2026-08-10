@@ -28,6 +28,7 @@ export default function VisitorEdit({ visitor }: Props) {
         phone: visitor.phone,
         email: visitor.email || '',
         address: visitor.address || '',
+        institution_name: visitor.institution_name || '',
         identification_type: visitor.identification_type || '',
         identification_number: visitor.identification_number || '',
         is_active: visitor.is_active,
@@ -122,6 +123,22 @@ export default function VisitorEdit({ visitor }: Props) {
                                 <InputError message={errors.phone} />
                             </div>
 
+                            {/* Instansi */}
+                            <div className="space-y-1.5">
+                                <Label htmlFor="institution_name" className="text-sm font-medium text-[#404751]">
+                                    Instansi
+                                </Label>
+                                <Input
+                                    id="institution_name"
+                                    type="text"
+                                    placeholder="Nama instansi"
+                                    value={data.institution_name}
+                                    onChange={(e) => setData('institution_name', e.target.value)}
+                                    className="h-11 rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40"
+                                />
+                                <InputError message={errors.institution_name} />
+                            </div>
+
                             {/* Email */}
                             <div className="space-y-1.5">
                                 <Label htmlFor="email" className="text-sm font-medium text-[#404751]">
@@ -154,11 +171,8 @@ export default function VisitorEdit({ visitor }: Props) {
                                         <SelectValue placeholder="Pilih..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="KTP">KTP</SelectItem>
                                         <SelectItem value="NIK">NIK</SelectItem>
-                                        <SelectItem value="NIDN">NIDN</SelectItem>
                                         <SelectItem value="NUPTK">NUPTK</SelectItem>
-                                        <SelectItem value="Paspor">Paspor</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.identification_type} />

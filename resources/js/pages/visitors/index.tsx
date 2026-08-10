@@ -345,7 +345,7 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                                                 )}
                                             </span>
                                         </th>
-                                        <th className="px-4 py-3 font-semibold">Identitas</th>
+                                        <th className="px-4 py-3 font-semibold">Instansi</th>
                                         <th className="px-4 py-3 font-semibold">Telepon</th>
                                         <th
                                             className="cursor-pointer px-4 py-3 font-semibold hover:text-[#067ac1]"
@@ -370,16 +370,9 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                                                 <VisitorIdentity visitor={v} />
                                             </td>
                                             <td className="px-4 py-3">
-                                                {v.identification_type ? (
-                                                    <div>
-                                                        <p className="text-xs text-[#404751]">{v.identification_type}</p>
-                                                        <p className="truncate font-mono text-xs text-[#0d1c2e]">
-                                                            {v.identification_number}
-                                                        </p>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-xs text-[#404751]/60">—</span>
-                                                )}
+                                                <span className="truncate text-sm text-[#404751]">
+                                                    {v.institution_name || '—'}
+                                                </span>
                                             </td>
                                             <td className="px-4 py-3 text-xs text-[#404751]">{v.phone}</td>
                                             <td className="px-4 py-3">
@@ -415,12 +408,9 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                                                 <p className="truncate text-xs text-[#404751]">{v.phone}</p>
                                             </div>
                                         </div>
-                                        {v.identification_type && (
-                                            <p className="mt-2 truncate text-xs text-[#404751]">
-                                                {v.identification_type}:{' '}
-                                                <span className="font-mono">{v.identification_number}</span>
-                                            </p>
-                                        )}
+                                        <p className="mt-2 truncate text-xs text-[#404751]">
+                                            {v.institution_name || 'Tanpa instansi'}
+                                        </p>
                                         <div className="mt-2">
                                             <ActiveBadge active={v.is_active} />
                                         </div>

@@ -37,6 +37,9 @@ test('admin can view visitor detail with history props', function () {
         ->has('appointments')
         ->has('visits')
         ->has('feedback')
+        ->has('visitor.identification_type')
+        ->has('visitor.identification_number')
+        ->has('visitor.institution_name')
     );
 });
 

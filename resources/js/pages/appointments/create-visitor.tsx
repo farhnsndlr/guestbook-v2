@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { CalendarPlus, CheckCircle, FileText, Upload, X } from 'lucide-react';
+import { CalendarPlus, CheckCircle, FileText, Lock, Upload, X } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import { home } from '@/routes';
 import { store } from '@/routes/appointments';
@@ -230,6 +230,56 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                 </div>
                             )}
                             <form onSubmit={handleOpenConfirm} className="flex flex-col gap-5">
+                                {/* Informasi Pengunjung (read-only, from profile) */}
+                                <div className="rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken p-4">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <h3 className="text-sm font-semibold text-[#0d1c2e]">
+                                            Informasi Pengunjung
+                                        </h3>
+                                        <Link
+                                            href="/settings/profile"
+                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#067ac1] hover:underline"
+                                        >
+                                            <Lock className="w-3 h-3" />
+                                            Ubah dari Profil
+                                        </Link>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
+                                            <span className="text-xs text-[#404751]/70">Nama</span>
+                                            <span className="font-medium text-[#0d1c2e] truncate">{visitor.name}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
+                                            <span className="text-xs text-[#404751]/70">Jenis Kelamin</span>
+                                            <span className="font-medium text-[#0d1c2e]">
+                                                {visitor.gender === 'L' ? 'Laki-laki' : visitor.gender === 'P' ? 'Perempuan' : '-'}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
+                                            <span className="text-xs text-[#404751]/70">Jenis Identitas</span>
+                                            <span className="font-medium text-[#0d1c2e]">{visitor.identification_type ?? '-'}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
+                                            <span className="text-xs text-[#404751]/70">Nomor Identitas</span>
+                                            <span className="font-medium text-[#0d1c2e] truncate font-mono">{visitor.identification_number ?? '-'}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
+                                            <span className="text-xs text-[#404751]/70">Nomor Telepon</span>
+                                            <span className="font-medium text-[#0d1c2e]">{visitor.phone}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
+                                            <span className="text-xs text-[#404751]/70">Instansi</span>
+                                            <span className="font-medium text-[#0d1c2e] truncate">{visitor.institution_name ?? '-'}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 sm:col-span-2 border-b border-white/40 pb-1.5">
+                                            <span className="text-xs text-[#404751]/70">Alamat</span>
+                                            <span className="font-medium text-[#0d1c2e] text-right break-words max-w-[60%]">{visitor.address || '-'}</span>
+                                        </div>
+                                    </div>
+                                    <p className="mt-3 text-[11px] text-[#404751]/60">
+                                        Data ini diambil dari profil Anda dan tidak dapat diubah di sini.
+                                    </p>
+                                </div>
                                 {/* Layanan */}
                                 <div className="grid gap-2">
                                     <label htmlFor="service_id" className="text-xs font-semibold text-[#404751]/70 pl-1">

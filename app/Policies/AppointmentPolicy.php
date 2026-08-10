@@ -3,11 +3,27 @@
 namespace App\Policies;
 
 use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\User;
 
 class AppointmentPolicy
 {
+    /**
+     * Staff may only access appointments assigned to their own Staff profile.
+     * A Staff user without a linked Staff record is denied (never global).
+     */
+    protected function isStaffOwner(User $user, Appointment $appointment): bool
+    {
+        if (! $user->hasRole(RoleName::STAFF->value)) {
+            return false;
+        }
+
+        $staff = $user->staff;
+
+        return $staff !== null && $staff->id === $appointment->staff_id;
+    }
+
     /**
      * Determine whether the user can view any models.
      */
@@ -24,6 +40,11 @@ class AppointmentPolicy
         // Registered visitors can only view their own appointments
         if ($user->hasRole('Registered Visitor')) {
             return $appointment->visitor->user_id === $user->id;
+        }
+
+        // Staff are isolated to their own assigned appointments
+        if ($user->hasRole(RoleName::STAFF->value)) {
+            return $this->isStaffOwner($user, $appointment);
         }
 
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_VIEW->value);
@@ -47,6 +68,29 @@ class AppointmentPolicy
             return $appointment->visitor->user_id === $user->id;
         }
 
+        // Staff are isolated to their own assigned appointments
+        if ($user->hasRole(RoleName::STAFF->value)) {
+            return $this->isStaffOwner($user, $appointment);
+        }
+
+        return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+    }
+
+    /**
+     * Administrative workflow review (approve/reject/reschedule/no-show).
+     *
+     * Only users holding the APPOINTMENTS_REVIEW permission may run these
+     * actions. Registered Visitors never hold it, so owner status alone does
+     * NOT grant administrative workflow authorization. Staff remain isolated
+     * to their own assigned appointments.
+     */
+    public function review(User $user, Appointment $appointment): bool
+    {
+        // Staff are isolated to their own assigned appointments
+        if ($user->hasRole(RoleName::STAFF->value)) {
+            return $this->isStaffOwner($user, $appointment);
+        }
+
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
 
@@ -58,6 +102,11 @@ class AppointmentPolicy
         if ($user->hasRole('Registered Visitor')) {
             return $appointment->visitor->user_id === $user->id
                 && $appointment->status === 'Pending';
+        }
+
+        // Staff are isolated to their own assigned appointments
+        if ($user->hasRole(RoleName::STAFF->value)) {
+            return $this->isStaffOwner($user, $appointment);
         }
 
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);

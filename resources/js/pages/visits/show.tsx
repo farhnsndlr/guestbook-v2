@@ -40,7 +40,7 @@ type Props = {
         can_start_service: boolean;
         can_complete: boolean;
     };
-    can: { update: boolean; delete: boolean };
+    can: { update: boolean; reception: boolean; delete: boolean };
 };
 
 function FeedbackForm({ visitId }: { visitId: string }) {
@@ -196,9 +196,12 @@ export default function VisitShow({ visit, transitions, can }: Props) {
         });
     };
 
-    const hasWorkflowActions = can.update && (
-        transitions.can_verify || transitions.can_check_in || transitions.can_waiting ||
-        transitions.can_start_service || transitions.can_complete
+    // Reception-stage actions (verify/check-in/waiting) are gated by can.reception;
+    // service-stage actions (start-service/complete) by can.update (assigned Staff).
+    const receptionKeys = new Set(['verify', 'check-in', 'waiting']);
+    const hasWorkflowActions = (
+        (can.reception && (transitions.can_verify || transitions.can_check_in || transitions.can_waiting)) ||
+        (can.update && (transitions.can_start_service || transitions.can_complete))
     );
 
     const orderedTransitions = [
@@ -217,7 +220,9 @@ export default function VisitShow({ visit, transitions, can }: Props) {
         complete: transitions.can_complete,
     };
 
-    const allowedTransitions = orderedTransitions.filter((t) => transitionFlags[t.key]);
+    const allowedTransitions = orderedTransitions.filter(
+        (t) => transitionFlags[t.key] && (receptionKeys.has(t.key) ? can.reception : can.update),
+    );
     const primaryKey = allowedTransitions[0]?.key;
 
     const btnBase = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-all active:neo-recessed disabled:cursor-not-allowed disabled:opacity-50';

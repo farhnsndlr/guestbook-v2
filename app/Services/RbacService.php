@@ -27,7 +27,6 @@ class RbacService
                 PermissionName::VISITORS_EDIT,
                 PermissionName::VERIFICATION_VIEW,
                 PermissionName::VERIFICATION_VERIFY,
-                PermissionName::VISITOR_SERVICE_MANAGE,
                 PermissionName::VISITOR_SERVICE_CHECK_IN,
                 PermissionName::APPOINTMENTS_VIEW,
                 PermissionName::APPOINTMENTS_CREATE,

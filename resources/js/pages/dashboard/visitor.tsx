@@ -13,7 +13,6 @@ const statusLabel: Record<string, string> = {
     Pending: 'Menunggu Verifikasi',
     Approved: 'Disetujui',
     Rejected: 'Ditolak',
-    Rescheduled: 'Dijadwalkan Ulang',
     Cancelled: 'Dibatalkan',
     'No Show': 'Tidak Hadir',
 };
@@ -22,7 +21,6 @@ const statusDot: Record<string, string> = {
     Pending: 'bg-amber-400',
     Approved: 'bg-green-500',
     Rejected: 'bg-red-400',
-    Rescheduled: 'bg-blue-400',
     Cancelled: 'bg-gray-400',
     'No Show': 'bg-red-500',
 };

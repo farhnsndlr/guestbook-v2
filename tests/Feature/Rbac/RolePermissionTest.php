@@ -51,7 +51,7 @@ test('front office officer has correct permissions and cannot manage system conf
     expect($frontOffice->can(PermissionName::VISITORS_EDIT->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::VERIFICATION_VIEW->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::VERIFICATION_VERIFY->value))->toBeTrue();
-    expect($frontOffice->can(PermissionName::VISITOR_SERVICE_MANAGE->value))->toBeTrue();
+    expect($frontOffice->can(PermissionName::VISITOR_SERVICE_MANAGE->value))->toBeFalse();
     expect($frontOffice->can(PermissionName::VISITOR_SERVICE_CHECK_IN->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::APPOINTMENTS_VIEW->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::FEEDBACK_VIEW->value))->toBeTrue();

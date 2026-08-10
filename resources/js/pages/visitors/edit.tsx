@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Building2, Pencil, User } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -76,7 +76,10 @@ export default function VisitorEdit({ visitor }: Props) {
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     {/* Informasi Dasar */}
                     <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                        <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Informasi Dasar</h2>
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                            <User className="h-4 w-4 text-[#067ac1]" />
+                            Informasi Dasar
+                        </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label htmlFor="name" className={labelClass}>
@@ -128,7 +131,10 @@ export default function VisitorEdit({ visitor }: Props) {
 
                     {/* Identitas */}
                     <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                        <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Identitas</h2>
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                            <BadgeCheck className="h-4 w-4 text-[#067ac1]" />
+                            Identitas
+                        </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label htmlFor="identification_type" className={labelClass}>
@@ -165,7 +171,10 @@ export default function VisitorEdit({ visitor }: Props) {
 
                     {/* Instansi & Alamat */}
                     <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                        <h2 className="mb-4 text-sm font-semibold text-[#0d1c2e]">Instansi &amp; Alamat</h2>
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                            <Building2 className="h-4 w-4 text-[#067ac1]" />
+                            Instansi &amp; Alamat
+                        </h2>
                         <div className="space-y-4">
                             <div className="space-y-1.5">
                                 <Label htmlFor="institution_name" className={labelClass}>

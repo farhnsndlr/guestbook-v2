@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Http\Requests\Appointment\StoreAppointmentRequest;
 use App\Http\Requests\Appointment\UpdateAppointmentRequest;
 use App\Models\Appointment;
@@ -139,19 +140,30 @@ class AppointmentController extends Controller
 
         $appointment->load(['visitor', 'staff', 'service', 'logs.actor', 'assignmentLetter']);
 
-        // Determine available transitions for the frontend
-        $transitions = [
-            'can_approve' => in_array($appointment->status, ['Pending'], true),
-            'can_reject' => in_array($appointment->status, ['Pending'], true),
-            'can_cancel' => in_array($appointment->status, ['Pending', 'Approved'], true),
-            'can_reschedule' => in_array($appointment->status, ['Pending'], true),
-            'can_no_show' => $appointment->status === 'Approved',
-        ];
-
         $user = $request->user();
         $can = [
             'update' => $user?->can('update', $appointment) ?? false,
             'delete' => $user?->can('delete', $appointment) ?? false,
+        ];
+
+        // Workflow capabilities are exposed only when the transition is valid
+        // for the current status AND the authenticated user is authorized to
+        // perform it.
+        //
+        // Admin review actions (approve/reject/reschedule/no-show) require the
+        // APPOINTMENTS_REVIEW permission, which only Staff/Administrator hold.
+        // Cancellation is additionally available to a Registered Visitor who
+        // owns the appointment (AppointmentPolicy::update is owner-based for
+        // Registered Visitors, so can('update') reflects that).
+        $canReview = $user?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false;
+        $canMutate = $can['update'];
+
+        $transitions = [
+            'can_approve' => $canReview && in_array($appointment->status, ['Pending'], true),
+            'can_reject' => $canReview && in_array($appointment->status, ['Pending'], true),
+            'can_cancel' => $canMutate && in_array($appointment->status, ['Pending', 'Approved'], true),
+            'can_reschedule' => $canReview && in_array($appointment->status, ['Pending'], true),
+            'can_no_show' => $canReview && $appointment->status === 'Approved',
         ];
 
         // Registered Visitors get a visitor-specific detail page
@@ -218,7 +230,7 @@ class AppointmentController extends Controller
      */
     public function approve(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('update', $appointment);
+        $this->authorize('review', $appointment);
 
         try {
             $this->workflowService->approve($appointment, actor: $request->user());
@@ -234,7 +246,7 @@ class AppointmentController extends Controller
      */
     public function reject(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('update', $appointment);
+        $this->authorize('review', $appointment);
 
         $reason = $request->input('reason');
         if (empty($reason)) {
@@ -271,15 +283,17 @@ class AppointmentController extends Controller
      */
     public function reschedule(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('update', $appointment);
+        $this->authorize('review', $appointment);
 
-        $newScheduledAt = $request->input('scheduled_at');
-        if (empty($newScheduledAt)) {
-            return redirect()->back()->with('error', 'Jadwal baru wajib diisi.');
-        }
+        $validated = $request->validate([
+            'scheduled_at' => ['required', 'date', 'after:now'],
+        ], [
+            'scheduled_at.required' => 'Jadwal baru wajib diisi.',
+            'scheduled_at.after' => 'Jadwal harus setelah waktu sekarang.',
+        ]);
 
         try {
-            $this->workflowService->reschedule($appointment, $newScheduledAt, $request->input('remarks'), actor: $request->user());
+            $this->workflowService->reschedule($appointment, $validated['scheduled_at'], $request->input('remarks'), actor: $request->user());
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
@@ -292,7 +306,7 @@ class AppointmentController extends Controller
      */
     public function markNoShow(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('update', $appointment);
+        $this->authorize('review', $appointment);
 
         try {
             $this->workflowService->markNoShow($appointment, $request->input('remarks'), actor: $request->user());

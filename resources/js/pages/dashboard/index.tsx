@@ -34,6 +34,9 @@ type Props = {
     latestAppointments: Appointment[];
     latestVisits: Visit[];
     latestFeedback: Feedback[];
+    can: {
+        create_visit: boolean;
+    };
 };
 
 type DashboardPageProps = Props & {
@@ -48,7 +51,7 @@ type KpiCardProps = {
 };
 
 type OpStatusProps = {
-    accent: 'blue' | 'cyan' | 'red';
+    accent: 'blue' | 'green' | 'red';
     icon: React.ComponentType<{ className?: string }>;
     label: string;
     value: number;
@@ -63,16 +66,15 @@ const kpiCards: KpiCardProps[] = [
 
 const opStatus: OpStatusProps[] = [
     { label: 'Walk-in', value: 0, icon: Users, accent: 'blue' },
-    { label: 'Dilayani', value: 0, icon: CircleDot, accent: 'cyan' },
+    { label: 'Dilayani', value: 0, icon: CircleDot, accent: 'green' },
     { label: 'Tidak Hadir', value: 0, icon: UserRoundX, accent: 'red' },
 ];
 
 const accentConfig = {
-    blue: { border: 'border-blue-200', icon: 'text-blue-500' },
-    amber: { border: 'border-amber-200', icon: 'text-amber-500' },
-    green: { border: 'border-green-200', icon: 'text-green-500' },
-    cyan: { border: 'border-cyan-200', icon: 'text-cyan-500' },
-    red: { border: 'border-red-200', icon: 'text-red-500' },
+    blue: { dot: 'bg-[#067ac1]', icon: 'text-[#067ac1]' },
+    amber: { dot: 'bg-amber-500', icon: 'text-amber-500' },
+    green: { dot: 'bg-green-500', icon: 'text-green-500' },
+    red: { dot: 'bg-red-500', icon: 'text-red-500' },
 };
 
 function formatDateTime(
@@ -117,10 +119,10 @@ function KpiCard({ accent, icon: Icon, label, value }: KpiCardProps) {
                     <p className="mt-0.5 text-xl font-semibold tabular-nums text-[#0d1c2e]">{value}</p>
                 </div>
                 <div className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] neo-sunken',
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken',
                     colors.icon,
                 )}>
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-5 w-5" />
                 </div>
             </div>
         </div>
@@ -131,12 +133,15 @@ function OpStatusItem({ accent, icon: Icon, label, value }: OpStatusProps) {
     const colors = accentConfig[accent];
 
     return (
-        <div className="flex items-center justify-between rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2">
-            <span className="truncate text-xs text-[#404751]">{label}</span>
-            <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 neo-sunken">
+            <span className="flex min-w-0 items-center gap-2">
+                <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', colors.dot)} />
+                <span className="truncate text-xs text-[#404751]">{label}</span>
+            </span>
+            <span className="flex items-center gap-1.5">
                 <span className="text-sm font-semibold tabular-nums text-[#0d1c2e]">{value}</span>
                 <Icon className={cn('h-3.5 w-3.5', colors.icon)} />
-            </div>
+            </span>
         </div>
     );
 }
@@ -203,7 +208,7 @@ function SectionCard({
 
 function EmptyState({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
     return (
-        <div className="flex min-h-24 flex-col items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] py-6 text-center neo-sunken">
+        <div className="flex min-h-24 flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] py-6 text-center neo-sunken">
             <Icon className="mb-1.5 h-4 w-4 text-[#404751]/40" />
             <p className="text-xs text-[#404751]">{title}</p>
         </div>
@@ -212,14 +217,14 @@ function EmptyState({ icon: Icon, title }: { icon: React.ComponentType<{ classNa
 
 function AppointmentCard({ apt }: { apt: Appointment }) {
     return (
-        <div className="flex items-start justify-between gap-2 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+        <div className="flex items-start justify-between gap-2 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-[#0d1c2e]">{apt.visitor?.name ?? '-'}</p>
                 <p className="truncate text-xs text-[#404751]">{apt.service?.name ?? '-'}</p>
             </div>
             <div className="flex flex-col items-end gap-1">
                 <StatusBadge status={apt.status} />
-                <span className="text-[10px] text-[#404751]">{formatShortDate(apt.scheduled_at)}</span>
+                <span className="text-xs text-[#404751]/70">{formatShortDate(apt.scheduled_at)}</span>
             </div>
         </div>
     );
@@ -227,14 +232,14 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
 
 function VisitCard({ visit }: { visit: Visit }) {
     return (
-        <div className="flex items-start justify-between gap-2 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+        <div className="flex items-start justify-between gap-2 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-[#0d1c2e]">{visit.visitor?.name ?? '-'}</p>
                 <p className="truncate text-xs text-[#404751]">{visit.service?.name ?? '-'}</p>
             </div>
             <div className="flex flex-col items-end gap-1">
                 <VisitStatusBadge status={visit.visit_status} />
-                <span className="text-[10px] text-[#404751]">{formatShortDate(visit.arrived_at ?? visit.created_at)}</span>
+                <span className="text-xs text-[#404751]/70">{formatShortDate(visit.arrived_at ?? visit.created_at)}</span>
             </div>
         </div>
     );
@@ -245,11 +250,9 @@ export default function Dashboard({
     latestAppointments,
     latestVisits,
     latestFeedback,
+    can,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
-    const permissions = auth.user.permissions ?? [];
-    const canCreateVisit = permissions.includes('visitors.create')
-        || permissions.includes('visitor-service.check-in');
 
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits_today },
@@ -275,16 +278,16 @@ export default function Dashboard({
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
-                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">
+                            <h1 className="truncate text-2xl font-bold tracking-tight text-[#0d1c2e]">
                                 Selamat Datang, {auth.user.name}
                             </h1>
-                            <p className="mt-0.5 text-xs text-[#404751]">{today}</p>
+                            <p className="mt-0.5 text-sm text-[#404751]">{today}</p>
                         </div>
 
-                        {canCreateVisit ? (
+                        {can.create_visit ? (
                             <Link
                                 href={createVisit().url}
-                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed sm:text-sm"
+                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed sm:text-sm"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Kunjungan
@@ -380,7 +383,7 @@ export default function Dashboard({
                                 <Link
                                     key={feedback.id}
                                     href={showFeedback({ feedback: feedback.id }).url}
-                                    className="flex items-start gap-3 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5 transition-colors hover:bg-[#067ac1]/[0.02]"
+                                    className="flex items-start gap-3 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 transition-colors hover:bg-[#067ac1]/[0.02]"
                                 >
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2">
@@ -403,7 +406,7 @@ export default function Dashboard({
                                             {feedback.comment || 'Tanpa komentar'}
                                         </p>
                                     </div>
-                                    <span className="shrink-0 text-[10px] text-[#404751]">
+                                    <span className="shrink-0 text-xs text-[#404751]/70">
                                         {formatDateTime(feedback.submitted_at, {
                                             day: 'numeric',
                                             month: 'short',

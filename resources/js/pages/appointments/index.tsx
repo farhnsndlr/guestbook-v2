@@ -250,8 +250,8 @@ export default function AppointmentIndex({ appointments, staff, filters, can }: 
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h1 className="text-lg font-semibold text-[#0d1c2e]">Janji Temu</h1>
-                            <p className="text-xs text-[#404751]">Kelola dan pantau seluruh janji temu</p>
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Janji Temu</h1>
+                            <p className="mt-0.5 text-sm text-[#404751]">Kelola dan pantau seluruh janji temu</p>
                         </div>
 
                         {can.create && (
@@ -291,7 +291,6 @@ export default function AppointmentIndex({ appointments, staff, filters, can }: 
                                     <SelectItem value="Pending">Menunggu Verifikasi</SelectItem>
                                     <SelectItem value="Approved">Disetujui</SelectItem>
                                     <SelectItem value="Rejected">Ditolak</SelectItem>
-                                    <SelectItem value="Rescheduled">Dijadwalkan Ulang</SelectItem>
                                     <SelectItem value="Cancelled">Dibatalkan</SelectItem>
                                     <SelectItem value="No Show">Tidak Hadir</SelectItem>
                                 </SelectContent>

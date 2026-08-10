@@ -35,17 +35,26 @@ function letterSetup(): array
         'status' => 'Pending',
     ]);
 
-    return [$appointment];
+    return [$appointment, $staff];
+}
+
+/** Create a Staff-role user linked to the given Staff profile. */
+function letterStaffUser(Staff $profile): User
+{
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+    $profile->update(['user_id' => $user->id]);
+
+    return $user;
 }
 
 test('staff can upload a PDF assignment letter to an appointment', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = letterSetup();
+    [$appointment, $staff] = letterSetup();
+    $user = letterStaffUser($staff);
 
     $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf');
 
-    $response = $this->actingAs($staff)->post(route('appointments.letter.upload', $appointment), [
+    $response = $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
         'letter' => $pdf,
     ]);
 
@@ -61,13 +70,12 @@ test('staff can upload a PDF assignment letter to an appointment', function () {
 });
 
 test('upload rejects non-PDF files', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = letterSetup();
+    [$appointment, $staff] = letterSetup();
+    $user = letterStaffUser($staff);
 
     $image = UploadedFile::fake()->image('foto.png');
 
-    $response = $this->actingAs($staff)->post(route('appointments.letter.upload', $appointment), [
+    $response = $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
         'letter' => $image,
     ]);
 
@@ -75,19 +83,18 @@ test('upload rejects non-PDF files', function () {
 });
 
 test('uploading a new letter replaces the existing one', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = letterSetup();
+    [$appointment, $staff] = letterSetup();
+    $user = letterStaffUser($staff);
 
     $firstPdf = UploadedFile::fake()->create('surat-pertama.pdf', 256, 'application/pdf');
-    $this->actingAs($staff)->post(route('appointments.letter.upload', $appointment), [
+    $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
         'letter' => $firstPdf,
     ]);
 
     $firstPath = $appointment->fresh()->assignmentLetter->file_path;
 
     $secondPdf = UploadedFile::fake()->create('surat-kedua.pdf', 512, 'application/pdf');
-    $this->actingAs($staff)->post(route('appointments.letter.upload', $appointment), [
+    $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
         'letter' => $secondPdf,
     ]);
 
@@ -100,18 +107,17 @@ test('uploading a new letter replaces the existing one', function () {
 });
 
 test('staff can delete an assignment letter', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = letterSetup();
+    [$appointment, $staff] = letterSetup();
+    $user = letterStaffUser($staff);
 
     $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 256, 'application/pdf');
-    $this->actingAs($staff)->post(route('appointments.letter.upload', $appointment), [
+    $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
         'letter' => $pdf,
     ]);
 
     $filePath = $appointment->fresh()->assignmentLetter->file_path;
 
-    $response = $this->actingAs($staff)->delete(route('appointments.letter.delete', $appointment));
+    $response = $this->actingAs($user)->delete(route('appointments.letter.delete', $appointment));
 
     $response->assertRedirect();
     $response->assertSessionHas('success');

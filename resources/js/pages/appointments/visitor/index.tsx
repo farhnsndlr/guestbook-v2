@@ -13,7 +13,6 @@ const statusLabel: Record<string, string> = {
     Pending: 'Menunggu Verifikasi',
     Approved: 'Disetujui',
     Rejected: 'Ditolak',
-    Rescheduled: 'Dijadwalkan Ulang',
     Cancelled: 'Dibatalkan',
     'No Show': 'Tidak Hadir',
 };
@@ -22,7 +21,6 @@ const statusColor: Record<string, string> = {
     Pending: 'bg-amber-50 text-amber-700 border-amber-200',
     Approved: 'bg-green-50 text-green-700 border-green-200',
     Rejected: 'bg-red-50 text-red-600 border-red-200',
-    Rescheduled: 'bg-blue-50 text-blue-700 border-blue-200',
     Cancelled: 'bg-gray-50 text-gray-500 border-gray-200',
     'No Show': 'bg-red-50 text-red-600 border-red-200',
 };
@@ -31,7 +29,6 @@ const statusDot: Record<string, string> = {
     Pending: 'bg-amber-400',
     Approved: 'bg-green-500',
     Rejected: 'bg-red-400',
-    Rescheduled: 'bg-blue-400',
     Cancelled: 'bg-gray-400',
     'No Show': 'bg-red-500',
 };
@@ -101,7 +98,6 @@ export default function VisitorAppointmentsIndex({ appointments, filters }: Prop
                             <option value="Pending">Menunggu Verifikasi</option>
                             <option value="Approved">Disetujui</option>
                             <option value="Rejected">Ditolak</option>
-                            <option value="Rescheduled">Dijadwalkan Ulang</option>
                             <option value="Cancelled">Dibatalkan</option>
                             <option value="No Show">Tidak Hadir</option>
                         </select>

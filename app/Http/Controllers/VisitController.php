@@ -89,6 +89,7 @@ class VisitController extends Controller
             ],
             'can' => [
                 'update' => $request->user()?->can('update', $visit) ?? false,
+                'reception' => $request->user()?->can('reception', $visit) ?? false,
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
             ],
         ]);
@@ -156,7 +157,7 @@ class VisitController extends Controller
 
     public function verify(Request $request, Visit $visit): RedirectResponse
     {
-        $this->authorize('update', $visit);
+        $this->authorize('reception', $visit);
         try {
             $this->workflowService->verify($visit, $request->input('remarks'), actor: $request->user());
         } catch (\InvalidArgumentException $e) {
@@ -167,7 +168,7 @@ class VisitController extends Controller
 
     public function checkIn(Request $request, Visit $visit): RedirectResponse
     {
-        $this->authorize('update', $visit);
+        $this->authorize('reception', $visit);
         try {
             $this->workflowService->checkIn($visit, $request->input('remarks'), actor: $request->user());
         } catch (\InvalidArgumentException $e) {
@@ -178,7 +179,7 @@ class VisitController extends Controller
 
     public function waiting(Request $request, Visit $visit): RedirectResponse
     {
-        $this->authorize('update', $visit);
+        $this->authorize('reception', $visit);
         try {
             $this->workflowService->waiting($visit, $request->input('remarks'), actor: $request->user());
         } catch (\InvalidArgumentException $e) {

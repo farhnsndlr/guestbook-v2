@@ -86,9 +86,9 @@ function RowActions({
                 <Button
                     variant="ghost"
                     size="icon"
+                    aria-label="Aksi pengunjung"
                     className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
                 >
-                    <span className="sr-only">Aksi</span>
                     <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
                         <circle cx="12" cy="6" r="1.5" />
                         <circle cx="12" cy="12" r="1.5" />
@@ -138,6 +138,9 @@ function VisitorIdentity({ visitor }: { visitor: Visitor }) {
                 >
                     {visitor.name}
                 </Link>
+                <p className="truncate text-xs text-[#404751]/70">
+                    {visitor.institution_name || '—'}
+                </p>
             </div>
         </div>
     );
@@ -230,8 +233,8 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h1 className="text-lg font-semibold text-[#0d1c2e]">Pengunjung</h1>
-                            <p className="text-xs text-[#404751]">Kelola data pengunjung</p>
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Pengunjung</h1>
+                            <p className="mt-0.5 text-sm text-[#404751]">Kelola data pengunjung</p>
                         </div>
 
                         {can.create && (
@@ -329,7 +332,7 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                 ) : (
                     <section className="overflow-hidden rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken">
                         {/* Desktop Table */}
-                        <div className="hidden md:block">
+                        <div className="hidden lg:block">
                             <table className="w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b border-white/40 text-xs uppercase tracking-wide text-[#404751]">
@@ -394,7 +397,7 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
                         </div>
 
                         {/* Mobile List */}
-                        <div className="divide-y divide-white/30 md:hidden">
+                        <div className="divide-y divide-white/30 lg:hidden">
                             {visitors.data.map((v) => (
                                 <div key={v.id} className="flex items-start justify-between gap-3 p-4">
                                     <div className="min-w-0 flex-1">

@@ -1,0 +1,130 @@
+<?php
+
+use App\Enums\RoleName;
+use App\Models\Service;
+use App\Models\Staff;
+use App\Models\User;
+use App\Models\Visit;
+use App\Models\Visitor;
+use App\Services\RbacService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    app(RbacService::class)->syncRolesAndPermissions();
+});
+
+function foVisitSetup(string $status = 'Created'): array
+{
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'visit_status' => $status,
+    ]);
+
+    return [$visit, $staff, $visitor];
+}
+
+function foUser(): User
+{
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    return $fo;
+}
+
+test('front office can verify a visit', function () {
+    [$visit] = foVisitSetup('Created');
+
+    $this->actingAs(foUser())->post(route('visits.verify', $visit))->assertSessionHas('success');
+    expect($visit->fresh()->visit_status)->toBe('Verified');
+});
+
+test('front office can check in a visit', function () {
+    [$visit] = foVisitSetup('Verified');
+
+    $this->actingAs(foUser())->post(route('visits.check-in', $visit))->assertSessionHas('success');
+    expect($visit->fresh()->visit_status)->toBe('Checked-in');
+});
+
+test('front office can move a visit to waiting', function () {
+    [$visit] = foVisitSetup('Checked-in');
+
+    $this->actingAs(foUser())->post(route('visits.waiting', $visit))->assertSessionHas('success');
+    expect($visit->fresh()->visit_status)->toBe('Waiting');
+});
+
+test('front office cannot start service on a visit', function () {
+    [$visit] = foVisitSetup('Waiting');
+
+    $this->actingAs(foUser())->post(route('visits.start-service', $visit))->assertForbidden();
+    expect($visit->fresh()->visit_status)->toBe('Waiting');
+});
+
+test('front office cannot complete a visit', function () {
+    [$visit] = foVisitSetup('In Service');
+
+    $this->actingAs(foUser())->post(route('visits.complete', $visit))->assertForbidden();
+    expect($visit->fresh()->visit_status)->toBe('In Service');
+});
+
+test('front office cannot edit a visit', function () {
+    [$visit] = foVisitSetup('Created');
+
+    $this->actingAs(foUser())->put(route('visits.update', $visit), [
+        'staff_id' => $visit->staff_id,
+        'service_id' => $visit->service_id,
+    ])->assertForbidden();
+});
+
+test('front office cannot upload an assignment letter', function () {
+    [$visit] = foVisitSetup('Created');
+    Storage::fake('assignment-letters');
+
+    $this->actingAs(foUser())->post(route('visits.letter.upload', $visit), [
+        'letter' => UploadedFile::fake()->create('surat.pdf', 512, 'application/pdf'),
+    ])->assertForbidden();
+});
+
+test('staff assigned to the visit retains full service workflow', function () {
+    [$visit, $staff] = foVisitSetup('Waiting');
+    $staffUser = User::factory()->create();
+    $staffUser->assignRole(RoleName::STAFF->value);
+    $staff->update(['user_id' => $staffUser->id]);
+
+    $this->actingAs($staffUser)->post(route('visits.start-service', $visit))->assertSessionHas('success');
+    $this->actingAs($staffUser)->post(route('visits.complete', $visit))->assertSessionHas('success');
+    expect($visit->fresh()->visit_status)->toBe('Completed');
+});
+
+test('staff cannot run reception on another staff visit', function () {
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staffA = Staff::factory()->create(['is_active' => true]);
+    $staffB = Staff::factory()->create(['is_active' => true]);
+    $staffA->services()->attach($service->id);
+    $staffB->services()->attach($service->id);
+
+    $visitB = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffB->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'visit_status' => 'Created',
+    ]);
+
+    $userA = User::factory()->create();
+    $userA->assignRole(RoleName::STAFF->value);
+    $staffA->update(['user_id' => $userA->id]);
+
+    // P0: staff cannot act on another staff's visit via reception or service.
+    $this->actingAs($userA)->post(route('visits.verify', $visitB))->assertForbidden();
+    $this->actingAs($userA)->post(route('visits.start-service', $visitB))->assertForbidden();
+});

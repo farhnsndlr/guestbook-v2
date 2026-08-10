@@ -130,7 +130,7 @@ export default function AdminDashboardLayout({ children }: Props) {
                 </nav>
             </div>
 
-            <div className="border-t border-white/30 p-4">
+            <div className="mt-auto border-t border-white/30 p-4">
                 <button
                     type="button"
                     onClick={() => {

@@ -268,7 +268,7 @@ test('admin sees standard admin detail page', function () {
     );
 });
 
-test('registered visitor can reschedule their own pending appointment', function () {
+test('registered visitor cannot reschedule their own pending appointment', function () {
     $user = User::factory()->create();
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);
     [$visitor, $staff, $service] = createAppointmentData();
@@ -284,20 +284,17 @@ test('registered visitor can reschedule their own pending appointment', function
 
     $newSchedule = now()->addDays(5)->format('Y-m-d\TH:i');
 
+    // Reschedule is an administrative review action; ownership alone does not
+    // grant a Registered Visitor the ability to invoke it.
     $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
         'scheduled_at' => $newSchedule,
         'remarks' => 'Berhalangan hadir besok',
     ]);
 
-    $response->assertRedirect();
-    $response->assertSessionHas('success');
-
+    $response->assertForbidden();
     $appointment->refresh();
-
     expect($appointment->status)->toBe('Pending');
-    // Datetime formatting sometimes varies slightly with seconds, so we check using Carbon
-    expect(\Carbon\Carbon::parse($appointment->scheduled_at)->format('Y-m-d\TH:i'))->toBe($newSchedule);
-    expect($appointment->logs()->count())->toBe(2);
+    expect($appointment->logs()->count())->toBe(0);
 });
 
 test('registered visitor cannot reschedule another visitors appointment', function () {

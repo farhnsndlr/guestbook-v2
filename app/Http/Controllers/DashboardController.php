@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
+use App\Models\Visit;
 use App\Services\DashboardService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -51,6 +52,9 @@ class DashboardController extends Controller
             'latestAppointments' => $this->dashboard->latestAppointments($user),
             'latestVisits' => $this->dashboard->latestVisits($user),
             'latestFeedback' => $this->dashboard->latestFeedback($user),
+            'can' => [
+                'create_visit' => $request->user()?->can('create', Visit::class) ?? false,
+            ],
         ]);
     }
 }

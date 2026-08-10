@@ -30,12 +30,21 @@ function workflowSetup(): array
     return [$appointment, $staff];
 }
 
-test('staff can approve a pending appointment', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+/** Create a Staff-role user linked to the given Staff profile. */
+function staffUser(Staff $profile): User
+{
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+    $profile->update(['user_id' => $user->id]);
 
-    $response = $this->actingAs($staff)->post(route('appointments.approve', $appointment));
+    return $user;
+}
+
+test('staff can approve a pending appointment', function () {
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
+
+    $response = $this->actingAs($user)->post(route('appointments.approve', $appointment));
 
     $response->assertRedirect();
     $response->assertSessionHas('success');
@@ -55,11 +64,10 @@ test('administrator can approve a pending appointment', function () {
 });
 
 test('staff can reject a pending appointment with reason', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
 
-    $response = $this->actingAs($staff)->post(route('appointments.reject', $appointment), [
+    $response = $this->actingAs($user)->post(route('appointments.reject', $appointment), [
         'reason' => 'Jadwal tidak sesuai',
     ]);
 
@@ -71,21 +79,19 @@ test('staff can reject a pending appointment with reason', function () {
 });
 
 test('rejection without reason is blocked', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
 
-    $response = $this->actingAs($staff)->post(route('appointments.reject', $appointment), ['reason' => '']);
+    $response = $this->actingAs($user)->post(route('appointments.reject', $appointment), ['reason' => '']);
     $response->assertRedirect();
     $response->assertSessionHas('error');
 });
 
 test('staff can cancel a pending appointment', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
 
-    $response = $this->actingAs($staff)->post(route('appointments.cancel', $appointment));
+    $response = $this->actingAs($user)->post(route('appointments.cancel', $appointment));
 
     $response->assertRedirect();
     expect($appointment->fresh()->status)->toBe('Cancelled');
@@ -93,13 +99,12 @@ test('staff can cancel a pending appointment', function () {
 });
 
 test('staff can reschedule and appointment returns to pending', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
 
     $newDate = now()->addDays(10)->format('Y-m-d\TH:i');
 
-    $response = $this->actingAs($staff)->post(route('appointments.reschedule', $appointment), [
+    $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
         'scheduled_at' => $newDate,
     ]);
 
@@ -112,12 +117,11 @@ test('staff can reschedule and appointment returns to pending', function () {
 });
 
 test('staff can mark no show on approved appointment', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
     $appointment->update(['status' => 'Approved']);
 
-    $response = $this->actingAs($staff)->post(route('appointments.no-show', $appointment));
+    $response = $this->actingAs($user)->post(route('appointments.no-show', $appointment));
 
     $response->assertRedirect();
     expect($appointment->fresh()->status)->toBe('No Show');
@@ -125,46 +129,42 @@ test('staff can mark no show on approved appointment', function () {
 });
 
 test('no show only valid from approved', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup(); // status: Pending
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
 
-    $response = $this->actingAs($staff)->post(route('appointments.no-show', $appointment));
+    $response = $this->actingAs($user)->post(route('appointments.no-show', $appointment));
     $response->assertRedirect();
     $response->assertSessionHas('error');
 });
 
 test('cannot approve an already approved appointment', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
     $appointment->update(['status' => 'Approved']);
 
-    $response = $this->actingAs($staff)->post(route('appointments.approve', $appointment));
+    $response = $this->actingAs($user)->post(route('appointments.approve', $appointment));
     $response->assertRedirect();
     $response->assertSessionHas('error');
 });
 
 test('cannot approve a rejected appointment', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
     $appointment->update(['status' => 'Rejected']);
 
-    $response = $this->actingAs($staff)->post(route('appointments.approve', $appointment));
+    $response = $this->actingAs($user)->post(route('appointments.approve', $appointment));
     $response->assertRedirect();
     $response->assertSessionHas('error');
 });
 
 test('log records include actor information', function () {
-    $staff = User::factory()->create(['name' => 'Staff Approver']);
-    $staff->assignRole(RoleName::STAFF->value);
-    [$appointment] = workflowSetup();
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
 
-    $this->actingAs($staff)->post(route('appointments.approve', $appointment));
+    $this->actingAs($user)->post(route('appointments.approve', $appointment));
 
     $log = $appointment->fresh()->logs->first();
-    expect((int) $log->actor_id)->toBe($staff->id);
+    expect((int) $log->actor_id)->toBe($user->id);
     expect($log->actor_type)->toBe(User::class);
 });
 
@@ -184,4 +184,53 @@ test('registered visitor cannot execute workflow actions', function () {
 
     $this->actingAs($visitorUser)->post(route('appointments.approve', $appointment))
         ->assertForbidden();
+});
+
+test('staff cannot reschedule to a past datetime', function () {
+    $this->travelTo(now()->startOfMinute());
+
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
+
+    $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
+        'scheduled_at' => now()->subMinute()->format('Y-m-d\TH:i'),
+    ]);
+
+    $response->assertSessionHasErrors('scheduled_at');
+    expect($appointment->fresh()->status)->toBe('Pending');
+    expect($appointment->fresh()->logs)->toHaveCount(0);
+});
+
+test('staff cannot reschedule to exactly now', function () {
+    $this->travelTo(now()->startOfMinute());
+
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
+
+    $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
+        'scheduled_at' => now()->format('Y-m-d\TH:i'),
+    ]);
+
+    $response->assertSessionHasErrors('scheduled_at');
+    expect($appointment->fresh()->status)->toBe('Pending');
+    expect($appointment->fresh()->logs)->toHaveCount(0);
+});
+
+test('staff can reschedule to a future datetime', function () {
+    $this->travelTo(now()->startOfMinute());
+
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
+
+    $newDate = now()->addMinutes(1)->format('Y-m-d\TH:i');
+
+    $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
+        'scheduled_at' => $newDate,
+    ]);
+
+    $response->assertSessionHas('success');
+    $appointment->refresh();
+    expect($appointment->status)->toBe('Pending');
+    expect($appointment->scheduled_at->format('Y-m-d\TH:i'))->toBe($newDate);
+    expect($appointment->logs)->toHaveCount(2);
 });

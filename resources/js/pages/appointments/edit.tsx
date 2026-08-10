@@ -101,7 +101,7 @@ export default function AppointmentEdit({ appointment, staff, services }: Props)
                                 <p className="truncate text-sm font-medium text-[#0d1c2e]">
                                     {appointment.visitor?.name ?? '—'}
                                 </p>
-                                <p className="truncate text-xs text-[#404751]">
+                                <p className="truncate text-xs text-[#404751]/70">
                                     {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).join(' · ') || '—'}
                                 </p>
                             </div>

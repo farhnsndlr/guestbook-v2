@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Http\Requests\Visitor\StoreVisitorRequest;
 use App\Http\Requests\Visitor\UpdateVisitorRequest;
+use App\Models\Appointment;
+use App\Models\Feedback;
+use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\VisitorManagementService;
 use Illuminate\Http\RedirectResponse;
@@ -37,8 +41,8 @@ class VisitorController extends Controller
             ],
             'can' => [
                 'create' => $request->user()?->can('create', Visitor::class) ?? false,
-                'update' => $request->user()?->can('update', Visitor::class) ?? false,
-                'delete' => $request->user()?->can('delete', Visitor::class) ?? false,
+                'update' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false,
+                'delete' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_DELETE->value) ?? false,
             ],
         ]);
     }
@@ -74,8 +78,41 @@ class VisitorController extends Controller
 
         $visitor->load(['user']);
 
+        $appointments = Appointment::where('visitor_id', $visitor->id)
+            ->latest('scheduled_at')
+            ->limit(5)
+            ->with([
+                'staff:id,name',
+                'service:id,code,name',
+            ])
+            ->get();
+
+        $visits = Visit::where('visitor_id', $visitor->id)
+            ->latest('created_at')
+            ->limit(5)
+            ->with([
+                'staff:id,name',
+                'service:id,name',
+                'feedback:id,visit_id,rating,comment,submitted_at',
+            ])
+            ->get();
+
+        $feedback = Feedback::whereHas('visit', function ($q) use ($visitor) {
+            $q->where('visitor_id', $visitor->id);
+        })
+            ->latest('submitted_at')
+            ->limit(5)
+            ->with([
+                'visit.service:id,name',
+                'visit.staff:id,name',
+            ])
+            ->get();
+
         return Inertia::render('visitors/show', [
             'visitor' => $visitor,
+            'appointments' => $appointments,
+            'visits' => $visits,
+            'feedback' => $feedback,
             'can' => [
                 'update' => $request->user()?->can('update', $visitor) ?? false,
                 'delete' => $request->user()?->can('delete', $visitor) ?? false,

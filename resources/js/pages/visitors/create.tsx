@@ -21,6 +21,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -42,8 +43,10 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function VisitorCreate() {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
+        gender: '',
         phone: '',
         email: '',
+        address: '',
         identification_type: '',
         identification_number: '',
         is_active: true,
@@ -118,6 +121,31 @@ export default function VisitorCreate() {
                                     <InputError message={errors.name} />
                                 </div>
 
+                                {/* Jenis Kelamin */}
+                                <div className="space-y-2">
+                                    <Label htmlFor="gender">
+                                        Jenis Kelamin{' '}
+                                        <span className="text-xs text-muted-foreground">
+                                            (Opsional)
+                                        </span>
+                                    </Label>
+                                    <Select
+                                        value={data.gender}
+                                        onValueChange={(val) =>
+                                            setData('gender', val)
+                                        }
+                                    >
+                                        <SelectTrigger id="gender">
+                                            <SelectValue placeholder="Pilih jenis kelamin..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="L">Laki-laki</SelectItem>
+                                            <SelectItem value="P">Perempuan</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.gender} />
+                                </div>
+
                                 {/* Telepon */}
                                 <div className="space-y-2">
                                     <Label htmlFor="phone">
@@ -160,7 +188,7 @@ export default function VisitorCreate() {
                                 </div>
 
                                 {/* Tipe Identitas */}
-                                <div className="space-y-2">
+                                <div className="space-y-2 pt-2">
                                     <Label htmlFor="identification_type">
                                         Tipe Identitas{' '}
                                         <span className="text-xs text-muted-foreground">
@@ -177,12 +205,11 @@ export default function VisitorCreate() {
                                             <SelectValue placeholder="Pilih tipe identitas..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="NIK">
-                                                NIK
-                                            </SelectItem>
-                                            <SelectItem value="NUPTK">
-                                                NUPTK
-                                            </SelectItem>
+                                            <SelectItem value="KTP">KTP</SelectItem>
+                                            <SelectItem value="NIK">NIK</SelectItem>
+                                            <SelectItem value="NIDN">NIDN</SelectItem>
+                                            <SelectItem value="NUPTK">NUPTK</SelectItem>
+                                            <SelectItem value="Paspor">Paspor</SelectItem>
                                         </SelectContent>
                                     </Select>
                                     <InputError message={errors.identification_type} />
@@ -199,7 +226,7 @@ export default function VisitorCreate() {
                                     <Input
                                         id="identification_number"
                                         type="text"
-                                        placeholder="Nomor NIK atau NUPTK"
+                                        placeholder="Nomor identitas"
                                         value={data.identification_number}
                                         onChange={(e) =>
                                             setData('identification_number', e.target.value)
@@ -207,6 +234,24 @@ export default function VisitorCreate() {
                                         className="font-mono"
                                     />
                                     <InputError message={errors.identification_number} />
+                                </div>
+
+                                {/* Alamat */}
+                                <div className="space-y-2 pt-2">
+                                    <Label htmlFor="address">
+                                        Alamat{' '}
+                                        <span className="text-xs text-muted-foreground">
+                                            (Opsional)
+                                        </span>
+                                    </Label>
+                                    <Textarea
+                                        id="address"
+                                        placeholder="Alamat lengkap"
+                                        value={data.address}
+                                        onChange={(e) => setData('address', e.target.value)}
+                                        rows={3}
+                                    />
+                                    <InputError message={errors.address} />
                                 </div>
 
                                 {/* Status Aktif */}

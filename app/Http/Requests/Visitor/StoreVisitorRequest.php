@@ -67,4 +67,33 @@ class StoreVisitorRequest extends FormRequest
             ],
         ];
     }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'Nama wajib diisi.',
+            'name.string' => 'Nama harus berupa teks.',
+            'name.max' => 'Nama tidak boleh lebih dari 255 karakter.',
+            'gender.string' => 'Jenis kelamin harus berupa teks.',
+            'gender.in' => 'Jenis kelamin yang dipilih tidak valid.',
+            'phone.required' => 'Nomor telepon wajib diisi.',
+            'phone.string' => 'Nomor telepon harus berupa teks.',
+            'phone.max' => 'Nomor telepon tidak boleh lebih dari 20 karakter.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email tidak boleh lebih dari 255 karakter.',
+            'address.string' => 'Alamat harus berupa teks.',
+            'address.max' => 'Alamat tidak boleh lebih dari 1000 karakter.',
+            'identification_type.string' => 'Tipe identitas harus berupa teks.',
+            'identification_type.in' => 'Tipe identitas yang dipilih tidak valid.',
+            'identification_number.string' => 'Nomor identitas harus berupa teks.',
+            'identification_number.max' => 'Nomor identitas tidak boleh lebih dari 50 karakter.',
+            'identification_number.unique' => 'Nomor identitas ini sudah terdaftar.',
+            'is_active.boolean' => 'Status aktif tidak valid.',
+        ];
+    }
 }

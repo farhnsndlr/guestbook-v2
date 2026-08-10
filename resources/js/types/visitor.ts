@@ -2,9 +2,11 @@ export type Visitor = {
     id: string;
     user_id: number | null;
     name: string;
+    gender: string | null;
     phone: string;
     email: string | null;
-    identification_type: 'NIK' | 'NUPTK' | null;
+    address: string | null;
+    identification_type: 'KTP' | 'NIK' | 'NIDN' | 'NUPTK' | 'Paspor' | null;
     identification_number: string | null;
     is_active: boolean;
     user?: {

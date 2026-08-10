@@ -11,6 +11,10 @@ import {
     Trash2,
     Users,
     XCircle,
+    Star,
+    MapPin,
+    User,
+    ArrowRight
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -25,17 +29,22 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, Visitor } from '@/types';
+import type { BreadcrumbItem, Visitor, Appointment, Visit, Feedback } from '@/types';
+import { appointmentStatusLabel, appointmentStatusVariant } from '@/lib/appointment-status';
+import { visitStatusLabel, visitStatusVariant } from '@/lib/visit-status';
 
 type Props = {
     visitor: Visitor;
+    appointments: Appointment[];
+    visits: Visit[];
+    feedback: Feedback[];
     can: {
         update: boolean;
         delete: boolean;
     };
 };
 
-export default function VisitorShow({ visitor, can }: Props) {
+export default function VisitorShow({ visitor, appointments, visits, feedback, can }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         {
             title: 'Dashboard',
@@ -186,6 +195,25 @@ export default function VisitorShow({ visitor, can }: Props) {
 
                             <div className="grid gap-4 sm:grid-cols-2 border-t pt-4">
                                 <div className="space-y-1">
+                                    <span className="text-xs font-medium uppercase text-muted-foreground flex items-center gap-1">
+                                        <User className="h-3 w-3" /> Jenis Kelamin
+                                    </span>
+                                    <p className="text-sm text-foreground">
+                                        {visitor.gender === 'L' ? 'Laki-laki' : visitor.gender === 'P' ? 'Perempuan' : 'Tidak tersedia'}
+                                    </p>
+                                </div>
+                                <div className="space-y-1">
+                                    <span className="text-xs font-medium uppercase text-muted-foreground flex items-center gap-1">
+                                        <MapPin className="h-3 w-3" /> Alamat
+                                    </span>
+                                    <p className="text-sm text-foreground">
+                                        {visitor.address || 'Tidak tersedia'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2 border-t pt-4">
+                                <div className="space-y-1">
                                     <span className="text-xs font-medium uppercase text-muted-foreground">
                                         Tipe Identitas
                                     </span>
@@ -270,6 +298,125 @@ export default function VisitorShow({ visitor, can }: Props) {
                                     </p>
                                 </div>
                             </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    <Card className="xl:col-span-1">
+                        <CardHeader>
+                            <CardTitle className="text-lg font-semibold">Riwayat Janji Temu</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {appointments.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center p-6 text-center">
+                                    <p className="font-medium">Belum Ada Riwayat Janji Temu</p>
+                                    <p className="text-sm text-muted-foreground">Pengunjung ini belum memiliki riwayat janji temu.</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {appointments.map((appointment) => (
+                                        <div key={appointment.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                                            <div className="flex items-center justify-between">
+                                                <Badge variant={appointmentStatusVariant(appointment.status)}>
+                                                    {appointmentStatusLabel(appointment.status)}
+                                                </Badge>
+                                                <span className="text-xs text-muted-foreground">
+                                                    {new Date(appointment.scheduled_at).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <p className="font-medium text-sm">{appointment.service?.name}</p>
+                                                <p className="text-xs text-muted-foreground">{appointment.staff?.name}</p>
+                                            </div>
+                                            <Button variant="ghost" size="sm" asChild className="mt-2 w-full text-xs">
+                                                <Link href={`/appointments/${appointment.id}`}>Lihat Detail</Link>
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card className="xl:col-span-1">
+                        <CardHeader>
+                            <CardTitle className="text-lg font-semibold">Riwayat Kunjungan</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {visits.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center p-6 text-center">
+                                    <p className="font-medium">Belum Ada Riwayat Kunjungan</p>
+                                    <p className="text-sm text-muted-foreground">Pengunjung ini belum memiliki riwayat kunjungan.</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {visits.map((visit) => (
+                                        <div key={visit.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                                            <div className="flex items-center justify-between">
+                                                <Badge variant={visitStatusVariant(visit.visit_status)}>
+                                                    {visitStatusLabel(visit.visit_status)}
+                                                </Badge>
+                                                <span className="text-xs text-muted-foreground">
+                                                    {new Date(visit.created_at).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <p className="font-medium text-sm">{visit.service?.name}</p>
+                                                <p className="text-xs text-muted-foreground">{visit.staff?.name}</p>
+                                            </div>
+                                            <Button variant="ghost" size="sm" asChild className="mt-2 w-full text-xs">
+                                                <Link href={`/visits/${visit.id}`}>Lihat Detail</Link>
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card className="xl:col-span-1 md:col-span-2 xl:col-start-3">
+                        <CardHeader>
+                            <CardTitle className="text-lg font-semibold">Feedback</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {feedback.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center p-6 text-center">
+                                    <p className="font-medium">Belum Ada Feedback</p>
+                                    <p className="text-sm text-muted-foreground">Pengunjung ini belum memberikan feedback.</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {feedback.map((item) => (
+                                        <div key={item.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex gap-0.5">
+                                                    {Array.from({ length: 5 }).map((_, i) => (
+                                                        <Star
+                                                            key={i}
+                                                            className={`h-4 w-4 ${
+                                                                i < item.rating
+                                                                    ? 'fill-yellow-400 text-yellow-400'
+                                                                    : 'fill-muted text-muted-foreground'
+                                                            }`}
+                                                        />
+                                                    ))}
+                                                    <span className="ml-1 text-xs text-muted-foreground">({item.rating})</span>
+                                                </div>
+                                                <span className="text-xs text-muted-foreground">
+                                                    {new Date(item.submitted_at).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                            <p className="text-sm line-clamp-3">
+                                                {item.comment || <span className="text-muted-foreground italic">Tanpa komentar</span>}
+                                            </p>
+                                            <div className="text-xs text-muted-foreground border-t pt-2 mt-1">
+                                                {item.visit?.service?.name} • {item.visit?.staff?.name}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 </div>

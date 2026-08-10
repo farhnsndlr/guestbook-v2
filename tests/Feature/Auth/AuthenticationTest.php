@@ -1,10 +1,9 @@
 <?php
 
+use App\Enums\RoleName;
 use App\Models\User;
 use App\Models\Visitor;
-use App\Enums\RoleName;
 use App\Services\RbacService;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Features;
 
@@ -108,4 +107,141 @@ test('users are rate limited', function () {
     ]);
 
     $response->assertTooManyRequests();
+});
+
+test('administrator login redirects to dashboard', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect('/dashboard');
+});
+
+test('administrator login discards stale visitor appointment intended url', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $response = $this->get('/janji-temu');
+
+    $response->assertRedirect(route('login'));
+    $this->assertSame(url('/janji-temu'), session('url.intended'));
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect('/dashboard');
+    $response->assertSessionMissing('url.intended');
+
+    $this->get('/janji-temu')->assertForbidden();
+    $this->get('/dashboard')->assertOk();
+});
+
+test('front office login redirects to dashboard', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect('/dashboard');
+});
+
+test('staff login redirects to dashboard', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect('/dashboard');
+});
+
+test('management login redirects to dashboard', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::MANAGEMENT->value);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect('/dashboard');
+});
+
+test('registered visitor login redirects to dashboard and receives visitor dashboard', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect('/dashboard');
+
+    // Follow redirect
+    $response = $this->get('/dashboard');
+    $response->assertOk();
+    $response->assertInertia(fn ($page) => $page->component('dashboard/visitor'));
+});
+
+test('registered visitor login keeps visitor appointment intended url', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+
+    $response = $this->get('/janji-temu');
+
+    $response->assertRedirect(route('login'));
+    $this->assertSame(url('/janji-temu'), session('url.intended'));
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(url('/janji-temu'));
+    $this->get('/janji-temu')->assertOk();
+});
+
+test('intended url survives authentication', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::ADMINISTRATOR->value);
+
+    // Hit a protected route as guest
+    $response = $this->get('/visitors');
+
+    // Ensure we get redirected to login
+    $response->assertRedirect(route('login'));
+
+    // Check that intended URL is in the session
+    $this->assertEquals(url('/visitors'), session('url.intended'));
+
+    // Authenticate
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    // Ensure we are redirected to the intended URL
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(url('/visitors'));
 });

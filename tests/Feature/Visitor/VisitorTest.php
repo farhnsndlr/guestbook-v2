@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\RoleName;
-use App\Models\Visitor;
+use App\Models\Appointment;
 use App\Models\User;
+use App\Models\Visit;
+use App\Models\Visitor;
 use App\Services\RbacService;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -30,7 +32,9 @@ test('administrator can view visitors list with search', function () {
     $response->assertInertia(fn (Assert $page) => $page
         ->component('visitors/index')
         ->has('visitors.data', 2)
-        ->where('can.create', true),
+        ->where('can.create', true)
+        ->where('can.update', true)
+        ->where('can.delete', true),
     );
 
     $searchResponse = $this->actingAs($admin)->get(route('visitors.index', ['search' => 'Budi']));
@@ -51,7 +55,9 @@ test('front office can view and create visitors', function () {
     $listResponse->assertOk();
     $listResponse->assertInertia(fn (Assert $page) => $page
         ->component('visitors/index')
-        ->where('can.create', true),
+        ->where('can.create', true)
+        ->where('can.update', true)
+        ->where('can.delete', false),
     );
 });
 
@@ -65,7 +71,9 @@ test('management has read-only access to visitors', function () {
     $listResponse->assertOk();
     $listResponse->assertInertia(fn (Assert $page) => $page
         ->component('visitors/index')
-        ->where('can.create', false),
+        ->where('can.create', false)
+        ->where('can.update', false)
+        ->where('can.delete', false),
     );
 
     $this->actingAs($management)->get(route('visitors.create'))->assertForbidden();
@@ -82,7 +90,9 @@ test('staff can view visitors but cannot create', function () {
     $listResponse->assertOk();
     $listResponse->assertInertia(fn (Assert $page) => $page
         ->component('visitors/index')
-        ->where('can.create', false),
+        ->where('can.create', false)
+        ->where('can.update', false)
+        ->where('can.delete', false),
     );
 
     $this->actingAs($staff)->get(route('visitors.create'))->assertForbidden();
@@ -101,8 +111,10 @@ test('front office can create a visitor with valid data', function () {
 
     $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
         'name' => 'Budi Santoso',
+        'gender' => 'L',
         'phone' => '081234567890',
         'email' => 'budi@example.com',
+        'address' => 'Jl. Merdeka No. 1',
         'identification_type' => 'NIK',
         'identification_number' => '3273012345678901',
         'is_active' => true,
@@ -113,7 +125,9 @@ test('front office can create a visitor with valid data', function () {
 
     $this->assertDatabaseHas('visitors', [
         'name' => 'Budi Santoso',
+        'gender' => 'L',
         'phone' => '081234567890',
+        'address' => 'Jl. Merdeka No. 1',
         'identification_type' => 'NIK',
         'identification_number' => '3273012345678901',
         'is_active' => true,
@@ -156,13 +170,17 @@ test('front office can update a visitor', function () {
 
     $visitor = Visitor::factory()->create([
         'name' => 'Old Name',
+        'gender' => 'P',
         'phone' => '08111111111',
+        'address' => 'Jl. Lama',
         'is_active' => true,
     ]);
 
     $response = $this->actingAs($frontOffice)->put(route('visitors.update', $visitor), [
         'name' => 'New Name',
+        'gender' => 'L',
         'phone' => '08222222222',
+        'address' => 'Jl. Baru',
         'identification_type' => 'NUPTK',
         'identification_number' => '9876543210987654',
         'is_active' => false,
@@ -173,7 +191,9 @@ test('front office can update a visitor', function () {
 
     $visitor->refresh();
     expect($visitor->name)->toBe('New Name');
+    expect($visitor->gender)->toBe('L');
     expect($visitor->phone)->toBe('08222222222');
+    expect($visitor->address)->toBe('Jl. Baru');
     expect($visitor->identification_type)->toBe('NUPTK');
     expect($visitor->identification_number)->toBe('9876543210987654');
     expect($visitor->is_active)->toBeFalse();
@@ -211,4 +231,67 @@ test('visitor detail page shows user relation when present', function () {
         ->has('visitor.user')
         ->where('visitor.user.name', 'Auth User'),
     );
+});
+
+test('visitor with historical appointments cannot be deleted', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $visitor = Visitor::factory()->create();
+    Appointment::factory()->create(['visitor_id' => $visitor->id]);
+
+    $response = $this->actingAs($admin)->delete(route('visitors.destroy', $visitor));
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error');
+
+    $this->assertDatabaseHas('visitors', ['id' => $visitor->id, 'deleted_at' => null]);
+    $this->assertDatabaseHas('appointments', ['visitor_id' => $visitor->id]);
+});
+
+test('visitor with historical visits cannot be deleted', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $visitor = Visitor::factory()->create();
+    Visit::factory()->create(['visitor_id' => $visitor->id]);
+
+    $response = $this->actingAs($admin)->delete(route('visitors.destroy', $visitor));
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error');
+
+    $this->assertDatabaseHas('visitors', ['id' => $visitor->id, 'deleted_at' => null]);
+    $this->assertDatabaseHas('visits', ['visitor_id' => $visitor->id]);
+});
+
+test('valid identification types are accepted', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $types = ['KTP', 'NIK', 'NIDN', 'NUPTK', 'Paspor'];
+
+    foreach ($types as $type) {
+        $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
+            'name' => 'Test User',
+            'phone' => '081234567890',
+            'identification_type' => $type,
+            'identification_number' => 'ID-'.uniqid(),
+        ]);
+        $response->assertSessionHasNoErrors();
+    }
+});
+
+test('invalid identification type is rejected', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
+        'name' => 'Test User',
+        'phone' => '081234567890',
+        'identification_type' => 'SIM', // Invalid type
+        'identification_number' => '12345',
+    ]);
+
+    $response->assertSessionHasErrors('identification_type');
 });

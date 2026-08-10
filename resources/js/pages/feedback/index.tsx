@@ -1,24 +1,128 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Eye, Search, Star, Trash2 } from 'lucide-react';
+import { Eye, MessageSquare, Search, SearchX, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { Feedback, FeedbackFilters, PaginatedData } from '@/types';
+import { cn } from '@/lib/utils';
 
 type Props = { feedback: PaginatedData<Feedback>; filters: FeedbackFilters };
 
+function initials(name?: string | null): string {
+    return (name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? '')
+        .join('') || '?';
+}
+
+function Rating({ rating }: { rating: number }) {
+    return (
+        <span className="inline-flex items-center gap-1" aria-label={`Rating ${rating} dari 5`}>
+            <span className="flex gap-0.5" aria-hidden="true">
+                {Array.from({ length: 5 }, (_, i) => (
+                    <Star
+                        key={i}
+                        className={cn(
+                            'h-4 w-4',
+                            i < rating ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/25',
+                        )}
+                    />
+                ))}
+            </span>
+            <span className="text-xs text-[#404751]">{rating}/5</span>
+        </span>
+    );
+}
+
+function VisitorIdentity({ feedback }: { feedback: Feedback }) {
+    return (
+        <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1] neo-sunken">
+                {initials(feedback.visit?.visitor?.name)}
+            </div>
+            <div className="min-w-0">
+                <Link
+                    href={`/visitors/${feedback.visit?.visitor?.id}`}
+                    className="block truncate text-sm font-semibold text-[#0d1c2e] hover:text-[#067ac1]"
+                >
+                    {feedback.visit?.visitor?.name ?? '-'}
+                </Link>
+                <p className="truncate text-xs text-[#404751]">
+                    {feedback.visit?.visitor?.institution_name || '—'}
+                </p>
+            </div>
+        </div>
+    );
+}
+
+function formatDate(iso: string): string {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function RowActions({ feedback, onDelete }: { feedback: Feedback; onDelete: (f: Feedback) => void }) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Aksi feedback"
+                    className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                >
+                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="6" r="1.5" />
+                        <circle cx="12" cy="12" r="1.5" />
+                        <circle cx="12" cy="18" r="1.5" />
+                    </svg>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+                <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                    <Link href={`/feedback/${feedback.id}`} className="flex items-center gap-2">
+                        <Eye className="h-4 w-4" />
+                        Lihat Detail
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    onClick={() => onDelete(feedback)}
+                    className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                >
+                    <Trash2 className="h-4 w-4" />
+                    Hapus
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 export default function FeedbackIndex({ feedback, filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
+    const [sortBy, setSortBy] = useState(filters.sort_by || 'submitted_at');
+    const [sortDirection, setSortDirection] = useState(filters.sort_direction || 'desc');
+
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [selected, setSelected] = useState<Feedback | null>(null);
 
     const applyFilters = () => {
-        router.get('/feedback', { search: search || undefined }, { preserveState: true, replace: true });
+        router.get('/feedback', {
+            search: search || undefined,
+            sort_by: sortBy,
+            sort_direction: sortDirection,
+        }, { preserveState: true, replace: true });
     };
 
     const handleDelete = (f: Feedback) => { setSelected(f); setDeleteModalOpen(true); };
@@ -26,48 +130,212 @@ export default function FeedbackIndex({ feedback, filters }: Props) {
         if (!selected) return;
         router.delete(`/feedback/${selected.id}`, {
             onSuccess: () => { setDeleteModalOpen(false); toast.success('Feedback dihapus.'); },
-            onError: () => toast.error('Gagal.'),
+            onError: () => toast.error('Gagal menghapus feedback.'),
         });
     };
 
+    const hasFilter = Boolean(search);
+
+    const resetFilters = () => {
+        setSearch('');
+        router.get('/feedback', {}, { preserveState: true, replace: true });
+    };
+
+    const handleSort = (field: string) => {
+        const next = sortBy === field && sortDirection === 'asc' ? 'desc' : 'asc';
+        setSortBy(field);
+        setSortDirection(next);
+        router.get('/feedback', {
+            search: search || undefined,
+            sort_by: field,
+            sort_direction: next,
+        }, { preserveState: true, replace: true });
+    };
+
+    const sortArrow = (field: string) =>
+        sortBy === field ? (
+            <span className="text-[#067ac1]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+        ) : null;
+
     return (
         <AdminDashboardLayout>
-            <Head title="Daftar Feedback" />
-            <main className="flex flex-1 flex-col gap-4 p-4">
-                <div><h1 className="text-2xl font-bold">Daftar Feedback</h1><p className="text-sm text-muted-foreground">Umpan balik dari pengunjung.</p></div>
-                <Card><CardContent className="p-4">
-                    <form onSubmit={(e) => { e.preventDefault(); applyFilters(); }} className="flex gap-3">
-                        <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" placeholder="Cari..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" /></div>
-                        <Button type="submit" variant="secondary">Cari</Button>
+            <Head title="Feedback" />
+
+            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+                {/* Header */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Feedback</h1>
+                        <p className="mt-0.5 text-sm text-[#404751]">Kelola dan pantau masukan dari pengunjung.</p>
+                    </div>
+                </section>
+
+                {/* Search */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-sunken">
+                    <form onSubmit={(e) => { e.preventDefault(); applyFilters(); }} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#404751]" />
+                            <Input
+                                type="search"
+                                aria-label="Cari feedback"
+                                placeholder="Cari pengunjung, layanan, atau komentar..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="h-10 rounded-lg border border-white/40 bg-[#f0f2f5] pl-9 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                            />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                                type="submit"
+                                className="h-10 rounded-lg bg-[#067ac1] px-4 text-sm text-white neo-raised active:neo-recessed"
+                            >
+                                Cari
+                            </Button>
+
+                            {hasFilter && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={resetFilters}
+                                    className="h-10 rounded-lg px-3 text-sm text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]"
+                                >
+                                    Reset
+                                </Button>
+                            )}
+                        </div>
                     </form>
-                </CardContent></Card>
-                {feedback.data.length === 0 ? <Card className="p-12 text-center"><p className="text-muted-foreground">Belum ada feedback.</p></Card> : (
-                    <Card><div className="overflow-x-auto"><table className="w-full text-left text-sm">
-                        <thead className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                            <tr><th className="px-6 py-3.5">Pengunjung</th><th className="px-6 py-3.5">Rating</th><th className="hidden px-6 py-3.5 md:table-cell">Layanan</th><th className="hidden px-6 py-3.5 md:table-cell">Komentar</th><th className="hidden px-6 py-3.5 md:table-cell">Tanggal</th><th className="px-6 py-3.5 text-right">Aksi</th></tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
+                </section>
+
+                {/* Data Surface */}
+                {feedback.data.length === 0 ? (
+                    <section className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-6 py-12 text-center neo-sunken">
+                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-[#404751]/45 neo-raised">
+                            {hasFilter ? <SearchX className="h-6 w-6" /> : <MessageSquare className="h-6 w-6" />}
+                        </div>
+                        <h3 className="text-sm font-semibold text-[#0d1c2e]">
+                            {hasFilter ? 'Feedback Tidak Ditemukan' : 'Belum Ada Feedback'}
+                        </h3>
+                        <p className="mt-1 text-xs text-[#404751]">
+                            {hasFilter
+                                ? 'Tidak ada feedback yang sesuai dengan pencarian atau filter.'
+                                : 'Belum ada feedback yang diberikan pengunjung.'}
+                        </p>
+                        {hasFilter && (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 text-xs font-medium text-[#067ac1] neo-raised active:neo-recessed"
+                            >
+                                Reset Filter
+                            </button>
+                        )}
+                    </section>
+                ) : (
+                    <section className="overflow-hidden rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken">
+                        {/* Desktop Table */}
+                        <div className="hidden lg:block">
+                            <table className="w-full text-left text-sm">
+                                <thead>
+                                    <tr className="border-b border-white/40 text-xs uppercase tracking-wide text-[#404751]">
+                                        <th className="px-4 py-3 font-semibold">Pengunjung</th>
+                                        <th className="px-4 py-3 font-semibold">Layanan</th>
+                                        <th className="px-4 py-3 font-semibold">Rating</th>
+                                        <th className="px-4 py-3 font-semibold">Komentar</th>
+                                        <th
+                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-[#067ac1]"
+                                            onClick={() => handleSort('submitted_at')}
+                                        >
+                                            <span className="flex items-center gap-1">Tanggal {sortArrow('submitted_at')}</span>
+                                        </th>
+                                        <th className="px-4 py-3 text-right font-semibold">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/30">
+                                    {feedback.data.map((f) => (
+                                        <tr key={f.id} className="hover:bg-[#067ac1]/[0.02]">
+                                            <td className="px-4 py-3">
+                                                <VisitorIdentity feedback={f} />
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <p className="truncate text-sm font-medium text-[#0d1c2e]">{f.visit?.service?.name ?? '-'}</p>
+                                                {f.visit?.service?.code && <p className="text-xs text-[#404751]">{f.visit.service.code}</p>}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Rating rating={f.rating} />
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <p className="line-clamp-2 max-w-[240px] text-sm text-[#404751]">
+                                                    {f.comment || <span className="italic text-[#404751]/60">Tanpa komentar</span>}
+                                                </p>
+                                            </td>
+                                            <td className="px-4 py-3 text-xs text-[#404751]">{formatDate(f.submitted_at)}</td>
+                                            <td className="px-4 py-3 text-right">
+                                                <RowActions feedback={f} onDelete={handleDelete} />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Tablet / Mobile Cards */}
+                        <div className="divide-y divide-white/30 lg:hidden">
                             {feedback.data.map((f) => (
-                                <tr key={f.id} className="hover:bg-muted/40">
-                                    <td className="px-6 py-4"><Link href={`/feedback/${f.id}`} className="font-medium hover:underline">{f.visit?.visitor?.name}</Link></td>
-                                    <td className="px-6 py-4"><div className="flex items-center gap-1"><Star className="h-4 w-4 fill-amber-400 text-amber-400" /><span className="font-medium">{f.rating}/5</span></div></td>
-                                    <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">{f.visit?.service?.code}</td>
-                                    <td className="hidden px-6 py-4 text-muted-foreground md:table-cell truncate max-w-[200px]">{f.comment || '-'}</td>
-                                    <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">{new Date(f.submitted_at).toLocaleDateString('id-ID')}</td>
-                                    <td className="px-6 py-4 text-right">
-                                        <div className="flex justify-end gap-1">
-                                            <Button variant="ghost" size="icon" asChild className="h-8 w-8"><Link href={`/feedback/${f.id}`}><Eye className="h-4 w-4" /></Link></Button>
-                                            <Button variant="ghost" size="icon" onClick={() => handleDelete(f)} className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                <div key={f.id} className="flex items-start justify-between gap-3 p-4">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1] neo-sunken">
+                                                {initials(f.visit?.visitor?.name)}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <Link href={`/feedback/${f.id}`} className="block truncate text-sm font-semibold text-[#0d1c2e]">
+                                                    {f.visit?.visitor?.name ?? '-'}
+                                                </Link>
+                                                <p className="truncate text-xs text-[#404751]">
+                                                    {f.visit?.visitor?.institution_name || 'Tanpa instansi'}
+                                                </p>
+                                            </div>
                                         </div>
-                                    </td>
-                                </tr>
+                                        <div className="mt-2 space-y-0.5">
+                                            <p className="truncate text-sm font-medium text-[#0d1c2e]">{f.visit?.service?.name ?? '-'}</p>
+                                            <Rating rating={f.rating} />
+                                            <p className="line-clamp-2 text-sm text-[#404751]">
+                                                {f.comment || <span className="italic text-[#404751]/60">Tanpa komentar</span>}
+                                            </p>
+                                            <p className="text-xs text-[#404751]/70">{formatDate(f.submitted_at)}</p>
+                                        </div>
+                                    </div>
+                                    <div className="shrink-0">
+                                        <RowActions feedback={f} onDelete={handleDelete} />
+                                    </div>
+                                </div>
                             ))}
-                        </tbody>
-                    </table></div>
-                    <div className="border-t px-6"><Pagination links={feedback.links} from={feedback.from} to={feedback.to} total={feedback.total} /></div></Card>
+                        </div>
+
+                        {/* Pagination */}
+                        <div className="border-t border-white/40 p-4">
+                            <Pagination
+                                links={feedback.links}
+                                from={feedback.from}
+                                to={feedback.to}
+                                total={feedback.total}
+                            />
+                        </div>
+                    </section>
                 )}
             </main>
-            <ConfirmationDialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen} title="Hapus Feedback" description={`Hapus feedback dari "${selected?.visit?.visitor?.name}"?`} confirmText="Hapus" variant="destructive" onConfirm={handleConfirmDelete} />
+
+            {/* Confirmation Dialog */}
+            <ConfirmationDialog
+                open={deleteModalOpen}
+                onOpenChange={setDeleteModalOpen}
+                title="Hapus Feedback"
+                description={`Hapus feedback dari "${selected?.visit?.visitor?.name}"?`}
+                confirmText="Hapus"
+                variant="destructive"
+                onConfirm={handleConfirmDelete}
+            />
         </AdminDashboardLayout>
     );
 }

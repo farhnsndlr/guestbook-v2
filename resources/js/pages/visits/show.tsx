@@ -1,16 +1,47 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Calendar, CheckCircle2, Clock, Download, FileText, Hash, MessageSquare, Pencil, Star, Trash2, Upload, User, Users, XCircle } from 'lucide-react';
+import {
+    ArrowLeft,
+    Download,
+    FileText,
+    History,
+    MessageSquare,
+    Pencil,
+    Phone,
+    Star,
+    Trash2,
+    Upload,
+    User,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import type { BreadcrumbItem, Visit } from '@/types';
+import { visitStatusConfig, visitStatusLabel } from '@/lib/visit-status';
+import type { Visit } from '@/types';
+import { cn } from '@/lib/utils';
+
+type Props = {
+    visit: Visit;
+    transitions: {
+        can_verify: boolean;
+        can_check_in: boolean;
+        can_waiting: boolean;
+        can_start_service: boolean;
+        can_complete: boolean;
+    };
+    can: { update: boolean; delete: boolean };
+};
 
 function FeedbackForm({ visitId }: { visitId: string }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -26,44 +57,93 @@ function FeedbackForm({ visitId }: { visitId: string }) {
         });
     };
 
+    const inputCls = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
+
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-                <Label className="text-sm">Rating <span className="text-destructive">*</span></Label>
-                <div className="flex gap-1 mt-1">
+                <Label className="text-sm font-semibold text-[#404751]">
+                    Rating <span className="text-red-500">*</span>
+                </Label>
+                <div className="mt-1 flex gap-1">
                     {[1, 2, 3, 4, 5].map((star) => (
-                        <button key={star} type="button" onClick={() => setData('rating', star)} className="focus:outline-none">
-                            <Star className={`h-8 w-8 transition-colors ${star <= data.rating ? 'fill-amber-400 text-amber-400' : 'text-muted hover:text-amber-300'}`} />
+                        <button key={star} type="button" onClick={() => setData('rating', star)} aria-label={`Rating ${star}`} className="focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 rounded-lg">
+                            <Star className={`h-8 w-8 transition-colors ${star <= data.rating ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/30 hover:text-amber-300'}`} />
                         </button>
                     ))}
                 </div>
-                {errors.rating && <p className="text-xs text-destructive mt-1">{errors.rating}</p>}
+                {errors.rating && <p className="mt-1 text-xs text-red-600">{errors.rating}</p>}
             </div>
             <div>
-                <Label htmlFor="comment" className="text-sm">Komentar <span className="text-xs text-muted-foreground">(Opsional)</span></Label>
-                <textarea id="comment" rows={3} className="flex w-full rounded-md border px-3 py-2 text-sm mt-1" placeholder="Tulis komentar..." value={data.comment} onChange={(e) => setData('comment', e.target.value)} />
+                <Label htmlFor="comment" className="text-sm font-semibold text-[#404751]">
+                    Komentar <span className="text-xs font-normal text-[#404751]/70">(Opsional)</span>
+                </Label>
+                <Textarea
+                    id="comment"
+                    rows={3}
+                    placeholder="Tulis komentar..."
+                    value={data.comment}
+                    onChange={(e) => setData('comment', e.target.value)}
+                    className={cn(inputCls, 'mt-1')}
+                />
             </div>
-            <Button type="submit" disabled={processing || data.rating === 0} className="gap-2">
-                {processing && <Spinner />}Kirim Feedback
-            </Button>
+            <button
+                type="submit"
+                disabled={processing || data.rating === 0}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#067ac1] px-5 text-sm font-medium text-white neo-raised hover:bg-[#067ac1]/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                {processing && <Spinner className="h-4 w-4" />}
+                Kirim Feedback
+            </button>
         </form>
     );
 }
 
-import { visitStatusLabel, visitStatusVariant } from '@/lib/visit-status';
+function StatusBadge({ status }: { status: string }) {
+    const config = visitStatusConfig(status);
+    return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-[#f0f2f5] px-2.5 py-1 text-xs font-medium">
+            <span className={cn('h-1.5 w-1.5 rounded-full', config.dotColor)} />
+            <span className={config.textColor}>{config.label}</span>
+        </span>
+    );
+}
 
-type Props = {
-    visit: Visit;
-    transitions: {
-        can_verify: boolean; can_check_in: boolean; can_waiting: boolean;
-        can_start_service: boolean; can_complete: boolean;
-    };
-    can: { update: boolean; delete: boolean };
-};
+function InfoItem({ label, value, primary = false }: { label: string; value: string | React.ReactNode; primary?: boolean }) {
+    return (
+        <div className="min-w-0 space-y-1">
+            <span className="text-xs font-medium text-[#404751]">{label}</span>
+            <p className={cn('break-words text-[#0d1c2e]', primary ? 'text-base font-semibold' : 'text-sm')}>{value || '—'}</p>
+        </div>
+    );
+}
+
+function SectionTitle({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
+    return (
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+            <Icon className="h-4 w-4 text-[#067ac1]" />
+            {children}
+        </h2>
+    );
+}
+
+function formatDate(iso: string | null | undefined): string {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return (
+        d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) +
+        ' · ' +
+        d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) +
+        ' WIB'
+    );
+}
 
 export default function VisitShow({ visit, transitions, can }: Props) {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [letterDeleteModalOpen, setLetterDeleteModalOpen] = useState(false);
+    const [isLetterDeleting, setIsLetterDeleting] = useState(false);
 
     // Workflow dialogs
     const [verifyOpen, setVerifyOpen] = useState(false);
@@ -71,18 +151,24 @@ export default function VisitShow({ visit, transitions, can }: Props) {
     const [waitingOpen, setWaitingOpen] = useState(false);
     const [startOpen, setStartOpen] = useState(false);
     const [completeOpen, setCompleteOpen] = useState(false);
+    const [pendingAction, setPendingAction] = useState<string | null>(null);
 
     const { data: wfData, setData: setWfData, post: wfPost, processing: wfProcessing, reset: resetWf } = useForm({ remarks: '' });
 
     const letterForm = useForm({ letter: null as File | null });
 
     const workflow = (action: string, successMsg: string, setter: (open: boolean) => void) => {
+        setPendingAction(action);
         wfPost(`/visits/${visit.id}/${action}`, {
             preserveScroll: true,
             onSuccess: () => { setter(false); resetWf(); toast.success(successMsg); },
             onError: () => toast.error('Transisi tidak diizinkan.'),
+            onFinish: () => setPendingAction(null),
         });
     };
+
+    const loadingLabel = (action: string) =>
+        action === 'verify' ? 'Memverifikasi...' : 'Memproses...';
 
     const handleUploadLetter = (e: React.FormEvent) => {
         e.preventDefault();
@@ -92,222 +178,487 @@ export default function VisitShow({ visit, transitions, can }: Props) {
             onError: () => toast.error('Gagal mengunggah.'),
         });
     };
+
     const handleDeleteLetter = () => {
+        setIsLetterDeleting(true);
         router.delete(`/visits/${visit.id}/letter`, {
             preserveScroll: true,
-            onSuccess: () => toast.success('Surat tugas dihapus.'), onError: () => toast.error('Gagal.'),
+            onSuccess: () => { setLetterDeleteModalOpen(false); toast.success('Surat tugas dihapus.'); },
+            onError: () => { toast.error('Gagal menghapus surat tugas.'); setIsLetterDeleting(false); },
         });
     };
+
+    const handleConfirmDelete = () => {
+        setIsDeleting(true);
+        router.delete(`/visits/${visit.id}`, {
+            onSuccess: () => toast.success('Kunjungan dihapus.'),
+            onError: () => { toast.error('Gagal menghapus kunjungan.'); setIsDeleting(false); },
+        });
+    };
+
+    const hasWorkflowActions = can.update && (
+        transitions.can_verify || transitions.can_check_in || transitions.can_waiting ||
+        transitions.can_start_service || transitions.can_complete
+    );
+
+    const orderedTransitions = [
+        { key: 'verify', label: 'Verifikasi', open: () => setVerifyOpen(true) },
+        { key: 'check-in', label: 'Check-in', open: () => setCheckInOpen(true) },
+        { key: 'waiting', label: 'Masukkan ke Antrean', open: () => setWaitingOpen(true) },
+        { key: 'start-service', label: 'Mulai Melayani', open: () => setStartOpen(true) },
+        { key: 'complete', label: 'Selesaikan', open: () => setCompleteOpen(true) },
+    ] as const;
+
+    const transitionFlags: Record<string, boolean> = {
+        verify: transitions.can_verify,
+        'check-in': transitions.can_check_in,
+        waiting: transitions.can_waiting,
+        'start-service': transitions.can_start_service,
+        complete: transitions.can_complete,
+    };
+
+    const allowedTransitions = orderedTransitions.filter((t) => transitionFlags[t.key]);
+    const primaryKey = allowedTransitions[0]?.key;
+
+    const btnBase = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-all active:neo-recessed disabled:cursor-not-allowed disabled:opacity-50';
+    const btnPrimary = `${btnBase} bg-[#067ac1] text-white neo-raised hover:bg-[#0580d0]`;
+    const btnNeutral = `${btnBase} border border-white/40 bg-[#f0f2f5] text-[#0d1c2e] neo-raised hover:text-[#067ac1]`;
+
+    const inputCls = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
 
     return (
         <AdminDashboardLayout>
             <Head title={`Kunjungan - ${visit.visitor?.name}`} />
-            <main className="flex flex-1 flex-col gap-4 p-4">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-4"><Button variant="outline" size="icon" asChild><Link href="/visits"><ArrowLeft className="h-4 w-4" /></Link></Button><div><h1 className="text-2xl font-bold">Kunjungan</h1><p className="text-sm text-muted-foreground">{visit.visitor?.name} — {visitStatusLabel(visit.visit_status)}</p></div></div>
-                    <div className="flex items-center gap-2">{can.update && <Button variant="outline" asChild className="gap-2"><Link href={`/visits/${visit.id}/edit`}><Pencil className="h-4 w-4" />Ubah</Link></Button>}{can.delete && <Button variant="destructive" onClick={() => setDeleteModalOpen(true)} className="gap-2"><Trash2 className="h-4 w-4" />Hapus</Button>}</div>
-                </div>
-                <div className="grid gap-6 md:grid-cols-3">
-                    <Card className="md:col-span-2"><CardHeader><CardTitle className="text-lg font-semibold">Detail Kunjungan</CardTitle></CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-1"><span className="text-xs font-medium uppercase text-muted-foreground">Sumber</span><Badge variant="secondary">{visit.visit_source}</Badge></div>
-                                <div className="space-y-1"><span className="text-xs font-medium uppercase text-muted-foreground">Status</span><Badge variant={visitStatusVariant(visit.visit_status)}>{visitStatusLabel(visit.visit_status)}</Badge></div>
-                            </div>
-                            {visit.institution_name && <div className="border-t pt-4"><span className="text-xs font-medium uppercase text-muted-foreground">Institusi</span><p>{visit.institution_name}</p></div>}
-                            {visit.visitor_position && <div className="border-t pt-4"><span className="text-xs font-medium uppercase text-muted-foreground">Jabatan Pengunjung</span><p>{visit.visitor_position}</p></div>}
-                            {visit.notes && <div className="border-t pt-4"><span className="text-xs font-medium uppercase text-muted-foreground">Catatan</span><p className="text-sm">{visit.notes}</p></div>}
 
-                            {/* Workflow buttons */}
-                            {can.update && (transitions.can_verify || transitions.can_check_in || transitions.can_waiting || transitions.can_start_service || transitions.can_complete) && (
-                                <div className="space-y-2 border-t pt-4">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">Aksi</span>
-                                    <div className="flex flex-wrap gap-2">
-                                        {transitions.can_verify && <Button size="sm" onClick={() => setVerifyOpen(true)} className="gap-1"><CheckCircle2 className="h-4 w-4" />Verifikasi</Button>}
-                                        {transitions.can_check_in && <Button size="sm" onClick={() => setCheckInOpen(true)} className="gap-1 bg-emerald-600 hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" />Check-in</Button>}
-                                        {transitions.can_waiting && <Button size="sm" variant="secondary" onClick={() => setWaitingOpen(true)} className="gap-1"><Clock className="h-4 w-4" />Mulai Menunggu</Button>}
-                                        {transitions.can_start_service && <Button size="sm" onClick={() => setStartOpen(true)} className="gap-1 bg-blue-600 hover:bg-blue-700"><CheckCircle2 className="h-4 w-4" />Mulai Pelayanan</Button>}
-                                        {transitions.can_complete && <Button size="sm" variant="destructive" onClick={() => setCompleteOpen(true)} className="gap-1"><CheckCircle2 className="h-4 w-4" />Selesaikan Kunjungan</Button>}
-                                    </div>
-                                </div>
+            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+                {/* Header */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                            href="/visits"
+                            aria-label="Kembali ke Kunjungan"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                        </Link>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium uppercase tracking-wide text-[#404751]">Kunjungan</p>
+                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">
+                                {visit.visitor?.name ?? 'Kunjungan'}
+                            </h1>
+                            <p className="truncate text-xs text-[#404751]">
+                                {[visit.visitor?.institution_name, visit.visitor?.phone].filter(Boolean).join(' · ') || '—'}
+                            </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                            <StatusBadge status={visit.visit_status} />
+                            {(can.update || can.delete) && (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label="Aksi kunjungan"
+                                            className="h-9 w-9 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                                        >
+                                            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                                                <circle cx="12" cy="6" r="1.5" />
+                                                <circle cx="12" cy="12" r="1.5" />
+                                                <circle cx="12" cy="18" r="1.5" />
+                                            </svg>
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+                                        {can.update && (
+                                            <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                                                <Link href={`/visits/${visit.id}/edit`} className="flex items-center gap-2">
+                                                    <Pencil className="h-4 w-4" />
+                                                    Ubah
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        )}
+                                        {can.delete && (
+                                            <DropdownMenuItem
+                                                onClick={() => setDeleteModalOpen(true)}
+                                                className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                                Hapus
+                                            </DropdownMenuItem>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             )}
-                        </CardContent>
-                    </Card>
-                    <Card><CardHeader><CardTitle className="text-base font-semibold">Terkait</CardTitle></CardHeader>
-                        <CardContent className="space-y-4 text-sm">
-                            {visit.visitor && <div className="flex items-start gap-3"><User className="mt-0.5 h-4 w-4 shrink-0" /><div><Link href={`/visitors/${visit.visitor.id}`} className="font-medium hover:underline">{visit.visitor.name}</Link><p className="text-xs text-muted-foreground">{visit.visitor.phone}</p></div></div>}
-                            {visit.staff && <div className="flex items-start gap-3 border-t pt-3"><Users className="mt-0.5 h-4 w-4 shrink-0" /><div><Link href={`/staff/${visit.staff.id}`} className="font-medium hover:underline">{visit.staff.name}</Link></div></div>}
-                            {visit.service && <div className="flex items-start gap-3 border-t pt-3"><Hash className="mt-0.5 h-4 w-4 shrink-0" /><div><p className="font-medium">{visit.service.name}</p></div></div>}
-                            {visit.appointment && <div className="flex items-start gap-3 border-t pt-3"><Calendar className="mt-0.5 h-4 w-4 shrink-0" /><div><Link href={`/appointments/${visit.appointment.id}`} className="font-medium hover:underline">Janji Temu</Link></div></div>}
-                        </CardContent>
-                    </Card>
-                </div>
+                        </div>
+                    </div>
+                </section>
 
-                {/* Feedback Section */}
-                {visit.visit_status === 'Completed' && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg font-semibold flex items-center gap-2"><MessageSquare className="h-5 w-5 text-primary" />Feedback</CardTitle>
-                            <CardDescription>Umpan balik dari pengunjung.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {(visit as any).feedback ? (
-                                <div className="space-y-3">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-sm text-muted-foreground">Rating:</span>
-                                        <div className="flex gap-0.5">{Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-5 w-5 ${i < ((visit as any).feedback.rating) ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} />)}</div>
-                                        <span className="text-sm font-medium">{((visit as any).feedback.rating)}/5</span>
-                                    </div>
-                                    {((visit as any).feedback.comment) && (
-                                        <div><span className="text-sm text-muted-foreground">Komentar: </span><span className="text-sm">{((visit as any).feedback.comment)}</span></div>
-                                    )}
-                                    <p className="text-xs text-muted-foreground">Dikirim: {new Date(((visit as any).feedback.submitted_at)).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
-                                </div>
-                            ) : (
-                                <FeedbackForm visitId={visit.id} />
-                            )}
-                        </CardContent>
-                    </Card>
+                {/* Workflow actions */}
+                {hasWorkflowActions && (
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-sunken">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {allowedTransitions.map((t) => (
+                                <button
+                                    key={t.key}
+                                    type="button"
+                                    onClick={t.open}
+                                    className={t.key === primaryKey ? btnPrimary : btnNeutral}
+                                >
+                                    {t.label}
+                                </button>
+                            ))}
+                        </div>
+                    </section>
                 )}
 
-                {/* Riwayat Status */}
-                <Card><CardHeader><CardTitle className="text-lg font-semibold">Riwayat Status</CardTitle><CardDescription>Log perubahan status kunjungan.</CardDescription></CardHeader>
-                    <CardContent>
-                        {visit.logs && visit.logs.length > 0 ? (
-                            <div className="space-y-3">{visit.logs.map((log) => (
-                                <div key={log.id} className="flex gap-3 border-b pb-3 last:border-0">
-                                    <div className="w-32 shrink-0 text-xs text-muted-foreground">{new Date(log.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-                                    <div className="flex-1"><div className="flex items-center gap-2"><span className="text-xs px-1.5 py-0.5 rounded bg-muted">{log.previous_status ? visitStatusLabel(log.previous_status) : '—'}</span><span className="text-xs">→</span><span className="text-xs px-1.5 py-0.5 rounded bg-muted">{visitStatusLabel(log.new_status)}</span></div>{log.remarks && <p className="text-xs text-muted-foreground mt-1">{log.remarks}</p>}</div>
-                                    <div className="w-24 shrink-0 text-xs text-muted-foreground text-right">{log.actor?.name ?? 'Sistem'}</div>
+                {/* Content columns */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                    {/* Left column */}
+                    <div className="flex flex-col gap-4">
+                        {/* Informasi Pengunjung */}
+                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                            <SectionTitle icon={User}>Informasi Pengunjung</SectionTitle>
+                            {visit.visitor ? (
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <InfoItem
+                                        label="Nama"
+                                        primary
+                                        value={
+                                            <Link href={`/visitors/${visit.visitor.id}`} className="text-[#067ac1] hover:underline">
+                                                {visit.visitor.name}
+                                            </Link>
+                                        }
+                                    />
+                                    <InfoItem label="Instansi" value={visit.visitor.institution_name || '—'} />
+                                    <InfoItem label="Nomor Telepon" value={visit.visitor.phone || '—'} />
+                                    <InfoItem label="Alamat" value={visit.visitor.address || '—'} />
                                 </div>
-                            ))}</div>
-                        ) : <p className="text-sm text-muted-foreground">Belum ada riwayat.</p>}
-                    </CardContent>
-                </Card>
-
-            {/* Surat Tugas UI implementation */}
-            <Card className="mt-6">
-                <CardHeader>
-                    <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                        <FileText className="h-5 w-5 text-primary" />
-                        Surat Tugas
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {(visit as any).assignment_letter ? (
-                        <div className="flex items-center justify-between border rounded-md px-4 py-3">
-                            <div className="flex items-center gap-3">
-                                <FileText className="h-8 w-8 text-blue-600" />
-                                <div>
-                                    <p className="text-sm font-medium">{(visit as any).assignment_letter.file_name}</p>
-                                    <p className="text-xs text-muted-foreground">{((visit as any).assignment_letter.file_size / 1024).toFixed(1)} KB</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Button variant="outline" size="sm" asChild className="gap-1">
-                                    <a href={`/visits/${visit.id}/letter`}><Download className="h-4 w-4" /> Unduh</a>
-                                </Button>
-                                {can.update && (
-                                    <Button variant="ghost" size="sm" onClick={handleDeleteLetter} className="text-destructive hover:text-destructive gap-1">
-                                        <Trash2 className="h-4 w-4" /> Hapus
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                    ) : (
-                        <div>
-                            <p className="text-sm text-muted-foreground mb-4">Belum ada surat tugas yang diunggah.</p>
-                            {can.update && (
-                                <form onSubmit={handleUploadLetter} className="space-y-3">
-                                    <div>
-                                        <Input type="file" accept=".pdf" onChange={(e) => letterForm.setData('letter', e.target.files?.[0] || null)} />
-                                        {letterForm.errors.letter && <p className="text-xs text-destructive mt-1">{letterForm.errors.letter}</p>}
-                                    </div>
-                                    <Button type="submit" size="sm" disabled={letterForm.processing || !letterForm.data.letter} className="gap-2">
-                                        {letterForm.processing && <Spinner />}<Upload className="h-4 w-4" /> Unggah
-                                    </Button>
-                                </form>
+                            ) : (
+                                <p className="text-sm text-[#404751]">—</p>
                             )}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+                        </section>
 
-            <ConfirmationDialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen} title="Hapus Kunjungan" description={`Hapus kunjungan "${visit.visitor?.name}"?`} confirmText="Hapus" variant="destructive" loading={isDeleting} onConfirm={() => { setIsDeleting(true); router.delete(`/visits/${visit.id}`, { onSuccess: () => toast.success('Kunjungan dihapus.'), onFinish: () => setIsDeleting(false) }); }} />
+                        {/* Informasi Kunjungan */}
+                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                            <SectionTitle icon={FileText}>Informasi Kunjungan</SectionTitle>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <InfoItem
+                                    label="Layanan"
+                                    primary
+                                    value={
+                                        <span className="block">
+                                            {visit.service?.name ?? '—'}
+                                            {visit.service?.code && (
+                                                <span className="ml-1 text-xs font-normal text-[#404751]">({visit.service.code})</span>
+                                            )}
+                                        </span>
+                                    }
+                                />
+                                <InfoItem
+                                    label="Pegawai"
+                                    value={visit.staff?.name ?? <span className="italic text-[#404751]/60">Belum ditugaskan</span>}
+                                />
+                                <InfoItem label="Sumber" value={visit.visit_source === 'Appointment' ? 'Janji Temu' : 'Walk-in'} />
+                                <InfoItem label="Waktu Kunjungan" value={formatDate(visit.created_at)} />
+                                {visit.visitor_position && (
+                                    <InfoItem label="Jabatan Pengunjung" value={visit.visitor_position} />
+                                )}
+                                <InfoItem label="Keterangan" value={visit.notes || '—'} />
+                            </div>
+                        </section>
+                    </div>
 
-            {/* Workflow Confirmation Dialogs */}
+                    {/* Right column */}
+                    <div className="flex flex-col gap-4">
+                        {/* Surat Tugas */}
+                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                            <SectionTitle icon={FileText}>Surat Tugas</SectionTitle>
+                            {visit.assignment_letter ? (
+                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <FileText className="h-8 w-8 shrink-0 text-[#067ac1]" />
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-medium text-[#0d1c2e]">
+                                                {visit.assignment_letter.file_name}
+                                            </p>
+                                            <p className="text-xs text-[#404751]">
+                                                {(visit.assignment_letter.file_size / 1024).toFixed(1)} KB
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <a href={`/visits/${visit.id}/letter`} className={`${btnNeutral} h-9`}>
+                                            <Download className="h-4 w-4" />
+                                            Unduh
+                                        </a>
+                                        {can.update && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setLetterDeleteModalOpen(true)}
+                                                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-red-100 bg-red-50 px-4 text-xs font-semibold text-red-600 neo-raised hover:bg-red-100"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                                Hapus
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div>
+                                    <p className="mb-4 text-sm text-[#404751]">Belum ada surat tugas yang diunggah.</p>
+                                    {can.update && (
+                                        <form onSubmit={handleUploadLetter} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                            <div className="flex-1">
+                                                <Input
+                                                    type="file"
+                                                    accept=".pdf"
+                                                    aria-label="Unggah surat tugas"
+                                                    onChange={(e) => {
+                                                        const file = e.target.files?.[0] || null;
+                                                        letterForm.setData('letter', file);
+                                                    }}
+                                                    className={inputCls}
+                                                />
+                                                {letterForm.errors.letter && (
+                                                    <p className="mt-1 text-xs text-red-600">{letterForm.errors.letter}</p>
+                                                )}
+                                            </div>
+                                            <button
+                                                type="submit"
+                                                disabled={letterForm.processing || !letterForm.data.letter}
+                                                className={`${btnPrimary} shrink-0`}
+                                            >
+                                                {letterForm.processing && <Spinner className="h-3.5 w-3.5" />}
+                                                <Upload className="h-4 w-4" />
+                                                Unggah
+                                            </button>
+                                        </form>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+
+                        {/* Riwayat Status */}
+                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                            <SectionTitle icon={History}>Riwayat Status</SectionTitle>
+                            {visit.logs && visit.logs.length > 0 ? (
+                                <ol className="relative space-y-6 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-[#d1d9e6]">
+                                    {visit.logs.map((log) => {
+                                        const prevConfig = log.previous_status ? visitStatusConfig(log.previous_status) : null;
+                                        const newConfig = visitStatusConfig(log.new_status);
+                                        return (
+                                            <li key={log.id} className="relative pl-6">
+                                                <span
+                                                    className={cn(
+                                                        'absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border border-white/40 bg-[#f0f2f5]',
+                                                        newConfig.dotColor,
+                                                    )}
+                                                />
+                                                <p className="text-sm font-medium text-[#0d1c2e]">
+                                                    {log.actor?.name ?? 'Sistem'}
+                                                </p>
+                                                <p className="mt-0.5 text-xs">
+                                                    {prevConfig ? (
+                                                        <>
+                                                            <span className={prevConfig.textColor}>{visitStatusLabel(log.previous_status ?? '')}</span>
+                                                            <span className="mx-1.5 text-[#404751]">→</span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-[#404751]">Mulai</span>
+                                                    )}
+                                                    <span className={cn('font-medium', newConfig.textColor)}>
+                                                        {visitStatusLabel(log.new_status)}
+                                                    </span>
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-[#404751]">{formatDate(log.created_at)}</p>
+                                                {log.remarks && (
+                                                    <p className="mt-1.5 text-xs leading-relaxed text-[#404751]">
+                                                        <span className="font-medium text-[#0d1c2e]">Catatan:</span> {log.remarks}
+                                                    </p>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                </ol>
+                            ) : (
+                                <p className="text-sm text-[#404751]">Belum ada riwayat perubahan status.</p>
+                            )}
+                        </section>
+                    </div>
+                </div>
+
+                {/* Feedback */}
+                {visit.visit_status === 'Completed' && (
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <SectionTitle icon={MessageSquare}>Feedback</SectionTitle>
+                        {(visit as any).feedback ? (
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-1">
+                                    {Array.from({ length: 5 }, (_, i) => (
+                                        <Star
+                                            key={i}
+                                            className={cn(
+                                                'h-5 w-5',
+                                                i < ((visit as any).feedback.rating) ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/20',
+                                            )}
+                                        />
+                                    ))}
+                                    <span className="ml-2 text-sm font-medium text-[#0d1c2e]">
+                                        {((visit as any).feedback.rating)}/5
+                                    </span>
+                                </div>
+                                {((visit as any).feedback.comment) && (
+                                    <p className="text-sm leading-relaxed text-[#404751]">{((visit as any).feedback.comment)}</p>
+                                )}
+                                <p className="text-xs text-[#404751]">
+                                    Dikirim: {formatDate(((visit as any).feedback.submitted_at))}
+                                </p>
+                            </div>
+                        ) : (
+                            <FeedbackForm visitId={visit.id} />
+                        )}
+                    </section>
+                )}
+            </main>
+
+            {/* Confirmation Dialogs */}
+            <ConfirmationDialog
+                open={deleteModalOpen}
+                onOpenChange={setDeleteModalOpen}
+                title="Hapus Kunjungan"
+                description={`Apakah Anda yakin ingin menghapus kunjungan dengan "${visit.visitor?.name}"?`}
+                confirmText="Hapus"
+                variant="destructive"
+                loading={isDeleting}
+                onConfirm={handleConfirmDelete}
+            />
+
+            <ConfirmationDialog
+                open={letterDeleteModalOpen}
+                onOpenChange={setLetterDeleteModalOpen}
+                title="Hapus Surat Tugas"
+                description="Apakah Anda yakin ingin menghapus surat tugas ini?"
+                confirmText="Hapus"
+                variant="destructive"
+                loading={isLetterDeleting}
+                onConfirm={handleDeleteLetter}
+            />
+
             <ConfirmationDialog
                 open={verifyOpen}
                 onOpenChange={setVerifyOpen}
                 title="Verifikasi Kunjungan?"
                 description={`Apakah Anda yakin ingin memverifikasi kunjungan ini?\n\nPengunjung: ${visit.visitor?.name}\nLayanan: ${visit.service?.name}`}
-                confirmText="Verifikasi"
+                confirmText={pendingAction === 'verify' ? 'Memverifikasi...' : 'Verifikasi'}
                 loading={wfProcessing}
                 onConfirm={() => workflow('verify', 'Kunjungan berhasil diverifikasi.', setVerifyOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-verify">Catatan</Label>
-                    <textarea id="remarks-verify" rows={2} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" placeholder="Tambahkan catatan (opsional)" value={wfData.remarks} onChange={(e) => setWfData('remarks', e.target.value)} disabled={wfProcessing} />
+                    <Label htmlFor="remarks-verify" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Textarea
+                        id="remarks-verify"
+                        rows={2}
+                        placeholder="Tambahkan catatan (opsional)"
+                        value={wfData.remarks}
+                        onChange={(e) => setWfData('remarks', e.target.value)}
+                        disabled={wfProcessing}
+                        className={inputCls}
+                    />
                 </div>
             </ConfirmationDialog>
+
             <ConfirmationDialog
                 open={checkInOpen}
                 onOpenChange={setCheckInOpen}
                 title="Check-in Pengunjung?"
                 description={`Apakah Anda yakin ingin melakukan check-in untuk pengunjung ini?\n\nPengunjung: ${visit.visitor?.name}\nLayanan: ${visit.service?.name}`}
-                confirmText="Check-in"
+                confirmText={pendingAction === 'check-in' ? 'Memproses...' : 'Check-in'}
                 loading={wfProcessing}
                 onConfirm={() => workflow('check-in', 'Pengunjung berhasil melakukan check-in.', setCheckInOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-check-in">Catatan</Label>
-                    <textarea id="remarks-check-in" rows={2} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" placeholder="Tambahkan catatan (opsional)" value={wfData.remarks} onChange={(e) => setWfData('remarks', e.target.value)} disabled={wfProcessing} />
+                    <Label htmlFor="remarks-check-in" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Textarea
+                        id="remarks-check-in"
+                        rows={2}
+                        placeholder="Tambahkan catatan (opsional)"
+                        value={wfData.remarks}
+                        onChange={(e) => setWfData('remarks', e.target.value)}
+                        disabled={wfProcessing}
+                        className={inputCls}
+                    />
                 </div>
             </ConfirmationDialog>
+
             <ConfirmationDialog
                 open={waitingOpen}
                 onOpenChange={setWaitingOpen}
                 title="Masukkan ke Antrean?"
                 description={`Apakah Anda yakin ingin memasukkan pengunjung ini ke antrean?\n\nPengunjung: ${visit.visitor?.name}\nLayanan: ${visit.service?.name}`}
-                confirmText="Masukkan ke Antrean"
+                confirmText={pendingAction === 'waiting' ? 'Memproses...' : 'Masukkan ke Antrean'}
                 loading={wfProcessing}
                 onConfirm={() => workflow('waiting', 'Pengunjung berhasil dimasukkan ke antrean.', setWaitingOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-waiting">Catatan</Label>
-                    <textarea id="remarks-waiting" rows={2} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" placeholder="Tambahkan catatan (opsional)" value={wfData.remarks} onChange={(e) => setWfData('remarks', e.target.value)} disabled={wfProcessing} />
+                    <Label htmlFor="remarks-waiting" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Textarea
+                        id="remarks-waiting"
+                        rows={2}
+                        placeholder="Tambahkan catatan (opsional)"
+                        value={wfData.remarks}
+                        onChange={(e) => setWfData('remarks', e.target.value)}
+                        disabled={wfProcessing}
+                        className={inputCls}
+                    />
                 </div>
             </ConfirmationDialog>
+
             <ConfirmationDialog
                 open={startOpen}
                 onOpenChange={setStartOpen}
                 title="Mulai Melayani Pengunjung?"
                 description={`Apakah Anda yakin ingin mulai melayani pengunjung ini?\n\nPengunjung: ${visit.visitor?.name}\nLayanan: ${visit.service?.name}`}
-                confirmText="Mulai Melayani"
+                confirmText={pendingAction === 'start-service' ? 'Memproses...' : 'Mulai Melayani'}
                 loading={wfProcessing}
                 onConfirm={() => workflow('start-service', 'Pelayanan berhasil dimulai.', setStartOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-start">Catatan</Label>
-                    <textarea id="remarks-start" rows={2} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" placeholder="Tambahkan catatan (opsional)" value={wfData.remarks} onChange={(e) => setWfData('remarks', e.target.value)} disabled={wfProcessing} />
+                    <Label htmlFor="remarks-start" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Textarea
+                        id="remarks-start"
+                        rows={2}
+                        placeholder="Tambahkan catatan (opsional)"
+                        value={wfData.remarks}
+                        onChange={(e) => setWfData('remarks', e.target.value)}
+                        disabled={wfProcessing}
+                        className={inputCls}
+                    />
                 </div>
             </ConfirmationDialog>
+
             <ConfirmationDialog
                 open={completeOpen}
                 onOpenChange={setCompleteOpen}
                 title="Selesaikan Kunjungan?"
                 description={`Apakah Anda yakin ingin menyelesaikan kunjungan ini?\n\nPengunjung: ${visit.visitor?.name}\nLayanan: ${visit.service?.name}`}
-                confirmText="Selesaikan Kunjungan"
+                confirmText={pendingAction === 'complete' ? 'Memproses...' : 'Selesaikan Kunjungan'}
                 variant="default"
                 loading={wfProcessing}
                 onConfirm={() => workflow('complete', 'Kunjungan berhasil diselesaikan.', setCompleteOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-complete">Catatan</Label>
-                    <textarea id="remarks-complete" rows={2} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" placeholder="Tambahkan catatan (opsional)" value={wfData.remarks} onChange={(e) => setWfData('remarks', e.target.value)} disabled={wfProcessing} />
+                    <Label htmlFor="remarks-complete" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Textarea
+                        id="remarks-complete"
+                        rows={2}
+                        placeholder="Tambahkan catatan (opsional)"
+                        value={wfData.remarks}
+                        onChange={(e) => setWfData('remarks', e.target.value)}
+                        disabled={wfProcessing}
+                        className={inputCls}
+                    />
                 </div>
             </ConfirmationDialog>
-        </main>
         </AdminDashboardLayout>
     );
 }

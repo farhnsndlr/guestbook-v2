@@ -1,25 +1,37 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Calendar } from 'lucide-react';
+import { ArrowLeft, ClipboardList, User } from 'lucide-react';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { filterStaffByService } from '@/lib/appointment-status';
 import type { Service, Staff as StaffType, Visit } from '@/types';
 
 type Props = { visit: Visit; staff: StaffType[]; services: Service[] };
 
+function initials(name?: string | null): string {
+    return (name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? '')
+        .join('') || '?';
+}
+
 export default function VisitEdit({ visit, staff, services }: Props) {
     const { data, setData, put, processing, errors } = useForm({
-        staff_id: visit.staff_id, service_id: visit.service_id,
-        institution_name: visit.institution_name || '', visitor_position: visit.visitor_position || '',
-        institution_type: visit.institution_type || '', notes: visit.notes || '',
+        staff_id: visit.staff_id,
+        service_id: visit.service_id,
+        institution_name: visit.institution_name || '',
+        visitor_position: visit.visitor_position || '',
+        institution_type: visit.institution_type || '',
+        notes: visit.notes || '',
     });
 
     const filteredStaff = useMemo(
@@ -28,6 +40,7 @@ export default function VisitEdit({ visit, staff, services }: Props) {
     );
 
     const handleServiceChange = (val: string) => {
+        // If the currently selected staff is no longer valid for the new service, clear it
         const validStaff = filterStaffByService(staff, val);
         if (data.staff_id && !validStaff.some((s) => s.id === data.staff_id)) {
             setData('staff_id', '');
@@ -35,40 +48,197 @@ export default function VisitEdit({ visit, staff, services }: Props) {
         setData('service_id', val);
     };
 
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        put(`/visits/${visit.id}`, {
+            onSuccess: () => toast.success('Kunjungan berhasil diperbarui.'),
+            onError: () => toast.error('Periksa kembali formulir yang diisi.'),
+        });
+    };
+
+    const inputClass = 'h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40';
+    const labelClass = 'text-sm font-semibold text-[#404751]';
+    const textareaClass = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
+
     return (
         <AdminDashboardLayout>
             <Head title={`Ubah Kunjungan - ${visit.visitor?.name}`} />
-            <main className="flex flex-1 flex-col gap-4 p-4">
-                <div className="flex items-center gap-4"><Button variant="outline" size="icon" asChild><Link href="/visits"><ArrowLeft className="h-4 w-4" /></Link></Button><div><h1 className="text-2xl font-bold">Ubah Kunjungan</h1></div></div>
-                <div className="max-w-2xl"><Card><CardHeader><CardTitle className="flex items-center gap-2"><Calendar className="h-5 w-5 text-primary" />Informasi Kunjungan</CardTitle></CardHeader>
-                <CardContent><form onSubmit={(e) => { e.preventDefault(); put(`/visits/${visit.id}`, { onSuccess: () => toast.success('Kunjungan diperbarui.'), onError: () => toast.error('Periksa formulir.') }); }} className="space-y-6">
-                    <div className="space-y-2"><Label htmlFor="service_id">Layanan <span className="text-destructive">*</span></Label>
-                        <Select value={data.service_id} onValueChange={handleServiceChange}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>{services.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
-                        </Select><InputError message={errors.service_id} />
+
+            <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+                {/* Header */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/visits"
+                            aria-label="Kembali ke Kunjungan"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                        </Link>
+                        <div>
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Ubah Kunjungan</h1>
+                            <p className="mt-0.5 text-sm text-[#404751]">Perbarui informasi kunjungan.</p>
+                        </div>
                     </div>
-                    <div className="space-y-2"><Label htmlFor="staff_id">Pegawai <span className="text-destructive">*</span></Label>
-                        <Select value={data.staff_id} onValueChange={(v) => setData('staff_id', v)} disabled={!data.service_id}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                {!data.service_id ? (
-                                    <div className="px-2 py-4 text-sm text-muted-foreground text-center">Pilih layanan terlebih dahulu.</div>
-                                ) : filteredStaff.length === 0 ? (
-                                    <div className="px-2 py-4 text-sm text-muted-foreground text-center">Belum ada pegawai yang tersedia untuk layanan ini.</div>
-                                ) : (
-                                    filteredStaff.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)
-                                )}
-                            </SelectContent>
-                        </Select><InputError message={errors.staff_id} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2"><Label htmlFor="institution_name">Institusi</Label><Input id="institution_name" value={data.institution_name} onChange={(e) => setData('institution_name', e.target.value)} /></div>
-                        <div className="space-y-2"><Label htmlFor="visitor_position">Jabatan</Label><Input id="visitor_position" value={data.visitor_position} onChange={(e) => setData('visitor_position', e.target.value)} /></div>
-                    </div>
-                    <div className="space-y-2"><Label htmlFor="notes">Catatan</Label><textarea id="notes" rows={2} className="flex w-full rounded-md border px-3 py-2" value={data.notes} onChange={(e) => setData('notes', e.target.value)} /></div>
-                    <div className="flex justify-end gap-3 pt-4 border-t"><Button type="button" variant="outline" asChild><Link href="/visits">Batal</Link></Button><Button type="submit" disabled={processing}>{processing && <Spinner />}Simpan</Button></div>
-                </form></CardContent></Card></div>
+                </section>
+
+                {/* Form */}
+                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                    {/* Informasi Pengunjung */}
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                            <User className="h-4 w-4 text-[#067ac1]" />
+                            Informasi Pengunjung
+                        </h2>
+                        <div className="flex items-center gap-3 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3 neo-sunken">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1]">
+                                {initials(visit.visitor?.name)}
+                            </div>
+                            <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-[#0d1c2e]">
+                                    {visit.visitor?.name ?? '—'}
+                                </p>
+                                <p className="truncate text-xs text-[#404751]">
+                                    {[visit.visitor?.institution_name, visit.visitor?.phone].filter(Boolean).join(' · ') || '—'}
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Detail Kunjungan */}
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                            <ClipboardList className="h-4 w-4 text-[#067ac1]" />
+                            Detail Kunjungan
+                        </h2>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="service_id" className={labelClass}>
+                                    Layanan <span className="text-red-500">*</span>
+                                </Label>
+                                <Select value={data.service_id} onValueChange={handleServiceChange}>
+                                    <SelectTrigger id="service_id" className={inputClass}>
+                                        <SelectValue placeholder="Pilih layanan..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {services.map((s) => (
+                                            <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.service_id} />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="staff_id" className={labelClass}>
+                                    Pegawai <span className="text-red-500">*</span>
+                                </Label>
+                                <Select value={data.staff_id} onValueChange={(val) => setData('staff_id', val)} disabled={!data.service_id}>
+                                    <SelectTrigger id="staff_id" className={inputClass}>
+                                        <SelectValue placeholder={!data.service_id ? 'Pilih layanan terlebih dahulu.' : 'Pilih pegawai...'} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {!data.service_id ? (
+                                            <div className="px-2 py-4 text-sm text-[#404751] text-center">Pilih layanan terlebih dahulu.</div>
+                                        ) : filteredStaff.length === 0 ? (
+                                            <div className="px-2 py-4 text-sm text-[#404751] text-center">Belum ada pegawai yang tersedia untuk layanan ini.</div>
+                                        ) : (
+                                            filteredStaff.map((s) => (
+                                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                            ))
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.staff_id} />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="visitor_position" className={labelClass}>
+                                    Jabatan Pengunjung <span className="text-xs font-normal text-[#404751]/70">(Opsional)</span>
+                                </Label>
+                                <Input
+                                    id="visitor_position"
+                                    type="text"
+                                    placeholder="Jabatan di instansi"
+                                    value={data.visitor_position}
+                                    onChange={(e) => setData('visitor_position', e.target.value)}
+                                    className={inputClass}
+                                />
+                                <InputError message={errors.visitor_position} />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="institution_name" className={labelClass}>
+                                    Instansi <span className="text-xs font-normal text-[#404751]/70">(Opsional)</span>
+                                </Label>
+                                <Input
+                                    id="institution_name"
+                                    type="text"
+                                    placeholder="Nama instansi"
+                                    value={data.institution_name}
+                                    onChange={(e) => setData('institution_name', e.target.value)}
+                                    className={inputClass}
+                                />
+                                <InputError message={errors.institution_name} />
+                            </div>
+
+                            <div className="space-y-1.5 sm:col-span-2">
+                                <Label htmlFor="institution_type" className={labelClass}>
+                                    Jenis Instansi <span className="text-xs font-normal text-[#404751]/70">(Opsional)</span>
+                                </Label>
+                                <Input
+                                    id="institution_type"
+                                    type="text"
+                                    placeholder="Jenis instansi"
+                                    value={data.institution_type}
+                                    onChange={(e) => setData('institution_type', e.target.value)}
+                                    className={inputClass}
+                                />
+                                <InputError message={errors.institution_type} />
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Catatan */}
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                            <ClipboardList className="h-4 w-4 text-[#067ac1]" />
+                            Catatan
+                        </h2>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="notes" className={labelClass}>
+                                Catatan <span className="text-xs font-normal text-[#404751]/70">(Opsional)</span>
+                            </Label>
+                            <Textarea
+                                id="notes"
+                                placeholder="Catatan kunjungan..."
+                                value={data.notes}
+                                onChange={(e) => setData('notes', e.target.value)}
+                                rows={3}
+                                className={textareaClass}
+                            />
+                            <InputError message={errors.notes} />
+                        </div>
+                    </section>
+
+                    {/* Actions */}
+                    <section className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
+                        <Link
+                            href={`/visits/${visit.id}`}
+                            className="inline-flex h-11 items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-5 text-sm font-medium text-[#404751] neo-raised active:neo-recessed"
+                        >
+                            Batal
+                        </Link>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="h-11 rounded-xl bg-[#067ac1] px-5 text-sm font-medium text-white neo-raised hover:bg-[#067ac1]/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {processing ? <Spinner className="mr-2 h-4 w-4" /> : <ClipboardList className="mr-2 h-4 w-4" />}
+                            {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
+                        </Button>
+                    </section>
+                </form>
             </main>
         </AdminDashboardLayout>
     );

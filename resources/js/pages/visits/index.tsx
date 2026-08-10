@@ -1,18 +1,28 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CheckCircle2, Clock, Eye, MoreHorizontal, Pencil, Plus, Search, Trash2, Users, XCircle } from 'lucide-react';
+import { CalendarSearch, ClipboardList, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import { visitStatusLabel, visitStatusVariant, VISIT_STATUS } from '@/lib/visit-status';
+import { visitStatusConfig, VISIT_STATUS } from '@/lib/visit-status';
 import type { PaginatedData, Staff as StaffType, Visit, VisitFilters } from '@/types';
+import { cn } from '@/lib/utils';
 
 type Props = {
     visits: PaginatedData<Visit>;
@@ -21,11 +31,127 @@ type Props = {
     can: { create: boolean; update: boolean; delete: boolean };
 };
 
-const sourceLabel: Record<string, string> = { 'Walk-in': 'Walk-in', Appointment: 'Janji Temu' };
+function initials(name?: string | null): string {
+    return (name ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? '')
+        .join('') || '?';
+}
 
-const statusBadge = (status: string) => {
-    return <Badge variant={visitStatusVariant(status)}>{visitStatusLabel(status)}</Badge>;
-};
+function StatusDot({ variant }: { variant: string }) {
+    const dotColors: Record<string, string> = {
+        default: 'bg-blue-500',
+        destructive: 'bg-red-500',
+        secondary: 'bg-gray-400',
+        warning: 'bg-amber-500',
+        success: 'bg-green-500',
+        info: 'bg-blue-500',
+    };
+
+    return (
+        <span className={cn(
+            'mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full',
+            dotColors[variant] ?? 'bg-gray-400',
+        )} />
+    );
+}
+
+function StatusBadge({ status }: { status: string }) {
+    const config = visitStatusConfig(status);
+
+    return (
+        <span className="inline-flex items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium">
+            <StatusDot variant={config.variant} />
+            <span className={config.textColor}>{config.label}</span>
+        </span>
+    );
+}
+
+function VisitorIdentity({ visitor }: { visitor?: Visit['visitor'] }) {
+    return (
+        <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1] neo-sunken">
+                {initials(visitor?.name)}
+            </div>
+            <div className="min-w-0">
+                <Link
+                    href={`/visits/${visitor?.id}`}
+                    className="block truncate text-sm font-semibold text-[#0d1c2e] hover:text-[#067ac1]"
+                >
+                    {visitor?.name ?? '-'}
+                </Link>
+                <p className="truncate text-xs text-[#404751]">{visitor?.institution_name || '—'}</p>
+            </div>
+        </div>
+    );
+}
+
+function formatSchedule(iso: string): { date: string; time: string } {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return { date: iso, time: '' };
+    return {
+        date: d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+        time: d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+    };
+}
+
+function RowActions({
+    visit,
+    canUpdate,
+    canDelete,
+    onDelete,
+}: {
+    visit: Visit;
+    canUpdate: boolean;
+    canDelete: boolean;
+    onDelete: (visit: Visit) => void;
+}) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Aksi kunjungan"
+                    className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                >
+                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="6" r="1.5" />
+                        <circle cx="12" cy="12" r="1.5" />
+                        <circle cx="12" cy="18" r="1.5" />
+                    </svg>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+                <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                    <Link href={`/visits/${visit.id}`} className="flex items-center gap-2">
+                        <Eye className="h-4 w-4" />
+                        Lihat Detail
+                    </Link>
+                </DropdownMenuItem>
+                {canUpdate && (
+                    <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                        <Link href={`/visits/${visit.id}/edit`} className="flex items-center gap-2">
+                            <Pencil className="h-4 w-4" />
+                            Ubah
+                        </Link>
+                    </DropdownMenuItem>
+                )}
+                {canDelete && (
+                    <DropdownMenuItem
+                        onClick={() => onDelete(visit)}
+                        className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                        Hapus
+                    </DropdownMenuItem>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
 
 export default function VisitIndex({ visits, staff, filters, can }: Props) {
     const [search, setSearch] = useState(filters.search || '');
@@ -60,69 +186,265 @@ export default function VisitIndex({ visits, staff, filters, can }: Props) {
         });
     };
 
+    const hasFilter = Boolean(search) || statusFilter !== 'all' || sourceFilter !== 'all' || staffFilter !== 'all';
+
+    const resetFilters = () => {
+        setSearch('');
+        setStatusFilter('all');
+        setSourceFilter('all');
+        setStaffFilter('all');
+        router.get('/visits', {}, { preserveState: true, replace: true });
+    };
+
+    const sortArrow = (field: string) =>
+        sortBy === field ? (
+            <span className="text-[#067ac1]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+        ) : null;
+
     return (
         <AdminDashboardLayout>
-            <Head title="Daftar Kunjungan" />
-            <main className="flex flex-1 flex-col gap-4 p-4">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div><h1 className="text-2xl font-bold tracking-tight">Daftar Kunjungan</h1><p className="text-sm text-muted-foreground">Kelola kunjungan walk-in dan janji temu.</p></div>
-                    {can.create && <Button asChild className="gap-2"><Link href="/visits/create"><Plus className="h-4 w-4" />Tambah Kunjungan</Link></Button>}
-                </div>
-                <Card><CardContent className="p-4">
-                    <form onSubmit={(e) => { e.preventDefault(); applyFilters(); }} className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" placeholder="Cari..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" /></div>
-                        <div className="flex items-center gap-2">
+            <Head title="Kunjungan" />
+
+            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+                {/* Header */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Kunjungan</h1>
+                            <p className="mt-0.5 text-sm text-[#404751]">Kelola dan pantau seluruh kunjungan pengunjung.</p>
+                        </div>
+
+                        {can.create && (
+                            <Link
+                                href="/visits/create"
+                                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed"
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                Tambah Kunjungan
+                            </Link>
+                        )}
+                    </div>
+                </section>
+
+                {/* Search & Filters */}
+                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-sunken">
+                    <form onSubmit={(e) => { e.preventDefault(); applyFilters(); }} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#404751]" />
+                            <Input
+                                type="search"
+                                aria-label="Cari kunjungan"
+                                placeholder="Cari pengunjung, layanan, atau tujuan..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="h-10 rounded-lg border border-white/40 bg-[#f0f2f5] pl-9 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                            />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
                             <Select value={sourceFilter} onValueChange={(v) => { setSourceFilter(v); applyFilters({ visit_source: v !== 'all' ? v : undefined }); }}>
-                                <SelectTrigger className="w-[140px]"><SelectValue placeholder="Sumber" /></SelectTrigger>
-                                <SelectContent><SelectItem value="all">Semua</SelectItem><SelectItem value="Walk-in">Walk-in</SelectItem><SelectItem value="Appointment">Janji Temu</SelectItem></SelectContent>
-                            </Select>
-                            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); applyFilters({ visit_status: v !== 'all' ? v : undefined }); }}>
-                                <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                                <SelectTrigger aria-label="Filter sumber" className="h-10 w-[140px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                    <SelectValue />
+                                </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">Semua</SelectItem>
+                                    <SelectItem value="all">Semua Sumber</SelectItem>
+                                    <SelectItem value="Walk-in">Walk-in</SelectItem>
+                                    <SelectItem value="Appointment">Janji Temu</SelectItem>
+                                </SelectContent>
+                            </Select>
+
+                            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); applyFilters({ visit_status: v !== 'all' ? v : undefined }); }}>
+                                <SelectTrigger aria-label="Filter status" className="h-10 w-[150px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua Status</SelectItem>
                                     {Object.entries(VISIT_STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                            <Button type="submit" variant="secondary">Cari</Button>
+
+                            <Select value={staffFilter} onValueChange={(v) => { setStaffFilter(v); applyFilters({ staff_id: v !== 'all' ? v : undefined }); }}>
+                                <SelectTrigger aria-label="Filter pegawai" className="h-10 w-[150px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua Pegawai</SelectItem>
+                                    {staff.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+
+                            <Button
+                                type="submit"
+                                className="h-10 rounded-lg bg-[#067ac1] px-4 text-sm text-white neo-raised active:neo-recessed"
+                            >
+                                Cari
+                            </Button>
+
+                            {hasFilter && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={resetFilters}
+                                    className="h-10 rounded-lg px-3 text-sm text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]"
+                                >
+                                    Reset
+                                </Button>
+                            )}
                         </div>
                     </form>
-                </CardContent></Card>
+                </section>
 
+                {/* Data Surface */}
                 {visits.data.length === 0 ? (
-                    <Card className="flex flex-col items-center justify-center p-12 text-center">
-                        <Users className="h-8 w-8 text-muted-foreground" />
-                        <h3 className="mt-4 text-lg font-semibold">Tidak ada kunjungan</h3>
-                    </Card>
+                    <section className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-6 py-12 text-center neo-sunken">
+                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-[#404751]/45 neo-raised">
+                            {hasFilter ? <CalendarSearch className="h-6 w-6" /> : <ClipboardList className="h-6 w-6" />}
+                        </div>
+                        <h3 className="text-sm font-semibold text-[#0d1c2e]">
+                            {hasFilter ? 'Kunjungan Tidak Ditemukan' : 'Belum Ada Kunjungan'}
+                        </h3>
+                        <p className="mt-1 text-xs text-[#404751]">
+                            {hasFilter
+                                ? 'Tidak ada kunjungan yang sesuai dengan pencarian atau filter.'
+                                : 'Belum ada data kunjungan yang tersedia.'}
+                        </p>
+                        {hasFilter ? (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 text-xs font-medium text-[#067ac1] neo-raised active:neo-recessed"
+                            >
+                                Reset Filter
+                            </button>
+                        ) : can.create ? (
+                            <Link
+                                href="/visits/create"
+                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed"
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                Tambah Kunjungan
+                            </Link>
+                        ) : null}
+                    </section>
                 ) : (
-                    <Card><div className="overflow-x-auto"><table className="w-full text-left text-sm">
-                        <thead className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                            <tr><th className="px-6 py-3.5">Pengunjung</th><th className="hidden px-6 py-3.5 md:table-cell">Sumber</th><th className="hidden px-6 py-3.5 md:table-cell">Pegawai</th><th className="hidden px-6 py-3.5 md:table-cell">Institusi</th><th className="px-6 py-3.5">Status</th><th className="px-6 py-3.5 text-right">Aksi</th></tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {visits.data.map((v) => (
-                                <tr key={v.id} className="hover:bg-muted/40">
-                                    <td className="px-6 py-4"><Link href={`/visits/${v.id}`} className="font-medium hover:underline">{v.visitor?.name}</Link></td>
-                                    <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">{sourceLabel[v.visit_source]}</td>
-                                    <td className="hidden px-6 py-4 text-muted-foreground md:table-cell">{v.staff?.name}</td>
-                                    <td className="hidden px-6 py-4 text-muted-foreground md:table-cell max-w-[150px] truncate">{v.institution_name || '-'}</td>
-                                    <td className="px-6 py-4">{statusBadge(v.visit_status)}</td>
-                                    <td className="px-6 py-4 text-right">
-                                        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem asChild><Link href={`/visits/${v.id}`} className="gap-2"><Eye className="h-4 w-4" />Lihat Detail</Link></DropdownMenuItem>
-                                                {can.update && <DropdownMenuItem asChild><Link href={`/visits/${v.id}/edit`} className="gap-2"><Pencil className="h-4 w-4" />Ubah</Link></DropdownMenuItem>}
-                                                {can.delete && <DropdownMenuItem onClick={() => handleDelete(v)} className="gap-2 text-destructive focus:text-destructive"><Trash2 className="h-4 w-4" />Hapus</DropdownMenuItem>}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table></div>
-                    <div className="border-t px-6"><Pagination links={visits.links} from={visits.from} to={visits.to} total={visits.total} /></div></Card>
+                    <section className="overflow-hidden rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken">
+                        {/* Desktop Table */}
+                        <div className="hidden lg:block">
+                            <table className="w-full text-left text-sm">
+                                <thead>
+                                    <tr className="border-b border-white/40 text-xs uppercase tracking-wide text-[#404751]">
+                                        <th className="px-4 py-3 font-semibold">Pengunjung</th>
+                                        <th className="px-4 py-3 font-semibold">Layanan</th>
+                                        <th className="hidden px-4 py-3 font-semibold xl:table-cell">Pegawai</th>
+                                        <th
+                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-[#067ac1]"
+                                            onClick={() => { const next = sortBy === 'created_at' && sortDirection === 'asc' ? 'desc' : 'asc'; setSortBy('created_at'); setSortDirection(next); applyFilters({ sort_by: 'created_at', sort_direction: next }); }}
+                                        >
+                                            <span className="flex items-center gap-1">Tanggal {sortArrow('created_at')}</span>
+                                        </th>
+                                        <th className="px-4 py-3 font-semibold">Status</th>
+                                        <th className="px-4 py-3 text-right font-semibold">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/30">
+                                    {visits.data.map((v) => (
+                                        <tr key={v.id} className="hover:bg-[#067ac1]/[0.02]">
+                                            <td className="px-4 py-3">
+                                                <VisitorIdentity visitor={v.visitor} />
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <p className="truncate text-sm font-medium text-[#0d1c2e]">{v.service?.name ?? '-'}</p>
+                                                {v.service?.code && <p className="text-xs text-[#404751]">{v.service.code}</p>}
+                                            </td>
+                                            <td className="hidden px-4 py-3 text-xs text-[#404751] xl:table-cell">
+                                                {v.staff?.name ?? <span className="italic text-[#404751]/60">Belum ditugaskan</span>}
+                                            </td>
+                                            <td className="px-4 py-3 text-xs text-[#404751]">
+                                                {formatSchedule(v.created_at).date}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <StatusBadge status={v.visit_status} />
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <RowActions
+                                                    visit={v}
+                                                    canUpdate={can.update}
+                                                    canDelete={can.delete}
+                                                    onDelete={handleDelete}
+                                                />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Tablet / Mobile Cards */}
+                        <div className="divide-y divide-white/30 lg:hidden">
+                            {visits.data.map((v) => {
+                                const schedule = formatSchedule(v.created_at);
+                                return (
+                                    <div key={v.id} className="flex items-start justify-between gap-3 p-4">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1] neo-sunken">
+                                                    {initials(v.visitor?.name)}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <Link href={`/visits/${v.id}`} className="block truncate text-sm font-semibold text-[#0d1c2e]">
+                                                        {v.visitor?.name ?? '-'}
+                                                    </Link>
+                                                    <p className="truncate text-xs text-[#404751]">
+                                                        {v.visitor?.institution_name || 'Tanpa instansi'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="mt-2 space-y-0.5">
+                                                <p className="truncate text-sm font-medium text-[#0d1c2e]">{v.service?.name ?? '-'}</p>
+                                                <p className="truncate text-xs text-[#404751]">{v.staff?.name ?? 'Belum ditugaskan'}</p>
+                                                <p className="text-xs text-[#404751]">{schedule.date} · {schedule.time}</p>
+                                            </div>
+                                            <div className="mt-2">
+                                                <StatusBadge status={v.visit_status} />
+                                            </div>
+                                        </div>
+                                        <div className="shrink-0">
+                                            <RowActions
+                                                visit={v}
+                                                canUpdate={can.update}
+                                                canDelete={can.delete}
+                                                onDelete={handleDelete}
+                                            />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Pagination */}
+                        <div className="border-t border-white/40 p-4">
+                            <Pagination
+                                links={visits.links}
+                                from={visits.from}
+                                to={visits.to}
+                                total={visits.total}
+                            />
+                        </div>
+                    </section>
                 )}
             </main>
-            <ConfirmationDialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen} title="Hapus Kunjungan" description={`Hapus kunjungan "${selected?.visitor?.name}"?`} confirmText="Hapus" variant="destructive" loading={isDeleting} onConfirm={handleConfirmDelete} />
+
+            {/* Confirmation Dialog */}
+            <ConfirmationDialog
+                open={deleteModalOpen}
+                onOpenChange={setDeleteModalOpen}
+                title="Hapus Kunjungan"
+                description={`Hapus kunjungan "${selected?.visitor?.name}"?`}
+                confirmText="Hapus"
+                variant="destructive"
+                loading={isDeleting}
+                onConfirm={handleConfirmDelete}
+            />
         </AdminDashboardLayout>
     );
 }

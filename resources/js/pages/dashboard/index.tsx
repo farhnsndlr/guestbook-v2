@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
+    AlertCircle,
     ArrowRight,
     CalendarDays,
     CheckCheck,
@@ -37,6 +38,7 @@ type Props = {
     can: {
         create_visit: boolean;
     };
+    staff_profile_linked: boolean;
 };
 
 type DashboardPageProps = Props & {
@@ -251,6 +253,7 @@ export default function Dashboard({
     latestVisits,
     latestFeedback,
     can,
+    staff_profile_linked,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
 
@@ -296,6 +299,18 @@ export default function Dashboard({
                     </div>
                 </section>
 
+                {!staff_profile_linked ? (
+                    <section className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-6 py-16 text-center neo-sunken">
+                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-amber-500 neo-raised">
+                            <AlertCircle className="h-6 w-6" />
+                        </div>
+                        <h3 className="text-sm font-semibold text-[#0d1c2e]">Profil Pegawai Belum Terhubung</h3>
+                        <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#404751]">
+                            Akun Anda belum terhubung dengan data pegawai. Hubungi administrator untuk menghubungkan akun Anda dengan profil pegawai.
+                        </p>
+                    </section>
+                ) : (
+                <>
                 {/* KPI Cards */}
                 <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {primaryMetrics.map((metric) => (
@@ -417,6 +432,8 @@ export default function Dashboard({
                         </div>
                     )}
                 </SectionCard>
+                </>
+                )}
             </main>
         </AdminDashboardLayout>
     );

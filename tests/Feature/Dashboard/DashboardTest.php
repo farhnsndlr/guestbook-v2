@@ -196,6 +196,7 @@ test('staff receives only assigned dashboard data', function () {
         ->where('summary.walk_in_today', 1)
         ->where('summary.waiting', 1)
         ->where('summary.no_show', 1)
+        ->where('staff_profile_linked', true)
         ->has('latestAppointments', 1)
         ->where('latestAppointments.0.id', $appointmentA->id)
         ->where('latestAppointments.0.purpose', 'Appointment A')
@@ -226,6 +227,7 @@ test('staff without linked staff profile receives no dashboard records', functio
         ->where('summary.in_service', 0)
         ->where('summary.completed', 0)
         ->where('summary.no_show', 0)
+        ->where('staff_profile_linked', false)
         ->has('latestAppointments', 0)
         ->has('latestVisits', 0)
         ->has('latestFeedback', 0),

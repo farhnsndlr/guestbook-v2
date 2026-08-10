@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RoleName;
 use App\Models\Appointment;
+use App\Models\User;
 use App\Models\Visit;
 use App\Services\DashboardService;
 use Illuminate\Http\Request;
@@ -55,6 +57,21 @@ class DashboardController extends Controller
             'can' => [
                 'create_visit' => $request->user()?->can('create', Visit::class) ?? false,
             ],
+            'staff_profile_linked' => $this->staffProfileLinked($user),
         ]);
+    }
+
+    /**
+     * A Staff-role user whose account is not linked to a Staff profile must not
+     * be presented with empty operational data. Their dashboard is scoped to
+     * nothing (see DashboardService), so surface the unlinked state explicitly.
+     */
+    private function staffProfileLinked(?User $user): bool
+    {
+        if (! $user || ! $user->hasRole(RoleName::STAFF->value)) {
+            return true;
+        }
+
+        return $user->staff !== null;
     }
 }

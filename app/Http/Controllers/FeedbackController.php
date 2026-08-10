@@ -46,6 +46,13 @@ class FeedbackController extends Controller
             ]);
         }
 
+        // Staff see only feedback for visits assigned to their own Staff profile.
+        $staff = null;
+        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office', 'Management'])) {
+            $staff = $user->staff;
+        }
+        $filters['staff_id'] = $staff?->id;
+
         $feedback = $this->feedbackService->list($filters, 10);
 
         return Inertia::render('feedback/index', [

@@ -1,8 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Star, MessageSquare, Calendar, User, CheckCircle } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, Star, MessageSquare, Calendar, User, CheckCircle } from 'lucide-react';
+import { useRef, useState } from 'react';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
+import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import { Spinner } from '@/components/ui/spinner';
+import { onRatingKey } from '@/lib/rating';
 import { show } from '@/routes/feedback';
 import type { Feedback, PaginatedData } from '@/types';
 
@@ -40,6 +42,7 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
     const [rating, setRating] = useState(0);
     const [comment, setComment] = useState('');
     const [clientError, setClientError] = useState('');
+    const ratingRef = useRef<HTMLDivElement>(null);
 
     const { data: formData, setData: setFormData, post, processing, errors, clearErrors } = useForm({
         rating: '',
@@ -59,15 +62,18 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
     };
 
     const renderStars = (count: number) => (
-        <div className="flex items-center gap-0.5" aria-label={`Rating ${count} dari 5`}>
-            {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                    key={star}
-                    className={`w-4 h-4 ${star <= count ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}
-                    strokeWidth={1.5}
-                />
-            ))}
-        </div>
+        <span className="inline-flex items-center gap-1" aria-label={`Rating ${count} dari 5`}>
+            <span className="flex items-center gap-0.5" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                        key={star}
+                        className={`w-4 h-4 ${star <= count ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}
+                        strokeWidth={1.5}
+                    />
+                ))}
+            </span>
+            <span className="text-xs text-[#404751]">{count}/5</span>
+        </span>
     );
 
     // ── Form Handlers ──
@@ -82,6 +88,11 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
         setFormData('rating', '');
         setFormData('comment', '');
         setFormOpen(true);
+    };
+
+    const setRatingValue = (value: number) => {
+        setRating(value);
+        setClientError('');
     };
 
     const closeForm = () => {
@@ -170,9 +181,7 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                                                 )}
                                             </div>
                                             <div className="shrink-0 flex items-center text-[#404751]/30 group-hover:text-[#067ac1] transition-colors pt-1">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="m9 18 6-6-6-6"/>
-                                                </svg>
+                                                <ChevronRight className="w-4 h-4" />
                                             </div>
                                         </div>
                                     </Link>
@@ -250,181 +259,124 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
             </div>
 
             {/* ── Feedback Form Modal ── */}
-            {formOpen && formVisit && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full border border-white/40 flex flex-col items-center text-center max-h-[90vh] overflow-y-auto">
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-2">
-                            Bagaimana Pengalaman Kunjungan Anda?
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-6">
-                            Berikan penilaian untuk membantu kami meningkatkan kualitas layanan.
-                        </p>
-
-                        {/* Visit context */}
-                        <div className="w-full space-y-2 text-sm text-[#404751] mb-6 text-left bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 p-4">
-                            <div className="flex justify-between"><span className="text-[#404751]/70">Layanan</span><span className="font-medium">{formVisit.service?.name ?? '-'}</span></div>
-                            <div className="flex justify-between"><span className="text-[#404751]/70">Pegawai</span><span className="font-medium">{formVisit.staff?.name ?? '-'}</span></div>
-                            <div className="flex justify-between"><span className="text-[#404751]/70">Tanggal</span><span className="font-medium">{formatDate(formVisit.completed_at)}</span></div>
-                        </div>
-
-                        {/* Rating */}
-                        <div className="w-full mb-5">
-                            <label className="text-xs font-semibold text-[#404751]/70 pl-1 mb-2 block text-left">
-                                Penilaian <span className="text-red-400">*</span>
-                            </label>
-                            <div className="flex items-center justify-center gap-1.5 mb-2">
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                    <button
-                                        key={star}
-                                        type="button"
-                                        disabled={processing}
-                                        onClick={() => { setRating(star); setClientError(''); }}
-                                        onMouseEnter={() => setHoverRating(star)}
-                                        onMouseLeave={() => setHoverRating(0)}
-                                        className="p-1 focus:outline-none"
-                                        aria-label={`Rating ${star}`}
-                                    >
-                                        <Star
-                                            className={`w-8 h-8 sm:w-10 sm:h-10 transition-colors ${
-                                                star <= (hoverRating || rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'
-                                            }`}
-                                            strokeWidth={1.5}
-                                        />
-                                    </button>
-                                ))}
-                            </div>
-                            {rating > 0 && (
-                                <p className="text-xs font-medium text-amber-600">{ratingLabels[rating]}</p>
-                            )}
-                            {clientError && (
-                                <p className="text-sm font-medium text-red-500 mt-2">{clientError}</p>
-                            )}
-                            {errors.rating && (
-                                <p className="text-sm font-medium text-red-500 mt-2">{errors.rating}</p>
-                            )}
-                        </div>
-
-                        {/* Comment */}
-                        <div className="w-full mb-6 text-left">
-                            <label htmlFor="fb-comment" className="text-xs font-semibold text-[#404751]/70 pl-1 mb-2 block">
-                                Komentar atau Saran
-                            </label>
-                            <textarea
-                                id="fb-comment"
-                                rows={4}
-                                value={comment}
-                                onChange={(e) => setComment(e.target.value)}
-                                disabled={processing}
-                                maxLength={5000}
-                                placeholder="Ceritakan pengalaman atau saran Anda (opsional)"
-                                className="w-full bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all resize-none"
-                            />
-                            <p className="text-[10px] text-[#404751]/40 text-right mt-1">
-                                {comment.length} / 5000
-                            </p>
-                            {errors.comment && (
-                                <p className="text-sm font-medium text-red-500 mt-1">
-                                    {typeof errors.comment === 'string' && errors.comment.includes('5000') ? 'Komentar tidak boleh lebih dari 5000 karakter.' : errors.comment}
-                                </p>
-                            )}
-                        </div>
-
-                        {/* Buttons */}
-                        <div className="flex gap-3 w-full">
-                            <button
-                                type="button"
-                                onClick={closeForm}
-                                disabled={processing}
-                                className="flex-1 flex items-center justify-center h-[52px] px-4 bg-[#f0f2f5] text-[#404751] neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50"
-                            >
-                                Kembali
-                            </button>
-                            <button
-                                type="button"
-                                onClick={goToConfirm}
-                                disabled={processing}
-                                className="flex-1 flex items-center justify-center h-[52px] px-4 bg-[#067ac1] text-white rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold hover:bg-[#0568a5] active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Kirim Feedback
-                            </button>
-                        </div>
+            <VisitorConfirmModal
+                open={formOpen}
+                onClose={closeForm}
+                title="Bagaimana Pengalaman Kunjungan Anda?"
+                description="Berikan penilaian untuk membantu kami meningkatkan kualitas layanan."
+            >
+                {/* Visit context */}
+                {formVisit && (
+                    <div className="w-full space-y-2 text-sm text-[#404751] mb-6 text-left bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 p-4">
+                        <div className="flex justify-between"><span className="text-[#404751]/70">Layanan</span><span className="font-medium">{formVisit.service?.name ?? '-'}</span></div>
+                        <div className="flex justify-between"><span className="text-[#404751]/70">Pegawai</span><span className="font-medium">{formVisit.staff?.name ?? '-'}</span></div>
+                        <div className="flex justify-between"><span className="text-[#404751]/70">Tanggal</span><span className="font-medium">{formVisit.completed_at ? formatDate(formVisit.completed_at) : '-'}</span></div>
                     </div>
-                    <div className="absolute inset-0 -z-10" onClick={() => !processing && closeForm()} />
+                )}
+
+                {/* Rating (keyboard-accessible slider) */}
+                <div className="w-full mb-5">
+                    <span id="fb-rating-label" className="text-xs font-semibold text-[#404751]/70 pl-1 mb-2 block text-left">
+                        Penilaian <span className="text-red-400">*</span>
+                    </span>
+                    <div
+                        ref={ratingRef}
+                        role="slider"
+                        aria-labelledby="fb-rating-label"
+                        aria-valuemin={1}
+                        aria-valuemax={5}
+                        aria-valuenow={rating}
+                        aria-valuetext={rating > 0 ? `${rating} dari 5, ${ratingLabels[rating] ?? ''}` : 'Belum dipilih'}
+                        tabIndex={processing ? -1 : 0}
+                        aria-disabled={processing}
+                        onKeyDown={(e) => onRatingKey(e.key, rating, setRatingValue)}
+                        onClick={() => ratingRef.current?.focus()}
+                        className="flex items-center justify-center gap-1.5 mb-2 py-1 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
+                    >
+                        {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                                key={star}
+                                onMouseEnter={() => setHoverRating(star)}
+                                onMouseLeave={() => setHoverRating(0)}
+                                onClick={() => setRatingValue(star)}
+                                className={`w-8 h-8 sm:w-10 sm:h-10 transition-colors ${
+                                    star <= (hoverRating || rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'
+                                }`}
+                                strokeWidth={1.5}
+                            />
+                        ))}
+                    </div>
+                    <p className="text-xs font-medium text-amber-600 min-h-4">{rating > 0 ? ratingLabels[rating] : ''}</p>
+                    {clientError && (
+                        <p className="text-sm font-medium text-red-500 mt-2">{clientError}</p>
+                    )}
+                    {errors.rating && (
+                        <p className="text-sm font-medium text-red-500 mt-2">{errors.rating}</p>
+                    )}
                 </div>
-            )}
+
+                {/* Comment */}
+                <div className="w-full mb-6 text-left">
+                    <label htmlFor="fb-comment" className="text-xs font-semibold text-[#404751]/70 pl-1 mb-2 block">
+                        Komentar atau Saran
+                    </label>
+                    <textarea
+                        id="fb-comment"
+                        rows={4}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        disabled={processing}
+                        maxLength={5000}
+                        placeholder="Ceritakan pengalaman atau saran Anda (opsional)"
+                        className="w-full bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all resize-none"
+                    />
+                    <p className="text-xs text-[#404751]/40 text-right mt-1">{comment.length} / 5000</p>
+                    {errors.comment && (
+                        <p className="text-sm font-medium text-red-500 mt-1">
+                            {typeof errors.comment === 'string' && errors.comment.includes('5000') ? 'Komentar tidak boleh lebih dari 5000 karakter.' : errors.comment}
+                        </p>
+                    )}
+                </div>
+            </VisitorConfirmModal>
 
             {/* ── Confirmation Modal ── */}
-            {confirmOpen && formVisit && (
-                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-white/40 flex flex-col items-center text-center">
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
-                            Konfirmasi Feedback
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-6">
-                            Pastikan penilaian dan masukan yang Anda berikan sudah sesuai.
-                        </p>
-
-                        <div className="w-full space-y-3 text-sm text-[#404751] mb-6 text-left">
-                            <div className="flex justify-between border-b border-white/30 pb-2">
-                                <span className="text-[#404751]/70">Rating</span>
-                                <span className="flex items-center gap-0.5">
-                                    {renderStars(rating)}
-                                    <span className="ml-1 font-medium text-amber-600">{ratingLabels[rating]}</span>
-                                </span>
-                            </div>
-                            {comment && (
-                                <div className="border-b border-white/30 pb-2">
-                                    <span className="text-[#404751]/70 block mb-1">Komentar</span>
-                                    <p className="text-[#0d1c2e] whitespace-pre-wrap break-words">{comment}</p>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="flex gap-3 w-full">
-                            <button
-                                type="button"
-                                onClick={() => setConfirmOpen(false)}
-                                className="flex-1 flex items-center justify-center h-[52px] px-4 bg-[#f0f2f5] text-[#404751] neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
-                            >
-                                Kembali
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSubmit}
-                                disabled={processing}
-                                className="flex-1 flex items-center justify-center gap-2 h-[52px] px-4 bg-[#067ac1] text-white rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold hover:bg-[#0568a5] active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                {processing && <Spinner className="w-4 h-4" />}
-                                {processing ? 'Mengirim...' : 'Kirim Feedback'}
-                            </button>
-                        </div>
+            <VisitorConfirmModal
+                open={confirmOpen}
+                onClose={() => !processing && setConfirmOpen(false)}
+                title="Konfirmasi Feedback"
+                description="Pastikan penilaian dan masukan yang Anda berikan sudah sesuai."
+                confirmLabel="Kirim Feedback"
+                onConfirm={handleSubmit}
+                processing={processing}
+                processingLabel="Mengirim..."
+            >
+                <div className="w-full space-y-3 text-sm text-[#404751] mb-6 text-left">
+                    <div className="flex justify-between border-b border-white/30 pb-2">
+                        <span className="text-[#404751]/70">Rating</span>
+                        <span className="flex items-center gap-0.5">
+                            {renderStars(rating)}
+                            <span className="ml-1 font-medium text-amber-600">{ratingLabels[rating]}</span>
+                        </span>
                     </div>
+                    {comment && (
+                        <div className="border-b border-white/30 pb-2">
+                            <span className="text-[#404751]/70 block mb-1">Komentar</span>
+                            <p className="text-[#0d1c2e] whitespace-pre-wrap break-words">{comment}</p>
+                        </div>
+                    )}
                 </div>
-            )}
+            </VisitorConfirmModal>
 
             {/* ── Success Modal ── */}
-            {successOpen && (
-                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-white/40 flex flex-col items-center text-center">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 text-[#067ac1]">
-                            <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
-                            Feedback Berhasil Dikirim
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-6">
-                            Terima kasih atas penilaian dan masukan Anda. Feedback Anda telah berhasil dicatat.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => setSuccessOpen(false)}
-                            className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold hover:bg-[#0568a5] active:scale-[0.98] transition-all duration-200"
-                        >
-                            Baik, Saya Mengerti
-                        </button>
-                    </div>
-                </div>
-            )}
+            <VisitorConfirmModal
+                open={successOpen}
+                onClose={() => setSuccessOpen(false)}
+                title="Feedback Berhasil Dikirim"
+                description="Terima kasih atas penilaian dan masukan Anda. Feedback Anda telah berhasil dicatat."
+                dismissOnly
+                dismissLabel="Baik, Saya Mengerti"
+                icon={<CheckCircle className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />}
+            />
         </VisitorDashboardLayout>
     );
 }

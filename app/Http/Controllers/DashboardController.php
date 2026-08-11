@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\User;
@@ -24,25 +25,32 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        // Visitor dashboard
+        // Dashboard access requires the DASHBOARD_VIEW capability. RV, Staff,
+        // Administrator, Front Office, and Management all hold it; role-less
+        // authenticated users are denied the global operational dashboard.
+        if (! $user || ! $user->hasPermissionTo(PermissionName::DASHBOARD_VIEW->value)) {
+            abort(403);
+        }
+
+        // Visitor dashboard. An RV without a linked Visitor profile is denied —
+        // never a global fallback.
         if ($user && $user->hasRole('Registered Visitor')) {
+            abort_unless($user->visitor !== null, 403);
+
             $visitor = $user->visitor;
 
             // Route incomplete profiles to the completion/profile page
-            if (! $visitor || ! $visitor->isProfileComplete()) {
+            if (! $visitor->isProfileComplete()) {
                 return redirect()
                     ->route('profile.edit')
                     ->with('error', 'Lengkapi data diri Anda terlebih dahulu.');
             }
 
-            $latestAppointments = [];
-            if ($user->visitor) {
-                $latestAppointments = Appointment::where('visitor_id', $user->visitor->id)
-                    ->with(['service', 'staff'])
-                    ->latest('scheduled_at')
-                    ->take(3)
-                    ->get();
-            }
+            $latestAppointments = Appointment::where('visitor_id', $visitor->id)
+                ->with(['service', 'staff'])
+                ->latest('scheduled_at')
+                ->take(3)
+                ->get();
 
             return Inertia::render('dashboard/visitor', [
                 'latestAppointments' => $latestAppointments,

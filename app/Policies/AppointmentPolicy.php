@@ -63,12 +63,59 @@ class AppointmentPolicy
      */
     public function update(User $user, Appointment $appointment): bool
     {
-        // Registered visitors can only update their own appointments
+        // Registered visitors may edit their own appointment only while it is
+        // still Pending (pre-review). Approved/Rejected/Cancelled/No Show are
+        // locked; rescheduling must go through the review-gated workflow.
         if ($user->hasRole('Registered Visitor')) {
-            return $appointment->visitor->user_id === $user->id;
+            return $appointment->visitor->user_id === $user->id
+                && $appointment->status === 'Pending';
         }
 
         // Staff are isolated to their own assigned appointments
+        if ($user->hasRole(RoleName::STAFF->value)) {
+            return $this->isStaffOwner($user, $appointment);
+        }
+
+        return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+    }
+
+    /**
+     * Cancellation of an appointment.
+     *
+     * Registered Visitors may cancel their own Pending/Approved appointment
+     * (owner-based, mirroring the previous update()-driven cancel gate). Staff
+     * remain isolated to their own assigned appointments; other roles need the
+     * review permission.
+     */
+    public function cancel(User $user, Appointment $appointment): bool
+    {
+        if ($user->hasRole('Registered Visitor')) {
+            return $appointment->visitor->user_id === $user->id
+                && in_array($appointment->status, ['Pending', 'Approved'], true);
+        }
+
+        if ($user->hasRole(RoleName::STAFF->value)) {
+            return $this->isStaffOwner($user, $appointment);
+        }
+
+        return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+    }
+
+    /**
+     * Assignment-letter mutation (upload/delete) on an appointment.
+     *
+     * Assignment letters belong to the administrative workflow: Administrator,
+     * Front Office, Staff owner, and Management may manage them. Registered
+     * Visitors may only download (view) their own letter, never mutate it.
+     */
+    public function canManageLetter(User $user, Appointment $appointment): bool
+    {
+        // Registered Visitors never manage assignment letters.
+        if ($user->hasRole('Registered Visitor')) {
+            return false;
+        }
+
+        // Staff are isolated to their own assigned appointments.
         if ($user->hasRole(RoleName::STAFF->value)) {
             return $this->isStaffOwner($user, $appointment);
         }

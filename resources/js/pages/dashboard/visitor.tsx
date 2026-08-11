@@ -1,7 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
-import { CalendarPlus, Calendar, User as UserIcon } from 'lucide-react';
+import { CalendarPlus, Calendar, ChevronRight, User as UserIcon } from 'lucide-react';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { show as showAppointment } from '@/routes/appointments';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
 import type { Appointment } from '@/types';
 
 type Props = {
@@ -9,23 +10,13 @@ type Props = {
     latestAppointments: Appointment[];
 };
 
-const statusLabel: Record<string, string> = {
-    Pending: 'Menunggu Verifikasi',
-    Approved: 'Disetujui',
-    Rejected: 'Ditolak',
-    Cancelled: 'Dibatalkan',
-    'No Show': 'Tidak Hadir',
-};
-
-const statusDot: Record<string, string> = {
-    Pending: 'bg-amber-400',
-    Approved: 'bg-green-500',
-    Rejected: 'bg-red-400',
-    Cancelled: 'bg-gray-400',
-    'No Show': 'bg-red-500',
-};
-
 export default function VisitorDashboard({ auth, latestAppointments }: Props) {
+    // Next upcoming (future, non-terminal) appointment from the own-data list.
+    const now = Date.now();
+    const upcoming = latestAppointments
+        .filter((a) => new Date(a.scheduled_at).getTime() >= now && ['Pending', 'Approved'].includes(a.status))
+        .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())[0];
+
     const formatDate = (iso: string) => {
         const d = new Date(iso);
         if (isNaN(d.getTime())) return iso;
@@ -83,6 +74,34 @@ export default function VisitorDashboard({ auth, latestAppointments }: Props) {
                     </Link>
                 </div>
 
+                {/* Upcoming Appointment */}
+                {upcoming && (
+                    <div className="mb-6">
+                        <div className="flex items-center justify-between mb-3">
+                            <h2 className="text-lg font-bold text-[#0d1c2e]">Janji Temu Berikutnya</h2>
+                            <Link href={showAppointment({ appointment: upcoming.id }).url} className="text-sm font-semibold text-[#067ac1] hover:text-[#067ac1]/80">
+                                Lihat Janji Temu
+                            </Link>
+                        </div>
+                        <div className="bg-[#f0f2f5] neo-raised rounded-2xl p-5 border border-white/40">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h3 className="font-bold text-[#0d1c2e] text-base truncate">{upcoming.service?.name ?? '-'}</h3>
+                                    <p className="text-sm text-[#404751] mt-1">
+                                        {formatDate(upcoming.scheduled_at)} · {upcoming.staff?.name ?? '-'}
+                                    </p>
+                                </div>
+                                <div className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/50 border border-white self-start sm:self-auto">
+                                    <span className={`w-1.5 h-1.5 rounded-full ${appointmentStatusConfig(upcoming.status).dotColor}`} />
+                                    <span className="text-[11px] font-medium text-[#404751]">
+                                        {appointmentStatusConfig(upcoming.status).label}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Appointment Summary */}
                 <div>
                     <div className="flex items-center justify-between mb-4">
@@ -111,15 +130,13 @@ export default function VisitorDashboard({ auth, latestAppointments }: Props) {
                                         </div>
                                         <div className="shrink-0 flex items-center gap-2">
                                             <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/50 border border-white">
-                                                <span className={`w-1.5 h-1.5 rounded-full ${statusDot[apt.status] ?? 'bg-gray-400'}`} />
-                                                <span className="text-[10px] font-medium text-[#404751]">
-                                                    {statusLabel[apt.status] ?? apt.status}
+                                                <span className={`w-1.5 h-1.5 rounded-full ${appointmentStatusConfig(apt.status).dotColor}`} />
+                                                <span className="text-[11px] font-medium text-[#404751]">
+                                                    {appointmentStatusConfig(apt.status).label}
                                                 </span>
                                             </div>
                                             <div className="w-6 h-6 rounded-full neo-raised flex items-center justify-center text-[#404751]/50 group-hover:text-[#067ac1]">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="m9 18 6-6-6-6"/>
-                                                </svg>
+                                                <ChevronRight className="w-4 h-4" />
                                             </div>
                                         </div>
                                     </Link>

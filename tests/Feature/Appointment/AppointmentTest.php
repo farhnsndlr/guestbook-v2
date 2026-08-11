@@ -297,6 +297,102 @@ test('registered visitor cannot reschedule their own pending appointment', funct
     expect($appointment->logs()->count())->toBe(0);
 });
 
+test('registered visitor can update their own pending appointment', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    $visitor->update(['user_id' => $user->id]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => 'Pending',
+    ]);
+
+    $newSchedule = now()->addDays(4)->format('Y-m-d\TH:i');
+    $response = $this->actingAs($user)->put(route('appointments.update', $appointment), [
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => $newSchedule,
+        'purpose' => 'Konsultasi lanjutan',
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHas('success');
+    $appointment->refresh();
+    expect($appointment->scheduled_at->format('Y-m-d\TH:i'))->toBe($newSchedule);
+    expect($appointment->purpose)->toBe('Konsultasi lanjutan');
+    expect($appointment->logs()->count())->toBe(0);
+});
+
+test('registered visitor cannot update their own non-pending appointment', function (string $status) {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    $visitor->update(['user_id' => $user->id]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => $status,
+    ]);
+
+    $response = $this->actingAs($user)->put(route('appointments.update', $appointment), [
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(5)->format('Y-m-d\TH:i'),
+    ]);
+
+    $response->assertForbidden();
+    $appointment->refresh();
+    expect($appointment->status)->toBe($status);
+})->with(['Approved', 'Rejected', 'Cancelled', 'No Show']);
+
+test('registered visitor cannot update another visitors appointment', function () {
+    $userA = User::factory()->create();
+    $userA->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitorA, $staff, $service] = createAppointmentData();
+    $visitorA->update(['user_id' => $userA->id]);
+
+    $appointmentB = Appointment::factory()->create([
+        'visitor_id' => Visitor::factory()->create()->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => 'Pending',
+    ]);
+
+    $response = $this->actingAs($userA)->put(route('appointments.update', $appointmentB), [
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(5)->format('Y-m-d\TH:i'),
+    ]);
+
+    $response->assertForbidden();
+});
+
+test('registered visitor cannot delete another visitors appointment', function () {
+    $userA = User::factory()->create();
+    $userA->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitorA, $staff, $service] = createAppointmentData();
+    $visitorA->update(['user_id' => $userA->id]);
+
+    $appointmentB = Appointment::factory()->create([
+        'visitor_id' => Visitor::factory()->create()->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => 'Pending',
+    ]);
+
+    $this->actingAs($userA)->delete(route('appointments.destroy', $appointmentB))->assertForbidden();
+    $this->assertDatabaseHas('appointments', ['id' => $appointmentB->id]);
+});
+
 test('registered visitor cannot reschedule another visitors appointment', function () {
     $userA = User::factory()->create();
     $userA->assignRole(RoleName::REGISTERED_VISITOR->value);

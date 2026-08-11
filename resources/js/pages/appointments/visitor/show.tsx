@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FileText, AlertCircle, CheckCircle, XCircle, Clock, Calendar, CalendarPlus } from 'lucide-react';
+import { ArrowLeft, FileText, AlertCircle, CheckCircle, XCircle, Clock, Calendar, Pencil } from 'lucide-react';
 import { useState } from 'react';
-import { Spinner } from '@/components/ui/spinner';
+import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import type { Appointment } from '@/types';
 
@@ -24,6 +24,7 @@ type Props = {
     can: {
         update: boolean;
         delete: boolean;
+        cancel: boolean;
     };
 };
 
@@ -49,20 +50,13 @@ const statusBg: Record<string, string> = {
 };
 
 export default function VisitorAppointmentShow({ appointment, transitions, can }: Props) {
-    const canCancel = can.update && transitions.can_cancel;
-    const canReschedule = can.update && transitions.can_reschedule;
+    const canEdit = can.update;
+    const canCancel = can.cancel && transitions.can_cancel;
 
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
     const [cancelSuccess, setCancelSuccess] = useState(false);
 
-    const [rescheduleModalOpen, setRescheduleModalOpen] = useState(false);
-    const [rescheduleSuccess, setRescheduleSuccess] = useState(false);
-
     const { post: cancelPost, processing: cancelProcessing } = useForm();
-    const { data: rescheduleData, setData: setRescheduleData, post: reschedulePost, processing: rescheduleProcessing, errors: rescheduleErrors, clearErrors: clearRescheduleErrors } = useForm({
-        scheduled_at: '',
-        remarks: '',
-    });
 
     const formatDate = (iso: string) => {
         const d = new Date(iso);
@@ -97,21 +91,6 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
         });
     };
 
-    const handleReschedule = () => {
-        if (!rescheduleData.scheduled_at) {
-            return;
-        }
-        reschedulePost(`/appointments/${appointment.id}/reschedule`, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setRescheduleModalOpen(false);
-                setRescheduleSuccess(true);
-                setRescheduleData('scheduled_at', '');
-                setRescheduleData('remarks', '');
-            },
-        });
-    };
-
     const status = appointment.status;
     const letter = appointment.assignment_letter;
 
@@ -119,182 +98,46 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
         <VisitorDashboardLayout>
             <Head title="Detail Janji Temu" />
 
-            {/* Cancel Success Overlay */}
-            {cancelSuccess && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-white/40 flex flex-col items-center text-center">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 text-[#067ac1]">
-                            <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
-                            Janji Temu Dibatalkan
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-6 max-w-[320px]">
-                            Janji temu berhasil dibatalkan.
-                        </p>
-                        <Link
-                            href="/appointments"
-                            className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold hover:bg-[#0568a5] active:scale-[0.98] transition-all duration-200"
-                        >
-                            Kembali ke Janji Temu Saya
-                        </Link>
-                    </div>
-                </div>
-            )}
-
-            {/* Reschedule Success Overlay */}
-            {rescheduleSuccess && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-white/40 flex flex-col items-center text-center">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 text-[#067ac1]">
-                            <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
-                            Jadwal Berhasil Diajukan
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-6">
-                            Jadwal pertemuan Anda berhasil diperbarui dan sedang menunggu verifikasi.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => setRescheduleSuccess(false)}
-                            className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold hover:bg-[#0568a5] active:scale-[0.98] transition-all duration-200"
-                        >
-                            Baik, Saya Mengerti
-                        </button>
-                    </div>
-                </div>
-            )}
-
-            {/* Reschedule Modal */}
-            {rescheduleModalOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full border border-white/40 flex flex-col items-center text-center">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 text-[#067ac1]">
-                            <CalendarPlus className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
-                            Jadwalkan Ulang
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-6">
-                            Pilih jadwal baru untuk janji temu Anda.
-                        </p>
-                        <div className="w-full space-y-4 mb-6 text-left">
-                            <div className="grid gap-2">
-                                <label htmlFor="scheduled_at" className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                    Tanggal & Waktu Pertemuan <span className="text-red-400">*</span>
-                                </label>
-                                <input
-                                    id="scheduled_at"
-                                    type="datetime-local"
-                                    value={rescheduleData.scheduled_at}
-                                    onChange={(e) => {
-                                        setRescheduleData('scheduled_at', e.target.value);
-                                        clearRescheduleErrors('scheduled_at');
-                                    }}
-                                    disabled={rescheduleProcessing}
-                                    className={`w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${rescheduleErrors.scheduled_at ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
-                                />
-                                {rescheduleErrors.scheduled_at && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">
-                                        {rescheduleErrors.scheduled_at.includes('required') ? 'Jadwal baru wajib diisi.' :
-                                         rescheduleErrors.scheduled_at.includes('past') || rescheduleErrors.scheduled_at.includes('mendatang') ? 'Jadwal yang dipilih harus merupakan waktu yang akan datang.' :
-                                         rescheduleErrors.scheduled_at}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="grid gap-2">
-                                <label htmlFor="remarks" className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                    Catatan <span className="text-xs text-[#404751]/40">(Opsional)</span>
-                                </label>
-                                <textarea
-                                    id="remarks"
-                                    rows={2}
-                                    value={rescheduleData.remarks}
-                                    onChange={(e) => setRescheduleData('remarks', e.target.value)}
-                                    disabled={rescheduleProcessing}
-                                    placeholder="Alasan jadwal ulang..."
-                                    className="w-full bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all resize-none"
-                                />
-                            </div>
-                        </div>
-                        <div className="flex gap-3 w-full">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setRescheduleModalOpen(false);
-                                    clearRescheduleErrors();
-                                }}
-                                disabled={rescheduleProcessing}
-                                className="flex-1 flex items-center justify-center h-[52px] px-4 bg-[#f0f2f5] text-[#404751] neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleReschedule}
-                                disabled={rescheduleProcessing || !rescheduleData.scheduled_at}
-                                className="flex-1 flex items-center justify-center gap-2 h-[52px] px-4 bg-[#067ac1] text-white rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold hover:bg-[#0568a5] active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                {rescheduleProcessing && <Spinner className="w-4 h-4" />}
-                                {rescheduleProcessing ? 'Menjadwalkan...' : 'Jadwalkan Ulang'}
-                            </button>
-                        </div>
-                    </div>
-                    <div className="absolute inset-0 -z-10" onClick={() => !rescheduleProcessing && setRescheduleModalOpen(false)} />
-                </div>
-            )}
+            {/* Cancel Success Modal */}
+            <VisitorConfirmModal
+                open={cancelSuccess}
+                onClose={() => setCancelSuccess(false)}
+                title="Janji Temu Dibatalkan"
+                description="Janji temu berhasil dibatalkan."
+                dismissOnly
+                dismissLabel="Kembali ke Janji Temu Saya"
+                icon={<CheckCircle className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />}
+            />
 
             {/* Cancel Confirmation Modal */}
-            {cancelModalOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-white/40 flex flex-col items-center text-center">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 text-red-500">
-                            <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
-                            Batalkan Janji Temu?
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-6">
-                            Apakah Anda yakin ingin membatalkan janji temu ini?
-                        </p>
-                        <div className="w-full space-y-3 text-sm text-[#404751] mb-6 text-left">
-                            <div className="flex justify-between border-b border-white/30 pb-2">
-                                <span className="text-[#404751]/70">Layanan</span>
-                                <span className="font-semibold text-right">{appointment.service?.name ?? '-'}</span>
-                            </div>
-                            <div className="flex justify-between border-b border-white/30 pb-2">
-                                <span className="text-[#404751]/70">Pegawai</span>
-                                <span className="font-semibold text-right">{appointment.staff?.name ?? '-'}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-[#404751]/70">Jadwal</span>
-                                <span className="font-semibold text-right">{formatDate(appointment.scheduled_at)}</span>
-                            </div>
-                        </div>
-                        <div className="flex gap-3 w-full">
-                            <button
-                                type="button"
-                                onClick={() => setCancelModalOpen(false)}
-                                disabled={cancelProcessing}
-                                className="flex-1 flex items-center justify-center h-[52px] px-4 bg-[#f0f2f5] text-[#404751] neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                disabled={cancelProcessing}
-                                className="flex-1 flex items-center justify-center gap-2 h-[52px] px-4 bg-red-500 text-white rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold hover:bg-red-600 active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-400/30 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                {cancelProcessing && <Spinner className="w-4 h-4" />}
-                                {cancelProcessing ? 'Membatalkan...' : 'Ya, Batalkan'}
-                            </button>
-                        </div>
+            <VisitorConfirmModal
+                open={cancelModalOpen}
+                onClose={() => !cancelProcessing && setCancelModalOpen(false)}
+                title="Batalkan Janji Temu?"
+                description="Apakah Anda yakin ingin membatalkan janji temu ini?"
+                confirmLabel="Ya, Batalkan"
+                onConfirm={handleCancel}
+                processing={cancelProcessing}
+                processingLabel="Membatalkan..."
+                confirmClassName="bg-red-500 text-white hover:bg-red-600"
+                icon={<AlertCircle className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />}
+                iconClassName="text-red-500"
+            >
+                <div className="w-full space-y-3 text-sm text-[#404751] mb-6 text-left">
+                    <div className="flex justify-between border-b border-white/30 pb-2">
+                        <span className="text-[#404751]/70">Layanan</span>
+                        <span className="font-semibold text-right">{appointment.service?.name ?? '-'}</span>
                     </div>
-                    <div className="absolute inset-0 -z-10" onClick={() => !cancelProcessing && setCancelModalOpen(false)} />
+                    <div className="flex justify-between border-b border-white/30 pb-2">
+                        <span className="text-[#404751]/70">Pegawai</span>
+                        <span className="font-semibold text-right">{appointment.staff?.name ?? '-'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                        <span className="text-[#404751]/70">Jadwal</span>
+                        <span className="font-semibold text-right">{formatDate(appointment.scheduled_at)}</span>
+                    </div>
                 </div>
-            )}
+            </VisitorConfirmModal>
 
             <div className="w-full h-full p-6 md:p-8 max-w-3xl mx-auto flex flex-col">
                 <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40 flex-1">
@@ -306,9 +149,7 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                                 className="inline-flex w-10 h-10 items-center justify-center rounded-full bg-[#f0f2f5] text-[#404751] hover:text-[#067ac1] neo-raised hover:shadow-neo-subtle active:neo-recessed transition-all focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
                                 aria-label="Kembali ke Janji Temu Saya"
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
-                                </svg>
+                                <ArrowLeft className="w-4 h-4" />
                             </Link>
                         </div>
                         <div className="flex-1 space-y-1 pt-1 -ml-8 pr-2 text-center">
@@ -323,9 +164,6 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                                     {statusLabel[status] ?? status}
                                 </span>
                             </div>
-
-                            {/* Cancelled success banner (inline after page reload) */}
-                            {/* ponytail: handled by flash message if we reload, or status change inline */}
 
                             {/* Divider */}
                             <div className="border-t border-white/40 mb-6" />
@@ -421,21 +259,20 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                                 )}
                             </div>
 
-                            {/* Actions */}
-                            {(canReschedule || canCancel) && (
+                            {/* Actions — only the actions the backend allows for this status */}
+                            {(canEdit || canCancel) && (
                                 <div className="border-t border-white/40 my-6" />
                             )}
 
                             <div className="flex flex-col gap-3">
-                                {canReschedule && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setRescheduleModalOpen(true)}
+                                {canEdit && (
+                                    <Link
+                                        href={`/appointments/${appointment.id}/edit`}
                                         className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
                                     >
-                                        <CalendarPlus className="w-4 h-4" />
-                                        Jadwalkan Ulang
-                                    </button>
+                                        <Pencil className="w-4 h-4" />
+                                        Ubah Janji Temu
+                                    </Link>
                                 )}
 
                                 {canCancel && (

@@ -175,6 +175,50 @@ test('staff cannot upload or delete another staff appointment letter', function 
         ->assertForbidden();
 });
 
+test('registered visitor owner cannot upload or delete letters but can download', function () {
+    [$appointment] = letterSetup();
+    $rv = User::factory()->create();
+    $rv->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $appointment->visitor()->update(['user_id' => $rv->id]);
+
+    $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 256, 'application/pdf');
+
+    $this->actingAs($rv)->post(route('appointments.letter.upload', $appointment), [
+        'letter' => $pdf,
+    ])->assertForbidden();
+
+    $appointment->refresh();
+    expect($appointment->assignmentLetter)->toBeNull();
+
+    $this->actingAs($rv)->delete(route('appointments.letter.delete', $appointment))
+        ->assertForbidden();
+
+    // Download of own letter remains allowed.
+    Storage::disk('assignment-letters')->put('rv-surat.pdf', 'pdf-bytes');
+    $appointment->assignmentLetter()->create([
+        'file_path' => 'rv-surat.pdf',
+        'file_name' => 'rv-surat.pdf',
+        'file_size' => 9,
+    ]);
+    $this->actingAs($rv)->get(route('appointments.letter.download', $appointment))->assertOk();
+});
+
+test('registered visitor cannot upload or delete another visitors letter', function () {
+    [$appointment] = letterSetup();
+    $rv = User::factory()->create();
+    $rv->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+    // $appointment belongs to a visitor not linked to $rv.
+    $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 256, 'application/pdf');
+
+    $this->actingAs($rv)->post(route('appointments.letter.upload', $appointment), [
+        'letter' => $pdf,
+    ])->assertForbidden();
+
+    $this->actingAs($rv)->delete(route('appointments.letter.delete', $appointment))
+        ->assertForbidden();
+});
+
 test('management cannot upload or delete letters', function () {
     $management = User::factory()->create();
     $management->assignRole(RoleName::MANAGEMENT->value);

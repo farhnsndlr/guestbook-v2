@@ -20,8 +20,10 @@ test('authenticated users can visit the dashboard', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
+    // Dashboard access requires the DASHBOARD_VIEW capability; a role-less
+    // user is denied the global operational dashboard.
     $response = $this->get(route('dashboard'));
-    $response->assertOk();
+    $response->assertForbidden();
 });
 
 test('registered visitor sees visitor dashboard', function () {

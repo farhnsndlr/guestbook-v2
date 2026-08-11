@@ -16,7 +16,18 @@ class UpdateAppointmentRequest extends FormRequest
         /** @var Appointment|null $appointment */
         $appointment = $this->route('appointment');
 
-        return $appointment !== null && ($this->user()?->can('update', $appointment) ?? false);
+        if ($appointment === null) {
+            return false;
+        }
+
+        // Registered Visitors may only edit their own Pending appointment
+        // (policy-level guard, mirrored here for defense in depth).
+        if ($this->user()?->hasRole('Registered Visitor')) {
+            return $appointment->visitor->user_id === $this->user()->id
+                && $appointment->status === 'Pending';
+        }
+
+        return $this->user()?->can('update', $appointment) ?? false;
     }
 
     /**

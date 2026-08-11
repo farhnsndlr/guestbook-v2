@@ -22,10 +22,11 @@ export default function VisitorDashboardLayout({ children }: Props) {
     };
 
     const isCurrentRoute = (path: string) => {
-        if (path === '/dashboard' && url.startsWith('/dashboard')) return true;
-        if (path === '/appointments' && url.startsWith('/appointments') && !url.includes('janji-temu')) return true;
-        if (path === '/feedback' && url.startsWith('/feedback')) return true;
-        if (path === '/settings/profile' && url.startsWith('/settings/profile')) return true;
+        if (path === '/dashboard') return url.startsWith('/dashboard');
+        // Appointment surfaces: index, detail, edit, and the /janji-temu create route.
+        if (path === '/appointments') return url.startsWith('/appointments') || url.startsWith('/janji-temu');
+        if (path === '/feedback') return url.startsWith('/feedback');
+        if (path === '/settings/profile') return url.startsWith('/settings/profile');
         return false;
     };
 

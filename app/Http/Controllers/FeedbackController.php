@@ -25,11 +25,15 @@ class FeedbackController extends Controller
         $user = $request->user();
         $filters = $request->only(['search', 'sort_by', 'sort_direction']);
 
-        // Visitor-specific: scope to own feedback only
-        if ($user && $user->hasRole('Registered Visitor') && $user->visitor) {
+        // Visitor-specific: scope to own feedback only.
+        // An RV without a linked Visitor profile is denied — never a global fallback.
+        if ($user && $user->hasRole('Registered Visitor')) {
+            abort_unless($user->visitor !== null, 403);
+
             $feedback = Feedback::query()
                 ->with(['visit.visitor:id,name', 'visit.staff:id,name', 'visit.service:id,name'])
                 ->whereHas('visit', fn ($q) => $q->where('visitor_id', $user->visitor->id))
+
                 ->orderBy('submitted_at', 'desc')
                 ->paginate(10)
                 ->withQueryString();
@@ -86,6 +90,9 @@ class FeedbackController extends Controller
             ? 'feedback/visitor/show'
             : 'feedback/show';
 
+        // The admin feedback/show page consumes can.delete; the visitor page
+        // ignores it (RV deletion is denied by the backend). Shared payload is
+        // left intact so both pages work.
         return Inertia::render($page, [
             'feedback' => $feedback,
             'can' => [

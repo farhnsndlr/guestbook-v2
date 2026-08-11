@@ -212,3 +212,67 @@ test('non-visitor roles cannot update visitor profile', function () {
         'institution_name' => 'Instansi',
     ])->assertForbidden();
 });
+
+test('unlinked registered visitor is denied everywhere, never global', function () {
+    $rv = User::factory()->create();
+    $rv->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+    // No Visitor record linked to $rv.
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+    $otherVisitor = Visitor::factory()->create();
+
+    // Appointment detail is denied.
+    $appointment = \App\Models\Appointment::factory()->create([
+        'visitor_id' => $otherVisitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+    ]);
+    $this->actingAs($rv)->get(route('appointments.show', $appointment))->assertForbidden();
+
+    // Feedback detail is denied.
+    $visit = \App\Models\Visit::factory()->create([
+        'visitor_id' => $otherVisitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_status' => 'Completed',
+    ]);
+    $feedback = \App\Models\Feedback::factory()->create([
+        'visit_id' => $visit->id,
+        'rating' => 5,
+        'submitted_at' => now(),
+    ]);
+    $this->actingAs($rv)->get(route('feedback.show', $feedback))->assertForbidden();
+
+    // Appointment creation cannot target another visitor.
+    $this->actingAs($rv)->post(route('appointments.store'), [
+        'visitor_id' => $otherVisitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+    ])->assertForbidden();
+
+    // Appointment index is denied (never the global list).
+    $this->actingAs($rv)->get(route('appointments.index'))->assertForbidden();
+
+    // Feedback index is denied (never the global list).
+    $this->actingAs($rv)->get(route('feedback.index'))->assertForbidden();
+
+    // Feedback creation is denied (service-level ownership rejection, same
+    // mechanism as the cross-visitor case in FeedbackTest).
+    $this->actingAs($rv)->post(route('feedback.store', $visit), ['rating' => 5])
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    // Dashboard is denied (never the global operational dashboard).
+    $this->actingAs($rv)->get(route('dashboard'))->assertForbidden();
+});
+
+test('role-less authenticated user cannot access the global dashboard', function () {
+    $user = User::factory()->create(); // no role
+
+    $this->actingAs($user)->get(route('dashboard'))->assertForbidden();
+});

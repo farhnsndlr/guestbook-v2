@@ -16,9 +16,21 @@ type Props = {
 const genderLabel = (gender: string | null) =>
     gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '';
 
+/** Mirrors Visitor::isProfileComplete — the backend remains the authority. */
+function isProfileComplete(v: Visitor | null): boolean {
+    return Boolean(
+        v &&
+            v.gender &&
+            v.identification_type &&
+            v.identification_number &&
+            v.institution_name,
+    );
+}
+
 export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile }: Props) {
     const { auth, flash } = usePage<{ auth: Auth; flash?: { error?: string; success?: string } }>().props;
     const visitor = visitorProfile ?? null;
+    const profileComplete = isProfileComplete(visitor);
 
     // User account fields
     const accountForm = useForm({
@@ -92,6 +104,23 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                 {flash?.success && !successMsg && (
                     <div className="mb-6 p-4 rounded-xl bg-green-50 text-green-700 text-sm border border-green-200 text-center font-medium shadow-sm">
                         {flash.success}
+                    </div>
+                )}
+
+                {!profileComplete && (
+                    <div className="mb-6 p-4 rounded-xl bg-amber-50 text-amber-800 text-sm border border-amber-200 shadow-sm">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-center sm:text-left">
+                            <p className="flex-1">
+                                <span className="font-semibold block mb-0.5">Profil Belum Lengkap</span>
+                                Lengkapi profil Anda agar dapat menggunakan seluruh layanan pengajuan janji temu.
+                            </p>
+                            <Link
+                                href="#visitor-data"
+                                className="shrink-0 inline-flex items-center justify-center h-10 px-5 bg-[#067ac1] text-white neo-raised rounded-xl text-xs font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all"
+                            >
+                                Lengkapi Profil
+                            </Link>
+                        </div>
                     </div>
                 )}
 
@@ -187,7 +216,7 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                     </div>
 
                     {/* Visitor profile */}
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40">
+                    <div id="visitor-data" className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40">
                         <div className="flex items-center justify-between mb-5">
                             <h2 className="text-lg font-semibold text-[#0d1c2e] flex items-center gap-2">
                                 <Lock className="w-5 h-5 text-[#067ac1]" />

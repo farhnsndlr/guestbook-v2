@@ -27,9 +27,11 @@ class StoreAppointmentRequest extends FormRequest
         // another visitor's record.
         if ($this->user()?->hasRole('Registered Visitor')) {
             $visitor = $this->user()->visitor;
-            if ($visitor) {
-                $this->merge(['visitor_id' => $visitor->id]);
-            }
+            // An RV without a linked Visitor profile cannot create an
+            // appointment targeting anyone. Abort here so the generic rules
+            // below never fall through to a caller-supplied visitor_id.
+            abort_unless($visitor !== null, 403);
+            $this->merge(['visitor_id' => $visitor->id]);
         }
     }
 

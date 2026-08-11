@@ -1,8 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { CalendarPlus, CheckCircle, FileText, Lock, Upload, X } from 'lucide-react';
+import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import { Spinner } from '@/components/ui/spinner';
-import { home } from '@/routes';
 import { store } from '@/routes/appointments';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import type { Service, Staff as StaffType, Visitor } from '@/types';
@@ -129,75 +129,50 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
         <VisitorDashboardLayout>
             <Head title="Ajukan Janji Temu" />
             {/* Success Modal */}
-            {successOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1c2e]/40 backdrop-blur-sm p-4 sm:p-6">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full border border-white/40 shadow-xl flex flex-col items-center text-center">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/40 text-[#067ac1]">
-                            <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
-                            Pengajuan Berhasil
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-2 max-w-[320px]">
-                            Pengajuan janji temu Anda telah berhasil dikirim dan sedang menunggu verifikasi.
-                        </p>
-                        <div className="flex flex-col gap-3 w-full">
-                            <Link
-                                href="/appointments"
-                                className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
-                            >
-                                Lihat Janji Temu
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* Success Modal */}
+            <VisitorConfirmModal
+                open={successOpen}
+                onClose={() => setSuccessOpen(false)}
+                title="Pengajuan Berhasil"
+                description="Pengajuan janji temu Anda telah berhasil dikirim dan sedang menunggu verifikasi."
+                dismissOnly
+                dismissLabel="Tutup"
+                icon={<CheckCircle className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />}
+            >
+                <Link
+                    href="/appointments"
+                    className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 mb-4"
+                >
+                    Lihat Janji Temu
+                </Link>
+            </VisitorConfirmModal>
             {/* Confirmation Modal */}
-            {confirmOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1c2e]/40 backdrop-blur-sm p-4 sm:p-6">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full border border-white/40 shadow-xl flex flex-col items-center text-center">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/40 text-[#067ac1]">
-                            <CalendarPlus className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
-                            Konfirmasi Pengajuan
-                        </h3>
-                        <p className="text-sm text-[#404751] leading-relaxed mb-6">
-                            Pastikan informasi janji temu yang Anda masukkan sudah benar sebelum dikirim.
-                        </p>
-                        <div className="w-full space-y-3 text-sm text-[#404751] mb-6">
-                            <div className="flex justify-between border-b border-white/30 pb-2">
-                                <span className="text-[#404751]/70">Layanan</span>
-                                <span className="font-semibold">{selectedService?.name ?? '-'}</span>
-                            </div>
-                            <div className="flex justify-between border-b border-white/30 pb-2">
-                                <span className="text-[#404751]/70">Pegawai</span>
-                                <span className="font-semibold">{selectedStaff?.name ?? '-'}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-[#404751]/70">Tanggal/Waktu</span>
-                                <span className="font-semibold">{formatDateTime(data.scheduled_at)}</span>
-                            </div>
-                        </div>
-                        <div className="flex gap-3 w-full">
-                            <button
-                                type="button"
-                                onClick={() => setConfirmOpen(false)}
-                                className="flex-1 flex items-center justify-center gap-2 h-[52px] px-6 bg-[#f0f2f5] text-[#404751] neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
-                            >
-                                Kembali
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmSubmit}
-                                className="flex-1 flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
-                            >
-                                Ajukan Janji Temu
-                            </button>
-                        </div>
+            <VisitorConfirmModal
+                open={confirmOpen}
+                onClose={() => !processing && setConfirmOpen(false)}
+                title="Konfirmasi Pengajuan"
+                description="Pastikan informasi janji temu yang Anda masukkan sudah benar sebelum dikirim."
+                confirmLabel="Ajukan Janji Temu"
+                onConfirm={handleConfirmSubmit}
+                processing={processing}
+                processingLabel="Mengajukan..."
+                icon={<CalendarPlus className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />}
+            >
+                <div className="w-full space-y-3 text-sm text-[#404751] mb-6">
+                    <div className="flex justify-between border-b border-white/30 pb-2">
+                        <span className="text-[#404751]/70">Layanan</span>
+                        <span className="font-semibold text-right">{selectedService?.name ?? '-'}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-white/30 pb-2">
+                        <span className="text-[#404751]/70">Pegawai</span>
+                        <span className="font-semibold text-right">{selectedStaff?.name ?? '-'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                        <span className="text-[#404751]/70">Tanggal/Waktu</span>
+                        <span className="font-semibold text-right">{formatDateTime(data.scheduled_at)}</span>
                     </div>
                 </div>
-            )}
+            </VisitorConfirmModal>
             {/* Main Form */}
             <div className="w-full h-full p-6 md:p-8 max-w-3xl mx-auto flex flex-col">
                 <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40 flex-1">

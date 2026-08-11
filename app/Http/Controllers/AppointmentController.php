@@ -37,9 +37,12 @@ class AppointmentController extends Controller
         $user = $request->user();
         $filters = $request->only(['search', 'status', 'staff_id', 'sort_by', 'sort_direction']);
 
-        // Visitor-specific: scope to own appointments, render visitor page
+        // Visitor-specific: scope to own appointments, render visitor page.
+        // An RV without a linked Visitor profile is denied — never a global fallback.
         if ($user && $user->hasRole('Registered Visitor')) {
-            $filters['visitor_id'] = $user->visitor?->id;
+            abort_unless($user->visitor !== null, 403);
+
+            $filters['visitor_id'] = $user->visitor->id;
             $appointments = $this->appointmentService->list($filters, 10);
 
             return Inertia::render('appointments/visitor/index', [
@@ -158,6 +161,9 @@ class AppointmentController extends Controller
         $can = [
             'update' => $user?->can('update', $appointment) ?? false,
             'delete' => $user?->can('delete', $appointment) ?? false,
+            // Registered Visitors may cancel their own Pending/Approved
+            // appointment even though update() is now Pending-gated.
+            'cancel' => $user?->can('cancel', $appointment) ?? false,
         ];
 
         // Workflow capabilities are exposed only when the transition is valid
@@ -170,7 +176,7 @@ class AppointmentController extends Controller
         // owns the appointment (AppointmentPolicy::update is owner-based for
         // Registered Visitors, so can('update') reflects that).
         $canReview = $user?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false;
-        $canMutate = $can['update'];
+        $canMutate = $can['update'] || $can['cancel'];
 
         $transitions = [
             'can_approve' => $canReview && in_array($appointment->status, ['Pending'], true),
@@ -200,11 +206,26 @@ class AppointmentController extends Controller
     {
         $this->authorize('update', $appointment);
 
+        $user = $request->user();
+
+        // Registered Visitors edit their own Pending appointment on a visitor
+        // page; they never see the admin edit form.
+        if ($user && $user->hasRole('Registered Visitor')) {
+            return Inertia::render('appointments/visitor/edit', [
+                'appointment' => $appointment->load(['service', 'staff', 'visitor']),
+                'staff' => Staff::active()->with('services')->orderBy('name')->get(),
+                'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+                'can' => [
+                    'update' => $user?->can('update', $appointment) ?? false,
+                ],
+            ]);
+        }
+
         return Inertia::render('appointments/edit', [
             'appointment' => $appointment,
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
-            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $user?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 
@@ -283,7 +304,7 @@ class AppointmentController extends Controller
      */
     public function cancel(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('update', $appointment);
+        $this->authorize('cancel', $appointment);
 
         try {
             $this->workflowService->cancel($appointment, $request->input('remarks'), actor: $request->user());
@@ -338,7 +359,7 @@ class AppointmentController extends Controller
      */
     public function uploadLetter(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('update', $appointment);
+        $this->authorize('canManageLetter', $appointment);
 
         $request->validate([
             'letter' => ['required', 'file', 'mimes:pdf', 'max:10240'],
@@ -381,7 +402,7 @@ class AppointmentController extends Controller
      */
     public function deleteLetter(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('update', $appointment);
+        $this->authorize('canManageLetter', $appointment);
 
         $letter = $appointment->assignmentLetter;
         if (! $letter) {

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CalendarSearch, ClipboardList, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { CalendarSearch, ClipboardList, Eye, MoreVertical, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
@@ -28,7 +28,7 @@ type Props = {
     visits: PaginatedData<Visit>;
     staff: StaffType[];
     filters: VisitFilters;
-    can: { create: boolean; update: boolean; delete: boolean; reception: boolean };
+    can: { create: boolean; update: boolean; delete: boolean };
     layout_variant: 'admin' | 'staff';
 };
 
@@ -120,11 +120,7 @@ function RowActions({
                     aria-label="Aksi kunjungan"
                     className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
                 >
-                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="6" r="1.5" />
-                        <circle cx="12" cy="12" r="1.5" />
-                        <circle cx="12" cy="18" r="1.5" />
-                    </svg>
+                    <MoreVertical className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">

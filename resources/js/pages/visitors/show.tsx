@@ -12,6 +12,7 @@ import {
     Star,
     Trash2,
     XCircle,
+MoreVertical,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -167,11 +168,7 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
                                             aria-label="Aksi pengunjung"
                                             className="h-9 w-9 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
                                         >
-                                            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                                                <circle cx="12" cy="6" r="1.5" />
-                                                <circle cx="12" cy="12" r="1.5" />
-                                                <circle cx="12" cy="18" r="1.5" />
-                                            </svg>
+                                            <MoreVertical className="h-4 w-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">

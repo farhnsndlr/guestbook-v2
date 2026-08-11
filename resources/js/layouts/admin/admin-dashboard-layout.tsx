@@ -239,6 +239,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                 <button
                     type="button"
                     onClick={() => setMobileOpen(true)}
+                    aria-label="Buka menu"
                     className="flex h-10 w-10 items-center justify-center rounded-xl text-[#404751] neo-raised active:neo-recessed"
                 >
                     <Menu className="h-5 w-5" />
@@ -253,6 +254,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                             <button
                                 type="button"
                                 onClick={() => setMobileOpen(false)}
+                                aria-label="Tutup menu"
                                 className="flex h-8 w-8 items-center justify-center rounded-xl text-[#404751] neo-raised active:neo-recessed"
                             >
                                 <X className="h-4 w-4" />

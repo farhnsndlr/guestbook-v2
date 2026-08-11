@@ -13,9 +13,9 @@ import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { filterStaffByService } from '@/lib/appointment-status';
 import type { Service, Staff as StaffType, Visitor } from '@/types';
 
-type Props = { visitors: Visitor[]; staff: StaffType[]; services: Service[] };
+type Props = { visitors: Visitor[]; staff: StaffType[]; services: Service[]; layout_variant: 'admin' | 'staff' };
 
-export default function VisitCreate({ visitors, staff, services }: Props) {
+export default function VisitCreate({ visitors, staff, services, layout_variant }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         visitor_id: '',
         appointment_id: '',
@@ -56,7 +56,7 @@ export default function VisitCreate({ visitors, staff, services }: Props) {
     const textareaClass = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title="Tambah Kunjungan" />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">

@@ -58,7 +58,9 @@ class VisitController extends Controller
                 'create' => $request->user()?->can('create', Visit::class) ?? false,
                 'update' => $request->user()?->hasAnyRole(['Administrator', 'Staff']) ?? false,
                 'delete' => $request->user()?->hasAnyRole(['Administrator']) ?? false,
-                'reception' => $request->user()?->hasAnyRole(['Administrator', 'Front Office']) ?? false,
+                // reception is deliberately absent from the index: the reception
+                // capability is per-visit and only meaningful on the detail page
+                // (visits/show gates the workflow strip on can('reception')).
             ],
             'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
         ]);
@@ -72,6 +74,7 @@ class VisitController extends Controller
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 

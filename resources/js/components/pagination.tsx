@@ -26,7 +26,7 @@ export function Pagination({
         >
             {total !== undefined && from !== undefined && to !== undefined && (
                 <div className="text-xs text-[#404751]">
-                    Showing{' '}
+                    Menampilkan{' '}
                     <span className="font-medium text-[#0d1c2e]">
                         {from ?? 0}
                     </span>
@@ -34,22 +34,22 @@ export function Pagination({
                     <span className="font-medium text-[#0d1c2e]">
                         {to ?? 0}
                     </span>{' '}
-                    of{' '}
+                    dari{' '}
                     <span className="font-medium text-[#0d1c2e]">{total}</span>{' '}
-                    results
+                    data
                 </div>
             )}
 
             <nav
                 className="inline-flex flex-wrap items-center gap-1"
-                aria-label="Pagination Navigation"
+                aria-label="Navigasi halaman"
             >
                 {links.map((link, index) => {
                     const cleanLabel = link.label
                         .replace('&laquo;', '‹')
                         .replace('&raquo;', '›')
-                        .replace('Previous', 'Prev')
-                        .replace('Next', 'Next');
+                        .replace('Previous', 'Sebelumnya')
+                        .replace('Next', 'Berikutnya');
 
                     if (!link.url) {
                         return (

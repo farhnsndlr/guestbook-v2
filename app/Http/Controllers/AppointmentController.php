@@ -96,6 +96,7 @@ class AppointmentController extends Controller
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 

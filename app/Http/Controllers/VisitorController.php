@@ -49,6 +49,7 @@ class VisitorController extends Controller
                 'delete' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_DELETE->value) ?? false,
                 'viewIdentity' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false,
             ],
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 
@@ -59,7 +60,9 @@ class VisitorController extends Controller
     {
         $this->authorize('create', Visitor::class);
 
-        return Inertia::render('visitors/create');
+        return Inertia::render('visitors/create', [
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+        ]);
     }
 
     /**
@@ -138,6 +141,7 @@ class VisitorController extends Controller
 
         return Inertia::render('visitors/edit', [
             'visitor' => $visitor,
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
     }
 

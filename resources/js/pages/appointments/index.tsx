@@ -7,6 +7,7 @@ import {
     Pencil,
     Search,
     Trash2,
+MoreVertical,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -31,6 +32,9 @@ import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import type { Appointment, AppointmentFilters, PaginatedData, Staff as StaffType } from '@/types';
 import { cn } from '@/lib/utils';
+
+// Live filter statuses. Rescheduled is historical/transient, never a live filter.
+const APPOINTMENT_STATUS_KEYS = ['Pending', 'Approved', 'Rejected', 'Cancelled', 'No Show'] as const;
 
 type Props = {
     appointments: PaginatedData<Appointment>;
@@ -102,11 +106,7 @@ function RowActions({
                     aria-label="Aksi janji temu"
                     className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
                 >
-                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="6" r="1.5" />
-                        <circle cx="12" cy="12" r="1.5" />
-                        <circle cx="12" cy="18" r="1.5" />
-                    </svg>
+                    <MoreVertical className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
@@ -293,11 +293,11 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">Semua Status</SelectItem>
-                                    <SelectItem value="Pending">Menunggu Verifikasi</SelectItem>
-                                    <SelectItem value="Approved">Disetujui</SelectItem>
-                                    <SelectItem value="Rejected">Ditolak</SelectItem>
-                                    <SelectItem value="Cancelled">Dibatalkan</SelectItem>
-                                    <SelectItem value="No Show">Tidak Hadir</SelectItem>
+                                    {APPOINTMENT_STATUS_KEYS.map((key) => (
+                                        <SelectItem key={key} value={key}>
+                                            {appointmentStatusConfig(key).label}
+                                        </SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
 

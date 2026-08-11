@@ -11,6 +11,7 @@ import {
     Trash2,
     Upload,
     User,
+MoreVertical,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -28,6 +29,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { visitStatusConfig, visitStatusLabel } from '@/lib/visit-status';
+import { onRatingKey } from '@/lib/rating';
 import type { Visit } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -66,11 +68,26 @@ function FeedbackForm({ visitId }: { visitId: string }) {
                 <Label className="text-sm font-semibold text-[#404751]">
                     Rating <span className="text-red-500">*</span>
                 </Label>
-                <div className="mt-1 flex gap-1">
+                <div
+                    role="slider"
+                    aria-labelledby="visit-rating-label"
+                    aria-valuemin={1}
+                    aria-valuemax={5}
+                    aria-valuenow={data.rating}
+                    aria-valuetext={data.rating > 0 ? `${data.rating} dari 5` : 'Belum dipilih'}
+                    tabIndex={0}
+                    onKeyDown={(e) => onRatingKey(e.key, data.rating, (n) => setData('rating', n))}
+                    className="mt-1 flex w-fit items-center gap-1 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
+                >
+                    <span id="visit-rating-label" className="sr-only">
+                        Rating
+                    </span>
                     {[1, 2, 3, 4, 5].map((star) => (
-                        <button key={star} type="button" onClick={() => setData('rating', star)} aria-label={`Rating ${star}`} className="focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 rounded-lg">
-                            <Star className={`h-8 w-8 transition-colors ${star <= data.rating ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/30 hover:text-amber-300'}`} />
-                        </button>
+                        <Star
+                            key={star}
+                            onClick={() => setData('rating', star)}
+                            className={`h-8 w-8 cursor-pointer transition-colors ${star <= data.rating ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/30 hover:text-amber-300'}`}
+                        />
                     ))}
                 </div>
                 {errors.rating && <p className="mt-1 text-xs text-red-600">{errors.rating}</p>}
@@ -267,11 +284,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                             aria-label="Aksi kunjungan"
                                             className="h-9 w-9 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
                                         >
-                                            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                                                <circle cx="12" cy="6" r="1.5" />
-                                                <circle cx="12" cy="12" r="1.5" />
-                                                <circle cx="12" cy="18" r="1.5" />
-                                            </svg>
+                                            <MoreVertical className="h-4 w-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
@@ -499,20 +512,22 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                         <SectionTitle icon={MessageSquare}>Feedback</SectionTitle>
                         {(visit as any).feedback ? (
                             <div className="space-y-3">
-                                <div className="flex items-center gap-1">
-                                    {Array.from({ length: 5 }, (_, i) => (
-                                        <Star
-                                            key={i}
-                                            className={cn(
-                                                'h-5 w-5',
-                                                i < ((visit as any).feedback.rating) ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/20',
-                                            )}
-                                        />
-                                    ))}
+                                <span className="flex items-center gap-1" aria-label={`Rating ${((visit as any).feedback.rating)} dari 5`}>
+                                    <span className="flex items-center gap-1" aria-hidden="true">
+                                        {Array.from({ length: 5 }, (_, i) => (
+                                            <Star
+                                                key={i}
+                                                className={cn(
+                                                    'h-5 w-5',
+                                                    i < ((visit as any).feedback.rating) ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/20',
+                                                )}
+                                            />
+                                        ))}
+                                    </span>
                                     <span className="ml-2 text-sm font-medium text-[#0d1c2e]">
                                         {((visit as any).feedback.rating)}/5
                                     </span>
-                                </div>
+                                </span>
                                 {((visit as any).feedback.comment) && (
                                     <p className="text-sm leading-relaxed text-[#404751]">{((visit as any).feedback.comment)}</p>
                                 )}

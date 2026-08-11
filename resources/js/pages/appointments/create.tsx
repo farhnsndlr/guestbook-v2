@@ -17,9 +17,10 @@ type Props = {
     visitors: Visitor[];
     staff: StaffType[];
     services: Service[];
+    layout_variant: 'admin' | 'staff';
 };
 
-export default function AppointmentCreate({ visitors, staff, services }: Props) {
+export default function AppointmentCreate({ visitors, staff, services, layout_variant }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         visitor_id: '',
         staff_id: '',

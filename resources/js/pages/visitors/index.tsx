@@ -8,6 +8,7 @@ import {
     Trash2,
     Users,
     XCircle,
+MoreVertical,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -41,6 +42,7 @@ type Props = {
         delete: boolean;
         viewIdentity: boolean;
     };
+    layout_variant: 'admin' | 'staff';
 };
 
 function initials(name: string): string {
@@ -55,7 +57,7 @@ function initials(name: string): string {
 function ActiveBadge({ active }: { active: boolean }) {
     if (active) {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium text-green-700">
                 <CheckCircle2 className="h-3 w-3" />
                 Aktif
             </span>
@@ -63,7 +65,7 @@ function ActiveBadge({ active }: { active: boolean }) {
     }
 
     return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-[#404751]">
+        <span className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium text-[#404751]">
             <XCircle className="h-3 w-3" />
             Tidak Aktif
         </span>
@@ -90,11 +92,7 @@ function RowActions({
                     aria-label="Aksi pengunjung"
                     className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
                 >
-                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="6" r="1.5" />
-                        <circle cx="12" cy="12" r="1.5" />
-                        <circle cx="12" cy="18" r="1.5" />
-                    </svg>
+                    <MoreVertical className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
@@ -147,7 +145,7 @@ function VisitorIdentity({ visitor }: { visitor: Visitor }) {
     );
 }
 
-export default function VisitorIndex({ visitors, filters, can }: Props) {
+export default function VisitorIndex({ visitors, filters, can, layout_variant }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.is_active || 'all');
     const [sortBy, setSortBy] = useState(filters.sort_by || 'name');
@@ -226,7 +224,7 @@ export default function VisitorIndex({ visitors, filters, can }: Props) {
     const hasFilter = Boolean(search) || statusFilter !== 'all';
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title="Pengunjung" />
 
             <main className="flex flex-1 flex-col gap-4 p-4">

@@ -16,7 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 
-export default function VisitorCreate() {
+export default function VisitorCreate({ layout_variant }: { layout_variant: 'admin' | 'staff' }) {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         gender: '',
@@ -46,7 +46,7 @@ export default function VisitorCreate() {
     const labelClass = 'text-sm font-semibold text-[#404751]';
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title="Tambah Pengunjung" />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">

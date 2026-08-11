@@ -19,9 +19,10 @@ import type { Visitor } from '@/types';
 
 type Props = {
     visitor: Visitor;
+    layout_variant: 'admin' | 'staff';
 };
 
-export default function VisitorEdit({ visitor }: Props) {
+export default function VisitorEdit({ visitor, layout_variant }: Props) {
     const { data, setData, put, processing, errors } = useForm({
         name: visitor.name,
         gender: visitor.gender || '',
@@ -51,7 +52,7 @@ export default function VisitorEdit({ visitor }: Props) {
     const labelClass = 'text-sm font-semibold text-[#404751]';
 
     return (
-        <AdminDashboardLayout>
+        <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Ubah ${visitor.name}`} />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">

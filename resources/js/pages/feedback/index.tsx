@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Eye, MessageSquare, Search, SearchX, Star, Trash2 } from 'lucide-react';
+import { Eye, MessageSquare, MoreVertical, Search, SearchX, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
@@ -88,11 +88,7 @@ function RowActions({ feedback, canDelete, onDelete }: { feedback: Feedback; can
                     aria-label="Aksi feedback"
                     className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
                 >
-                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="6" r="1.5" />
-                        <circle cx="12" cy="12" r="1.5" />
-                        <circle cx="12" cy="18" r="1.5" />
-                    </svg>
+                    <MoreVertical className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
@@ -133,11 +129,13 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
     };
 
     const handleDelete = (f: Feedback) => { setSelected(f); setDeleteModalOpen(true); };
+    const [deleting, setDeleting] = useState(false);
     const handleConfirmDelete = () => {
-        if (!selected) return;
+        if (!selected || deleting) return;
+        setDeleting(true);
         router.delete(`/feedback/${selected.id}`, {
-            onSuccess: () => { setDeleteModalOpen(false); toast.success('Feedback dihapus.'); },
-            onError: () => toast.error('Gagal menghapus feedback.'),
+            onSuccess: () => { setDeleting(false); setDeleteModalOpen(false); toast.success('Feedback dihapus.'); },
+            onError: () => { setDeleting(false); toast.error('Gagal menghapus feedback.'); },
         });
     };
 
@@ -342,6 +340,7 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                 confirmText="Hapus"
                 variant="destructive"
                 onConfirm={handleConfirmDelete}
+                loading={deleting}
             />
         </AdminDashboardLayout>
     );

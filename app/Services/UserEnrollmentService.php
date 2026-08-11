@@ -18,22 +18,38 @@ class UserEnrollmentService
      */
     public function enrollAsStaff(User $user, string $staffId): User
     {
-        return DB::transaction(function () use ($user, $staffId) {
-            $staff = Staff::find($staffId);
+        try {
+            return DB::transaction(function () use ($user, $staffId) {
+                $staff = Staff::find($staffId);
 
-            if (! $staff) {
-                throw new \InvalidArgumentException('Profil pegawai tidak ditemukan.');
-            }
+                if (! $staff) {
+                    throw new \InvalidArgumentException('Profil pegawai tidak ditemukan.');
+                }
 
-            if ($staff->user_id !== null && $staff->user_id !== $user->id) {
+                if ($staff->user_id !== null && $staff->user_id !== $user->id) {
+                    throw new \InvalidArgumentException('Profil pegawai ini sudah terhubung dengan akun lain.');
+                }
+
+                $user->syncRoles(RoleName::STAFF->value);
+                $staff->update(['user_id' => $user->id]);
+
+                return $user->fresh();
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Unique-constraint race: another request linked this Staff profile
+            // between our read and write. The transaction rolls back, so no
+            // partial state remains. Surface the same friendly error.
+            if ($this->isUniqueViolation($e)) {
                 throw new \InvalidArgumentException('Profil pegawai ini sudah terhubung dengan akun lain.');
             }
 
-            $user->syncRoles(RoleName::STAFF->value);
-            $staff->update(['user_id' => $user->id]);
+            throw $e;
+        }
+    }
 
-            return $user->fresh();
-        });
+    private function isUniqueViolation(\Illuminate\Database\QueryException $e): bool
+    {
+        return str_contains($e->getMessage(), 'unique') || $e->getCode() === '23000';
     }
 
     /**

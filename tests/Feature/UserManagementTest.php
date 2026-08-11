@@ -186,3 +186,50 @@ test('invalid roles are rejected', function () {
 
     expect($target->fresh()->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
 });
+
+// ── Integrity: unique staff.user_id at the database boundary ──
+
+test('database rejects linking the same staff profile to two users', function () {
+    $admin = umAdmin();
+    $userA = User::factory()->create();
+    $userB = User::factory()->create();
+    $staff = umFreeStaff();
+
+    $this->actingAs($admin)->post(route('users.role', $userA), [
+        'role' => 'Staff',
+        'staff_id' => $staff->id,
+    ])->assertRedirect();
+
+    $this->actingAs($admin)->post(route('users.role', $userB), [
+        'role' => 'Staff',
+        'staff_id' => $staff->id,
+    ])->assertSessionHasErrors('staff_id');
+
+    expect($staff->fresh()->user_id)->toBe($userA->id);
+    expect($userB->fresh()->hasRole(RoleName::STAFF->value))->toBeFalse();
+});
+
+test('a detached staff profile can be re-enrolled to another user', function () {
+    $admin = umAdmin();
+    $staff = umFreeStaff();
+    $userA = User::factory()->create();
+    $userB = User::factory()->create();
+
+    // Enroll user A, then move to Front Office (detaches), then enroll user B.
+    $this->actingAs($admin)->post(route('users.role', $userA), [
+        'role' => 'Staff',
+        'staff_id' => $staff->id,
+    ])->assertRedirect();
+
+    $this->actingAs($admin)->post(route('users.role', $userA), [
+        'role' => 'Front Office',
+    ])->assertRedirect();
+
+    $this->actingAs($admin)->post(route('users.role', $userB), [
+        'role' => 'Staff',
+        'staff_id' => $staff->id,
+    ])->assertRedirect();
+
+    expect($staff->fresh()->user_id)->toBe($userB->id);
+    expect($userA->fresh()->hasRole(RoleName::FRONT_OFFICE->value))->toBeTrue();
+});

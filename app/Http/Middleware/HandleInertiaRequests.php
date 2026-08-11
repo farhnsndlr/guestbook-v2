@@ -48,6 +48,13 @@ class HandleInertiaRequests extends Middleware
                     'roles' => $user->getRoleNames(),
                     'permissions' => $user->getAllPermissions()->pluck('name'),
                 ] : null,
+                'can' => [
+                    // Backend-computed capability consumed by the admin layout to
+                    // gate the Manajemen Pengguna nav item (Administrator only).
+                    // Guarded so a database without seeded permissions (e.g. test
+                    // environments) degrades to "cannot manage" instead of throwing.
+                    'manageUsers' => $this->canManageUsers($user),
+                ],
             ],
             'flash' => [
                 'success' => $request->session()->get('success'),
@@ -55,5 +62,22 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Whether the authenticated user may manage users. Wrapped so a missing
+     * users.view permission row (unseeded DB) yields false, never an exception.
+     */
+    private function canManageUsers(?\App\Models\User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->can('viewAny', \App\Models\User::class);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

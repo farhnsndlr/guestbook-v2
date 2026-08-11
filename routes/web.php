@@ -8,6 +8,7 @@ use App\Http\Controllers\Public\GuestbookController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\VisitorController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,9 @@ Route::post('guestbook', [GuestbookController::class, 'store'])->name('guestbook
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::resource('users', UserManagementController::class)->only(['index', 'show']);
+    Route::post('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role');
 
     Route::resource('teams', TeamController::class);
     Route::resource('positions', PositionController::class);

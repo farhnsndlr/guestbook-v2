@@ -8,6 +8,7 @@ import {
     Menu,
     MessageSquare,
     UserCircle,
+    UserCog,
     Users,
     X,
 } from 'lucide-react';
@@ -63,6 +64,9 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
             user?: {
                 name?: string;
                 email?: string;
+            };
+            can?: {
+                manageUsers?: boolean;
             };
         };
     };
@@ -141,6 +145,9 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                     {primaryNavigation.map((item) => (
                         <NavLink key={item.href} {...item} />
                     ))}
+                    {auth.can?.manageUsers && (
+                        <NavLink href="/users" icon={UserCog} label="Manajemen Pengguna" />
+                    )}
                 </nav>
 
                 <div className="my-3 h-px rounded-full bg-white/60" />

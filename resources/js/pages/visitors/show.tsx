@@ -288,16 +288,18 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
                             {feedback.map((fb) => (
                                 <div key={fb.id} className="rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
                                     <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-1 text-amber-400">
-                                            {Array.from({ length: 5 }, (_, i) => (
-                                                <Star
-                                                    key={i}
-                                                    className={cn(
-                                                        'h-3.5 w-3.5',
-                                                        i < fb.rating ? 'fill-current' : 'text-[#404751]/20',
-                                                    )}
-                                                />
-                                            ))}
+                                        <div className="flex items-center gap-1 text-amber-400" aria-label={`Rating ${fb.rating} dari 5`}>
+                                            <span className="flex gap-0.5" aria-hidden="true">
+                                                {Array.from({ length: 5 }, (_, i) => (
+                                                    <Star
+                                                        key={i}
+                                                        className={cn(
+                                                            'h-3.5 w-3.5',
+                                                            i < fb.rating ? 'fill-current' : 'text-[#404751]/20',
+                                                        )}
+                                                    />
+                                                ))}
+                                            </span>
                                             <span className="ml-1 text-xs text-[#404751]">({fb.rating})</span>
                                         </div>
                                         <span className="shrink-0 text-xs text-[#404751]">{formatDate(fb.submitted_at)}</span>

@@ -407,16 +407,19 @@ export default function Dashboard({
                                             <p className="truncate text-sm font-medium text-[#0d1c2e]">
                                                 {feedback.visit?.visitor?.name ?? '-'}
                                             </p>
-                                            <div className="flex items-center gap-0.5 text-amber-400">
-                                                {Array.from({ length: 5 }, (_, index) => (
-                                                    <Star
-                                                        key={index}
-                                                        className={cn(
-                                                            'h-2.5 w-2.5',
-                                                            index < feedback.rating ? 'fill-current' : 'text-[#404751]/20',
-                                                        )}
-                                                    />
-                                                ))}
+                                            <div className="flex items-center gap-1 text-amber-400" aria-label={`Rating ${feedback.rating} dari 5`}>
+                                                <span className="flex gap-0.5" aria-hidden="true">
+                                                    {Array.from({ length: 5 }, (_, index) => (
+                                                        <Star
+                                                            key={index}
+                                                            className={cn(
+                                                                'h-2.5 w-2.5',
+                                                                index < feedback.rating ? 'fill-current' : 'text-[#404751]/20',
+                                                            )}
+                                                        />
+                                                    ))}
+                                                </span>
+                                                <span className="text-xs text-[#404751]">{feedback.rating}/5</span>
                                             </div>
                                         </div>
                                         <p className="mt-0.5 line-clamp-1 text-xs text-[#404751]">

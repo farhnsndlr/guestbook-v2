@@ -38,6 +38,8 @@ type Props = {
     filters: AppointmentFilters;
     can: {
         create: boolean;
+        update: boolean;
+        delete: boolean;
     };
     layout_variant: 'admin' | 'staff';
 };
@@ -83,10 +85,12 @@ function StatusBadge({ status }: { status: string }) {
 function RowActions({
     appointment,
     canUpdate,
+    canDelete,
     onDelete,
 }: {
     appointment: Appointment;
     canUpdate: boolean;
+    canDelete: boolean;
     onDelete: (appointment: Appointment) => void;
 }) {
     return (
@@ -113,21 +117,21 @@ function RowActions({
                     </Link>
                 </DropdownMenuItem>
                 {canUpdate && (
-                    <>
-                        <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
-                            <Link href={`/appointments/${appointment.id}/edit`} className="flex items-center gap-2">
-                                <Pencil className="h-4 w-4" />
-                                Ubah
-                            </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onClick={() => onDelete(appointment)}
-                            className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
-                        >
-                            <Trash2 className="h-4 w-4" />
-                            Hapus
-                        </DropdownMenuItem>
-                    </>
+                    <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                        <Link href={`/appointments/${appointment.id}/edit`} className="flex items-center gap-2">
+                            <Pencil className="h-4 w-4" />
+                            Ubah
+                        </Link>
+                    </DropdownMenuItem>
+                )}
+                {canDelete && (
+                    <DropdownMenuItem
+                        onClick={() => onDelete(appointment)}
+                        className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                        Hapus
+                    </DropdownMenuItem>
                 )}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -424,7 +428,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                                 <td className="px-4 py-3 text-right">
                                                     <RowActions
                                                         appointment={a}
-                                                        canUpdate={can.create}
+                                                        canUpdate={can.update} canDelete={can.delete}
                                                         onDelete={handleDeleteClick}
                                                     />
                                                 </td>
@@ -467,7 +471,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                         <div className="shrink-0">
                                             <RowActions
                                                 appointment={a}
-                                                canUpdate={can.create}
+                                                canUpdate={can.update} canDelete={can.delete}
                                                 onDelete={handleDeleteClick}
                                             />
                                         </div>

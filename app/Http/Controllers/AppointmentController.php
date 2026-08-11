@@ -70,6 +70,13 @@ class AppointmentController extends Controller
             ],
             'can' => [
                 'create' => $request->user()?->can('create', Appointment::class) ?? false,
+                // update/delete are per-model policies; a class-level answer would call
+                // them without a model. Both resolve to APPOINTMENTS_REVIEW (the same
+                // permission AppointmentPolicy::update/delete check), so answer the
+                // index gate from that permission. Front Office holds create but not
+                // review → sees Lihat only.
+                'update' => $request->user()?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false,
+                'delete' => $request->user()?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false,
             ],
             'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
         ]);

@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -135,6 +136,46 @@ test('front office receives no appointment workflow capabilities', function () {
     expect($transitions['can_reschedule'])->toBeFalse();
     expect($transitions['can_cancel'])->toBeFalse();
     expect($transitions['can_no_show'])->toBeFalse();
+});
+
+test('appointment index exposes correct update/delete capability per role', function () {
+    [$appointment] = capabilitySetup();
+
+    // Administrator: full.
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    $this->actingAs($admin)->get(route('appointments.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.create', true)
+            ->where('can.update', true)
+            ->where('can.delete', true));
+
+    // Staff with own appointment: update/delete on own resource.
+    [$appointmentB, $staffB] = capabilitySetup();
+    $userB = capabilityStaffUser($staffB);
+    $this->actingAs($userB)->get(route('appointments.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.create', false)
+            ->where('can.update', true)
+            ->where('can.delete', true));
+
+    // Front Office: must never derive update/delete from can.create.
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    $this->actingAs($fo)->get(route('appointments.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.create', true)
+            ->where('can.update', false)
+            ->where('can.delete', false));
+
+    // Management: read-only.
+    $mgmt = User::factory()->create();
+    $mgmt->assignRole(RoleName::MANAGEMENT->value);
+    $this->actingAs($mgmt)->get(route('appointments.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.create', false)
+            ->where('can.update', false)
+            ->where('can.delete', false));
 });
 
 test('front office workflow endpoint still returns 403', function () {

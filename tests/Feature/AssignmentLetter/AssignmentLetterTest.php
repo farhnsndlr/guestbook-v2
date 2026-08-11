@@ -138,6 +138,43 @@ test('unauthenticated users cannot upload letters', function () {
     $response->assertRedirect(route('login'));
 });
 
+test('staff can upload and delete their own appointment letter', function () {
+    [$appointment, $staff] = letterSetup();
+    $user = letterStaffUser($staff);
+
+    $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 256, 'application/pdf');
+    $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
+        'letter' => $pdf,
+    ])->assertSessionHas('success');
+
+    $appointment->refresh();
+    expect($appointment->assignmentLetter)->not->toBeNull();
+
+    $this->actingAs($user)->delete(route('appointments.letter.delete', $appointment))
+        ->assertSessionHas('success');
+    $appointment->refresh();
+    expect($appointment->assignmentLetter)->toBeNull();
+});
+
+test('staff cannot upload or delete another staff appointment letter', function () {
+    [$appointment, $staff] = letterSetup();
+
+    $staffB = Staff::factory()->create(['is_active' => true]);
+    $staffB->services()->attach($appointment->service_id);
+    $other = letterStaffUser($staffB);
+
+    $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 256, 'application/pdf');
+    $this->actingAs($other)->post(route('appointments.letter.upload', $appointment), [
+        'letter' => $pdf,
+    ])->assertForbidden();
+
+    $appointment->refresh();
+    expect($appointment->assignmentLetter)->toBeNull();
+
+    $this->actingAs($other)->delete(route('appointments.letter.delete', $appointment))
+        ->assertForbidden();
+});
+
 test('management cannot upload or delete letters', function () {
     $management = User::factory()->create();
     $management->assignRole(RoleName::MANAGEMENT->value);

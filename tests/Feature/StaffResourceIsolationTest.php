@@ -352,15 +352,6 @@ test('front office retains global visit list', function () {
         ->assertInertia(fn ($page) => $page->has('visits.data', 1));
 });
 
-test('management retains global visit list', function () {
-    [, , , $visitB] = isolationSetup();
-    $user = User::factory()->create();
-    $user->assignRole(RoleName::MANAGEMENT->value);
-
-    $this->actingAs($user)->get(route('visits.index'))->assertOk()
-        ->assertInertia(fn ($page) => $page->has('visits.data', 1));
-});
-
 test('staff can view and mutate own visit', function () {
     [$staffA, , , ] = isolationSetup();
     $userA = isolationStaffUser($staffA);
@@ -435,14 +426,6 @@ test('index can props match the capability contract per role', function () {
             ->where('can.update', true)
             ->where('can.delete', true));
 
-    // Management: read-only, no mutating props.
-    $mgmt = User::factory()->create();
-    $mgmt->assignRole(RoleName::MANAGEMENT->value);
-    $this->actingAs($mgmt)->get(route('visits.index'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('can.create', false)
-            ->where('can.update', false)
-            ->where('can.delete', false));
 });
 
 test('staff update of own visit requires manage permission', function () {
@@ -466,19 +449,4 @@ test('staff update of own visit requires manage permission', function () {
         'service_id' => $visitA->service_id,
         'notes' => 'diubah',
     ])->assertSessionHas('success');
-});
-
-test('management cannot mutate visits via any action', function () {
-    [, , , $visitB] = isolationSetup();
-    $mgmt = User::factory()->create();
-    $mgmt->assignRole(RoleName::MANAGEMENT->value);
-
-    $this->actingAs($mgmt)->put(route('visits.update', $visitB), [
-        'staff_id' => $visitB->staff_id,
-        'service_id' => $visitB->service_id,
-    ])->assertForbidden();
-    $this->actingAs($mgmt)->delete(route('visits.destroy', $visitB))->assertForbidden();
-    foreach (['verify', 'check-in', 'waiting', 'start-service', 'complete'] as $action) {
-        $this->actingAs($mgmt)->post(route("visits.{$action}", $visitB))->assertForbidden();
-    }
 });

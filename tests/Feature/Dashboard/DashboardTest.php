@@ -234,28 +234,6 @@ test('staff without linked staff profile receives no dashboard records', functio
     );
 });
 
-test('management receives global dashboard data', function () {
-    [, $staffA] = dashCreateStaffUser('Staff A');
-    [, $staffB] = dashCreateStaffUser('Staff B');
-    dashCreateStaffOperationalData($staffA, 'A');
-    dashCreateStaffOperationalData($staffB, 'B');
-
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
-    $response = $this->actingAs($management)->get(route('dashboard'));
-
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page
-        ->component('dashboard/index')
-        ->where('summary.total_visits_today', 2)
-        ->where('summary.appointments_today', 2)
-        ->has('latestAppointments', 2)
-        ->has('latestVisits', 2)
-        ->has('latestFeedback', 2),
-    );
-});
-
 test('dashboard shows no show count', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
     [$visitor, $staff, $service] = dashSetup();
@@ -263,11 +241,6 @@ test('dashboard shows no show count', function () {
 
     $response = $this->actingAs($admin)->get(route('dashboard'));
     $response->assertInertia(fn (Assert $page) => $page->where('summary.no_show', 1));
-});
-
-test('management can view dashboard', function () {
-    $mgmt = User::factory()->create()->assignRole(RoleName::MANAGEMENT);
-    $this->actingAs($mgmt)->get(route('dashboard'))->assertOk();
 });
 
 test('staff can view dashboard', function () {

@@ -43,32 +43,6 @@ test('administrator can view services list with search and filters', function ()
     );
 });
 
-test('management role has read-only access to services list and details', function () {
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
-    $service = Service::factory()->create(['name' => 'Konsultasi', 'code' => 'KONSULTASI']);
-
-    $listResponse = $this->actingAs($management)->get(route('services.index'));
-    $listResponse->assertOk();
-    $listResponse->assertInertia(fn (Assert $page) => $page
-        ->component('services/index')
-        ->where('can.create', false),
-    );
-
-    $detailResponse = $this->actingAs($management)->get(route('services.show', $service));
-    $detailResponse->assertOk();
-    $detailResponse->assertInertia(fn (Assert $page) => $page
-        ->component('services/show')
-        ->where('can.update', false)
-        ->where('can.delete', false),
-    );
-
-    // Management cannot access create or edit forms
-    $this->actingAs($management)->get(route('services.create'))->assertForbidden();
-    $this->actingAs($management)->get(route('services.edit', $service))->assertForbidden();
-});
-
 test('front office, staff, and registered visitors cannot access services', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
@@ -200,7 +174,7 @@ test('administrator can soft delete a service', function () {
 test('non-admin users cannot create, update, or delete services', function () {
     $service = Service::factory()->create();
 
-    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::MANAGEMENT, RoleName::REGISTERED_VISITOR];
+    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::REGISTERED_VISITOR];
 
     foreach ($roles as $role) {
         $user = User::factory()->create();

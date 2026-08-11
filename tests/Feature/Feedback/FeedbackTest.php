@@ -108,14 +108,6 @@ test('admin can view feedback list', function () {
     $response->assertInertia(fn (Assert $page) => $page->component('feedback/index')->has('feedback.data', 1));
 });
 
-test('management can view feedback', function () {
-    $mgmt = User::factory()->create()->assignRole(RoleName::MANAGEMENT);
-    [$visit] = fbSetup('Completed');
-    Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 5]);
-
-    $this->actingAs($mgmt)->get(route('feedback.index'))->assertOk();
-});
-
 test('admin can delete feedback', function () {
     $admin = User::factory()->create();
     $admin->email_verified_at = now(); $admin->save();

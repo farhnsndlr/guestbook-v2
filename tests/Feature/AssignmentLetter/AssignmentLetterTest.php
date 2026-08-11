@@ -218,18 +218,3 @@ test('registered visitor cannot upload or delete another visitors letter', funct
     $this->actingAs($rv)->delete(route('appointments.letter.delete', $appointment))
         ->assertForbidden();
 });
-
-test('management cannot upload or delete letters', function () {
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-    [$appointment] = letterSetup();
-
-    $pdf = UploadedFile::fake()->create('surat.pdf', 256, 'application/pdf');
-
-    $this->actingAs($management)->post(route('appointments.letter.upload', $appointment), [
-        'letter' => $pdf,
-    ])->assertForbidden();
-
-    $this->actingAs($management)->delete(route('appointments.letter.delete', $appointment))
-        ->assertForbidden();
-});

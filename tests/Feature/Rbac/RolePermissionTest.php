@@ -19,7 +19,7 @@ test('all required roles are defined and created', function () {
         expect(Role::where('name', $roleName)->where('guard_name', 'web')->exists())->toBeTrue();
     }
 
-    expect(Role::count())->toBe(5);
+    expect(Role::count())->toBe(4);
 });
 
 test('all required permissions are defined and created', function () {
@@ -84,30 +84,6 @@ test('staff has correct permissions for reviewing appointments and receiving vis
     expect($staff->can(PermissionName::MASTER_DATA_MANAGE->value))->toBeFalse();
 });
 
-test('management role has read-only access and cannot modify operational data', function () {
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
-    // Granted read-only permissions (BR-028)
-    expect($management->can(PermissionName::DASHBOARD_VIEW->value))->toBeTrue();
-    expect($management->can(PermissionName::DASHBOARD_MANAGEMENT->value))->toBeTrue();
-    expect($management->can(PermissionName::REPORTS_VIEW->value))->toBeTrue();
-    expect($management->can(PermissionName::REPORTS_EXPORT->value))->toBeTrue();
-    expect($management->can(PermissionName::FEEDBACK_VIEW->value))->toBeTrue();
-    expect($management->can(PermissionName::VISITORS_VIEW->value))->toBeTrue();
-    expect($management->can(PermissionName::APPOINTMENTS_VIEW->value))->toBeTrue();
-
-    // Forbidden modification permissions
-    expect($management->can(PermissionName::VISITORS_CREATE->value))->toBeFalse();
-    expect($management->can(PermissionName::VISITORS_EDIT->value))->toBeFalse();
-    expect($management->can(PermissionName::VISITORS_DELETE->value))->toBeFalse();
-    expect($management->can(PermissionName::APPOINTMENTS_CREATE->value))->toBeFalse();
-    expect($management->can(PermissionName::APPOINTMENTS_REVIEW->value))->toBeFalse();
-    expect($management->can(PermissionName::USERS_CREATE->value))->toBeFalse();
-    expect($management->can(PermissionName::ROLES_MANAGE->value))->toBeFalse();
-    expect($management->can(PermissionName::SETTINGS_MANAGE->value))->toBeFalse();
-});
-
 test('registered visitor has permissions for appointments and feedback only', function () {
     $visitor = User::factory()->create();
     $visitor->assignRole(RoleName::REGISTERED_VISITOR->value);
@@ -124,6 +100,5 @@ test('registered visitor has permissions for appointments and feedback only', fu
     expect($visitor->can(PermissionName::USERS_VIEW->value))->toBeFalse();
     expect($visitor->can(PermissionName::ROLES_VIEW->value))->toBeFalse();
     expect($visitor->can(PermissionName::MASTER_DATA_VIEW->value))->toBeFalse();
-    expect($visitor->can(PermissionName::REPORTS_VIEW->value))->toBeFalse();
     expect($visitor->can(PermissionName::VERIFICATION_VERIFY->value))->toBeFalse();
 });

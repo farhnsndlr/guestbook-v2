@@ -43,32 +43,6 @@ test('administrator can view positions list with search and filters', function (
     );
 });
 
-test('management role has read-only access to positions list and details', function () {
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
-    $position = Position::factory()->create(['name' => 'Kepala Bagian', 'code' => 'KEPALA']);
-
-    $listResponse = $this->actingAs($management)->get(route('positions.index'));
-    $listResponse->assertOk();
-    $listResponse->assertInertia(fn (Assert $page) => $page
-        ->component('positions/index')
-        ->where('can.create', false),
-    );
-
-    $detailResponse = $this->actingAs($management)->get(route('positions.show', $position));
-    $detailResponse->assertOk();
-    $detailResponse->assertInertia(fn (Assert $page) => $page
-        ->component('positions/show')
-        ->where('can.update', false)
-        ->where('can.delete', false),
-    );
-
-    // Management cannot access create or edit forms
-    $this->actingAs($management)->get(route('positions.create'))->assertForbidden();
-    $this->actingAs($management)->get(route('positions.edit', $position))->assertForbidden();
-});
-
 test('front office, staff, and registered visitors cannot access positions', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
@@ -200,7 +174,7 @@ test('administrator can soft delete a position', function () {
 test('non-admin users cannot create, update, or delete positions', function () {
     $position = Position::factory()->create();
 
-    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::MANAGEMENT, RoleName::REGISTERED_VISITOR];
+    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::REGISTERED_VISITOR];
 
     foreach ($roles as $role) {
         $user = User::factory()->create();

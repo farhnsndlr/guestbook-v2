@@ -69,25 +69,6 @@ test('front office can view and create visitors', function () {
     );
 });
 
-test('management has read-only access to visitors', function () {
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
-    $visitor = Visitor::factory()->create();
-
-    $listResponse = $this->actingAs($management)->get(route('visitors.index'));
-    $listResponse->assertOk();
-    $listResponse->assertInertia(fn (Assert $page) => $page
-        ->component('visitors/index')
-        ->where('can.create', false)
-        ->where('can.update', false)
-        ->where('can.delete', false),
-    );
-
-    $this->actingAs($management)->get(route('visitors.create'))->assertForbidden();
-    $this->actingAs($management)->get(route('visitors.edit', $visitor))->assertForbidden();
-});
-
 test('staff can view visitors but cannot create', function () {
     $staff = User::factory()->create();
     $staff->assignRole(RoleName::STAFF->value);
@@ -358,24 +339,6 @@ test('front office retains identity fields in the detail payload', function () {
         ->where('can.viewIdentity', true)
         ->where('visitor.identification_type', 'NIK')
         ->where('visitor.identification_number', '3273012345678902'));
-});
-
-test('management does not receive identity fields or the identity section', function () {
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
-    $visitor = Visitor::factory()->create([
-        'identification_type' => 'NIK',
-        'identification_number' => '3273012345678903',
-    ]);
-
-    $list = $this->actingAs($management)->get(route('visitors.index'));
-    $list->assertOk();
-    $list->assertInertia(fn (Assert $page) => $page->where('can.viewIdentity', false));
-
-    $detail = $this->actingAs($management)->get(route('visitors.show', $visitor));
-    $detail->assertOk();
-    $detail->assertInertia(fn (Assert $page) => $page->where('can.viewIdentity', false));
 });
 
 test('staff can search the global visitor directory by identity', function () {

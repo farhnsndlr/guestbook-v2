@@ -105,8 +105,8 @@ class AppointmentPolicy
      * Assignment-letter mutation (upload/delete) on an appointment.
      *
      * Assignment letters belong to the administrative workflow: Administrator,
-     * Front Office, Staff owner, and Management may manage them. Registered
-     * Visitors may only download (view) their own letter, never mutate it.
+     * Front Office, and Staff owner may manage them. Registered Visitors may
+     * only download (view) their own letter, never mutate it.
      */
     public function canManageLetter(User $user, Appointment $appointment): bool
     {

@@ -125,7 +125,7 @@ test('non-admin users cannot assign services', function () {
     $staff = createStaffWithRelations();
     $service = Service::factory()->create(['is_active' => true]);
 
-    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::MANAGEMENT, RoleName::REGISTERED_VISITOR];
+    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::REGISTERED_VISITOR];
 
     foreach ($roles as $role) {
         $user = User::factory()->create();
@@ -151,11 +151,6 @@ test('non-admin users cannot remove services', function () {
         $this->actingAs($user)->delete(route('staff.services.remove', [$staff, $service]))
             ->assertForbidden();
     }
-
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-    $this->actingAs($management)->delete(route('staff.services.remove', [$staff, $service]))
-        ->assertForbidden();
 });
 
 test('pivot records persist after soft delete of staff', function () {

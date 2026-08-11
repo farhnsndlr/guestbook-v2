@@ -64,30 +64,6 @@ test('administrator can run a pending workflow directly', function () {
     $this->actingAs($admin)->post(route('appointments.approve', $appointment))->assertSessionHas('success');
 });
 
-test('management can view but receives no workflow capabilities', function () {
-    [$appointment] = capabilitySetup();
-    $mgmt = User::factory()->create();
-    $mgmt->assignRole(RoleName::MANAGEMENT->value);
-
-    $response = $this->actingAs($mgmt)->get(route('appointments.show', $appointment));
-
-    $response->assertOk();
-    $transitions = $response->viewData('page')['props']['transitions'] ?? [];
-    expect($transitions['can_approve'])->toBeFalse();
-    expect($transitions['can_reject'])->toBeFalse();
-    expect($transitions['can_reschedule'])->toBeFalse();
-    expect($transitions['can_cancel'])->toBeFalse();
-    expect($transitions['can_no_show'])->toBeFalse();
-});
-
-test('management workflow endpoint still returns 403', function () {
-    [$appointment] = capabilitySetup();
-    $mgmt = User::factory()->create();
-    $mgmt->assignRole(RoleName::MANAGEMENT->value);
-
-    $this->actingAs($mgmt)->post(route('appointments.approve', $appointment))->assertForbidden();
-});
-
 test('staff own appointment retains workflow capabilities', function () {
     [$appointment, $staff] = capabilitySetup();
     $user = capabilityStaffUser($staff);
@@ -165,15 +141,6 @@ test('appointment index exposes correct update/delete capability per role', func
     $this->actingAs($fo)->get(route('appointments.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.create', true)
-            ->where('can.update', false)
-            ->where('can.delete', false));
-
-    // Management: read-only.
-    $mgmt = User::factory()->create();
-    $mgmt->assignRole(RoleName::MANAGEMENT->value);
-    $this->actingAs($mgmt)->get(route('appointments.index'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('can.create', false)
             ->where('can.update', false)
             ->where('can.delete', false));
 });

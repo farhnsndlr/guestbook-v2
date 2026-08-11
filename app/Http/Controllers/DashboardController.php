@@ -26,8 +26,8 @@ class DashboardController extends Controller
         $user = $request->user();
 
         // Dashboard access requires the DASHBOARD_VIEW capability. RV, Staff,
-        // Administrator, Front Office, and Management all hold it; role-less
-        // authenticated users are denied the global operational dashboard.
+        // Administrator, and Front Office all hold it; role-less authenticated
+        // users are denied the global operational dashboard.
         if (! $user || ! $user->hasPermissionTo(PermissionName::DASHBOARD_VIEW->value)) {
             abort(403);
         }

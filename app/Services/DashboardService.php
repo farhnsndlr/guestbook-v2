@@ -144,7 +144,6 @@ class DashboardService
             && ! $user->hasAnyRole([
                 RoleName::ADMINISTRATOR->value,
                 RoleName::FRONT_OFFICE->value,
-                RoleName::MANAGEMENT->value,
             ]);
     }
 }

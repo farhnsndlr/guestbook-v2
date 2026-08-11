@@ -46,11 +46,6 @@ enum PermissionName: string
 
     // Dashboard
     case DASHBOARD_VIEW = 'dashboard.view';
-    case DASHBOARD_MANAGEMENT = 'dashboard.management';
-
-    // Reporting
-    case REPORTS_VIEW = 'reports.view';
-    case REPORTS_EXPORT = 'reports.export';
 
     // Settings
     case SETTINGS_VIEW = 'settings.view';
@@ -80,8 +75,7 @@ enum PermissionName: string
             self::VERIFICATION_VIEW, self::VERIFICATION_VERIFY => 'Verification',
             self::VISITOR_SERVICE_MANAGE, self::VISITOR_SERVICE_CHECK_IN => 'Visitor Service',
             self::FEEDBACK_VIEW, self::FEEDBACK_CREATE, self::FEEDBACK_DELETE => 'Feedback',
-            self::DASHBOARD_VIEW, self::DASHBOARD_MANAGEMENT => 'Dashboard',
-            self::REPORTS_VIEW, self::REPORTS_EXPORT => 'Reporting',
+            self::DASHBOARD_VIEW => 'Dashboard',
             self::SETTINGS_VIEW, self::SETTINGS_MANAGE => 'Settings',
         };
     }

@@ -45,17 +45,6 @@ class RbacService
                 PermissionName::DASHBOARD_VIEW,
             ],
 
-            RoleName::MANAGEMENT->value => [
-                PermissionName::DASHBOARD_VIEW,
-                PermissionName::DASHBOARD_MANAGEMENT,
-                PermissionName::REPORTS_VIEW,
-                PermissionName::REPORTS_EXPORT,
-                PermissionName::FEEDBACK_VIEW,
-                PermissionName::VISITORS_VIEW,
-                PermissionName::APPOINTMENTS_VIEW,
-                PermissionName::MASTER_DATA_VIEW,
-            ],
-
             RoleName::REGISTERED_VISITOR->value => [
                 PermissionName::APPOINTMENTS_CREATE,
                 PermissionName::APPOINTMENTS_VIEW,

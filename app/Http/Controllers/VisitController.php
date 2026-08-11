@@ -33,7 +33,7 @@ class VisitController extends Controller
         // Staff see only visits assigned to their own Staff profile.
         // A Staff user without a linked profile matches nothing → empty list.
         $user = $request->user();
-        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office', 'Management'])) {
+        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office'])) {
             $filters['staff_id'] = $user->staff?->id ?? 'none';
         }
 

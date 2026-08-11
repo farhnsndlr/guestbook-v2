@@ -53,8 +53,8 @@ class FeedbackController extends Controller
 
         // Staff see only feedback for visits assigned to their own Staff profile.
         // An unlinked Staff user matches nothing (empty scope), never global.
-        // Non-Staff roles (Administrator, Front Office, Management) are unscoped.
-        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office', 'Management'])) {
+        // Non-Staff roles (Administrator, Front Office) are unscoped.
+        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office'])) {
             $filters['staff_id'] = $user->staff?->id ?? 'none';
         }
 

@@ -43,32 +43,6 @@ test('administrator can view teams list with search and filters', function () {
     );
 });
 
-test('management role has read-only access to teams list and details', function () {
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
-    $team = Team::factory()->create();
-
-    $listResponse = $this->actingAs($management)->get(route('teams.index'));
-    $listResponse->assertOk();
-    $listResponse->assertInertia(fn (Assert $page) => $page
-        ->component('teams/index')
-        ->where('can.create', false),
-    );
-
-    $detailResponse = $this->actingAs($management)->get(route('teams.show', $team));
-    $detailResponse->assertOk();
-    $detailResponse->assertInertia(fn (Assert $page) => $page
-        ->component('teams/show')
-        ->where('can.update', false)
-        ->where('can.delete', false),
-    );
-
-    // Management cannot access create or edit forms
-    $this->actingAs($management)->get(route('teams.create'))->assertForbidden();
-    $this->actingAs($management)->get(route('teams.edit', $team))->assertForbidden();
-});
-
 test('front office, staff, and registered visitors cannot access teams', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
@@ -200,7 +174,7 @@ test('administrator can soft delete a team', function () {
 test('non-admin users cannot create, update, or delete teams', function () {
     $team = Team::factory()->create();
 
-    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::MANAGEMENT, RoleName::REGISTERED_VISITOR];
+    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::REGISTERED_VISITOR];
 
     foreach ($roles as $role) {
         $user = User::factory()->create();

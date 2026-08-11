@@ -185,8 +185,8 @@ test('administrator can soft delete an appointment', function () {
     $this->assertSoftDeleted('appointments', ['id' => $appointment->id]);
 });
 
-test('management and staff roles cannot create appointments', function () {
-    $roles = [RoleName::MANAGEMENT, RoleName::STAFF];
+test('staff role cannot create appointments', function () {
+    $roles = [RoleName::STAFF];
     [$visitor, $staff, $service] = createAppointmentData();
 
     foreach ($roles as $role) {

@@ -170,19 +170,6 @@ test('staff login redirects to dashboard', function () {
     $response->assertRedirect('/dashboard');
 });
 
-test('management login redirects to dashboard', function () {
-    $user = User::factory()->create();
-    $user->assignRole(RoleName::MANAGEMENT->value);
-
-    $response = $this->post(route('login.store'), [
-        'email' => $user->email,
-        'password' => 'password',
-    ]);
-
-    $this->assertAuthenticatedAs($user);
-    $response->assertRedirect('/dashboard');
-});
-
 test('registered visitor login redirects to dashboard and receives visitor dashboard', function () {
     $user = User::factory()->create();
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);

@@ -35,7 +35,6 @@ export function AppSidebar() {
 
     const canViewMasterData =
         user?.roles?.includes('Administrator') ||
-        user?.roles?.includes('Management') ||
         user?.permissions?.includes('master-data.view') ||
         user?.permissions?.includes('master-data.manage');
 

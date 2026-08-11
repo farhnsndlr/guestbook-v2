@@ -70,37 +70,6 @@ test('administrator can view staff list with search and filters', function () {
     );
 });
 
-test('management role has read-only access to staff list and details', function () {
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
-    $team = Team::factory()->create();
-    $position = Position::factory()->create();
-    $staff = Staff::factory()->create([
-        'team_id' => $team->id,
-        'position_id' => $position->id,
-    ]);
-
-    $listResponse = $this->actingAs($management)->get(route('staff.index'));
-    $listResponse->assertOk();
-    $listResponse->assertInertia(fn (Assert $page) => $page
-        ->component('staff/index')
-        ->where('can.create', false),
-    );
-
-    $detailResponse = $this->actingAs($management)->get(route('staff.show', $staff));
-    $detailResponse->assertOk();
-    $detailResponse->assertInertia(fn (Assert $page) => $page
-        ->component('staff/show')
-        ->where('can.update', false)
-        ->where('can.delete', false),
-    );
-
-    // Management cannot access create or edit forms
-    $this->actingAs($management)->get(route('staff.create'))->assertForbidden();
-    $this->actingAs($management)->get(route('staff.edit', $staff))->assertForbidden();
-});
-
 test('front office, normal staff, and registered visitors cannot access staff master data', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
@@ -280,7 +249,7 @@ test('non-admin users cannot create, update, or delete staff', function () {
     $team = Team::factory()->create();
     $staff = Staff::factory()->create(['team_id' => $team->id]);
 
-    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::MANAGEMENT, RoleName::REGISTERED_VISITOR];
+    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::REGISTERED_VISITOR];
 
     foreach ($roles as $role) {
         $user = User::factory()->create();

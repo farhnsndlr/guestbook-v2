@@ -107,13 +107,3 @@ test('registered visitor cannot transition visits', function () {
 
     $this->actingAs($rv)->post(route('visits.verify', $visit))->assertForbidden();
 });
-
-test('management cannot transition visits', function () {
-    $mgmt = User::factory()->create();
-    $mgmt->email_verified_at = now();
-    $mgmt->save();
-    $mgmt->assignRole(RoleName::MANAGEMENT);
-    [$visit] = wfSetup('Created');
-
-    $this->actingAs($mgmt)->post(route('visits.verify', $visit))->assertForbidden();
-});

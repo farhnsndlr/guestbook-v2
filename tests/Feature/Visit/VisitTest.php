@@ -154,14 +154,3 @@ test('administrator can soft delete visit', function () {
     $this->actingAs($admin)->delete(route('visits.destroy', $visit))->assertRedirect();
     $this->assertSoftDeleted('visits', ['id' => $visit->id]);
 });
-
-test('management cannot create visits', function () {
-    $mgmt = User::factory()->create();
-    $mgmt->assignRole(RoleName::MANAGEMENT->value);
-    [$visitor, $staff, $service] = visitSetup();
-
-    $this->actingAs($mgmt)->post(route('visits.store'), [
-        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
-        'visit_source' => 'Walk-in',
-    ])->assertForbidden();
-});

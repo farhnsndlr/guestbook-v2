@@ -45,15 +45,11 @@ test('user roles correctly identify role assignments', function () {
     $staff = User::factory()->create();
     $staff->assignRole(RoleName::STAFF->value);
 
-    $management = User::factory()->create();
-    $management->assignRole(RoleName::MANAGEMENT->value);
-
     $visitor = User::factory()->create();
     $visitor->assignRole(RoleName::REGISTERED_VISITOR->value);
 
     expect($admin->hasRole(RoleName::ADMINISTRATOR->value))->toBeTrue();
     expect($frontOffice->hasRole(RoleName::FRONT_OFFICE->value))->toBeTrue();
     expect($staff->hasRole(RoleName::STAFF->value))->toBeTrue();
-    expect($management->hasRole(RoleName::MANAGEMENT->value))->toBeTrue();
     expect($visitor->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
 });

@@ -7,7 +7,6 @@ enum RoleName: string
     case ADMINISTRATOR = 'Administrator';
     case FRONT_OFFICE = 'Front Office';
     case STAFF = 'Staff';
-    case MANAGEMENT = 'Management';
     case REGISTERED_VISITOR = 'Registered Visitor';
 
     /**
@@ -29,7 +28,6 @@ enum RoleName: string
             self::ADMINISTRATOR => 'danger',
             self::FRONT_OFFICE => 'warning',
             self::STAFF => 'info',
-            self::MANAGEMENT => 'primary',
             self::REGISTERED_VISITOR => 'success',
         };
     }

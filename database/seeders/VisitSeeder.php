@@ -13,8 +13,8 @@ class VisitSeeder extends Seeder
     public function run(): void
     {
         $visitor = Visitor::where('email', 'budi.setiawan@email.dev')->first();
-        $staff = Staff::where('email', 'pegawai.dev@ditdaya.kemdiktisaintek.go.id')->first();
-        $service = Service::where('code', 'KONSULTASI')->first();
+        $staff = Staff::orderBy('email')->first();
+        $service = Service::orderBy('code')->first();
 
         if (! $visitor || ! $staff || ! $service) {
             return;
@@ -29,9 +29,9 @@ class VisitSeeder extends Seeder
             [
                 'service_id' => $service->id,
                 'visit_status' => 'Created',
-                'institution_name' => '[DEV] Universitas Contoh',
-                'visitor_position' => '[DEV] Dosen',
-                'notes' => '[DEV] Kunjungan contoh untuk pengembangan',
+                'institution_name' => 'Universitas Contoh',
+                'visitor_position' => 'Dosen',
+                'notes' => 'Kunjungan contoh untuk pengembangan',
                 'arrived_at' => now(),
             ],
         );

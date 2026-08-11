@@ -12,30 +12,47 @@ class StaffSeeder extends Seeder
     /**
      * Run the database seeds.
      *
-     * Creates minimal placeholder staff records for development.
-     * Legacy staff data is unavailable — these are clearly labelled
-     * as development placeholders.
+     * Populates the Ditdaya reference staff (Data Pejabat Ditdaya).
+     * Each staff member is linked to their reference position. Staff user
+     * accounts are created separately (DatabaseSeeder) and mapped onto these
+     * records by email — this seeder is the source of truth for staff data.
      */
     public function run(): void
     {
         $team = Team::where('code', 'TMPT')->first();
-        $position = Position::where('code', 'KEPALA')->first();
 
         if (! $team) {
             return;
         }
 
-        Staff::firstOrCreate(
-            ['email' => 'pegawai.dev@ditdaya.kemdiktisaintek.go.id'],
-            [
-                'team_id' => $team->id,
-                'position_id' => $position?->id,
-                'user_id' => null,
-                'employee_number' => 'NIP-DEV-00001',
-                'name' => '[DEV] Pegawai Contoh',
-                'phone' => '081234567890',
-                'is_active' => true,
-            ],
-        );
+        $staffList = [
+            ['name' => 'Sri Suning Susumawardani', 'position' => 'DIREKTUR'],
+            ['name' => 'Santi Sayanti Agustina', 'position' => 'KASUBDIT-DOSEN'],
+            ['name' => 'Windi Kurnia Lestari', 'position' => 'KASUBDIT-SARPRAS'],
+            ['name' => 'Effi Setyowati', 'position' => 'KASUBBAG-TU'],
+            ['name' => 'Juniarti Duwi Lestari', 'position' => 'KETUA-TIM-KARIR'],
+            ['name' => 'Nafiron Musfiqinuddin', 'position' => 'KETUA-TIM-KOMPETENSI'],
+            ['name' => 'Anis Apriliawati', 'position' => 'KETUA-TIM-KUALIFIKASI'],
+            ['name' => 'Rini Nuzulul Furqoniyati', 'position' => 'KETUA-TIM-PHLN'],
+            ['name' => 'Bagus Setiawan', 'position' => 'KETUA-TIM-SBSN'],
+        ];
+
+        foreach ($staffList as $index => $staff) {
+            $email = 'pegawai' . ($index + 1) . '@ditdaya.kemdiktisaintek.go.id';
+            $position = Position::where('code', $staff['position'])->first();
+
+            Staff::firstOrCreate(
+                ['email' => $email],
+                [
+                    'team_id' => $team->id,
+                    'position_id' => $position?->id,
+                    'user_id' => null,
+                    'employee_number' => 'NIP-' . str_pad((string) ($index + 1), 5, '0', STR_PAD_LEFT),
+                    'name' => $staff['name'],
+                    'phone' => '0812' . str_pad((string) ($index + 1), 8, '0', STR_PAD_LEFT),
+                    'is_active' => true,
+                ],
+            );
+        }
     }
 }

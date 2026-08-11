@@ -13,13 +13,15 @@ class AppointmentSeeder extends Seeder
     /**
      * Run the database seeds.
      *
-     * Creates minimal placeholder appointment records for development.
+     * Creates a demo appointment using the seeded Farhan visitor, the first
+     * seeded staff member, and the first Ditdaya service. All references are
+     * resolved dynamically from the seeded data.
      */
     public function run(): void
     {
-        $visitor = Visitor::where('email', 'budi.setiawan@email.dev')->first();
-        $staff = Staff::where('email', 'pegawai.dev@ditdaya.kemdiktisaintek.go.id')->first();
-        $service = Service::where('code', 'KONSULTASI')->first();
+        $visitor = Visitor::where('email', 'pengunjung@ditdaya.kemdiktisaintek.go.id')->first();
+        $staff = Staff::orderBy('email')->first();
+        $service = Service::orderBy('code')->first();
 
         if (! $visitor || ! $staff || ! $service) {
             return;
@@ -38,7 +40,7 @@ class AppointmentSeeder extends Seeder
             [
                 'staff_id' => $staff->id,
                 'service_id' => $service->id,
-                'purpose' => '[DEV] Konsultasi program pendidikan tinggi',
+                'purpose' => 'Layanan uji kompetensi',
                 'status' => 'Pending',
             ],
         );

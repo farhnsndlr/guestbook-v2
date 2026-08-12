@@ -65,6 +65,14 @@ export default function VisitorDashboardLayout({ children }: Props) {
                 <MessageSquare className="w-5 h-5" />
                 <span>Feedback</span>
             </Link>
+        </>
+    );
+
+    // Secondary navigation: Profil, kept compact and adjacent to the primary
+    // list with a slim divider (mirrors the AdminDashboardLayout pattern).
+    const NavProfile = () => (
+        <>
+            <div className="mt-3 border-t border-white/40 pt-3" />
             <Link
                 href="/settings/profile"
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
@@ -107,6 +115,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
                     <nav className="flex flex-col gap-1">
                         <NavLinks />
+                        <NavProfile />
                     </nav>
                 </div>
 
@@ -202,6 +211,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
                             </div>
                             <nav className="flex flex-col gap-1">
                                 <NavLinks />
+                                <NavProfile />
                             </nav>
                         </div>
                         <div className="mt-auto p-4 border-t border-white/30">

@@ -47,6 +47,40 @@ class UserEnrollmentService
         }
     }
 
+    /**
+     * Update a user's account data and role in one transaction.
+     *
+     * - Role change to Staff requires an existing Staff profile id (validated
+     *   upstream); the user is linked to it.
+     * - Any other role detaches the user's Staff profile link (master data is
+     *   kept). Optional password is hashed via the model's 'hashed' cast.
+     */
+    public function updateUser(User $user, array $data): User
+    {
+        return DB::transaction(function () use ($user, $data) {
+            $attributes = [
+                'name' => $data['name'],
+                'email' => $data['email'],
+            ];
+
+            if (! empty($data['password'])) {
+                $attributes['password'] = $data['password'];
+            }
+
+            $user->update($attributes);
+
+            $role = $data['role'];
+
+            if ($role === RoleName::STAFF->value) {
+                $this->enrollAsStaff($user, $data['staff_id']);
+            } else {
+                $this->enrollAsOperational($user, $role);
+            }
+
+            return $user->fresh();
+        });
+    }
+
     private function isUniqueViolation(\Illuminate\Database\QueryException $e): bool
     {
         return str_contains($e->getMessage(), 'unique') || $e->getCode() === '23000';

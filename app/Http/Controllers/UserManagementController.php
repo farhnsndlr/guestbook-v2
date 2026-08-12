@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RoleName;
+use App\Http\Requests\UpdateUserRequest;
 use App\Models\Staff;
 use App\Models\User;
 use App\Services\UserEnrollmentService;
@@ -95,6 +96,70 @@ class UserManagementController extends Controller
             ],
             'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
+    }
+
+    /**
+     * Administrator-only user edit form.
+     */
+    public function edit(Request $request, User $user): Response
+    {
+        $this->authorize('update', $user);
+
+        $user->load('staff:id,user_id,name,email');
+
+        $staffOptions = Staff::query()
+            ->with('position:id,name')
+            ->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $user->id))
+            ->orderBy('name')
+            ->get(['id', 'user_id', 'name', 'email', 'position_id']);
+
+        return Inertia::render('users/edit', [
+            'user' => $user,
+            'current_role' => $this->resolveRole($user),
+            'staffOptions' => $staffOptions,
+            'roleOptions' => RoleName::values(),
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+        ]);
+    }
+
+    /**
+     * Administrator-only user account update. Role/Staff enrollment changes
+     * are delegated to UserEnrollmentService so the existing transaction and
+     * duplicate-Staff protections stay the single source of truth.
+     */
+    public function update(UpdateUserRequest $request, User $user): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        // Prevent removing an Administrator role.
+        if ($user->hasRole(RoleName::ADMINISTRATOR->value)) {
+            throw ValidationException::withMessages([
+                'role' => 'Role Administrator tidak dapat diubah.',
+            ]);
+        }
+
+        // Staff enrollment requires a Staff profile link.
+        if ($validated['role'] === RoleName::STAFF->value && empty($validated['staff_id'])) {
+            throw ValidationException::withMessages([
+                'staff_id' => 'Pilih profil pegawai untuk pendaftaran sebagai staff.',
+            ]);
+        }
+
+        try {
+            $this->enrollment->updateUser($user, [
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'] ?? null,
+                'role' => $validated['role'],
+                'staff_id' => $validated['role'] === RoleName::STAFF->value
+                    ? ($validated['staff_id'] ?? null)
+                    : null,
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['staff_id' => $e->getMessage()]);
+        }
+
+        return redirect()->route('users.show', $user)->with('success', 'Data pengguna berhasil diperbarui.');
     }
 
     /**

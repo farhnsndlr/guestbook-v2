@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Building2, UserCog } from 'lucide-react';
+import { ArrowLeft, Building2, UserCog, UserPen } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -91,6 +91,15 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
                         <span className="inline-flex shrink-0 items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2.5 py-1 text-xs font-medium text-[#404751]">
                             {roleLabels[current_role] ?? current_role}
                         </span>
+                        {can.manage && (
+                            <Link
+                                href={`/users/${user.id}/edit`}
+                                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
+                            >
+                                <UserPen className="h-3.5 w-3.5" />
+                                Ubah
+                            </Link>
+                        )}
                     </div>
                 </section>
 

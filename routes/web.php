@@ -22,7 +22,7 @@ Route::post('guestbook', [GuestbookController::class, 'store'])->name('guestbook
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::resource('users', UserManagementController::class)->only(['index', 'show']);
+    Route::resource('users', UserManagementController::class)->only(['index', 'show', 'edit', 'update']);
     Route::post('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role');
 
     Route::resource('teams', TeamController::class);

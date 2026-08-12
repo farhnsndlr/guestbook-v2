@@ -150,7 +150,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                     )}
                 </nav>
 
-                <div className="my-3 h-px rounded-full bg-white/60" />
+                <div className="my-2 h-px rounded-full bg-white/60" />
 
                 <nav className="flex flex-col gap-1">
                     {secondaryNavigation.map((item) => (

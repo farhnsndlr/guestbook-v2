@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RoleName;
+use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Staff;
 use App\Models\User;
@@ -73,6 +74,51 @@ class UserManagementController extends Controller
     }
 
     /**
+     * Administrator-only new-user form.
+     */
+    public function create(Request $request): Response
+    {
+        $this->authorize('create', User::class);
+
+        $staffOptions = Staff::query()
+            ->with('position:id,name')
+            ->whereNull('user_id')
+            ->orderBy('name')
+            ->get(['id', 'user_id', 'name', 'email', 'position_id']);
+
+        return Inertia::render('users/create', [
+            'staffOptions' => $staffOptions,
+            'roleOptions' => RoleName::values(),
+            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+        ]);
+    }
+
+    /**
+     * Administrator-only new-user creation. Account, role, and (for Staff) the
+     * profile link commit atomically; a failure leaves no partial account.
+     */
+    public function store(StoreUserRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        try {
+            $user = $this->enrollment->createUser([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+                'role' => $validated['role'],
+                'staff_id' => $validated['staff_id'] ?? null,
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            // Unique-constraint race: another request linked the profile between
+            // validation and the transaction. Surface the same friendly error.
+            throw ValidationException::withMessages(['staff_id' => $e->getMessage()]);
+        }
+
+        return redirect()->route('users.show', $user)->with('success', 'Pengguna berhasil dibuat.');
+    }
+
+    /**
      * Administrator-only user management detail.
      */
     public function show(Request $request, User $user): Response
@@ -93,6 +139,7 @@ class UserManagementController extends Controller
             'roleOptions' => RoleName::values(),
             'can' => [
                 'manage' => $request->user()?->can('update', $user) ?? false,
+                'visitor_edit' => $request->user()?->can('update', $user->visitor) ?? false,
             ],
             'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
@@ -105,7 +152,10 @@ class UserManagementController extends Controller
     {
         $this->authorize('update', $user);
 
-        $user->load('staff:id,user_id,name,email');
+        $user->load([
+            'staff:id,user_id,name,email,phone',
+            'visitor:id,user_id,name,phone,email,address,institution_name,gender',
+        ]);
 
         $staffOptions = Staff::query()
             ->with('position:id,name')
@@ -154,6 +204,12 @@ class UserManagementController extends Controller
                 'staff_id' => $validated['role'] === RoleName::STAFF->value
                     ? ($validated['staff_id'] ?? null)
                     : null,
+                'profile' => [
+                    'phone' => $validated['phone'] ?? null,
+                    'address' => $validated['address'] ?? null,
+                    'institution_name' => $validated['institution_name'] ?? null,
+                    'gender' => $validated['gender'] ?? null,
+                ],
             ]);
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['staff_id' => $e->getMessage()]);

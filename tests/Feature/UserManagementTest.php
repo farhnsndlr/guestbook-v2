@@ -3,6 +3,7 @@
 use App\Enums\RoleName;
 use App\Models\Staff;
 use App\Models\User;
+use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Support\Facades\Hash;
 
@@ -22,6 +23,27 @@ function umOperationalUser(): User
 {
     $user = User::factory()->create();
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+    return $user;
+}
+
+/** A Registered Visitor user with a linked Visitor profile. */
+function umVisitorUser(): User
+{
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $user->visitor()->create(Visitor::factory()->make(['user_id' => null])->toArray());
+
+    return $user;
+}
+
+/** A Staff user linked to an existing Staff profile. */
+function umStaffUser(): User
+{
+    $staff = umFreeStaff();
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+    $staff->update(['user_id' => $user->id]);
 
     return $user;
 }
@@ -506,4 +528,357 @@ test('registered visitor cannot edit or update users', function () {
     $this->actingAs($rv)->put(route('users.update', $target), [
         'name' => 'x', 'email' => $target->email, 'role' => 'Registered Visitor',
     ])->assertForbidden();
+});
+
+// ── Personal data (visitor profile) via edit ──
+
+test('administrator can edit a visitor profile phone, address, institution, and gender', function () {
+    $admin = umAdmin();
+    $target = umVisitorUser();
+    $visitor = $target->visitor;
+
+    $this->actingAs($admin)->put(route('users.update', $target), [
+        'name' => $target->name,
+        'email' => $target->email,
+        'role' => 'Registered Visitor',
+        'phone' => '081234567890',
+        'address' => 'Jl. Merdeka No. 1',
+        'institution_name' => 'Universitas Contoh',
+        'gender' => 'P',
+    ])->assertRedirect(route('users.show', $target));
+
+    expect($visitor->fresh()->phone)->toBe('081234567890');
+    expect($visitor->fresh()->address)->toBe('Jl. Merdeka No. 1');
+    expect($visitor->fresh()->institution_name)->toBe('Universitas Contoh');
+    expect($visitor->fresh()->gender)->toBe('P');
+});
+
+test('personal data update never touches identity numbers', function () {
+    $admin = umAdmin();
+    $target = umVisitorUser();
+    $visitor = $target->visitor;
+
+    $originalType = $visitor->identification_type;
+    $originalNumber = $visitor->identification_number;
+
+    $this->actingAs($admin)->put(route('users.update', $target), [
+        'name' => $target->name,
+        'email' => $target->email,
+        'role' => 'Registered Visitor',
+        'phone' => '081234567890',
+        'identification_type' => 'NUPTK',
+        'identification_number' => '9999999999',
+        'institution_name' => 'Instansi Baru',
+    ])->assertRedirect();
+
+    expect($visitor->fresh()->identification_type)->toBe($originalType);
+    expect($visitor->fresh()->identification_number)->toBe($originalNumber);
+});
+
+test('personal data update never creates a profile for a user without one', function () {
+    $admin = umAdmin();
+    $target = umOperationalUser();
+
+    $this->actingAs($admin)->put(route('users.update', $target), [
+        'name' => $target->name,
+        'email' => $target->email,
+        'role' => 'Registered Visitor',
+        'phone' => '081234567890',
+    ])->assertRedirect();
+
+    expect($target->fresh()->visitor)->toBeNull();
+    expect($target->fresh()->staff)->toBeNull();
+});
+
+test('editing a staff user keeps staff master data unchanged', function () {
+    $admin = umAdmin();
+    $staff = umFreeStaff();
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+    $staff->update(['user_id' => $user->id]);
+
+    $originalStaffName = $staff->name;
+    $originalStaffEmail = $staff->email;
+
+    $this->actingAs($admin)->put(route('users.update', $user), [
+        'name' => 'Nama Akun Baru',
+        'email' => $user->email,
+        'role' => 'Staff',
+        'staff_id' => $staff->id,
+        'phone' => '081234567890',
+    ])->assertRedirect();
+
+    expect($user->fresh()->name)->toBe('Nama Akun Baru');
+    expect($staff->fresh()->name)->toBe($originalStaffName);
+    expect($staff->fresh()->email)->toBe($originalStaffEmail);
+    expect($staff->fresh()->user_id)->toBe($user->id);
+});
+
+// ── Email verification reset ──
+
+test('changing a user email resets verification', function () {
+    $admin = umAdmin();
+    $target = User::factory()->create(['email_verified_at' => now()]);
+    $target->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+    $this->actingAs($admin)->put(route('users.update', $target), [
+        'name' => $target->name,
+        'email' => 'baru@example.com',
+        'role' => 'Registered Visitor',
+    ])->assertRedirect();
+
+    expect($target->fresh()->email)->toBe('baru@example.com');
+    expect($target->fresh()->email_verified_at)->toBeNull();
+});
+
+// ── Create user ──
+
+test('administrator can open the create form and post a user', function () {
+    $admin = umAdmin();
+
+    $this->actingAs($admin)->get(route('users.create'))->assertOk();
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Pengguna Baru',
+        'email' => 'baru@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Front Office',
+    ])->assertRedirect();
+
+    $user = User::where('email', 'baru@example.com')->first();
+    expect($user)->not->toBeNull();
+    expect($user->hasRole(RoleName::FRONT_OFFICE->value))->toBeTrue();
+});
+
+test('staff cannot access the create form', function () {
+    $staff = umStaffUser();
+
+    $this->actingAs($staff)->get(route('users.create'))->assertForbidden();
+    $this->actingAs($staff)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'x@example.com', 'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123', 'role' => 'Front Office',
+    ])->assertForbidden();
+});
+
+test('front office cannot access the create form', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $this->actingAs($fo)->get(route('users.create'))->assertForbidden();
+    $this->actingAs($fo)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'x@example.com', 'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123', 'role' => 'Front Office',
+    ])->assertForbidden();
+});
+
+test('registered visitor cannot access the create form', function () {
+    $rv = umOperationalUser();
+
+    $this->actingAs($rv)->get(route('users.create'))->assertForbidden();
+    $this->actingAs($rv)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'x@example.com', 'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123', 'role' => 'Front Office',
+    ])->assertForbidden();
+});
+
+test('administrator can create an administrator account', function () {
+    $admin = umAdmin();
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Admin Baru',
+        'email' => 'admin2@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Administrator',
+    ])->assertRedirect();
+
+    $user = User::where('email', 'admin2@example.com')->first();
+    expect($user->hasRole(RoleName::ADMINISTRATOR->value))->toBeTrue();
+});
+
+test('administrator can create a front office account without a staff profile', function () {
+    $admin = umAdmin();
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Operator FO',
+        'email' => 'fo@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Front Office',
+    ])->assertRedirect();
+
+    $user = User::where('email', 'fo@example.com')->first();
+    expect($user->hasRole(RoleName::FRONT_OFFICE->value))->toBeTrue();
+    expect($user->staff)->toBeNull();
+    expect(Staff::count())->toBe(0);
+});
+
+test('administrator can create a staff account linked to an existing staff profile', function () {
+    $admin = umAdmin();
+    $staff = umFreeStaff();
+    $staffCount = Staff::count();
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Pegawai Baru',
+        'email' => 'pegawai@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Staff',
+        'staff_id' => $staff->id,
+    ])->assertRedirect();
+
+    $user = User::where('email', 'pegawai@example.com')->first();
+    expect($user->hasRole(RoleName::STAFF->value))->toBeTrue();
+    expect($staff->fresh()->user_id)->toBe($user->id);
+    // Master data is reused, never duplicated.
+    expect(Staff::count())->toBe($staffCount);
+});
+
+test('staff creation without a staff profile is rejected', function () {
+    $admin = umAdmin();
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Tanpa Profil',
+        'email' => 'tanpa@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Staff',
+    ])->assertSessionHasErrors('staff_id');
+
+    expect(User::where('email', 'tanpa@example.com')->exists())->toBeFalse();
+});
+
+test('invalid staff id on create is rejected', function () {
+    $admin = umAdmin();
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Salah Profil',
+        'email' => 'salah@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Staff',
+        'staff_id' => 'does-not-exist',
+    ])->assertSessionHasErrors('staff_id');
+
+    expect(User::where('email', 'salah@example.com')->exists())->toBeFalse();
+});
+
+test('already-linked staff profile on create is rejected', function () {
+    $admin = umAdmin();
+    $other = User::factory()->create();
+    $other->assignRole(RoleName::STAFF->value);
+    $staff = Staff::factory()->create(['is_active' => true, 'user_id' => $other->id]);
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Dobel',
+        'email' => 'dobel@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Staff',
+        'staff_id' => $staff->id,
+    ])->assertSessionHasErrors('staff_id');
+
+    expect(User::where('email', 'dobel@example.com')->exists())->toBeFalse();
+    expect($staff->fresh()->user_id)->toBe($other->id);
+});
+
+test('failed staff enrollment rolls back user creation', function () {
+    $admin = umAdmin();
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Rollback',
+        'email' => 'rollback@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Staff',
+        'staff_id' => 'does-not-exist',
+    ])->assertSessionHasErrors('staff_id');
+
+    expect(User::where('email', 'rollback@example.com')->exists())->toBeFalse();
+});
+
+test('administrator can create a registered visitor account without staff profile', function () {
+    $admin = umAdmin();
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Pengunjung Baru',
+        'email' => 'rv@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Registered Visitor',
+    ])->assertRedirect();
+
+    $user = User::where('email', 'rv@example.com')->first();
+    expect($user->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
+    expect($user->staff)->toBeNull();
+    expect(Staff::count())->toBe(0);
+});
+
+test('create validation: duplicate email, missing name/email/password, password mismatch, invalid role, Management rejected', function () {
+    $admin = umAdmin();
+    User::factory()->create(['email' => 'taken@example.com']);
+
+    // Duplicate email.
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'taken@example.com', 'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123', 'role' => 'Front Office',
+    ])->assertSessionHasErrors('email');
+
+    // Missing name.
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => '', 'email' => 'a@example.com', 'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123', 'role' => 'Front Office',
+    ])->assertSessionHasErrors('name');
+
+    // Invalid email.
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'bukan-email', 'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123', 'role' => 'Front Office',
+    ])->assertSessionHasErrors('email');
+
+    // Missing password.
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'b@example.com', 'password' => '',
+        'password_confirmation' => '', 'role' => 'Front Office',
+    ])->assertSessionHasErrors('password');
+
+    // Password confirmation mismatch.
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'c@example.com', 'password' => 'rahasia123',
+        'password_confirmation' => 'berbeda', 'role' => 'Front Office',
+    ])->assertSessionHasErrors('password');
+
+    // Invalid role.
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'd@example.com', 'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123', 'role' => 'Guest',
+    ])->assertSessionHasErrors('role');
+
+    // Management role is rejected.
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'x', 'email' => 'e@example.com', 'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123', 'role' => 'Management',
+    ])->assertSessionHasErrors('role');
+
+    expect(User::where('email', 'e@example.com')->exists())->toBeFalse();
+});
+
+test('create user password is hashed and never returned to the client', function () {
+    $admin = umAdmin();
+
+    $response = $this->actingAs($admin)->get(route('users.create'))->assertOk();
+    $response->assertDontSee('rahasia123');
+
+    $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Hash',
+        'email' => 'hash@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => 'Front Office',
+    ])->assertRedirect();
+
+    $user = User::where('email', 'hash@example.com')->first();
+    expect(Hash::check('rahasia123', $user->password))->toBeTrue();
+    expect($user->password)->not->toBe('rahasia123');
 });

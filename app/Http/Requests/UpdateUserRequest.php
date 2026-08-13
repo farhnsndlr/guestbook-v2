@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\ProfileValidationRules;
 use App\Enums\RoleName;
 use App\Models\Staff;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -10,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
+    use ProfileValidationRules;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -29,8 +32,7 @@ class UpdateUserRequest extends FormRequest
         $user = $this->route('user');
 
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            ...$this->profileRules($user->id),
             'role' => ['required', Rule::in(RoleName::values())],
             'staff_id' => [
                 'nullable',
@@ -49,6 +51,12 @@ class UpdateUserRequest extends FormRequest
             ],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'password_confirmation' => ['nullable', 'string'],
+            // Ordinary personal fields on the linked profile (Staff/Visitor).
+            // Identity numbers and other sensitive values are never accepted.
+            'phone' => ['nullable', 'string', 'max:50'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'institution_name' => ['nullable', 'string', 'max:255'],
+            'gender' => ['nullable', Rule::in(['L', 'P'])],
         ];
     }
 }

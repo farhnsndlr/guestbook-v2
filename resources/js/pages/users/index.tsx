@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Search, SearchX, UserCog } from 'lucide-react';
+import { Search, SearchX, UserCog, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
@@ -68,6 +68,17 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                         <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Manajemen Pengguna</h1>
                         <p className="mt-0.5 text-sm text-[#404751]">Kelola akun dan akses pengguna sistem.</p>
                     </div>
+                    {can.manage && (
+                        <div className="mt-4 flex justify-end">
+                            <Link
+                                href="/users/create"
+                                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-sm font-medium text-white neo-raised active:neo-recessed"
+                            >
+                                <UserPlus className="h-4 w-4" />
+                                Tambah Pengguna
+                            </Link>
+                        </div>
+                    )}
                 </section>
 
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-sunken">
@@ -181,12 +192,20 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            <Link
-                                                href={`/users/${user.id}`}
-                                                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
-                                            >
-                                                Kelola
-                                            </Link>
+                                            <div className="flex items-center justify-end gap-2">
+                                                <Link
+                                                    href={`/users/${user.id}`}
+                                                    className="inline-flex h-9 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-xs font-medium text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                                                >
+                                                    Lihat
+                                                </Link>
+                                                <Link
+                                                    href={`/users/${user.id}/edit`}
+                                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
+                                                >
+                                                    Ubah
+                                                </Link>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -220,12 +239,18 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                                     {user.email_verified_at ? 'Terverifikasi' : 'Belum terverifikasi'}
                                 </span>
                             </div>
-                            <div className="mt-3">
+                            <div className="mt-3 flex gap-2">
                                 <Link
                                     href={`/users/${user.id}`}
-                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
+                                    className="inline-flex h-9 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-xs font-medium text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
                                 >
-                                    Kelola
+                                    Lihat
+                                </Link>
+                                <Link
+                                    href={`/users/${user.id}/edit`}
+                                    className="inline-flex h-9 items-center justify-center rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
+                                >
+                                    Ubah
                                 </Link>
                             </div>
                         </div>

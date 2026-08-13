@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, UserPen } from 'lucide-react';
+import { ArrowLeft, Building2, UserPen } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -27,7 +27,21 @@ type StaffOption = {
 
 type Props = {
     user: User & {
-        staff?: { id: string; name: string; email?: string } | null;
+        staff?: {
+            id: string;
+            name: string;
+            email?: string;
+            phone?: string | null;
+        } | null;
+        visitor?: {
+            id: string;
+            name: string;
+            phone?: string | null;
+            email?: string | null;
+            address?: string | null;
+            institution_name?: string | null;
+            gender?: string | null;
+        } | null;
     };
     current_role: string;
     staffOptions: StaffOption[];
@@ -56,9 +70,16 @@ export default function UserEdit({
         staff_id: user.staff?.id ?? '',
         password: '',
         password_confirmation: '',
+        phone: user.staff?.phone ?? user.visitor?.phone ?? '',
+        address: user.visitor?.address ?? '',
+        institution_name: user.visitor?.institution_name ?? '',
+        gender: user.visitor?.gender ?? '',
     });
 
     const isStaff = data.role === 'Staff';
+    const hasProfile = user.staff != null || user.visitor != null;
+    const genderLabel = (g: string | null) =>
+        g === 'L' ? 'Laki-laki' : g === 'P' ? 'Perempuan' : '';
     const isAdminTarget = current_role === 'Administrator';
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -286,6 +307,152 @@ export default function UserEdit({
                             </div>
                         </div>
                     </section>
+
+                    {hasProfile && (
+                        <section className="neo-raised rounded-xl border border-white/40 bg-[#f0f2f5] p-5">
+                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                                <Building2 className="h-4 w-4 text-[#067ac1]" />
+                                Informasi Pribadi
+                            </h2>
+
+                            <div className="flex flex-col gap-4">
+                                {isStaff ? (
+                                    <>
+                                        <p className="text-xs text-[#404751]/70">
+                                            Data pegawai (nama, email, nomor telepon)
+                                            merupakan data master dan dikelola pada menu{' '}
+                                            <Link
+                                                href={`/staff/${user.staff?.id}/edit`}
+                                                className="font-medium text-[#067ac1] hover:underline"
+                                            >
+                                                Master Data Pegawai
+                                            </Link>
+                                            .
+                                        </p>
+                                        <div className="rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3 text-sm text-[#404751] neo-sunken">
+                                            {user.staff?.name}
+                                            {user.staff?.email ? ` — ${user.staff.email}` : ''}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            <div className="space-y-1.5">
+                                                <Label
+                                                    htmlFor="phone"
+                                                    className="text-sm font-semibold text-[#404751]"
+                                                >
+                                                    Nomor Telepon
+                                                </Label>
+                                                <Input
+                                                    id="phone"
+                                                    type="text"
+                                                    value={data.phone}
+                                                    onChange={(e) =>
+                                                        setData('phone', e.target.value)
+                                                    }
+                                                    aria-invalid={Boolean(errors.phone)}
+                                                    className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                                />
+                                                <InputError message={errors.phone} />
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <Label
+                                                    htmlFor="gender"
+                                                    className="text-sm font-semibold text-[#404751]"
+                                                >
+                                                    Jenis Kelamin
+                                                </Label>
+                                                <Select
+                                                    value={data.gender}
+                                                    onValueChange={(v) =>
+                                                        setData('gender', v)
+                                                    }
+                                                >
+                                                    <SelectTrigger
+                                                        id="gender"
+                                                        className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm"
+                                                    >
+                                                        <SelectValue
+                                                            placeholder={
+                                                                genderLabel(
+                                                                    user.visitor
+                                                                        ?.gender ??
+                                                                        null,
+                                                                ) || 'Pilih...'
+                                                            }
+                                                        />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="L">
+                                                            Laki-laki
+                                                        </SelectItem>
+                                                        <SelectItem value="P">
+                                                            Perempuan
+                                                        </SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <InputError message={errors.gender} />
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label
+                                                htmlFor="institution_name"
+                                                className="text-sm font-semibold text-[#404751]"
+                                            >
+                                                Instansi / Institusi
+                                            </Label>
+                                            <Input
+                                                id="institution_name"
+                                                type="text"
+                                                value={data.institution_name}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'institution_name',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                aria-invalid={Boolean(
+                                                    errors.institution_name,
+                                                )}
+                                                className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                            />
+                                            <InputError
+                                                message={errors.institution_name}
+                                            />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label
+                                                htmlFor="address"
+                                                className="text-sm font-semibold text-[#404751]"
+                                            >
+                                                Alamat
+                                            </Label>
+                                            <textarea
+                                                id="address"
+                                                rows={3}
+                                                value={data.address}
+                                                onChange={(e) =>
+                                                    setData('address', e.target.value)
+                                                }
+                                                aria-invalid={Boolean(errors.address)}
+                                                className="h-auto w-full resize-none rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-3 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                            />
+                                            <InputError message={errors.address} />
+                                        </div>
+                                    </>
+                                )}
+
+                                <div className="rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3 text-xs text-[#404751]/70 neo-sunken">
+                                    Nomor identitas dan foto profil tidak dapat diubah
+                                    melalui Manajemen Pengguna.
+                                </div>
+                            </div>
+                        </section>
+                    )}
 
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link

@@ -32,7 +32,7 @@ type Props = {
     current_role: string;
     staffOptions: StaffOption[];
     roleOptions: string[];
-    can: { manage: boolean };
+    can: { manage: boolean; visitor_edit: boolean };
     layout_variant: 'admin' | 'staff';
 };
 
@@ -97,7 +97,16 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
                                 className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
                             >
                                 <UserPen className="h-3.5 w-3.5" />
-                                Ubah
+                                Ubah Data
+                            </Link>
+                        )}
+                        {can.visitor_edit && user.visitor && (
+                            <Link
+                                href={`/visitors/${user.visitor.id}/edit`}
+                                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-xs font-medium text-[#404751] neo-raised active:neo-recessed"
+                            >
+                                <UserCog className="h-3.5 w-3.5" />
+                                Profil Pengunjung
                             </Link>
                         )}
                     </div>

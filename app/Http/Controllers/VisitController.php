@@ -13,6 +13,7 @@ use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -81,7 +82,13 @@ class VisitController extends Controller
     public function store(StoreVisitRequest $request): RedirectResponse
     {
         try {
-            $this->visitService->create($request->validated());
+            // Single transaction: the visit record and its required assignment
+            // letter commit (or roll back) together. A storage failure never
+            // leaves an orphan visit without its letter.
+            DB::transaction(function () use ($request) {
+                $visit = $this->visitService->create($request->validated());
+                $this->letterService->upload($visit, $request->file('letter'));
+            });
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }

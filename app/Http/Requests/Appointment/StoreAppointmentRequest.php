@@ -91,7 +91,7 @@ class StoreAppointmentRequest extends FormRequest
                 'max:5000',
             ],
             'letter' => [
-                'nullable',
+                'required',
                 'file',
                 'mimes:pdf',
                 'max:10240',

@@ -8,7 +8,16 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+
+function visitLetter(): UploadedFile
+{
+    Storage::fake('assignment-letters');
+
+    return UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf');
+}
 
 beforeEach(function () {
     $rbacService = app(RbacService::class);
@@ -36,6 +45,7 @@ test('front office can create walk-in visit', function () {
     $response = $this->actingAs($fo)->post(route('visits.store'), [
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
         'visit_source' => 'Walk-in', 'institution_name' => 'Universitas X',
+        'letter' => visitLetter(),
     ]);
 
     $response->assertRedirect(route('visits.index'));
@@ -59,6 +69,7 @@ test('front office can create appointment-based visit', function () {
     $response = $this->actingAs($fo)->post(route('visits.store'), [
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
         'visit_source' => 'Appointment', 'appointment_id' => $appointment->id,
+        'letter' => visitLetter(),
     ]);
 
     $response->assertRedirect();
@@ -80,6 +91,7 @@ test('appointment must be approved to create visit', function () {
     $this->actingAs($fo)->post(route('visits.store'), [
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
         'visit_source' => 'Appointment', 'appointment_id' => $appointment->id,
+        'letter' => visitLetter(),
     ])->assertSessionHas('error');
 });
 
@@ -97,6 +109,7 @@ test('appointment visitor must match visit visitor', function () {
     $this->actingAs($fo)->post(route('visits.store'), [
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
         'visit_source' => 'Appointment', 'appointment_id' => $appointment->id,
+        'letter' => visitLetter(),
     ])->assertSessionHas('error');
 });
 
@@ -115,6 +128,7 @@ test('appointment staff must match visit staff', function () {
     $this->actingAs($fo)->post(route('visits.store'), [
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
         'visit_source' => 'Appointment', 'appointment_id' => $appointment->id,
+        'letter' => visitLetter(),
     ])->assertSessionHas('error');
 });
 
@@ -128,6 +142,7 @@ test('staff must provide selected service', function () {
     $this->actingAs($fo)->post(route('visits.store'), [
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $otherService->id,
         'visit_source' => 'Walk-in',
+        'letter' => visitLetter(),
     ])->assertSessionHas('error');
 });
 
@@ -153,4 +168,108 @@ test('administrator can soft delete visit', function () {
 
     $this->actingAs($admin)->delete(route('visits.destroy', $visit))->assertRedirect();
     $this->assertSoftDeleted('visits', ['id' => $visit->id]);
+});
+
+// ── Surat Tugas required on visit creation ──
+
+test('visit creation without an assignment letter is rejected', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = visitSetup();
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ])->assertSessionHasErrors('letter');
+
+    expect(Visit::count())->toBe(0);
+});
+
+test('visit creation with an invalid assignment letter is rejected', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = visitSetup();
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => UploadedFile::fake()->create('surat.txt', 512, 'text/plain'),
+    ])->assertSessionHasErrors('letter');
+
+    expect(Visit::count())->toBe(0);
+});
+
+test('visit creation attaches the assignment letter', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = visitSetup();
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => visitLetter(),
+    ])->assertRedirect(route('visits.index'));
+
+    $visit = Visit::first();
+    expect($visit->assignmentLetter)->not->toBeNull();
+    expect($visit->assignmentLetter->file_name)->toBe('surat-tugas.pdf');
+});
+
+test('existing visit edit does not require re-uploading a letter', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    [$visitor, $staff, $service] = visitSetup();
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'visit_status' => 'Created',
+    ]);
+
+    $this->actingAs($admin)->put(route('visits.update', $visit), [
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'notes' => 'Catatan revisi',
+    ])->assertRedirect(route('visits.index'));
+
+    expect($visit->fresh()->notes)->toBe('Catatan revisi');
+});
+
+test('upload failure rolls back the created visit', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = visitSetup();
+
+    // Simulate a storage-layer failure after the visit row is created.
+    $letter = Mockery::mock(App\Services\AssignmentLetterService::class);
+    $letter->shouldReceive('upload')->andThrow(new \InvalidArgumentException('Penyimpanan gagal.'));
+    $this->app->instance(App\Services\AssignmentLetterService::class, $letter);
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => visitLetter(),
+    ])->assertSessionHas('error');
+
+    // The visit row must not survive the failed upload.
+    expect(Visit::count())->toBe(0);
+});
+
+test('visit creation with a valid letter stores the file', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = visitSetup();
+    Storage::fake('assignment-letters');
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
+    ])->assertRedirect(route('visits.index'));
+
+    $visit = Visit::first();
+    expect($visit->assignmentLetter)->not->toBeNull();
+    Storage::disk('assignment-letters')->assertExists($visit->assignmentLetter->file_path);
 });

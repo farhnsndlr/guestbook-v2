@@ -25,6 +25,7 @@ class StoreVisitRequest extends FormRequest
             'visitor_position' => ['nullable', 'string', 'max:255'],
             'institution_type' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'letter' => ['required', 'file', 'mimes:pdf', 'max:10240'],
         ];
     }
 }

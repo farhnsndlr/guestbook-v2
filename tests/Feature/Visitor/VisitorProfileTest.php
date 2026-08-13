@@ -118,6 +118,7 @@ test('arbitrary visitor_id cannot be injected for registered visitor', function 
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
     $response->assertRedirect();

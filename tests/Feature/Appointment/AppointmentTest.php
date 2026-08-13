@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -41,6 +42,7 @@ test('front office can create appointment for any visitor', function () {
         'service_id' => $service->id,
         'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
         'purpose' => 'Konsultasi program',
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('appointments.index'));
@@ -64,6 +66,7 @@ test('registered visitor can create their own appointment', function () {
         'service_id' => $service->id,
         'scheduled_at' => now()->addDays(5)->format('Y-m-d\TH:i'),
         'purpose' => 'Audiensi pimpinan',
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('appointments.index'));
@@ -97,6 +100,7 @@ test('staff must be active to receive appointment', function () {
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
     $response->assertRedirect();
@@ -116,6 +120,7 @@ test('staff must provide the selected service', function () {
         'staff_id' => $staff->id,
         'service_id' => $otherService->id,
         'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
     $response->assertRedirect();
@@ -534,4 +539,122 @@ test('visitor appointment list only shows their own appointments', function () {
         ->has('appointments.data', 1)
         ->where('appointments.data.0.purpose', 'Visitor A Appointment')
     );
+});
+
+// ── Surat Tugas required on appointment creation ──
+
+test('appointment creation without an assignment letter is rejected', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+
+    $this->actingAs($frontOffice)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+    ])->assertSessionHasErrors('letter');
+
+    expect(Appointment::count())->toBe(0);
+});
+
+test('appointment creation with an invalid assignment letter is rejected', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+
+    $this->actingAs($frontOffice)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat.txt', 512, 'text/plain'),
+    ])->assertSessionHasErrors('letter');
+
+    expect(Appointment::count())->toBe(0);
+});
+
+test('appointment creation attaches the assignment letter', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    Storage::fake('assignment-letters');
+
+    $this->actingAs($frontOffice)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
+    ])->assertRedirect(route('appointments.index'));
+
+    $appointment = Appointment::first();
+    expect($appointment->assignmentLetter)->not->toBeNull();
+    expect($appointment->assignmentLetter->file_name)->toBe('surat-tugas.pdf');
+});
+
+test('existing appointment edit does not require re-uploading a letter', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3),
+        'status' => 'Pending',
+    ]);
+
+    $newStaff = Staff::factory()->create(['is_active' => true]);
+    $newStaff->services()->attach($service->id);
+
+    $this->actingAs($admin)->put(route('appointments.update', $appointment), [
+        'staff_id' => $newStaff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(4)->format('Y-m-d\TH:i'),
+    ])->assertRedirect(route('appointments.index'));
+
+    expect($appointment->fresh()->staff_id)->toBe($newStaff->id);
+});
+
+test('upload failure rolls back the created appointment', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+
+    // Simulate a storage-layer failure after the appointment row is created.
+    $letter = Mockery::mock(App\Services\AssignmentLetterService::class);
+    $letter->shouldReceive('upload')->andThrow(new \InvalidArgumentException('Penyimpanan gagal.'));
+    $this->app->instance(App\Services\AssignmentLetterService::class, $letter);
+
+    $this->actingAs($frontOffice)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
+    ])->assertSessionHas('error');
+
+    // The appointment row must not survive the failed upload.
+    expect(Appointment::count())->toBe(0);
+});
+
+test('appointment creation with a valid letter stores the file', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    Storage::fake('assignment-letters');
+
+    $this->actingAs($frontOffice)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
+    ])->assertRedirect(route('appointments.index'));
+
+    $appointment = Appointment::first();
+    expect($appointment->assignmentLetter)->not->toBeNull();
+    Storage::disk('assignment-letters')->assertExists($appointment->assignmentLetter->file_path);
 });

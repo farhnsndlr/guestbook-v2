@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, ClipboardList, User } from 'lucide-react';
-import { useMemo } from 'react';
+import { ArrowLeft, ClipboardList, FileText, Upload, User, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,60 @@ export default function VisitCreate({ visitors, staff, services, layout_variant 
         visitor_position: '',
         institution_type: '',
         notes: '',
+        letter: null as File | null,
     });
+
+    const [letterFile, setLetterFile] = useState<File | null>(null);
+    const [letterError, setLetterError] = useState<string | null>(null);
+
+    const validateLetterFile = (file: File): string | null => {
+        if (file.type !== 'application/pdf') {
+            return 'File harus berformat PDF.';
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            return 'Ukuran file maksimal 10 MB.';
+        }
+
+        return null;
+    };
+
+    const handleLetterSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+
+        if (!file) {
+            return;
+        }
+
+        const err = validateLetterFile(file);
+
+        if (err) {
+            setLetterError(err);
+
+            return;
+        }
+
+        setLetterError(null);
+        setLetterFile(file);
+        e.target.value = '';
+    };
+
+    const handleRemoveLetter = () => {
+        setLetterFile(null);
+        setLetterError(null);
+    };
+
+    const formatFileSize = (bytes: number) => {
+        if (bytes < 1024) {
+            return bytes + ' B';
+        }
+
+        if (bytes < 1024 * 1024) {
+            return (bytes / 1024).toFixed(1) + ' KB';
+        }
+
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    };
 
     const filteredStaff = useMemo(
         () => filterStaffByService(staff, data.service_id),
@@ -45,6 +98,14 @@ export default function VisitCreate({ visitors, staff, services, layout_variant 
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!letterFile) {
+            setLetterError('Surat tugas wajib dilampirkan.');
+
+            return;
+        }
+
+        setData('letter', letterFile);
         post('/visits', {
             onSuccess: () => toast.success('Kunjungan berhasil dibuat.'),
             onError: () => toast.error('Periksa kembali formulir yang diisi.'),
@@ -257,6 +318,62 @@ export default function VisitCreate({ visitors, staff, services, layout_variant 
                                 className={textareaClass}
                             />
                             <InputError message={errors.notes} />
+                        </div>
+                    </section>
+
+                    {/* Surat Tugas */}
+                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                            <FileText className="h-4 w-4 text-[#067ac1]" />
+                            Surat Tugas
+                        </h2>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="letter" className={labelClass}>
+                                Surat Tugas <span className="text-red-500">*</span>
+                            </Label>
+                            {!letterFile ? (
+                                <label className="flex items-center gap-3 w-full bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3 text-sm cursor-pointer hover:border-[#067ac1]/30 transition-colors">
+                                    <Upload className="h-4 w-4 text-[#404751]/60 shrink-0" />
+                                    <span className="text-[#404751]/60">Pilih File</span>
+                                    <input
+                                        id="letter"
+                                        type="file"
+                                        accept="application/pdf"
+                                        className="hidden"
+                                        onChange={handleLetterSelect}
+                                        disabled={processing}
+                                    />
+                                </label>
+                            ) : (
+                                <div className="flex items-center justify-between bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <FileText className="h-4 w-4 text-[#067ac1] shrink-0" />
+                                        <div className="text-sm text-[#404751] truncate">
+                                            <span className="font-medium">{letterFile.name}</span>
+                                            <span className="text-[#404751]/50 ml-2 text-xs">{formatFileSize(letterFile.size)}</span>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleRemoveLetter}
+                                        className="shrink-0 ml-2 text-[#404751]/50 hover:text-red-500 transition-colors"
+                                        aria-label="Hapus file"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            )}
+                            <p className="text-xs text-[#404751]/70">
+                                Unggah surat tugas dalam format PDF, maksimal 10 MB.
+                            </p>
+                            <p className="text-xs text-[#404751]/70">
+                                Tidak memiliki surat tugas? Silakan menuju Front Desk di lantai utama gedung.
+                            </p>
+                            {(letterError || errors.letter) && (
+                                <p className="text-sm font-medium text-red-500">
+                                    {letterError || errors.letter}
+                                </p>
+                            )}
                         </div>
                     </section>
 

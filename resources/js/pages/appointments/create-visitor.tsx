@@ -53,7 +53,8 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
     const isFormValid =
         data.service_id !== '' &&
         data.staff_id !== '' &&
-        data.scheduled_at !== '';
+        data.scheduled_at !== '' &&
+        letterFile !== null;
     const formatDateTime = (iso: string) => {
         if (!iso) return '';
         const d = new Date(iso);
@@ -79,6 +80,7 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
             setData('letter', letterFile as any);
         }
         post(store().url, {
+            forceFormData: true,
             onSuccess: () => {
                 setSuccessOpen(true);
             },
@@ -371,8 +373,8 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                 </div>
                                 {/* Dokumen Pendukung */}
                                 <div className="grid gap-2">
-                                    <label className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                        Surat Tugas <span className="text-xs text-[#404751]/40">(Opsional)</span>
+                                    <label htmlFor="letter" className="text-xs font-semibold text-[#404751]/70 pl-1">
+                                        Surat Tugas <span className="text-red-400">*</span>
                                     </label>
                                     <p className="text-[11px] text-[#404751]/50 pl-1 -mt-1">
                                         Unggah surat tugas dalam format PDF, maksimal 10 MB.
@@ -411,6 +413,9 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                     {letterError && (
                                         <p className="text-sm font-medium text-red-500 mt-1">{letterError}</p>
                                     )}
+                                    <p className="text-[11px] text-[#404751]/50 pl-1">
+                                        Tidak memiliki surat tugas? Silakan menuju Front Desk di lantai utama gedung.
+                                    </p>
                                 </div>
                                 <div className="mt-4">
                                     <button

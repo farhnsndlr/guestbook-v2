@@ -14,6 +14,7 @@ use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -108,7 +109,13 @@ class AppointmentController extends Controller
         // Registered Visitors must have a complete profile; StoreAppointmentRequest
         // validates this via withValidator() before reaching here.
         try {
-            $this->appointmentService->create($request->validated());
+            // Single transaction: the appointment record and its required
+            // assignment letter commit (or roll back) together. A storage
+            // failure never leaves an orphan appointment without its letter.
+            DB::transaction(function () use ($request) {
+                $appointment = $this->appointmentService->create($request->validated());
+                $this->letterService->upload($appointment, $request->file('letter'));
+            });
         } catch (\InvalidArgumentException $e) {
             return redirect()
                 ->back()

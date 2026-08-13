@@ -251,7 +251,14 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                 <select
                                     id="identification_type"
                                     value={profileForm.data.identification_type}
-                                    onChange={(e) => profileForm.setData('identification_type', e.target.value)}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        profileForm.setData((prev) => ({
+                                            ...prev,
+                                            identification_type: val,
+                                            identification_number: '',
+                                        }));
+                                    }}
                                     className={inputClass(profileForm.errors.identification_type)}
                                 >
                                     <option value="">Pilih jenis identitas...</option>
@@ -272,9 +279,23 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                     type="text"
                                     placeholder="Nomor identitas"
                                     value={profileForm.data.identification_number}
+                                    disabled={!profileForm.data.identification_type}
                                     onChange={(e) => profileForm.setData('identification_number', e.target.value)}
+                                    aria-describedby={
+                                        profileForm.data.identification_type
+                                            ? undefined
+                                            : 'identification_number-hint'
+                                    }
                                     className={`${inputClass(profileForm.errors.identification_number)} font-mono`}
                                 />
+                                {!profileForm.data.identification_type && (
+                                    <p
+                                        id="identification_number-hint"
+                                        className="text-[11px] text-[#404751]/50 pl-1"
+                                    >
+                                        Pilih jenis identitas terlebih dahulu.
+                                    </p>
+                                )}
                                 {profileForm.errors.identification_number && (
                                     <p className="text-sm font-medium text-red-500 mt-1 pl-1">{profileForm.errors.identification_number}</p>
                                 )}

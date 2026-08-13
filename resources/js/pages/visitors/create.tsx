@@ -135,7 +135,16 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                 <Label htmlFor="identification_type" className={labelClass}>
                                     Jenis Identitas
                                 </Label>
-                                <Select value={data.identification_type} onValueChange={(val) => setData('identification_type', val)}>
+                                <Select
+                                    value={data.identification_type}
+                                    onValueChange={(val) => {
+                                        setData((prev) => ({
+                                            ...prev,
+                                            identification_type: val,
+                                            identification_number: '',
+                                        }));
+                                    }}
+                                >
                                     <SelectTrigger id="identification_type" className={inputClass}>
                                         <SelectValue placeholder="Pilih..." />
                                     </SelectTrigger>
@@ -156,10 +165,24 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                     type="text"
                                     placeholder="Nomor identitas"
                                     value={data.identification_number}
+                                    disabled={!data.identification_type}
                                     onChange={(e) => setData('identification_number', e.target.value)}
+                                    aria-describedby={
+                                        data.identification_type
+                                            ? undefined
+                                            : 'identification_number-hint'
+                                    }
                                     className={`${inputClass} font-mono`}
                                 />
                                 <InputError message={errors.identification_number} />
+                                {!data.identification_type && (
+                                    <p
+                                        id="identification_number-hint"
+                                        className="text-xs text-[#404751]/70"
+                                    >
+                                        Pilih jenis identitas terlebih dahulu.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </section>

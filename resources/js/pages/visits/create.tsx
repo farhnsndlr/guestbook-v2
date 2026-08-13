@@ -342,6 +342,7 @@ export default function VisitCreate({ visitors, staff, services, layout_variant 
                                         className="hidden"
                                         onChange={handleLetterSelect}
                                         disabled={processing}
+                                        aria-required="true"
                                     />
                                 </label>
                             ) : (
@@ -366,12 +367,17 @@ export default function VisitCreate({ visitors, staff, services, layout_variant 
                             <p className="text-xs text-[#404751]/70">
                                 Unggah surat tugas dalam format PDF, maksimal 10 MB.
                             </p>
-                            <p className="text-xs text-[#404751]/70">
-                                Tidak memiliki surat tugas? Silakan menuju Front Desk di lantai utama gedung.
-                            </p>
-                            {(letterError || errors.letter) && (
+                            {(errors.letter || letterError || (!letterFile && !processing)) && (
                                 <p className="text-sm font-medium text-red-500">
-                                    {letterError || errors.letter}
+                                    {errors.letter ??
+                                        letterError ??
+                                        'Surat tugas wajib dilampirkan.'}
+                                </p>
+                            )}
+                            {!errors.letter && !letterError && letterFile && (
+                                <p className="text-xs text-[#404751]/70">
+                                    Tidak punya surat tugas? Silakan menuju Front
+                                    Desk di lantai utama gedung.
                                 </p>
                             )}
                         </div>

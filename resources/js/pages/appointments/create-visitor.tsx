@@ -121,7 +121,8 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
         const result: Record<string, string> = {};
         for (const [key, msg] of Object.entries(errors)) {
             const m = String(msg);
-            if (m.includes('required')) result[key] = 'Kolom ini wajib diisi.';
+            if (key === 'letter') result[key] = 'Surat tugas wajib dilampirkan.';
+            else if (m.includes('required')) result[key] = 'Kolom ini wajib diisi.';
             else if (m.includes('after:now')) result[key] = 'Jadwal pertemuan harus berada di masa mendatang.';
             else result[key] = m;
         }
@@ -389,6 +390,7 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                                 className="hidden"
                                                 onChange={handleLetterSelect}
                                                 disabled={processing}
+                                                aria-required="true"
                                             />
                                         </label>
                                     ) : (
@@ -410,8 +412,10 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                             </button>
                                         </div>
                                     )}
-                                    {letterError && (
-                                        <p className="text-sm font-medium text-red-500 mt-1">{letterError}</p>
+                                    {(translatedErrors.letter || letterError) && (
+                                        <p className="text-sm font-medium text-red-500 mt-1">
+                                            {translatedErrors.letter ?? letterError}
+                                        </p>
                                     )}
                                     <p className="text-[11px] text-[#404751]/50 pl-1">
                                         Tidak memiliki surat tugas? Silakan menuju Front Desk di lantai utama gedung.

@@ -35,7 +35,7 @@ class VisitorFactory extends Factory
             'address' => fake()->address(),
             'institution_name' => fake()->company(),
             'identification_type' => $idType,
-            'identification_number' => fake()->unique()->numerify('###############'),
+            'identification_number' => fake()->unique()->numerify('################'),
             'is_active' => true,
         ];
     }

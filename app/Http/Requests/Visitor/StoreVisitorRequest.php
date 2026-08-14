@@ -64,7 +64,7 @@ class StoreVisitorRequest extends FormRequest
             'identification_number' => [
                 'nullable',
                 'string',
-                'max:50',
+                'digits:16',
                 Rule::unique(Visitor::class, 'identification_number')->whereNotNull('identification_number'),
             ],
             'is_active' => [
@@ -98,7 +98,7 @@ class StoreVisitorRequest extends FormRequest
             'identification_type.string' => 'Tipe identitas harus berupa teks.',
             'identification_type.in' => 'Tipe identitas yang dipilih tidak valid.',
             'identification_number.string' => 'Nomor identitas harus berupa teks.',
-            'identification_number.max' => 'Nomor identitas tidak boleh lebih dari 50 karakter.',
+            'identification_number.digits' => 'Nomor identitas harus terdiri dari 16 digit.',
             'identification_number.unique' => 'Nomor identitas ini sudah terdaftar.',
             'is_active.boolean' => 'Status aktif tidak valid.',
         ];

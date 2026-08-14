@@ -277,20 +277,37 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                 <input
                                     id="identification_number"
                                     type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    maxLength={16}
+                                    autoComplete="off"
                                     placeholder="Nomor identitas"
                                     value={profileForm.data.identification_number}
                                     disabled={!profileForm.data.identification_type}
-                                    onChange={(e) => profileForm.setData('identification_number', e.target.value)}
+                                    onChange={(e) =>
+                                        profileForm.setData(
+                                            'identification_number',
+                                            e.target.value.replace(/\D/g, '').slice(0, 16),
+                                        )
+                                    }
+                                    aria-required="true"
                                     aria-describedby={
                                         profileForm.data.identification_type
-                                            ? undefined
-                                            : 'identification_number-hint'
+                                            ? 'identification_number-hint'
+                                            : 'identification_number-disabled-hint'
                                     }
                                     className={`${inputClass(profileForm.errors.identification_number)} font-mono`}
                                 />
-                                {!profileForm.data.identification_type && (
+                                {profileForm.data.identification_type ? (
                                     <p
                                         id="identification_number-hint"
+                                        className="text-[11px] text-[#404751]/50 pl-1"
+                                    >
+                                        Masukkan 16 digit angka.
+                                    </p>
+                                ) : (
+                                    <p
+                                        id="identification_number-disabled-hint"
                                         className="text-[11px] text-[#404751]/50 pl-1"
                                     >
                                         Pilih jenis identitas terlebih dahulu.

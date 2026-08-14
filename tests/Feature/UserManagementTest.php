@@ -567,7 +567,7 @@ test('personal data update never touches identity numbers', function () {
         'role' => 'Registered Visitor',
         'phone' => '081234567890',
         'identification_type' => 'NUPTK',
-        'identification_number' => '9999999999',
+        'identification_number' => '9999999999999999',
         'institution_name' => 'Instansi Baru',
     ])->assertRedirect();
 

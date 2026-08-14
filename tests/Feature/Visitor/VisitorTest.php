@@ -258,14 +258,12 @@ test('valid identification types are accepted', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
 
-    $types = ['NIK', 'NUPTK'];
-
-    foreach ($types as $type) {
+    foreach (['NIK' => '1000000000000001', 'NUPTK' => '2000000000000001'] as $type => $number) {
         $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
-            'name' => 'Test User',
+            'name' => "Test User $type",
             'phone' => '081234567890',
             'identification_type' => $type,
-            'identification_number' => 'ID-'.uniqid(),
+            'identification_number' => $number,
         ]);
         $response->assertSessionHasNoErrors();
     }
@@ -371,9 +369,51 @@ test('invalid identification types are rejected', function () {
             'name' => 'Test User',
             'phone' => '081234567890',
             'identification_type' => $type,
-            'identification_number' => 'ID-'.uniqid(),
+            'identification_number' => '0000000000000001',
         ]);
 
         $response->assertSessionHasErrors('identification_type');
+    }
+});
+
+// ── Identity number: exactly 16 numeric digits ──
+
+test('identity number must be exactly 16 digits', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $invalid = [
+        // too short
+        '123456789012345',
+        // too long
+        '12345678901234567',
+        // alphanumeric (string rule)
+        '12345678901234AB',
+        // letters only (string rule)
+        'ABCDEFGHIJKLMNOP',
+    ];
+
+    foreach ($invalid as $number) {
+        $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
+            'name' => 'Test User',
+            'phone' => '081234567890',
+            'identification_type' => 'NIK',
+            'identification_number' => $number,
+        ]);
+
+        $response->assertSessionHasErrors('identification_number');
+    }
+
+    $valid = ['1234567890123456', '0000000000000001'];
+
+    foreach ($valid as $index => $number) {
+        $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
+            'name' => "Test User $index",
+            'phone' => '081234567890',
+            'identification_type' => $index % 2 === 0 ? 'NIK' : 'NUPTK',
+            'identification_number' => $number,
+        ]);
+
+        $response->assertSessionHasNoErrors('identification_number');
     }
 });

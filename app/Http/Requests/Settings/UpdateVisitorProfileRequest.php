@@ -47,7 +47,7 @@ class UpdateVisitorProfileRequest extends FormRequest
             'identification_number' => [
                 'required',
                 'string',
-                'max:50',
+                'digits:16',
                 Rule::unique(Visitor::class, 'identification_number')
                     ->ignore($visitor?->id)
                     ->whereNotNull('identification_number'),
@@ -80,7 +80,7 @@ class UpdateVisitorProfileRequest extends FormRequest
             'identification_type.required' => 'Jenis identitas wajib dipilih.',
             'identification_type.in' => 'Jenis identitas yang dipilih tidak valid.',
             'identification_number.required' => 'Nomor identitas wajib diisi.',
-            'identification_number.max' => 'Nomor identitas tidak boleh lebih dari 50 karakter.',
+            'identification_number.digits' => 'Nomor identitas harus terdiri dari 16 digit.',
             'identification_number.unique' => 'Nomor identitas ini sudah terdaftar.',
             'institution_name.required' => 'Nama instansi wajib diisi.',
             'institution_name.max' => 'Nama instansi tidak boleh lebih dari 255 karakter.',

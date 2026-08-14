@@ -169,21 +169,38 @@ export default function VisitorEdit({ visitor, layout_variant }: Props) {
                                 <Input
                                     id="identification_number"
                                     type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    maxLength={16}
+                                    autoComplete="off"
                                     placeholder="Nomor identitas"
                                     value={data.identification_number}
                                     disabled={!data.identification_type}
-                                    onChange={(e) => setData('identification_number', e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'identification_number',
+                                            e.target.value.replace(/\D/g, '').slice(0, 16),
+                                        )
+                                    }
+                                    aria-required="true"
                                     aria-describedby={
                                         data.identification_type
-                                            ? undefined
-                                            : 'identification_number-hint'
+                                            ? 'identification_number-hint'
+                                            : 'identification_number-disabled-hint'
                                     }
                                     className={`${inputClass} font-mono`}
                                 />
                                 <InputError message={errors.identification_number} />
-                                {!data.identification_type && (
+                                {data.identification_type ? (
                                     <p
                                         id="identification_number-hint"
+                                        className="text-xs text-[#404751]/70"
+                                    >
+                                        Masukkan 16 digit angka.
+                                    </p>
+                                ) : (
+                                    <p
+                                        id="identification_number-disabled-hint"
                                         className="text-xs text-[#404751]/70"
                                     >
                                         Pilih jenis identitas terlebih dahulu.

@@ -153,7 +153,7 @@ test('registered visitor profile accepts NUPTK', function () {
         'gender' => 'L',
         'phone' => '081234567890',
         'identification_type' => 'NUPTK',
-        'identification_number' => '012345678901',
+        'identification_number' => '0123456789012345',
         'institution_name' => 'SMA Negeri 1 Depok',
     ])->assertRedirect(route('profile.edit'));
 });

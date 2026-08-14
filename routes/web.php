@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\Public\GuestbookController;
@@ -21,6 +22,9 @@ Route::post('guestbook', [GuestbookController::class, 'store'])->name('guestbook
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
 
     Route::resource('users', UserManagementController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
     Route::post('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role');

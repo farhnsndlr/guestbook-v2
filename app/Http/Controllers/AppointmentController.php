@@ -12,6 +12,7 @@ use App\Models\Visitor;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ class AppointmentController extends Controller
         protected AppointmentService $appointmentService,
         protected AppointmentWorkflowService $workflowService,
         protected AssignmentLetterService $letterService,
+        protected NotificationService $notificationService,
     ) {}
 
     /**
@@ -112,10 +114,12 @@ class AppointmentController extends Controller
             // Single transaction: the appointment record and its required
             // assignment letter commit (or roll back) together. A storage
             // failure never leaves an orphan appointment without its letter.
-            DB::transaction(function () use ($request) {
+            DB::transaction(function () use ($request, &$appointment) {
                 $appointment = $this->appointmentService->create($request->validated());
                 $this->letterService->upload($appointment, $request->file('letter'));
             });
+
+            $this->notifyAssignedStaff($appointment);
         } catch (\InvalidArgumentException $e) {
             return redirect()
                 ->back()
@@ -126,6 +130,25 @@ class AppointmentController extends Controller
         return redirect()
             ->route('appointments.index')
             ->with('success', 'Janji temu berhasil dibuat.');
+    }
+
+    /**
+     * Notify the assigned staff that a new appointment targets them.
+     */
+    private function notifyAssignedStaff(Appointment $appointment): void
+    {
+        $staff = $appointment->staff;
+        if (! $staff) {
+            return;
+        }
+
+        $this->notificationService->notifyStaff(
+            $staff,
+            NotificationService::TYPE_APPOINTMENT_CREATED,
+            'Janji Temu Baru',
+            "{$appointment->visitor->name} mengajukan janji temu dengan Anda.",
+            route('appointments.show', $appointment),
+        );
     }
 
         /**

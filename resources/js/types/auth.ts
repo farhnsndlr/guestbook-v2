@@ -1,3 +1,5 @@
+import type { NotificationData } from './notification';
+
 export type User = {
     id: number;
     name: string;
@@ -14,6 +16,7 @@ export type User = {
 
 export type Auth = {
     user: User;
+    notifications?: NotificationData;
 };
 
 /* @chisel-passkeys */

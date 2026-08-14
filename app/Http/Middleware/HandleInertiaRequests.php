@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\RoleName;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -55,6 +58,7 @@ class HandleInertiaRequests extends Middleware
                     // environments) degrades to "cannot manage" instead of throwing.
                     'manageUsers' => $this->canManageUsers($user),
                 ],
+                'notifications' => $this->notificationData($user),
             ],
             'flash' => [
                 'success' => $request->session()->get('success'),
@@ -68,16 +72,45 @@ class HandleInertiaRequests extends Middleware
      * Whether the authenticated user may manage users. Wrapped so a missing
      * users.view permission row (unseeded DB) yields false, never an exception.
      */
-    private function canManageUsers(?\App\Models\User $user): bool
+    private function canManageUsers(?User $user): bool
     {
         if (! $user) {
             return false;
         }
 
         try {
-            return $user->can('viewAny', \App\Models\User::class);
+            return $user->can('viewAny', User::class);
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    /**
+     * Unread notification data for the layout and dashboard badges. Only
+     * internal staff receive these; Registered Visitors never see internal
+     * notifications, and a Staff user without a linked profile has none.
+     */
+    private function notificationData(?User $user): array
+    {
+        if (! $user || $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            return ['unread_count' => 0, 'items' => []];
+        }
+
+        $unread = $user->unreadNotifications()->limit(10)->get();
+
+        return [
+            'unread_count' => $user->unreadNotifications()->count(),
+            'items' => $unread->map(function (DatabaseNotification $notification) {
+                return [
+                    'id' => $notification->id,
+                    'title' => $notification->data['title'] ?? 'Notifikasi',
+                    'message' => $notification->data['message'] ?? '',
+                    'url' => $notification->data['url'] ?? null,
+                    'type' => $notification->type,
+                    'created_at' => $notification->created_at,
+                    'read_url' => route('notifications.read', $notification),
+                ];
+            })->values(),
+        ];
     }
 }

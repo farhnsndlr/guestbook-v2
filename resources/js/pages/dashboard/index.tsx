@@ -1,7 +1,8 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     ArrowRight,
+    Bell,
     CalendarDays,
     CheckCheck,
     CircleDot,
@@ -19,7 +20,7 @@ import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { index as appointmentsIndex } from '@/routes/appointments';
 import { index as feedbackIndex, show as showFeedback } from '@/routes/feedback';
 import { create as createVisit, index as visitsIndex } from '@/routes/visits';
-import type { Appointment, Auth, Feedback, Visit } from '@/types';
+import type { Appointment, Auth, Feedback, NotificationItem, Visit } from '@/types';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -149,6 +150,45 @@ function OpStatusItem({ accent, icon: Icon, label, value }: OpStatusProps) {
     );
 }
 
+function NotificationCard({ items, unreadCount }: { items: NotificationItem[]; unreadCount: number }) {
+    if (items.length === 0) {
+        return (
+            <SectionCard title="Notifikasi" icon={Bell}>
+                <EmptyState title="Tidak Ada Notifikasi" icon={Bell} />
+            </SectionCard>
+        );
+    }
+
+    const openNotification = (item: NotificationItem) => {
+        router.post(item.read_url);
+    };
+
+    return (
+        <SectionCard title="Notifikasi" icon={Bell} unreadCount={unreadCount}>
+            <ul className="space-y-2">
+                {items.map((item) => (
+                    <li key={item.id}>
+                        <button
+                            type="button"
+                            onClick={() => openNotification(item)}
+                            className="flex w-full items-start gap-3 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 text-left transition-colors hover:bg-[#067ac1]/[0.02]"
+                        >
+                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium text-[#0d1c2e]">{item.title}</span>
+                                <span className="mt-0.5 line-clamp-1 block text-xs text-[#404751]">{item.message}</span>
+                            </span>
+                            <span className="shrink-0 text-xs text-[#404751]/70">
+                                {item.created_at ? formatShortDate(item.created_at) : ''}
+                            </span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </SectionCard>
+    );
+}
+
 function StatusDot({ variant }: { variant: string }) {
     const dotColors: Record<string, string> = {
         default: 'bg-blue-500',
@@ -192,16 +232,31 @@ function VisitStatusBadge({ status }: { status: string }) {
 function SectionCard({
     action,
     children,
+    icon: Icon,
     title,
+    unreadCount,
 }: {
     action?: React.ReactNode;
     children: React.ReactNode;
+    icon?: React.ComponentType<{ className?: string }>;
     title: string;
+    unreadCount?: number;
 }) {
     return (
         <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
             <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#0d1c2e]">{title}</h2>
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
+                    {Icon ? <Icon className="h-4 w-4 text-[#067ac1]" /> : null}
+                    {title}
+                    {unreadCount && unreadCount > 0 ? (
+                        <span
+                            className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold tabular-nums text-white"
+                            aria-label={`${unreadCount} notifikasi belum dibaca`}
+                        >
+                            {unreadCount}
+                        </span>
+                    ) : null}
+                </h2>
                 {action}
             </div>
             {children}
@@ -258,6 +313,9 @@ export default function Dashboard({
     layout_variant,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
+
+    const notificationItems = auth.notifications?.items ?? [];
+    const notificationCount = auth.notifications?.unread_count ?? 0;
 
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits_today },
@@ -378,6 +436,9 @@ export default function Dashboard({
                         )}
                     </SectionCard>
                 </div>
+
+                {/* Notifications */}
+                <NotificationCard items={notificationItems} unreadCount={notificationCount} />
 
                 {/* Feedback */}
                 <SectionCard

@@ -9,6 +9,7 @@ use App\Models\Staff;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
+use App\Services\NotificationService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,7 @@ class VisitController extends Controller
         protected VisitManagementService $visitService,
         protected AssignmentLetterService $letterService,
         protected VisitWorkflowService $workflowService,
+        protected NotificationService $notificationService,
     ) {}
 
     public function index(Request $request): Response
@@ -85,15 +87,36 @@ class VisitController extends Controller
             // Single transaction: the visit record and its required assignment
             // letter commit (or roll back) together. A storage failure never
             // leaves an orphan visit without its letter.
-            DB::transaction(function () use ($request) {
+            DB::transaction(function () use ($request, &$visit) {
                 $visit = $this->visitService->create($request->validated());
                 $this->letterService->upload($visit, $request->file('letter'));
             });
+
+            $this->notifyAssignedStaff($visit);
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         return redirect()->route('visits.index')->with('success', 'Kunjungan berhasil dibuat.');
+    }
+
+    /**
+     * Notify the assigned staff that a new visit targets them.
+     */
+    private function notifyAssignedStaff(Visit $visit): void
+    {
+        $staff = $visit->staff;
+        if (! $staff) {
+            return;
+        }
+
+        $this->notificationService->notifyStaff(
+            $staff,
+            NotificationService::TYPE_VISIT_CREATED,
+            'Kunjungan Baru',
+            "{$visit->visitor->name} melakukan kunjungan ({$visit->service->name}).",
+            route('visits.show', $visit),
+        );
     }
 
     public function show(Request $request, Visit $visit): Response

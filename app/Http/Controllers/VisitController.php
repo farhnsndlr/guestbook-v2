@@ -209,6 +209,7 @@ class VisitController extends Controller
         $this->authorize('reception', $visit);
         try {
             $this->workflowService->verify($visit, $request->input('remarks'), actor: $request->user());
+            $this->notificationService->markRelatedRead($request->user(), route('visits.show', $visit));
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

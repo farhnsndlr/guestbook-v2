@@ -41,7 +41,12 @@ class DashboardService
             ->with(['visitor:id,name', 'staff:id,name', 'service:id,code,name'])
             ->orderByDesc('created_at')
             ->limit(10)
-            ->get();
+            ->get()
+            ->map(function (Appointment $appointment) use ($user) {
+                $appointment->setAttribute('capabilities', $this->appointmentCapabilities($user, $appointment));
+
+                return $appointment;
+            });
     }
 
     /**
@@ -55,7 +60,49 @@ class DashboardService
             ->with(['visitor:id,name', 'staff:id,name', 'service:id,code,name'])
             ->orderByDesc('created_at')
             ->limit(10)
-            ->get();
+            ->get()
+            ->map(function (Visit $visit) use ($user) {
+                $visit->setAttribute('capabilities', $this->visitCapabilities($user, $visit));
+
+                return $visit;
+            });
+    }
+
+    /**
+     * Quick-action flags for an appointment, derived from the existing review
+     * policy plus the current workflow status. Backend-computed; the dashboard
+     * only renders what this returns, and the workflow endpoint re-enforces it.
+     *
+     * @return array<string, bool>
+     */
+    public function appointmentCapabilities(User $user, Appointment $appointment): array
+    {
+        $canReview = $user->can('review', $appointment);
+
+        return [
+            'can_approve' => $canReview && $appointment->status === 'Pending',
+            'can_reject' => $canReview && $appointment->status === 'Pending',
+            'can_reschedule' => $canReview && $appointment->status === 'Pending',
+        ];
+    }
+
+    /**
+     * Quick-action flags for a visit, derived from the existing reception/update
+     * policies plus the current workflow status.
+     *
+     * @return array<string, bool>
+     */
+    public function visitCapabilities(User $user, Visit $visit): array
+    {
+        $canReception = $user->can('reception', $visit);
+        $canUpdate = $user->can('update', $visit);
+
+        return [
+            'can_verify' => $canReception && $visit->visit_status === 'Created',
+            'can_check_in' => $canReception && $visit->visit_status === 'Verified',
+            'can_start_service' => $canUpdate && $visit->visit_status === 'Waiting',
+            'can_complete' => $canUpdate && $visit->visit_status === 'In Service',
+        ];
     }
 
     /**

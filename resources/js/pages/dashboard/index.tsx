@@ -14,9 +14,17 @@ import {
     UserRoundX,
     Users,
 } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { visitStatusConfig } from '@/lib/visit-status';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { Spinner } from '@/components/ui/spinner';
+import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { approve as approveAppointment, reject as rejectAppointment, reschedule as rescheduleAppointment } from '@/routes/appointments';
+import { verify as verifyVisit } from '@/routes/visits';
 import { index as appointmentsIndex } from '@/routes/appointments';
 import { index as feedbackIndex, show as showFeedback } from '@/routes/feedback';
 import { create as createVisit, index as visitsIndex } from '@/routes/visits';
@@ -273,32 +281,202 @@ function EmptyState({ icon: Icon, title }: { icon: React.ComponentType<{ classNa
     );
 }
 
+const quickBtnBase =
+    'inline-flex h-8 items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold transition-all active:neo-recessed disabled:cursor-not-allowed disabled:opacity-50';
+const quickBtnPrimary = `${quickBtnBase} bg-[#067ac1] text-white neo-raised hover:bg-[#0580d0]`;
+const quickBtnNeutral = `${quickBtnBase} border border-white/40 bg-[#f0f2f5] text-[#0d1c2e] neo-raised hover:text-[#067ac1]`;
+const quickBtnSoftRed = `${quickBtnBase} border border-red-100 bg-red-50 text-red-600 neo-raised hover:bg-red-100`;
+
 function AppointmentCard({ apt }: { apt: Appointment }) {
+    const [processing, setProcessing] = useState<string | null>(null);
+    const [confirmOpen, setConfirmOpen] = useState<'approve' | 'reject' | null>(null);
+    const [rescheduleOpen, setRescheduleOpen] = useState(false);
+    const [scheduledAt, setScheduledAt] = useState(() => apt.scheduled_at.slice(0, 16));
+
+    const runAction = (action: 'approve' | 'reject') => {
+        if (processing) {
+            return;
+        }
+        setProcessing(action);
+        setConfirmOpen(null);
+        const post = action === 'approve' ? approveAppointment : rejectAppointment;
+        router.post(post({ appointment: apt.id }).url, action === 'reject' ? { reason: 'Ditolak dari dashboard.' } : {}, {
+            preserveScroll: true,
+            onSuccess: () => toast.success(action === 'approve' ? 'Janji temu disetujui.' : 'Janji temu ditolak.'),
+            onError: () => toast.error('Gagal memproses janji temu.'),
+            onFinish: () => setProcessing(null),
+        });
+    };
+
+    const runReschedule = () => {
+        if (processing) {
+            return;
+        }
+        setProcessing('reschedule');
+        router.post(rescheduleAppointment({ appointment: apt.id }).url, { scheduled_at: scheduledAt }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setRescheduleOpen(false);
+                toast.success('Janji temu dijadwal ulang.');
+            },
+            onError: () => toast.error('Gagal menjadwal ulang janji temu.'),
+            onFinish: () => setProcessing(null),
+        });
+    };
+
+    const caps = apt.capabilities;
+
     return (
-        <div className="flex items-start justify-between gap-2 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#0d1c2e]">{apt.visitor?.name ?? '-'}</p>
-                <p className="truncate text-xs text-[#404751]">{apt.service?.name ?? '-'}</p>
+        <div className="rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-[#0d1c2e]">{apt.visitor?.name ?? '-'}</p>
+                    <p className="truncate text-xs text-[#404751]">{apt.service?.name ?? '-'}</p>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                    <StatusBadge status={apt.status} />
+                    <span className="text-xs text-[#404751]/70">{formatShortDate(apt.scheduled_at)}</span>
+                </div>
             </div>
-            <div className="flex flex-col items-end gap-1">
-                <StatusBadge status={apt.status} />
-                <span className="text-xs text-[#404751]/70">{formatShortDate(apt.scheduled_at)}</span>
-            </div>
+            {caps?.can_approve || caps?.can_reject || caps?.can_reschedule ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/40 pt-2">
+                    {caps.can_approve ? (
+                        <button
+                            type="button"
+                            onClick={() => setConfirmOpen('approve')}
+                            disabled={processing !== null}
+                            className={quickBtnPrimary}
+                        >
+                            Setujui
+                        </button>
+                    ) : null}
+                    {caps.can_reschedule ? (
+                        <button
+                            type="button"
+                            onClick={() => setRescheduleOpen(true)}
+                            disabled={processing !== null}
+                            className={quickBtnNeutral}
+                        >
+                            Jadwalkan Ulang
+                        </button>
+                    ) : null}
+                    {caps.can_reject ? (
+                        <button
+                            type="button"
+                            onClick={() => setConfirmOpen('reject')}
+                            disabled={processing !== null}
+                            className={quickBtnSoftRed}
+                        >
+                            Tolak
+                        </button>
+                    ) : null}
+                </div>
+            ) : null}
+
+            <ConfirmationDialog
+                open={confirmOpen === 'approve'}
+                onOpenChange={(open) => !open && setConfirmOpen(null)}
+                title="Setujui Janji Temu?"
+                description={`Apakah Anda yakin ingin menyetujui janji temu dari ${apt.visitor?.name ?? 'pengunjung'}?\n\nLayanan: ${apt.service?.name ?? '-'}\nJadwal: ${formatShortDate(apt.scheduled_at)}`}
+                confirmText={processing === 'approve' ? 'Menyetujui...' : 'Setujui'}
+                loading={processing === 'approve'}
+                onConfirm={() => runAction('approve')}
+            />
+
+            <ConfirmationDialog
+                open={confirmOpen === 'reject'}
+                onOpenChange={(open) => !open && setConfirmOpen(null)}
+                title="Tolak Janji Temu?"
+                description={`Apakah Anda yakin ingin menolak janji temu dari ${apt.visitor?.name ?? 'pengunjung'}?\n\nLayanan: ${apt.service?.name ?? '-'}\nJadwal: ${formatShortDate(apt.scheduled_at)}`}
+                confirmText={processing === 'reject' ? 'Menolak...' : 'Tolak'}
+                variant="destructive"
+                loading={processing === 'reject'}
+                onConfirm={() => runAction('reject')}
+            />
+
+            <ConfirmationDialog
+                open={rescheduleOpen}
+                onOpenChange={setRescheduleOpen}
+                title="Jadwalkan Ulang Janji Temu"
+                description={`Pilih jadwal baru untuk ${apt.visitor?.name ?? 'pengunjung'} (${apt.service?.name ?? '-'}).`}
+                confirmText={processing === 'reschedule' ? 'Menyimpan...' : 'Simpan'}
+                loading={processing === 'reschedule'}
+                onConfirm={runReschedule}
+            >
+                <div className="space-y-3">
+                    <div>
+                        <Label htmlFor="reschedule-schedule" className="text-xs font-medium text-[#0d1c2e]">
+                            Jadwal Baru <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                            id="reschedule-schedule"
+                            type="datetime-local"
+                            value={scheduledAt}
+                            onChange={(e) => setScheduledAt(e.target.value)}
+                            required
+                            className="mt-1"
+                        />
+                    </div>
+                </div>
+            </ConfirmationDialog>
         </div>
     );
 }
 
 function VisitCard({ visit }: { visit: Visit }) {
+    const [processing, setProcessing] = useState(false);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+
+    const caps = visit.capabilities;
+
+    const runAction = () => {
+        if (processing) {
+            return;
+        }
+        setProcessing(true);
+        setConfirmOpen(false);
+        router.post(verifyVisit({ visit: visit.id }).url, {}, {
+            preserveScroll: true,
+            onSuccess: () => toast.success('Kunjungan diverifikasi.'),
+            onError: () => toast.error('Gagal memverifikasi kunjungan.'),
+            onFinish: () => setProcessing(false),
+        });
+    };
+
     return (
-        <div className="flex items-start justify-between gap-2 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#0d1c2e]">{visit.visitor?.name ?? '-'}</p>
-                <p className="truncate text-xs text-[#404751]">{visit.service?.name ?? '-'}</p>
+        <div className="rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-[#0d1c2e]">{visit.visitor?.name ?? '-'}</p>
+                    <p className="truncate text-xs text-[#404751]">{visit.service?.name ?? '-'}</p>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                    <VisitStatusBadge status={visit.visit_status} />
+                    <span className="text-xs text-[#404751]/70">{formatShortDate(visit.arrived_at ?? visit.created_at)}</span>
+                </div>
             </div>
-            <div className="flex flex-col items-end gap-1">
-                <VisitStatusBadge status={visit.visit_status} />
-                <span className="text-xs text-[#404751]/70">{formatShortDate(visit.arrived_at ?? visit.created_at)}</span>
-            </div>
+            {caps?.can_verify ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/40 pt-2">
+                    <button
+                        type="button"
+                        onClick={() => setConfirmOpen(true)}
+                        disabled={processing}
+                        className={quickBtnPrimary}
+                    >
+                        Verifikasi
+                    </button>
+                </div>
+            ) : null}
+
+            <ConfirmationDialog
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                title="Verifikasi Kunjungan?"
+                description={`Apakah Anda yakin ingin memverifikasi kunjungan dari ${visit.visitor?.name ?? 'pengunjung'}?\n\nLayanan: ${visit.service?.name ?? '-'}`}
+                confirmText={processing ? 'Memverifikasi...' : 'Verifikasi'}
+                loading={processing}
+                onConfirm={runAction}
+            />
         </div>
     );
 }

@@ -33,6 +33,15 @@ export type Appointment = {
     service?: Service;
     assignment_letter?: AssignmentLetter | null;
     logs?: AppointmentLog[];
+    /**
+     * Backend-computed quick-action flags for the dashboard (approve/reject a
+     * Pending appointment). Absent on list/detail pages.
+     */
+    capabilities?: {
+        can_approve: boolean;
+        can_reject: boolean;
+        can_reschedule: boolean;
+    };
     created_at: string;
     updated_at: string;
 };

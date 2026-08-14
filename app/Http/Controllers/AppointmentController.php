@@ -302,6 +302,7 @@ class AppointmentController extends Controller
 
         try {
             $this->workflowService->approve($appointment, actor: $request->user());
+            $this->notificationService->markRelatedRead($request->user(), route('appointments.show', $appointment));
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
@@ -362,6 +363,7 @@ class AppointmentController extends Controller
 
         try {
             $this->workflowService->reschedule($appointment, $validated['scheduled_at'], $request->input('remarks'), actor: $request->user());
+            $this->notificationService->markRelatedRead($request->user(), route('appointments.show', $appointment));
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

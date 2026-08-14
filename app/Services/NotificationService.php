@@ -18,6 +18,19 @@ class NotificationService
     public const TYPE_VISIT_CREATED = 'visit.created';
 
     /**
+     * Mark the authenticated user's unread notifications read when they point
+     * at a specific record URL (e.g. a workflow action taken on that record).
+     * Ownership is enforced: only the user's own notifications are touched.
+     */
+    public function markRelatedRead(\App\Models\User $user, string $recordUrl): void
+    {
+        $user->unreadNotifications()
+            ->where('data->url', $recordUrl)
+            ->get()
+            ->each->markAsRead();
+    }
+
+    /**
      * Notify the user account linked to a Staff profile.
      */
     public function notifyStaff(

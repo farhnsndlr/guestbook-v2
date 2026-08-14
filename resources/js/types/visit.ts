@@ -20,6 +20,16 @@ export type Visit = {
     service?: Service;
     logs?: VisitLogEntry[];
     assignment_letter?: { id: string; file_name: string; file_size: number } | null;
+    /**
+     * Backend-computed quick-action flags for the dashboard (verify/check-in,
+     * start-service/complete). Absent on list/detail pages.
+     */
+    capabilities?: {
+        can_verify: boolean;
+        can_check_in: boolean;
+        can_start_service: boolean;
+        can_complete: boolean;
+    };
     created_at: string;
     updated_at: string;
 };

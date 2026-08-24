@@ -80,14 +80,14 @@ export default function VisitorConfirmModal({
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity animate-in fade-in-0 duration-200">
             <div
                 ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
                 tabIndex={-1}
-                className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-md w-full border border-white/40 flex flex-col items-center text-center max-h-[90vh] overflow-y-auto outline-none"
+                className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-md w-full border border-white/40 flex flex-col items-center text-center max-h-[90vh] overflow-y-auto outline-none animate-in fade-in-0 zoom-in-95 duration-200 ease-out"
             >
                 {icon && (
                     <div className={`w-14 h-14 sm:w-20 sm:h-20 mb-4 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 shrink-0 ${iconClassName}`}>

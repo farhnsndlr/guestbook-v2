@@ -125,7 +125,7 @@ function KpiCard({ accent, icon: Icon, label, value }: KpiCardProps) {
     const colors = accentConfig[accent];
 
     return (
-        <div className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-raised">
+        <div className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-raised transition-[box-shadow,transform] duration-150 ease-out hover:shadow-neo-subtle">
             <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-medium text-[#404751]">{label}</p>
@@ -146,7 +146,7 @@ function OpStatusItem({ accent, icon: Icon, label, value }: OpStatusProps) {
     const colors = accentConfig[accent];
 
     return (
-        <div className="flex items-center justify-between rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 neo-sunken">
+        <div className="flex items-center justify-between rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 neo-sunken transition-[background-color,border-color] duration-150">
             <span className="flex min-w-0 items-center gap-2">
                 <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', colors.dot)} />
                 <span className="truncate text-xs text-[#404751]">{label}</span>
@@ -180,7 +180,7 @@ function NotificationCard({ items, unreadCount }: { items: NotificationItem[]; u
                         <button
                             type="button"
                             onClick={() => openNotification(item)}
-                            className="flex w-full items-start gap-3 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 text-left transition-colors hover:bg-[#067ac1]/[0.02]"
+                            className="flex w-full items-start gap-3 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 text-left transition-[background-color,border-color,opacity] duration-150 hover:bg-[#067ac1]/5 hover:border-[#067ac1]/20 active:opacity-80"
                         >
                             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
                             <span className="min-w-0 flex-1">

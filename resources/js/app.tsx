@@ -42,7 +42,10 @@ createInertiaApp({
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#067ac1',
+        delay: 0,
+        includeCSS: true,
+        showSpinner: false,
     },
 });
 

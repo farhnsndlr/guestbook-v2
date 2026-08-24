@@ -207,4 +207,47 @@
     background-image: radial-gradient(circle at 15% 50%, rgba(0, 96, 155, 0.03) 0%, transparent 50%), radial-gradient(circle at 85% 30%, rgba(0, 96, 155, 0.04) 0%, transparent 50%);
 }
 
+/* Motion & Transition Enhancements */
+.transition-neo {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-duration: 180ms;
+}
+
+@keyframes error-slide-in {
+    from {
+        opacity: 0;
+        transform: translateY(-2px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-error-in {
+    animation: error-slide-in 150ms ease-out forwards;
+}
+
+/* Inertia NProgress Bar Styling */
+#nprogress .bar {
+    background: #067ac1 !important;
+    height: 3px !important;
+    z-index: 99999 !important;
+    box-shadow: 0 0 8px rgba(6, 122, 193, 0.4);
+}
+
+#nprogress .peg {
+    box-shadow: 0 0 10px #067ac1, 0 0 5px #067ac1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
 

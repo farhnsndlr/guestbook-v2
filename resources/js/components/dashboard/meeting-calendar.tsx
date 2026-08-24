@@ -264,16 +264,16 @@ export default function MeetingCalendar() {
             </div>
 
             {status === 'loading' ? (
-                <div className="flex min-h-[220px] items-center justify-center rounded-2xl bg-[#e8eef3]/50 py-8 neo-subtle">
+                <div className="flex min-h-[260px] items-center justify-center rounded-2xl bg-[#e8eef3]/50 py-8 neo-subtle">
                     <Spinner className="h-5 w-5 text-[#067ac1]" />
                 </div>
             ) : status === 'error' ? (
-                <div className="flex min-h-[200px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-[#e8eef3]/50 p-6 text-center neo-subtle">
+                <div className="flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-[#e8eef3]/50 p-6 text-center neo-subtle">
                     <p className="text-xs font-medium text-[#404751]">{errorMessage}</p>
                     <button
                         type="button"
                         onClick={() => setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth(), 1))}
-                        className="inline-flex h-8 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] px-3.5 text-xs font-semibold text-[#067ac1] neo-subtle transition-all duration-150 hover:bg-[#e0e8ee] active:neo-recessed"
+                        className="inline-flex h-8 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] px-3.5 text-xs font-semibold text-[#067ac1] neo-subtle transition-[color,background-color,box-shadow] duration-150 hover:bg-[#e0e8ee] active:neo-recessed"
                     >
                         Muat Ulang
                     </button>
@@ -313,7 +313,7 @@ export default function MeetingCalendar() {
                                         aria-pressed={isSelected}
                                         aria-label={`${ariaDate}${count ? `, ${count} pertemuan` : ', tidak ada pertemuan'}`}
                                         className={cn(
-                                            'relative mx-auto flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 flex-col items-center justify-center rounded-xl text-xs min-[380px]:text-sm tabular-nums transition-all duration-150',
+                                            'relative mx-auto flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 flex-col items-center justify-center rounded-xl text-xs min-[380px]:text-sm tabular-nums transition-[color,background-color,box-shadow] duration-150 ease-out',
                                             isSelected
                                                 ? 'bg-[#067ac1]/12 font-bold text-[#067ac1] shadow-[inset_2px_2px_5px_#c5d2dd,inset_-2px_-2px_5px_#ffffff]'
                                                 : 'text-[#0d1c2e] hover:bg-[#e8eef3]/70 hover:shadow-[inset_2px_2px_4px_#c9d3dd,inset_-2px_-2px_4px_#ffffff] active:bg-[#e0e8ee]',

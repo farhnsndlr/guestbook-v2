@@ -149,12 +149,12 @@ export default function VisitorDashboardLayout({ children }: Props) {
             {/* Logout Confirmation Modal */}
             {logoutModalOpen && (
                 <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity"
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 transition-opacity animate-in fade-in-0 duration-200"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="logout-modal-title"
                 >
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-white/40 flex flex-col items-center text-center">
+                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-white/40 flex flex-col items-center text-center animate-in fade-in-0 zoom-in-95 duration-200 ease-out">
                         <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 text-red-500">
                             <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
                         </div>
@@ -210,8 +210,8 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
             {/* Mobile Drawer */}
             {mobileOpen && (
-                <div className="md:hidden fixed inset-0 z-50 bg-[#0d1c2e]/20 backdrop-blur-sm flex">
-                    <div className="w-64 h-full bg-[#f0f2f5] neo-raised flex flex-col">
+                <div className="md:hidden fixed inset-0 z-50 bg-[#0d1c2e]/20 backdrop-blur-sm flex animate-in fade-in-0 duration-200">
+                    <div className="w-64 h-full bg-[#f0f2f5] neo-raised flex flex-col animate-in slide-in-from-left duration-250 ease-out">
                         <div className="p-4 flex items-center justify-between border-b border-white/30 shrink-0">
                             <span className="font-bold text-[#067ac1] tracking-tight">Menu Pengunjung</span>
                             <button
@@ -252,7 +252,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
             )}
 
             {/* Main Content */}
-            <main className="flex-1 md:ml-64 relative z-10 pt-16 md:pt-0 min-h-svh flex flex-col w-full min-w-0">
+            <main key={url} className="flex-1 md:ml-64 relative z-10 pt-16 md:pt-0 min-h-svh flex flex-col w-full min-w-0 animate-in fade-in-0 duration-150 ease-out">
                 {children}
             </main>
         </div>

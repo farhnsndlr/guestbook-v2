@@ -107,7 +107,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
         <Link
             href={href}
             onClick={() => setMobileOpen(false)}
-            className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
+            className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-[color,background-color,border-color,box-shadow] duration-150 ease-out ${
                 isCurrentRoute(href)
                     ? 'bg-[#067ac1]/10 text-[#067ac1] font-semibold'
                     : 'text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]'
@@ -177,7 +177,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                         setMobileOpen(false);
                         setLogoutModalOpen(true);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[#404751] transition-all hover:bg-red-50 hover:text-red-500"
+                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[#404751] transition-[color,background-color] duration-150 hover:bg-red-50 hover:text-red-500"
                 >
                     <LogOut className="h-5 w-5 shrink-0" />
                     <span className="font-medium">Keluar</span>
@@ -200,12 +200,12 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
 
             {logoutModalOpen ? (
                 <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6"
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0d1c2e]/40 p-4 sm:p-6 animate-in fade-in-0 duration-200"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="logout-modal-title"
                 >
-                    <div className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-white/40 bg-[#f0f2f5] p-6 text-center neo-raised sm:rounded-3xl sm:p-8">
+                    <div className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-white/40 bg-[#f0f2f5] p-6 text-center neo-raised sm:rounded-3xl sm:p-8 animate-in fade-in-0 zoom-in-95 duration-200 ease-out">
                         <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-[#f0f2f5] text-red-500 neo-sunken sm:mb-6 sm:h-20 sm:w-20">
                             <AlertCircle className="h-8 w-8 opacity-90 sm:h-10 sm:w-10" strokeWidth={1.5} />
                         </div>
@@ -221,7 +221,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                                 type="button"
                                 onClick={() => setLogoutModalOpen(false)}
                                 disabled={logoutProcessing}
-                                className="flex h-[52px] flex-1 items-center justify-center rounded-xl bg-[#f0f2f5] px-4 text-sm font-semibold tracking-[0.05em] text-[#404751] transition-all duration-200 neo-raised hover:shadow-neo-subtle focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 active:neo-recessed disabled:opacity-50"
+                                className="flex h-[52px] flex-1 items-center justify-center rounded-xl bg-[#f0f2f5] px-4 text-sm font-semibold tracking-[0.05em] text-[#404751] transition-[color,background-color,box-shadow] duration-150 neo-raised hover:shadow-neo-subtle focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 active:neo-recessed disabled:opacity-50"
                             >
                                 Batal
                             </button>
@@ -229,7 +229,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                                 type="button"
                                 onClick={handleLogout}
                                 disabled={logoutProcessing}
-                                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 text-sm font-semibold tracking-[0.05em] text-white transition-all duration-200 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-400/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 text-sm font-semibold tracking-[0.05em] text-white transition-[background-color,transform,opacity] duration-150 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-400/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {logoutProcessing ? <Spinner className="h-4 w-4" /> : null}
                                 {logoutProcessing ? 'Memproses...' : 'Keluar'}
@@ -265,8 +265,8 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
             </div>
 
             {mobileOpen ? (
-                <div className="fixed inset-0 z-50 flex bg-[#0d1c2e]/20 backdrop-blur-sm md:hidden">
-                    <div className="flex h-full w-64 flex-col bg-[#f0f2f5] neo-raised">
+                <div className="fixed inset-0 z-50 flex bg-[#0d1c2e]/20 backdrop-blur-sm md:hidden animate-in fade-in-0 duration-200">
+                    <div className="flex h-full w-64 flex-col bg-[#f0f2f5] neo-raised animate-in slide-in-from-left duration-250 ease-out">
                         <div className="flex items-center justify-between border-b border-white/30 p-4">
                             <span className="font-bold tracking-tight text-[#067ac1]">{branding.mobileMenu}</span>
                             <button
@@ -284,7 +284,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                 </div>
             ) : null}
 
-            <main className="relative z-10 flex min-h-svh w-full min-w-0 flex-1 flex-col pt-16 md:ml-64 md:pt-0">
+            <main key={url} className="relative z-10 flex min-h-svh w-full min-w-0 flex-1 flex-col pt-16 md:ml-64 md:pt-0 animate-in fade-in-0 duration-150 ease-out">
                 {children}
             </main>
         </div>

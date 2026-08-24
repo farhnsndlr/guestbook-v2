@@ -8,6 +8,8 @@ use App\Models\Appointment;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\DashboardService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -71,6 +73,30 @@ class DashboardController extends Controller
             // staff sidebar; everyone else keeps the admin one.
             'layout_variant' => $user->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
         ]);
+    }
+
+    /**
+     * Calendar events for the authenticated user's month, scoped exactly like
+     * the operational dashboard. Registered Visitors use a separate visitor
+     * dashboard and never get the staff calendar; role-less authenticated users
+     * are denied the same way index() denies the operational dashboard.
+     */
+    public function calendar(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user
+            || ! $user->hasPermissionTo(PermissionName::DASHBOARD_VIEW->value)
+            || $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            abort(403);
+        }
+
+        $monthInput = $request->input('month');
+        $month = ($monthInput && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $monthInput))
+            ? Carbon::parse($monthInput)
+            : Carbon::now();
+
+        return response()->json($this->dashboard->calendarEvents($user, $month));
     }
 
     /**

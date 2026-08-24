@@ -1,0 +1,357 @@
+import { Link } from '@inertiajs/react';
+import {
+    ArrowRight,
+    CalendarCheck2,
+    CalendarClock,
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    Users,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
+import { visitStatusConfig } from '@/lib/visit-status';
+import { Spinner } from '@/components/ui/spinner';
+import type { CalendarEvent, CalendarMonthResponse } from '@/types';
+import { cn } from '@/lib/utils';
+
+const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+const dayKey = (year: number, month: number, day: number): string =>
+    `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+function StatusPill({ event }: { event: CalendarEvent }) {
+    const config = event.type === 'appointment'
+        ? appointmentStatusConfig(event.status)
+        : visitStatusConfig(event.status);
+
+    return (
+        <span
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/60 bg-[#e8eef3] px-2.5 py-0.5 text-[11px] font-medium neo-subtle"
+        >
+            <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', config.dotColor)} />
+            <span className={config.textColor}>{config.label}</span>
+        </span>
+    );
+}
+
+function DayPanel({ dateLabel, events }: { dateLabel: string; events: CalendarEvent[] }) {
+    const sorted = useMemo(
+        () => [...events].sort((a, b) => a.time.localeCompare(b.time)),
+        [events],
+    );
+
+    if (events.length === 0) {
+        return (
+            <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-2xl bg-[#e8eef3]/50 p-6 text-center neo-subtle">
+                <span
+                    className="mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#067ac1]/60 neo-raised"
+                    aria-hidden="true"
+                >
+                    <CalendarDays className="h-5 w-5" />
+                </span>
+                <p className="text-xs font-medium text-[#404751]">
+                    Tidak ada pertemuan pada tanggal ini.
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex min-h-0 flex-col">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-[#0d1c2e]">{dateLabel}</p>
+                <span className="inline-flex items-center rounded-full border border-white/60 bg-[#e8eef3] px-2 py-0.5 text-[11px] font-medium text-[#404751] neo-subtle">
+                    {events.length} pertemuan
+                </span>
+            </div>
+            <ul className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                {sorted.map((event) => {
+                    const isAppointment = event.type === 'appointment';
+                    const TypeIcon = isAppointment ? CalendarClock : Users;
+
+                    return (
+                        <li
+                            key={`${event.type}-${event.id}`}
+                            className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-3.5 neo-subtle transition-all duration-150 hover:bg-white/40"
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#067ac1]">
+                                    <TypeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                    <span className="tabular-nums font-bold">{event.time}</span>
+                                    <span className="text-[#404751]/40">•</span>
+                                    <span className="font-medium text-[#0d1c2e]">
+                                        {isAppointment ? 'Janji Temu' : 'Kunjungan'}
+                                    </span>
+                                </div>
+                                <StatusPill event={event} />
+                            </div>
+
+                            <div className="mt-2 min-w-0">
+                                <p className="truncate text-sm font-semibold text-[#0d1c2e]">
+                                    {event.title ?? '-'}
+                                </p>
+                                <p className="mt-0.5 truncate text-xs text-[#404751]">
+                                    {event.service ?? '-'}
+                                </p>
+                            </div>
+
+                            <div className="mt-2.5 flex items-center justify-end">
+                                <Link
+                                    href={event.url}
+                                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#067ac1] transition-all duration-150 hover:bg-[#067ac1]/10 active:bg-[#067ac1]/15"
+                                    aria-label={`Lihat detail ${event.title ?? 'pertemuan'}`}
+                                >
+                                    Detail
+                                    <ArrowRight className="h-3.5 w-3.5" />
+                                </Link>
+                            </div>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
+/**
+ * Staff-dashboard meeting calendar. Fetches one month of events from
+ * /dashboard/calendar on mount and on month navigation; the backend scopes the
+ * data to the authenticated staff. Pure client fetch — navigating the calendar
+ * never re-renders the page and never touches notification state, so opening
+ * it cannot mark notifications read.
+ *
+ * Soft neo/glass styling: transparent date buttons separated by whitespace, a
+ * tinted (not solid) selected state, accent event dots, and raised meeting
+ * cards. Layout is compact and responsive (calendar + detail side-by-side on
+ * desktop, stacked below). All behavior, indicators, and state are unchanged.
+ */
+export default function MeetingCalendar() {
+    const [cursor, setCursor] = useState(() => {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), 1);
+    });
+    const [selectedDate, setSelectedDate] = useState(() => dayKey(
+        new Date().getFullYear(),
+        new Date().getMonth(),
+        new Date().getDate(),
+    ));
+    const [events, setEvents] = useState<CalendarEvent[]>([]);
+    const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+    const [errorMessage, setErrorMessage] = useState('');
+
+    const year = cursor.getFullYear();
+    const month = cursor.getMonth();
+    const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setStatus('loading');
+        setErrorMessage('');
+
+        fetch(`/dashboard/calendar?month=${monthKey}`, {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+        })
+            .then((res) => {
+                if (! res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                return res.json() as Promise<CalendarMonthResponse>;
+            })
+            .then((data) => {
+                setEvents(data.events);
+                setStatus('ready');
+            })
+            .catch((error: unknown) => {
+                if (error instanceof DOMException && error.name === 'AbortError') {
+                    return;
+                }
+                setEvents([]);
+                setStatus('error');
+                setErrorMessage('Gagal memuat jadwal. Coba lagi nanti.');
+            });
+
+        return () => controller.abort();
+    }, [monthKey]);
+
+    const eventsByDay = useMemo(() => {
+        const map = new Map<string, CalendarEvent[]>();
+        for (const event of events) {
+            const list = map.get(event.date);
+            if (list) {
+                list.push(event);
+            } else {
+                map.set(event.date, [event]);
+            }
+        }
+        return map;
+    }, [events]);
+
+    const leading = (new Date(year, month, 1).getDay() + 6) % 7; // Monday-first
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const todayKey = dayKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+
+    const cells = useMemo(() => {
+        const out: ({ key: string; day: number } | null)[] = [];
+        for (let i = 0; i < leading; i++) out.push(null);
+        for (let d = 1; d <= daysInMonth; d++) out.push({ key: dayKey(year, month, d), day: d });
+        return out;
+    }, [leading, daysInMonth, year, month]);
+
+    const goToMonth = (offset: number) => setCursor(new Date(year, month + offset, 1));
+
+    const goToday = () => {
+        const now = new Date();
+        setCursor(new Date(now.getFullYear(), now.getMonth(), 1));
+        setSelectedDate(dayKey(now.getFullYear(), now.getMonth(), now.getDate()));
+    };
+
+    const monthLabel = cursor.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+
+    const selectedDateLabel = (() => {
+        const [y, m, d] = selectedDate.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString('id-ID', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        });
+    })();
+
+    return (
+        <section className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-4 neo-raised sm:p-5">
+            <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2.5 text-sm font-semibold text-[#0d1c2e]">
+                    <span
+                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] text-[#067ac1] neo-subtle"
+                        aria-hidden="true"
+                    >
+                        <CalendarCheck2 className="h-4 w-4" />
+                    </span>
+                    Jadwal Pertemuan
+                </h2>
+                <div className="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => goToMonth(-1)}
+                        aria-label="Bulan sebelumnya"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#0d1c2e] transition-all duration-150 hover:bg-[#e8eef3] hover:text-[#067ac1] hover:neo-subtle active:neo-recessed"
+                    >
+                        <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={goToday}
+                        aria-label="Hari ini"
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] px-3 text-xs font-semibold text-[#067ac1] neo-subtle transition-all duration-150 hover:bg-[#e0e8ee] hover:text-[#0568a5] active:neo-recessed"
+                    >
+                        Hari Ini
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => goToMonth(1)}
+                        aria-label="Bulan berikutnya"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#0d1c2e] transition-all duration-150 hover:bg-[#e8eef3] hover:text-[#067ac1] hover:neo-subtle active:neo-recessed"
+                    >
+                        <ChevronRight className="h-4 w-4" />
+                    </button>
+                </div>
+            </div>
+
+            <div className="mb-3 text-center text-sm font-bold tracking-tight text-[#0d1c2e]">
+                {monthLabel}
+            </div>
+
+            {status === 'loading' ? (
+                <div className="flex min-h-[220px] items-center justify-center rounded-2xl bg-[#e8eef3]/50 py-8 neo-subtle">
+                    <Spinner className="h-5 w-5 text-[#067ac1]" />
+                </div>
+            ) : status === 'error' ? (
+                <div className="flex min-h-[200px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-[#e8eef3]/50 p-6 text-center neo-subtle">
+                    <p className="text-xs font-medium text-[#404751]">{errorMessage}</p>
+                    <button
+                        type="button"
+                        onClick={() => setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth(), 1))}
+                        className="inline-flex h-8 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] px-3.5 text-xs font-semibold text-[#067ac1] neo-subtle transition-all duration-150 hover:bg-[#e0e8ee] active:neo-recessed"
+                    >
+                        Muat Ulang
+                    </button>
+                </div>
+            ) : (
+                <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
+                    {/* Calendar grid — date buttons on a shared canvas, whitespace as separator */}
+                    <div>
+                        <div className="grid grid-cols-7 gap-y-1">
+                            {WEEKDAYS.map((day) => (
+                                <div
+                                    key={day}
+                                    className="pb-2 text-center text-[11px] font-medium tracking-wider text-[#404751]/60"
+                                >
+                                    {day}
+                                </div>
+                            ))}
+
+                            {cells.map((cell, index) => {
+                                if (! cell) {
+                                    return <div key={`empty-${index}`} aria-hidden="true" />;
+                                }
+                                const count = eventsByDay.get(cell.key)?.length ?? 0;
+                                const isToday = cell.key === todayKey;
+                                const isSelected = cell.key === selectedDate;
+                                const ariaDate = new Date(year, month, cell.day).toLocaleDateString('id-ID', {
+                                    day: 'numeric',
+                                    month: 'long',
+                                    year: 'numeric',
+                                });
+
+                                return (
+                                    <button
+                                        key={cell.key}
+                                        type="button"
+                                        onClick={() => setSelectedDate(cell.key)}
+                                        aria-pressed={isSelected}
+                                        aria-label={`${ariaDate}${count ? `, ${count} pertemuan` : ', tidak ada pertemuan'}`}
+                                        className={cn(
+                                            'relative mx-auto flex h-10 w-10 flex-col items-center justify-center rounded-xl text-sm tabular-nums transition-all duration-150 sm:h-11 sm:w-11',
+                                            isSelected
+                                                ? 'bg-[#067ac1]/12 font-bold text-[#067ac1] shadow-[inset_2px_2px_5px_#c5d2dd,inset_-2px_-2px_5px_#ffffff]'
+                                                : 'text-[#0d1c2e] hover:bg-[#e8eef3]/70 hover:shadow-[inset_2px_2px_4px_#c9d3dd,inset_-2px_-2px_4px_#ffffff] active:bg-[#e0e8ee]',
+                                            isToday && ! isSelected && 'bg-[#067ac1]/[0.06] font-semibold text-[#067ac1]',
+                                        )}
+                                    >
+                                        <span className="leading-none">{cell.day}</span>
+                                        {count > 0 && (
+                                            <span
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    'mt-1 flex h-[5px] items-center gap-0.5',
+                                                    isSelected ? 'text-[#067ac1]' : 'text-[#067ac1]/80',
+                                                )}
+                                            >
+                                                {count > 1 ? (
+                                                    <>
+                                                        <span className="block h-[4px] w-[4px] rounded-full bg-current" />
+                                                        <span className="block h-[4px] w-[4px] rounded-full bg-current" />
+                                                    </>
+                                                ) : (
+                                                    <span className="block h-[4.5px] w-[4.5px] rounded-full bg-current" />
+                                                )}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* Selected-day detail */}
+                    <div className="min-w-0 lg:border-l lg:border-white/60 lg:pl-6">
+                        <DayPanel dateLabel={selectedDateLabel} events={eventsByDay.get(selectedDate) ?? []} />
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}
+

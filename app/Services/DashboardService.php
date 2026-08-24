@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\User;
 use App\Models\Visit;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -103,6 +104,62 @@ class DashboardService
             'can_start_service' => $canUpdate && $visit->visit_status === 'Waiting',
             'can_complete' => $canUpdate && $visit->visit_status === 'In Service',
         ];
+    }
+
+    /**
+     * Calendar events for one month: active appointments (Pending/Approved/
+     * Rescheduled) keyed by scheduled_at, and non-terminal visits (all but
+     * Completed/Cancelled/No Show) keyed by created_at — the visit's planned
+     * date. Scoped exactly like the operational dashboard. Two queries total,
+     * eager-loaded, no N+1. Sends only the fields the calendar renders; no
+     * visitor/identity attributes.
+     *
+     * @return array{month: string, events: array<int, array<string, mixed>>}
+     */
+    public function calendarEvents(User $user, Carbon $month): array
+    {
+        $from = $month->copy()->startOfMonth();
+        $to = $month->copy()->endOfMonth();
+
+        $appointments = $this->appointmentQuery($user)
+            ->whereIn('status', ['Pending', 'Approved', 'Rescheduled'])
+            ->whereBetween('scheduled_at', [$from, $to])
+            ->with(['visitor:id,name', 'service:id,name'])
+            ->orderBy('scheduled_at')
+            ->get();
+
+        $visits = $this->visitQuery($user)
+            ->whereIn('visit_status', ['Created', 'Verified', 'Checked-in', 'Waiting', 'In Service'])
+            ->whereBetween('created_at', [$from, $to])
+            ->with(['visitor:id,name', 'service:id,name'])
+            ->orderBy('created_at')
+            ->get();
+
+        $events = collect()
+            ->concat($appointments->map(fn (Appointment $a) => [
+                'id' => $a->id,
+                'type' => 'appointment',
+                'date' => $a->scheduled_at->format('Y-m-d'),
+                'time' => $a->scheduled_at->format('H:i'),
+                'title' => $a->visitor?->name,
+                'service' => $a->service?->name,
+                'status' => $a->status,
+                'url' => route('appointments.show', $a),
+            ]))
+            ->concat($visits->map(fn (Visit $v) => [
+                'id' => $v->id,
+                'type' => 'visit',
+                'date' => $v->created_at->format('Y-m-d'),
+                'time' => $v->created_at->format('H:i'),
+                'title' => $v->visitor?->name,
+                'service' => $v->service?->name,
+                'status' => $v->visit_status,
+                'url' => route('visits.show', $v),
+            ]))
+            ->values()
+            ->all();
+
+        return ['month' => $month->format('Y-m'), 'events' => $events];
     }
 
     /**

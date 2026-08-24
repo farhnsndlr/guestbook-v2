@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { visitStatusConfig } from '@/lib/visit-status';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import MeetingCalendar from '@/components/dashboard/meeting-calendar';
 import { Spinner } from '@/components/ui/spinner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Input } from '@/components/ui/input';
@@ -565,6 +566,9 @@ export default function Dashboard({
                         ))}
                     </div>
                 </section>
+
+                {/* Meeting Calendar */}
+                <MeetingCalendar />
 
                 {/* Appointments & Visits */}
                 <div className="grid gap-4 lg:grid-cols-2">

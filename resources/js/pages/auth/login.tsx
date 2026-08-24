@@ -110,7 +110,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 onChange={(e) => setData('email', e.target.value)}
                                 onFocus={() => setEmailFocused(true)}
                                 onBlur={() => { setEmailFocused(false); setEmailTouched(); }}
-                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${emailError ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${emailError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={emailError ? 'true' : 'false'}
                                 aria-describedby={emailError ? 'email-error' : undefined}
                             />
@@ -118,15 +118,15 @@ export default function Login({ status, canResetPassword }: Props) {
                                 htmlFor="email"
                                 className={`absolute left-4 transition-all duration-200 pointer-events-none ${
                                     emailFocused || data.email
-                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
-                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
                                 Alamat Email
                             </label>
                         </div>
                         {emailError && !translatedErrors.general && (
-                            <p id="email-error" className="text-sm font-medium text-red-500 mt-1">
+                            <p id="email-error" className="text-sm font-medium text-destructive mt-1">
                                 {emailError}
                             </p>
                         )}
@@ -144,7 +144,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 onChange={(e) => setData('password', e.target.value)}
                                 onFocus={() => setPasswordFocused(true)}
                                 onBlur={() => setPasswordFocused(false)}
-                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-[#067ac1]/20 transition-all ${translatedErrors.password ? 'border-red-300 focus-within:ring-red-500/20' : 'border-white/40'}`}
+                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-ring transition-all ${translatedErrors.password ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
                                 inputClassName="pb-2 pt-6"
                                 aria-invalid={translatedErrors.password ? 'true' : 'false'}
                                 aria-describedby={translatedErrors.password ? 'password-error' : undefined}
@@ -153,8 +153,8 @@ export default function Login({ status, canResetPassword }: Props) {
                                 htmlFor="password"
                                 className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
                                     passwordFocused || data.password
-                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
-                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
                                 Kata Sandi
@@ -165,7 +165,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             {canResetPassword && (
                                 <TextLink
                                     href={request()}
-                                    className="text-xs text-[#067ac1] hover:underline transition-colors focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 rounded-sm"
+                                    className="text-xs text-primary hover:underline transition-colors focus:outline-none focus:ring-2 focus:ring-ring rounded-sm"
                                     tabIndex={5}
                                 >
                                     Lupa kata sandi?
@@ -174,7 +174,7 @@ export default function Login({ status, canResetPassword }: Props) {
                         </div>
 
                         {translatedErrors.password && (
-                            <p id="password-error" className="text-sm font-medium text-red-500 mt-1">
+                            <p id="password-error" className="text-sm font-medium text-destructive mt-1">
                                 {translatedErrors.password}
                             </p>
                         )}
@@ -191,16 +191,16 @@ export default function Login({ status, canResetPassword }: Props) {
                                 onChange={(e) => setData('remember', e.target.checked)}
                                 checked={data.remember}
                             />
-                            <div className="w-5 h-5 rounded-md bg-[#f0f2f5] neo-sunken border border-white/40 flex items-center justify-center text-transparent peer-checked:bg-[#067ac1] peer-checked:text-white peer-checked:shadow-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#067ac1]/30 transition-all">
+                            <div className="w-5 h-5 rounded-md bg-card neo-sunken border border-border flex items-center justify-center text-transparent peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:shadow-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring transition-all">
                                 <Check className="w-3.5 h-3.5" strokeWidth={3} />
                             </div>
                         </label>
-                        <label htmlFor="remember" className="text-sm text-[#404751] select-none cursor-pointer">Ingat saya</label>
+                        <label htmlFor="remember" className="text-sm text-muted-foreground select-none cursor-pointer">Ingat saya</label>
                     </div>
 
                     <button
                         type="submit"
-                        className="mt-4 w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="mt-4 w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
                         tabIndex={4}
                         disabled={processing || !isFormValid}
                         data-test="login-button"
@@ -210,16 +210,16 @@ export default function Login({ status, canResetPassword }: Props) {
                     </button>
                 </div>
 
-                <div className="text-center text-sm text-[#404751] mt-4">
+                <div className="text-center text-sm text-muted-foreground mt-4">
                     Belum memiliki akun?{' '}
-                    <TextLink href={register()} tabIndex={5} className="font-semibold text-[#067ac1] hover:underline focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 rounded-sm px-1 py-0.5">
+                    <TextLink href={register()} tabIndex={5} className="font-semibold text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-ring rounded-sm px-1 py-0.5">
                         Daftar
                     </TextLink>
                 </div>
             </form>
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600 mt-4">
+                <div className="mb-4 text-center text-sm font-medium text-emerald-600 mt-4">
                     {status}
                 </div>
             )}

@@ -38,7 +38,7 @@ class StaffSeeder extends Seeder
         ];
 
         foreach ($staffList as $index => $staff) {
-            $email = 'pegawai' . ($index + 1) . '@ditdaya.kemdiktisaintek.go.id';
+            $email = 'pegawai'.($index + 1).'@ditdaya.kemdiktisaintek.go.id';
             $position = Position::where('code', $staff['position'])->first();
 
             Staff::firstOrCreate(
@@ -47,9 +47,9 @@ class StaffSeeder extends Seeder
                     'team_id' => $team->id,
                     'position_id' => $position?->id,
                     'user_id' => null,
-                    'employee_number' => 'NIP-' . str_pad((string) ($index + 1), 5, '0', STR_PAD_LEFT),
+                    'employee_number' => 'NIP-'.str_pad((string) ($index + 1), 5, '0', STR_PAD_LEFT),
                     'name' => $staff['name'],
-                    'phone' => '0812' . str_pad((string) ($index + 1), 8, '0', STR_PAD_LEFT),
+                    'phone' => '0812'.str_pad((string) ($index + 1), 8, '0', STR_PAD_LEFT),
                     'is_active' => true,
                 ],
             );

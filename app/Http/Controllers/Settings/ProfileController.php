@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Http\Requests\Settings\UpdateVisitorProfileRequest;
+use App\Models\Visitor;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,7 @@ class ProfileController extends Controller
      */
     public function updateVisitorProfile(UpdateVisitorProfileRequest $request): RedirectResponse
     {
-        /** @var \App\Models\Visitor $visitor */
+        /** @var Visitor $visitor */
         $visitor = $request->user()->visitor;
 
         $visitor->update($request->validated());

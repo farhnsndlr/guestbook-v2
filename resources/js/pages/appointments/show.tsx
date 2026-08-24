@@ -48,7 +48,7 @@ type Props = {
 function StatusBadge({ status }: { status: string }) {
     const config = appointmentStatusConfig(status);
     return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-[#f0f2f5] px-2.5 py-1 text-xs font-medium">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
             <span className={cn('h-1.5 w-1.5 rounded-full', config.dotColor)} />
             <span className={config.textColor}>{config.label}</span>
         </span>
@@ -58,16 +58,16 @@ function StatusBadge({ status }: { status: string }) {
 function InfoItem({ label, value, primary = false }: { label: string; value: string | React.ReactNode; primary?: boolean }) {
     return (
         <div className="min-w-0 space-y-1">
-            <span className="text-xs font-medium text-[#404751]">{label}</span>
-            <p className={cn('break-words text-[#0d1c2e]', primary ? 'text-base font-semibold' : 'text-sm')}>{value || '—'}</p>
+            <span className="text-xs font-medium text-muted-foreground">{label}</span>
+            <p className={cn('break-words text-foreground', primary ? 'text-base font-semibold' : 'text-sm')}>{value || '—'}</p>
         </div>
     );
 }
 
 function SectionTitle({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
     return (
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-            <Icon className="h-4 w-4 text-[#067ac1]" />
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Icon className="h-4 w-4 text-primary" />
             {children}
         </h2>
     );
@@ -185,11 +185,11 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
     const schedule = formatJadwal(appointment.scheduled_at);
 
     const btnBase = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition-all active:neo-recessed disabled:cursor-not-allowed disabled:opacity-50';
-    const btnPrimary = `${btnBase} bg-[#067ac1] text-white neo-raised hover:bg-[#0580d0]`;
-    const btnNeutral = `${btnBase} border border-white/40 bg-[#f0f2f5] text-[#0d1c2e] neo-raised hover:text-[#067ac1]`;
-    const btnSoftRed = `${btnBase} border border-red-100 bg-red-50 text-red-600 neo-raised hover:bg-red-100`;
+    const btnPrimary = `${btnBase} bg-primary text-primary-foreground neo-raised hover:bg-primary/90`;
+    const btnNeutral = `${btnBase} border border-border bg-card text-foreground neo-raised hover:text-primary`;
+    const btnSoftRed = `${btnBase} border border-destructive/20 bg-destructive/10 text-destructive neo-raised hover:bg-destructive/20`;
 
-    const inputCls = 'h-10 w-full rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50 focus:border-[#067ac1]/40 focus:ring-2 focus:ring-[#067ac1]/20';
+    const inputCls = 'h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary/40 focus:ring-2 focus:ring-ring';
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -197,22 +197,22 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                             <Link
                                 href="/appointments"
                                 aria-label="Kembali ke Janji Temu"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div className="min-w-0 flex-1">
-                                <p className="text-xs font-medium uppercase tracking-wide text-[#404751]">Janji Temu</p>
-                                <h1 className="break-words text-lg font-semibold text-[#0d1c2e]">
+                                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Janji Temu</p>
+                                <h1 className="break-words text-lg font-semibold text-foreground">
                                     {appointment.service?.name ?? 'Janji Temu'}
                                 </h1>
-                                <p className="break-words text-xs text-[#404751]">
+                                <p className="break-words text-xs text-muted-foreground">
                                     {appointment.visitor?.name ?? '—'}
                                     {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).length > 0 && (
                                         <> · {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).join(' · ')}</>
@@ -229,14 +229,14 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                             variant="ghost"
                                             size="icon"
                                             aria-label="Aksi janji temu"
-                                            className="h-9 w-9 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                                            className="h-9 w-9 text-muted-foreground hover:bg-primary/10 hover:text-primary"
                                         >
                                             <MoreVertical className="h-4 w-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+                                    <DropdownMenuContent align="end" className="bg-card border-border neo-raised">
                                         {can.update && (
-                                            <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                                            <DropdownMenuItem asChild className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10">
                                                 <Link href={`/appointments/${appointment.id}/edit`} className="flex items-center gap-2">
                                                     <Pencil className="h-4 w-4" />
                                                     Ubah
@@ -246,7 +246,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                         {can.delete && (
                                             <DropdownMenuItem
                                                 onClick={() => setDeleteModalOpen(true)}
-                                                className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                                                className="flex cursor-pointer items-center gap-2 text-sm text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                                 Hapus
@@ -262,7 +262,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
 
                 {/* Workflow actions */}
                 {hasWorkflowActions && (
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-sunken">
+                    <section className="rounded-xl border border-border bg-card p-4 neo-sunken">
                         <div className="flex flex-wrap items-center gap-2">
                             {transitions.can_approve && (
                                 <button type="button" onClick={() => setApproveModalOpen(true)} className={btnPrimary}>
@@ -281,7 +281,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                             )}
                             {transitions.can_no_show && (
                                 <button type="button" onClick={() => setNoShowModalOpen(true)} className={btnNeutral}>
-                                    <XCircle className="h-4 w-4 text-red-500" />
+                                    <XCircle className="h-4 w-4 text-destructive" />
                                     Tandai Tidak Hadir
                                 </button>
                             )}
@@ -293,10 +293,10 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                         </div>
 
                         {showRejectForm && (
-                            <form onSubmit={handleReject} className="mt-4 space-y-3 rounded-lg border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
+                            <form onSubmit={handleReject} className="mt-4 space-y-3 rounded-lg border border-border bg-card p-4 neo-raised">
                                 <div>
-                                    <Label htmlFor="reject-reason" className="text-xs font-medium text-[#0d1c2e]">
-                                        Alasan Penolakan <span className="text-red-500">*</span>
+                                    <Label htmlFor="reject-reason" className="text-xs font-medium text-foreground">
+                                        Alasan Penolakan <span className="text-destructive">*</span>
                                     </Label>
                                     <Input
                                         id="reject-reason"
@@ -307,7 +307,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                         className={cn(inputCls, 'mt-1')}
                                     />
                                     {rejectForm.errors.reason && (
-                                        <p className="mt-1 text-xs text-red-600">{rejectForm.errors.reason}</p>
+                                        <p className="mt-1 text-xs text-destructive">{rejectForm.errors.reason}</p>
                                     )}
                                 </div>
                                 <div className="flex flex-wrap gap-2">
@@ -323,10 +323,10 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                         )}
 
                         {showRescheduleForm && (
-                            <form onSubmit={handleReschedule} className="mt-4 space-y-3 rounded-lg border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
+                            <form onSubmit={handleReschedule} className="mt-4 space-y-3 rounded-lg border border-border bg-card p-4 neo-raised">
                                 <div>
-                                    <Label htmlFor="new-schedule" className="text-xs font-medium text-[#0d1c2e]">
-                                        Jadwal Baru <span className="text-red-500">*</span>
+                                    <Label htmlFor="new-schedule" className="text-xs font-medium text-foreground">
+                                        Jadwal Baru <span className="text-destructive">*</span>
                                     </Label>
                                     <Input
                                         id="new-schedule"
@@ -337,11 +337,11 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                         className={cn(inputCls, 'mt-1')}
                                     />
                                     {rescheduleForm.errors.scheduled_at && (
-                                        <p className="mt-1 text-xs text-red-600">{rescheduleForm.errors.scheduled_at}</p>
+                                        <p className="mt-1 text-xs text-destructive">{rescheduleForm.errors.scheduled_at}</p>
                                     )}
                                 </div>
                                 <div>
-                                    <Label htmlFor="reschedule-remarks" className="text-xs font-medium text-[#0d1c2e]">
+                                    <Label htmlFor="reschedule-remarks" className="text-xs font-medium text-foreground">
                                         Catatan
                                     </Label>
                                     <Input
@@ -368,20 +368,20 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
 
                 {/* Appointment + Visitor information */}
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                         <SectionTitle icon={CalendarDays}>Informasi Janji Temu</SectionTitle>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <InfoItem label="Layanan" value={appointment.service?.name ?? '—'} primary />
                             <InfoItem
                                 label="Pegawai"
-                                value={appointment.staff?.name ?? <span className="italic text-[#404751]/60">Belum ditugaskan</span>}
+                                value={appointment.staff?.name ?? <span className="italic text-muted-foreground/70">Belum ditugaskan</span>}
                             />
                             <InfoItem
                                 label="Jadwal"
                                 value={
                                     <>
                                         <span className="block">{schedule.date}</span>
-                                        <span className="text-xs font-normal text-[#404751]">{schedule.time}</span>
+                                        <span className="text-xs font-normal text-muted-foreground">{schedule.time}</span>
                                     </>
                                 }
                             />
@@ -392,7 +392,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                         </div>
                     </section>
 
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                         <SectionTitle icon={User}>Informasi Pengunjung</SectionTitle>
                         {appointment.visitor ? (
                             <div className="grid gap-4">
@@ -402,7 +402,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                     value={
                                         <Link
                                             href={`/visitors/${appointment.visitor.id}`}
-                                            className="text-[#067ac1] hover:underline"
+                                            className="text-primary hover:underline"
                                         >
                                             {appointment.visitor.name}
                                         </Link>
@@ -414,34 +414,34 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-sm text-[#404751]">—</p>
+                            <p className="text-sm text-muted-foreground">—</p>
                         )}
                     </section>
                 </div>
 
                 {/* Rejection reason */}
                 {appointment.status === 'Rejected' && appointment.rejection_reason && (
-                    <section className="rounded-xl border border-red-100 bg-red-50/60 p-5">
-                        <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-red-700">
+                    <section className="rounded-xl border border-destructive/20 bg-destructive/10 p-5">
+                        <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-destructive">
                             <XCircle className="h-4 w-4" />
                             Alasan Penolakan
                         </h2>
-                        <p className="text-sm leading-relaxed text-red-600">{appointment.rejection_reason}</p>
+                        <p className="text-sm leading-relaxed text-destructive">{appointment.rejection_reason}</p>
                     </section>
                 )}
 
                 {/* Assignment letter */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                     <SectionTitle icon={FileText}>Surat Tugas</SectionTitle>
                     {appointment.assignment_letter ? (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
                             <div className="flex min-w-0 items-center gap-3">
-                                <FileText className="h-8 w-8 shrink-0 text-[#067ac1]" />
+                                <FileText className="h-8 w-8 shrink-0 text-primary" />
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-[#0d1c2e]">
+                                    <p className="truncate text-sm font-medium text-foreground">
                                         {appointment.assignment_letter.file_name}
                                     </p>
-                                    <p className="text-xs text-[#404751]">
+                                    <p className="text-xs text-muted-foreground">
                                         {(appointment.assignment_letter.file_size / 1024).toFixed(1)} KB
                                     </p>
                                 </div>
@@ -465,7 +465,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                         </div>
                     ) : (
                         <div>
-                            <p className="mb-4 text-sm text-[#404751]">Belum ada surat tugas yang diunggah.</p>
+                            <p className="mb-4 text-sm text-muted-foreground">Belum ada surat tugas yang diunggah.</p>
                             {can.update && (
                                 <form onSubmit={handleUploadLetter} className="flex flex-col gap-3 sm:flex-row sm:items-end">
                                     <div className="flex-1">
@@ -480,7 +480,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                             className={inputCls}
                                         />
                                         {letterForm.errors.letter && (
-                                            <p className="mt-1 text-xs text-red-600">{letterForm.errors.letter}</p>
+                                            <p className="mt-1 text-xs text-destructive">{letterForm.errors.letter}</p>
                                         )}
                                     </div>
                                     <button
@@ -499,7 +499,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                 </section>
 
                 {/* Audit timeline */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                     <SectionTitle icon={History}>Riwayat Perubahan</SectionTitle>
                     {appointment.logs && appointment.logs.length > 0 ? (
                         <ol className="relative space-y-6 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-[#d1d9e6]">
@@ -510,24 +510,24 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                     <li key={log.id} className="relative pl-6">
                                         <span
                                             className={cn(
-                                                'absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border border-white/40 bg-[#f0f2f5]',
+                                                'absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border border-border bg-card',
                                                 newConfig.dotColor,
                                             )}
                                         />
-                                        <p className="text-sm font-medium text-[#0d1c2e]">
+                                        <p className="text-sm font-medium text-foreground">
                                             {log.actor?.name ?? 'Sistem'}
                                         </p>
                                         <p className="mt-0.5 text-xs">
                                             <span className={prevConfig.textColor}>{appointmentStatusLabel(log.previous_status)}</span>
-                                            <span className="mx-1.5 text-[#404751]">→</span>
+                                            <span className="mx-1.5 text-muted-foreground">→</span>
                                             <span className={cn('font-medium', newConfig.textColor)}>
                                                 {appointmentStatusLabel(log.new_status)}
                                             </span>
                                         </p>
-                                        <p className="mt-0.5 text-xs text-[#404751]">{formatLogDate(log.created_at)}</p>
+                                        <p className="mt-0.5 text-xs text-muted-foreground">{formatLogDate(log.created_at)}</p>
                                         {log.remarks && (
-                                            <p className="mt-1.5 text-xs leading-relaxed text-[#404751]">
-                                                <span className="font-medium text-[#0d1c2e]">Catatan:</span> {log.remarks}
+                                            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                                                <span className="font-medium text-foreground">Catatan:</span> {log.remarks}
                                             </p>
                                         )}
                                     </li>
@@ -535,7 +535,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                             })}
                         </ol>
                     ) : (
-                        <p className="text-sm text-[#404751]">Belum ada riwayat perubahan status.</p>
+                        <p className="text-sm text-muted-foreground">Belum ada riwayat perubahan status.</p>
                     )}
                 </section>
             </div>

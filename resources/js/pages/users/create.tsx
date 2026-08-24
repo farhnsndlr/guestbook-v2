@@ -78,20 +78,20 @@ export default function UserCreate({
             <Head title="Tambah Pengguna" />
 
             <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/users"
                             aria-label="Kembali ke Manajemen Pengguna"
-                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] hover:text-[#067ac1]"
+                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div className="min-w-0 flex-1">
-                            <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">
+                            <h1 className="text-2xl font-bold tracking-tight text-foreground">
                                 Tambah Pengguna
                             </h1>
-                            <p className="mt-0.5 text-sm text-[#404751]">
+                            <p className="mt-0.5 text-sm text-muted-foreground">
                                 Tambahkan akun pengguna dan tentukan aksesnya.
                             </p>
                         </div>
@@ -103,9 +103,9 @@ export default function UserCreate({
                     className="flex flex-col gap-4"
                     noValidate
                 >
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                            <UserPlus className="h-4 w-4 text-[#067ac1]" />
+                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <UserPlus className="h-4 w-4 text-primary" />
                             Informasi Akun
                         </h2>
 
@@ -113,9 +113,9 @@ export default function UserCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="name"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
-                                    Nama Lengkap <span className="text-red-500">*</span>
+                                    Nama Lengkap <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="name"
@@ -123,7 +123,7 @@ export default function UserCreate({
                                     value={data.name}
                                     onChange={(e) => setData('name', e.target.value)}
                                     aria-invalid={Boolean(errors.name)}
-                                    className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                    className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
                                 <InputError message={errors.name} />
                             </div>
@@ -131,9 +131,9 @@ export default function UserCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="email"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
-                                    Email <span className="text-red-500">*</span>
+                                    Email <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="email"
@@ -141,7 +141,7 @@ export default function UserCreate({
                                     value={data.email}
                                     onChange={(e) => setData('email', e.target.value)}
                                     aria-invalid={Boolean(errors.email)}
-                                    className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                    className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -149,11 +149,11 @@ export default function UserCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="password"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
-                                    Password <span className="text-red-500">*</span>
+                                    Password <span className="text-destructive">*</span>
                                 </Label>
-                                <div className="rounded-xl border border-white/40 bg-[#f0f2f5]">
+                                <div className="rounded-xl border border-border bg-card">
                                     <PasswordInput
                                         id="password"
                                         value={data.password}
@@ -171,11 +171,11 @@ export default function UserCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="password_confirmation"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
-                                    Konfirmasi Password <span className="text-red-500">*</span>
+                                    Konfirmasi Password <span className="text-destructive">*</span>
                                 </Label>
-                                <div className="rounded-xl border border-white/40 bg-[#f0f2f5]">
+                                <div className="rounded-xl border border-border bg-card">
                                     <PasswordInput
                                         id="password_confirmation"
                                         value={data.password_confirmation}
@@ -193,9 +193,9 @@ export default function UserCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="role"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
-                                    Peran <span className="text-red-500">*</span>
+                                    Peran <span className="text-destructive">*</span>
                                 </Label>
                                 <Select
                                     value={data.role}
@@ -203,7 +203,7 @@ export default function UserCreate({
                                 >
                                     <SelectTrigger
                                         id="role"
-                                        className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm"
+                                        className="h-11 w-full rounded-xl border border-border bg-card text-sm"
                                     >
                                         <SelectValue />
                                     </SelectTrigger>
@@ -221,17 +221,17 @@ export default function UserCreate({
                     </section>
 
                     {isStaff && (
-                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                                <UserPlus className="h-4 w-4 text-[#067ac1]" />
+                        <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <UserPlus className="h-4 w-4 text-primary" />
                                 Profil Pegawai
                             </h2>
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="staff_id"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
-                                    Pilih Profil Pegawai <span className="text-red-500">*</span>
+                                    Pilih Profil Pegawai <span className="text-destructive">*</span>
                                 </Label>
                                 <Select
                                     value={data.staff_id}
@@ -239,7 +239,7 @@ export default function UserCreate({
                                 >
                                     <SelectTrigger
                                         id="staff_id"
-                                        className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm"
+                                        className="h-11 w-full rounded-xl border border-border bg-card text-sm"
                                     >
                                         <SelectValue placeholder="Pilih profil pegawai..." />
                                     </SelectTrigger>
@@ -262,14 +262,14 @@ export default function UserCreate({
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href="/users"
-                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-5 text-sm font-medium text-[#404751]"
+                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
                             Kembali
                         </Link>
                         <Button
                             type="submit"
                             disabled={processing || (isStaff && !data.staff_id)}
-                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-[#067ac1] px-5 text-sm font-medium text-white hover:bg-[#067ac1]/90 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {processing ? (
                                 <Spinner className="mr-2 h-4 w-4" />

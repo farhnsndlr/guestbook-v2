@@ -213,6 +213,7 @@ class VisitController extends Controller
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
+
         return redirect()->back()->with('success', 'Kunjungan diverifikasi.');
     }
 
@@ -224,6 +225,7 @@ class VisitController extends Controller
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
+
         return redirect()->back()->with('success', 'Pengunjung berhasil check-in.');
     }
 
@@ -235,6 +237,7 @@ class VisitController extends Controller
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
+
         return redirect()->back()->with('success', 'Pengunjung menunggu.');
     }
 
@@ -246,6 +249,7 @@ class VisitController extends Controller
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
+
         return redirect()->back()->with('success', 'Pelayanan dimulai.');
     }
 
@@ -257,6 +261,7 @@ class VisitController extends Controller
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
+
         return redirect()->back()->with('success', 'Kunjungan selesai.');
     }
 }

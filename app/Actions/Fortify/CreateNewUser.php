@@ -74,4 +74,3 @@ class CreateNewUser implements CreatesNewUsers
         });
     }
 }
-

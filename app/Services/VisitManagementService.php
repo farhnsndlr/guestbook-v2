@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\Staff;
 use App\Models\Visit;
+use App\Models\VisitLog;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -83,7 +84,7 @@ class VisitManagementService
             ]);
 
             // Create initial log entry
-            \App\Models\VisitLog::create([
+            VisitLog::create([
                 'visit_id' => $visit->id,
                 'previous_status' => null,
                 'new_status' => 'Created',
@@ -116,6 +117,7 @@ class VisitManagementService
                 'institution_type' => array_key_exists('institution_type', $data) ? $data['institution_type'] : $visit->institution_type,
                 'notes' => array_key_exists('notes', $data) ? $data['notes'] : $visit->notes,
             ]);
+
             return $visit->fresh();
         });
     }

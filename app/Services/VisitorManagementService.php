@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Appointment;
+use App\Models\Visit;
 use App\Models\Visitor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
+use Illuminate\Support\Facades\DB;
 
 class VisitorManagementService
 {
@@ -151,8 +153,8 @@ class VisitorManagementService
      */
     public function delete(Visitor $visitor): bool
     {
-        $hasAppointments = \App\Models\Appointment::where('visitor_id', $visitor->id)->exists();
-        $hasVisits = \App\Models\Visit::where('visitor_id', $visitor->id)->exists();
+        $hasAppointments = Appointment::where('visitor_id', $visitor->id)->exists();
+        $hasVisits = Visit::where('visitor_id', $visitor->id)->exists();
 
         if ($hasAppointments || $hasVisits) {
             throw new \InvalidArgumentException(

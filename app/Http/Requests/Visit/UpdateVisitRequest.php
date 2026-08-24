@@ -2,8 +2,6 @@
 
 namespace App\Http\Requests\Visit;
 
-use App\Models\Visit;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateVisitRequest extends FormRequest
@@ -11,6 +9,7 @@ class UpdateVisitRequest extends FormRequest
     public function authorize(): bool
     {
         $visit = $this->route('visit');
+
         return $visit !== null && ($this->user()?->can('update', $visit) ?? false);
     }
 

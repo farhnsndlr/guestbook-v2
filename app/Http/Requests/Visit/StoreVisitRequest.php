@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Visit;
 
 use App\Models\Visit;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreVisitRequest extends FormRequest

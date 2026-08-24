@@ -41,12 +41,12 @@ function Rating({ rating }: { rating: number }) {
                         key={i}
                         className={cn(
                             'h-4 w-4',
-                            i < rating ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/25',
+                            i < rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/25',
                         )}
                     />
                 ))}
             </span>
-            <span className="text-xs text-[#404751]">{rating}/5</span>
+            <span className="text-xs text-muted-foreground">{rating}/5</span>
         </span>
     );
 }
@@ -54,17 +54,17 @@ function Rating({ rating }: { rating: number }) {
 function VisitorIdentity({ feedback }: { feedback: Feedback }) {
     return (
         <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1] neo-sunken">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary neo-sunken">
                 {initials(feedback.visit?.visitor?.name)}
             </div>
             <div className="min-w-0">
                 <Link
                     href={`/visitors/${feedback.visit?.visitor?.id}`}
-                    className="block truncate text-sm font-semibold text-[#0d1c2e] hover:text-[#067ac1]"
+                    className="block truncate text-sm font-semibold text-foreground hover:text-primary"
                 >
                     {feedback.visit?.visitor?.name ?? '-'}
                 </Link>
-                <p className="truncate text-xs text-[#404751]">
+                <p className="truncate text-xs text-muted-foreground">
                     {feedback.visit?.visitor?.institution_name || '—'}
                 </p>
             </div>
@@ -86,13 +86,13 @@ function RowActions({ feedback, canDelete, onDelete }: { feedback: Feedback; can
                     variant="ghost"
                     size="icon"
                     aria-label="Aksi feedback"
-                    className="h-8 w-8 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                    className="h-8 w-8 text-muted-foreground hover:bg-primary/10 hover:text-primary"
                 >
                     <MoreVertical className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
-                <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+            <DropdownMenuContent align="end" className="bg-card border-border neo-raised">
+                <DropdownMenuItem asChild className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10">
                     <Link href={`/feedback/${feedback.id}`} className="flex items-center gap-2">
                         <Eye className="h-4 w-4" />
                         Lihat Detail
@@ -101,7 +101,7 @@ function RowActions({ feedback, canDelete, onDelete }: { feedback: Feedback; can
                 {canDelete && (
                     <DropdownMenuItem
                         onClick={() => onDelete(feedback)}
-                        className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                        className="flex cursor-pointer items-center gap-2 text-sm text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
                     >
                         <Trash2 className="h-4 w-4" />
                         Hapus
@@ -159,7 +159,7 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
 
     const sortArrow = (field: string) =>
         sortBy === field ? (
-            <span className="text-[#067ac1]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+            <span className="text-primary">{sortDirection === 'asc' ? '↑' : '↓'}</span>
         ) : null;
 
     return (
@@ -168,32 +168,32 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
 
             <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Feedback</h1>
-                        <p className="mt-0.5 text-sm text-[#404751]">Kelola dan pantau masukan dari pengunjung.</p>
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">Feedback</h1>
+                        <p className="mt-0.5 text-sm text-muted-foreground">Kelola dan pantau masukan dari pengunjung.</p>
                     </div>
                 </section>
 
                 {/* Search */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-sunken">
+                <section className="rounded-xl border border-border bg-card p-3 neo-sunken">
                     <form onSubmit={(e) => { e.preventDefault(); applyFilters(); }} className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#404751]" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="search"
                                 aria-label="Cari feedback"
                                 placeholder="Cari pengunjung, layanan, atau komentar..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="h-10 rounded-lg border border-white/40 bg-[#f0f2f5] pl-9 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                className="h-10 rounded-lg border border-border bg-card pl-9 text-sm text-foreground placeholder:text-muted-foreground/60"
                             />
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
                             <Button
                                 type="submit"
-                                className="h-10 rounded-lg bg-[#067ac1] px-4 text-sm text-white neo-raised active:neo-recessed"
+                                className="h-10 rounded-lg bg-primary px-4 text-sm text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90"
                             >
                                 Cari
                             </Button>
@@ -203,7 +203,7 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                                     type="button"
                                     variant="ghost"
                                     onClick={resetFilters}
-                                    className="h-10 rounded-lg px-3 text-sm text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]"
+                                    className="h-10 rounded-lg px-3 text-sm text-muted-foreground hover:bg-primary/5 hover:text-primary"
                                 >
                                     Reset
                                 </Button>
@@ -214,14 +214,14 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
 
                 {/* Data Surface */}
                 {feedback.data.length === 0 ? (
-                    <section className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-6 py-12 text-center neo-sunken">
-                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-[#404751]/45 neo-raised">
+                    <section className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center neo-sunken">
+                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/50 neo-raised">
                             {hasFilter ? <SearchX className="h-6 w-6" /> : <MessageSquare className="h-6 w-6" />}
                         </div>
-                        <h3 className="text-sm font-semibold text-[#0d1c2e]">
+                        <h3 className="text-sm font-semibold text-foreground">
                             {hasFilter ? 'Feedback Tidak Ditemukan' : 'Belum Ada Feedback'}
                         </h3>
-                        <p className="mt-1 text-xs text-[#404751]">
+                        <p className="mt-1 text-xs text-muted-foreground">
                             {hasFilter
                                 ? 'Tidak ada feedback yang sesuai dengan pencarian atau filter.'
                                 : 'Belum ada feedback yang diberikan pengunjung.'}
@@ -230,25 +230,25 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 text-xs font-medium text-[#067ac1] neo-raised active:neo-recessed"
+                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-medium text-primary neo-raised active:neo-recessed"
                             >
                                 Reset Filter
                             </button>
                         )}
                     </section>
                 ) : (
-                    <section className="overflow-hidden rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken">
+                    <section className="overflow-hidden rounded-xl border border-border bg-card neo-sunken">
                         {/* Desktop Table */}
                         <div className="hidden lg:block">
                             <table className="w-full text-left text-sm">
                                 <thead>
-                                    <tr className="border-b border-white/40 text-xs uppercase tracking-wide text-[#404751]">
+                                    <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
                                         <th className="px-4 py-3 font-semibold">Pengunjung</th>
                                         <th className="px-4 py-3 font-semibold">Layanan</th>
                                         <th className="px-4 py-3 font-semibold">Rating</th>
                                         <th className="px-4 py-3 font-semibold">Komentar</th>
                                         <th
-                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-[#067ac1]"
+                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
                                             onClick={() => handleSort('submitted_at')}
                                         >
                                             <span className="flex items-center gap-1">Tanggal {sortArrow('submitted_at')}</span>
@@ -256,25 +256,25 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                                         <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-white/30">
+                                <tbody className="divide-y divide-border">
                                     {feedback.data.map((f) => (
-                                        <tr key={f.id} className="hover:bg-[#067ac1]/[0.02]">
+                                        <tr key={f.id} className="hover:bg-primary/[0.02]">
                                             <td className="px-4 py-3">
                                                 <VisitorIdentity feedback={f} />
                                             </td>
                                             <td className="px-4 py-3">
-                                                <p className="truncate text-sm font-medium text-[#0d1c2e]">{f.visit?.service?.name ?? '-'}</p>
-                                                {f.visit?.service?.code && <p className="text-xs text-[#404751]">{f.visit.service.code}</p>}
+                                                <p className="truncate text-sm font-medium text-foreground">{f.visit?.service?.name ?? '-'}</p>
+                                                {f.visit?.service?.code && <p className="text-xs text-muted-foreground">{f.visit.service.code}</p>}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <Rating rating={f.rating} />
                                             </td>
                                             <td className="px-4 py-3">
-                                                <p className="line-clamp-2 max-w-[240px] text-sm text-[#404751]">
-                                                    {f.comment || <span className="italic text-[#404751]/60">Tanpa komentar</span>}
+                                                <p className="line-clamp-2 max-w-[240px] text-sm text-muted-foreground">
+                                                    {f.comment || <span className="italic text-muted-foreground/60">Tanpa komentar</span>}
                                                 </p>
                                             </td>
-                                            <td className="px-4 py-3 text-xs text-[#404751]">{formatDate(f.submitted_at)}</td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(f.submitted_at)}</td>
                                             <td className="px-4 py-3 text-right">
                                                 <RowActions feedback={f} canDelete={can.delete} onDelete={handleDelete} />
                                             </td>
@@ -285,30 +285,30 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                         </div>
 
                         {/* Tablet / Mobile Cards */}
-                        <div className="divide-y divide-white/30 lg:hidden">
+                        <div className="divide-y divide-border lg:hidden">
                             {feedback.data.map((f) => (
                                 <div key={f.id} className="flex items-start justify-between gap-3 p-4">
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-3">
-                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-xs font-semibold text-[#067ac1] neo-sunken">
+                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary neo-sunken">
                                                 {initials(f.visit?.visitor?.name)}
                                             </div>
                                             <div className="min-w-0">
-                                                <Link href={`/feedback/${f.id}`} className="block break-words text-sm font-semibold text-[#0d1c2e]">
+                                                <Link href={`/feedback/${f.id}`} className="block break-words text-sm font-semibold text-foreground">
                                                     {f.visit?.visitor?.name ?? '-'}
                                                 </Link>
-                                                <p className="break-words text-xs text-[#404751]">
+                                                <p className="break-words text-xs text-muted-foreground">
                                                     {f.visit?.visitor?.institution_name || 'Tanpa instansi'}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="mt-2 space-y-0.5">
-                                            <p className="truncate text-sm font-medium text-[#0d1c2e]">{f.visit?.service?.name ?? '-'}</p>
+                                            <p className="truncate text-sm font-medium text-foreground">{f.visit?.service?.name ?? '-'}</p>
                                             <Rating rating={f.rating} />
-                                            <p className="line-clamp-2 text-sm text-[#404751]">
-                                                {f.comment || <span className="italic text-[#404751]/60">Tanpa komentar</span>}
+                                            <p className="line-clamp-2 text-sm text-muted-foreground">
+                                                {f.comment || <span className="italic text-muted-foreground/60">Tanpa komentar</span>}
                                             </p>
-                                            <p className="text-xs text-[#404751]/70">{formatDate(f.submitted_at)}</p>
+                                            <p className="text-xs text-muted-foreground/70">{formatDate(f.submitted_at)}</p>
                                         </div>
                                     </div>
                                     <div className="shrink-0">
@@ -319,7 +319,7 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                         </div>
 
                         {/* Pagination */}
-                        <div className="border-t border-white/40 p-4">
+                        <div className="border-t border-border p-4">
                             <Pagination
                                 links={feedback.links}
                                 from={feedback.from}

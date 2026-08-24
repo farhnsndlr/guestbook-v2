@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\VisitFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,7 +37,7 @@ use Illuminate\Support\Carbon;
  * @property-read Staff $staff
  * @property-read Service $service
  * @property-read AssignmentLetter|null $assignmentLetter
- * @property-read \Illuminate\Database\Eloquent\Collection<int, VisitLog> $logs
+ * @property-read Collection<int, VisitLog> $logs
  */
 class Visit extends Model
 {

@@ -1,11 +1,15 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Models\Appointment;
+use App\Models\Feedback;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
+use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Illuminate\Http\UploadedFile;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -118,13 +122,13 @@ test('arbitrary visitor_id cannot be injected for registered visitor', function 
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
-        'letter' => \Illuminate\Http\UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
+        'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
     $response->assertRedirect();
 
     // Appointment must belong to the authenticated user's own visitor
-    $appointment = \App\Models\Appointment::first();
+    $appointment = Appointment::first();
     expect($appointment)->not->toBeNull();
     expect($appointment->visitor_id)->toBe($visitor->id);
     expect($appointment->visitor_id)->not->toBe($otherVisitor->id);
@@ -226,7 +230,7 @@ test('unlinked registered visitor is denied everywhere, never global', function 
     $otherVisitor = Visitor::factory()->create();
 
     // Appointment detail is denied.
-    $appointment = \App\Models\Appointment::factory()->create([
+    $appointment = Appointment::factory()->create([
         'visitor_id' => $otherVisitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
@@ -235,13 +239,13 @@ test('unlinked registered visitor is denied everywhere, never global', function 
     $this->actingAs($rv)->get(route('appointments.show', $appointment))->assertForbidden();
 
     // Feedback detail is denied.
-    $visit = \App\Models\Visit::factory()->create([
+    $visit = Visit::factory()->create([
         'visitor_id' => $otherVisitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'visit_status' => 'Completed',
     ]);
-    $feedback = \App\Models\Feedback::factory()->create([
+    $feedback = Feedback::factory()->create([
         'visit_id' => $visit->id,
         'rating' => 5,
         'submitted_at' => now(),

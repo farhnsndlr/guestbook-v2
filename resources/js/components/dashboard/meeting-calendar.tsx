@@ -27,7 +27,7 @@ function StatusPill({ event }: { event: CalendarEvent }) {
 
     return (
         <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/60 bg-[#e8eef3] px-2.5 py-0.5 text-[11px] font-medium neo-subtle"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/60 bg-secondary px-2.5 py-0.5 text-[11px] font-medium neo-subtle"
         >
             <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', config.dotColor)} />
             <span className={config.textColor}>{config.label}</span>
@@ -43,14 +43,14 @@ function DayPanel({ dateLabel, events }: { dateLabel: string; events: CalendarEv
 
     if (events.length === 0) {
         return (
-            <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-2xl bg-[#e8eef3]/50 p-6 text-center neo-subtle">
+            <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-2xl bg-secondary/50 p-6 text-center neo-subtle">
                 <span
-                    className="mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#067ac1]/60 neo-raised"
+                    className="mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-card text-primary/60 neo-raised"
                     aria-hidden="true"
                 >
                     <CalendarDays className="h-5 w-5" />
                 </span>
-                <p className="text-xs font-medium text-[#404751]">
+                <p className="text-xs font-medium text-muted-foreground">
                     Tidak ada pertemuan pada tanggal ini.
                 </p>
             </div>
@@ -60,8 +60,8 @@ function DayPanel({ dateLabel, events }: { dateLabel: string; events: CalendarEv
     return (
         <div className="flex min-h-0 flex-col">
             <div className="mb-2.5 flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-[#0d1c2e]">{dateLabel}</p>
-                <span className="inline-flex items-center rounded-full border border-white/60 bg-[#e8eef3] px-2 py-0.5 text-[11px] font-medium text-[#404751] neo-subtle">
+                <p className="text-sm font-semibold text-foreground">{dateLabel}</p>
+                <span className="inline-flex items-center rounded-full border border-white/60 bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground neo-subtle">
                     {events.length} pertemuan
                 </span>
             </div>
@@ -73,14 +73,14 @@ function DayPanel({ dateLabel, events }: { dateLabel: string; events: CalendarEv
                     return (
                         <li
                             key={`${event.type}-${event.id}`}
-                            className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-3.5 neo-subtle transition-all duration-150 hover:bg-white/40"
+                            className="rounded-2xl border border-white/60 bg-card p-3.5 neo-subtle transition-all duration-150 hover:bg-white/40"
                         >
                             <div className="flex items-start justify-between gap-2">
-                                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#067ac1]">
+                                <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
                                     <TypeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                     <span className="tabular-nums font-bold">{event.time}</span>
-                                    <span className="text-[#404751]/40">•</span>
-                                    <span className="font-medium text-[#0d1c2e]">
+                                    <span className="text-muted-foreground/40">•</span>
+                                    <span className="font-medium text-foreground">
                                         {isAppointment ? 'Janji Temu' : 'Kunjungan'}
                                     </span>
                                 </div>
@@ -88,10 +88,10 @@ function DayPanel({ dateLabel, events }: { dateLabel: string; events: CalendarEv
                             </div>
 
                             <div className="mt-2 min-w-0">
-                                <p className="truncate text-sm font-semibold text-[#0d1c2e]">
+                                <p className="truncate text-sm font-semibold text-foreground">
                                     {event.title ?? '-'}
                                 </p>
-                                <p className="mt-0.5 truncate text-xs text-[#404751]">
+                                <p className="mt-0.5 truncate text-xs text-muted-foreground">
                                     {event.service ?? '-'}
                                 </p>
                             </div>
@@ -99,7 +99,7 @@ function DayPanel({ dateLabel, events }: { dateLabel: string; events: CalendarEv
                             <div className="mt-2.5 flex items-center justify-end">
                                 <Link
                                     href={event.url}
-                                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#067ac1] transition-all duration-150 hover:bg-[#067ac1]/10 active:bg-[#067ac1]/15"
+                                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-primary transition-all duration-150 hover:bg-primary/10 active:bg-primary/15"
                                     aria-label={`Lihat detail ${event.title ?? 'pertemuan'}`}
                                 >
                                     Detail
@@ -220,11 +220,11 @@ export default function MeetingCalendar() {
     })();
 
     return (
-        <section className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-3 sm:p-5 neo-raised">
+        <section className="rounded-2xl border border-white/60 bg-card p-3 sm:p-5 neo-raised">
             <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#0d1c2e] sm:gap-2.5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground sm:gap-2.5">
                     <span
-                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] text-[#067ac1] neo-subtle shrink-0"
+                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/60 bg-secondary text-primary neo-subtle shrink-0"
                         aria-hidden="true"
                     >
                         <CalendarCheck2 className="h-4 w-4" />
@@ -236,7 +236,7 @@ export default function MeetingCalendar() {
                         type="button"
                         onClick={() => goToMonth(-1)}
                         aria-label="Bulan sebelumnya"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#0d1c2e] transition-all duration-150 hover:bg-[#e8eef3] hover:text-[#067ac1] hover:neo-subtle active:neo-recessed"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-foreground transition-all duration-150 hover:bg-secondary hover:text-primary hover:neo-subtle active:neo-recessed"
                     >
                         <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -244,7 +244,7 @@ export default function MeetingCalendar() {
                         type="button"
                         onClick={goToday}
                         aria-label="Hari ini"
-                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] px-2.5 sm:px-3 text-xs font-semibold text-[#067ac1] neo-subtle transition-all duration-150 hover:bg-[#e0e8ee] hover:text-[#0568a5] active:neo-recessed"
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-secondary px-2.5 sm:px-3 text-xs font-semibold text-primary neo-subtle transition-all duration-150 hover:bg-[#e0e8ee] hover:text-[#0568a5] active:neo-recessed"
                     >
                         Hari Ini
                     </button>
@@ -252,28 +252,28 @@ export default function MeetingCalendar() {
                         type="button"
                         onClick={() => goToMonth(1)}
                         aria-label="Bulan berikutnya"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#0d1c2e] transition-all duration-150 hover:bg-[#e8eef3] hover:text-[#067ac1] hover:neo-subtle active:neo-recessed"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-foreground transition-all duration-150 hover:bg-secondary hover:text-primary hover:neo-subtle active:neo-recessed"
                     >
                         <ChevronRight className="h-4 w-4" />
                     </button>
                 </div>
             </div>
 
-            <div className="mb-3 text-center text-sm font-bold tracking-tight text-[#0d1c2e]">
+            <div className="mb-3 text-center text-sm font-bold tracking-tight text-foreground">
                 {monthLabel}
             </div>
 
             {status === 'loading' ? (
-                <div className="flex min-h-[260px] items-center justify-center rounded-2xl bg-[#e8eef3]/50 py-8 neo-subtle">
-                    <Spinner className="h-5 w-5 text-[#067ac1]" />
+                <div className="flex min-h-[260px] items-center justify-center rounded-2xl bg-secondary/50 py-8 neo-subtle">
+                    <Spinner className="h-5 w-5 text-primary" />
                 </div>
             ) : status === 'error' ? (
-                <div className="flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-[#e8eef3]/50 p-6 text-center neo-subtle">
-                    <p className="text-xs font-medium text-[#404751]">{errorMessage}</p>
+                <div className="flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-secondary/50 p-6 text-center neo-subtle">
+                    <p className="text-xs font-medium text-muted-foreground">{errorMessage}</p>
                     <button
                         type="button"
                         onClick={() => setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth(), 1))}
-                        className="inline-flex h-8 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] px-3.5 text-xs font-semibold text-[#067ac1] neo-subtle transition-[color,background-color,box-shadow] duration-150 hover:bg-[#e0e8ee] active:neo-recessed"
+                        className="inline-flex h-8 items-center justify-center rounded-xl border border-white/60 bg-secondary px-3.5 text-xs font-semibold text-primary neo-subtle transition-[color,background-color,box-shadow] duration-150 hover:bg-[#e0e8ee] active:neo-recessed"
                     >
                         Muat Ulang
                     </button>
@@ -286,7 +286,7 @@ export default function MeetingCalendar() {
                             {WEEKDAYS.map((day) => (
                                 <div
                                     key={day}
-                                    className="pb-2 text-center text-[11px] font-medium tracking-wider text-[#404751]/60"
+                                    className="pb-2 text-center text-[11px] font-medium tracking-wider text-muted-foreground/70"
                                 >
                                     {day}
                                 </div>
@@ -315,9 +315,9 @@ export default function MeetingCalendar() {
                                         className={cn(
                                             'relative mx-auto flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 flex-col items-center justify-center rounded-xl text-xs min-[380px]:text-sm tabular-nums transition-[color,background-color,box-shadow] duration-150 ease-out',
                                             isSelected
-                                                ? 'bg-[#067ac1]/12 font-bold text-[#067ac1] shadow-[inset_2px_2px_5px_#c5d2dd,inset_-2px_-2px_5px_#ffffff]'
-                                                : 'text-[#0d1c2e] hover:bg-[#e8eef3]/70 hover:shadow-[inset_2px_2px_4px_#c9d3dd,inset_-2px_-2px_4px_#ffffff] active:bg-[#e0e8ee]',
-                                            isToday && ! isSelected && 'bg-[#067ac1]/[0.06] font-semibold text-[#067ac1]',
+                                                ? 'bg-primary/12 font-bold text-primary shadow-[inset_2px_2px_5px_#c5d2dd,inset_-2px_-2px_5px_#ffffff]'
+                                                : 'text-foreground hover:bg-secondary/70 hover:shadow-[inset_2px_2px_4px_#c9d3dd,inset_-2px_-2px_4px_#ffffff] active:bg-[#e0e8ee]',
+                                            isToday && ! isSelected && 'bg-primary/[0.06] font-semibold text-primary',
                                         )}
                                     >
                                         <span className="leading-none">{cell.day}</span>
@@ -326,7 +326,7 @@ export default function MeetingCalendar() {
                                                 aria-hidden="true"
                                                 className={cn(
                                                     'mt-1 flex h-[5px] items-center gap-0.5',
-                                                    isSelected ? 'text-[#067ac1]' : 'text-[#067ac1]/80',
+                                                    isSelected ? 'text-primary' : 'text-primary/80',
                                                 )}
                                             >
                                                 {count > 1 ? (

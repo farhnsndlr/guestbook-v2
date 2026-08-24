@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Mail\NotificationMail;
 use App\Models\Staff;
 use App\Models\User;
-use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
@@ -23,6 +22,7 @@ use Illuminate\Support\Facades\Mail;
 class NotificationService
 {
     public const TYPE_APPOINTMENT_CREATED = 'appointment.created';
+
     public const TYPE_VISIT_CREATED = 'visit.created';
 
     /**

@@ -8,9 +8,10 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $rbacService = app(RbacService::class);
@@ -21,6 +22,7 @@ function staffAccount(string $name): User
 {
     $user = User::factory()->create(['name' => $name]);
     $user->assignRole(RoleName::STAFF->value);
+
     return $user;
 }
 
@@ -35,6 +37,7 @@ function assignableStaff(Service $service): Staff
 {
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+
     return $staff;
 }
 
@@ -136,7 +139,7 @@ test('notifikasi baru memiliki read_at null', function () {
 test('mark as read mengisi read_at', function () {
     $targetUser = staffAccount('Staff Tujuan');
     $notification = DatabaseNotification::forceCreate([
-        'id' => (string) \Illuminate\Support\Str::uuid(),
+        'id' => (string) Str::uuid(),
         'type' => 'appointment.created',
         'notifiable_type' => User::class,
         'notifiable_id' => $targetUser->id,
@@ -153,7 +156,7 @@ test('mark as read mengisi read_at', function () {
 test('setelah read, notifikasi tetap read saat query ulang', function () {
     $targetUser = staffAccount('Staff Tujuan');
     $notification = DatabaseNotification::forceCreate([
-        'id' => (string) \Illuminate\Support\Str::uuid(),
+        'id' => (string) Str::uuid(),
         'type' => 'appointment.created',
         'notifiable_type' => User::class,
         'notifiable_id' => $targetUser->id,
@@ -171,7 +174,7 @@ test('user tidak dapat mark as read notifikasi user lain', function () {
     $owner = staffAccount('Pemilik');
     $otherUser = staffAccount('Penyusup');
     $notification = DatabaseNotification::forceCreate([
-        'id' => (string) \Illuminate\Support\Str::uuid(),
+        'id' => (string) Str::uuid(),
         'type' => 'appointment.created',
         'notifiable_type' => User::class,
         'notifiable_id' => $owner->id,
@@ -194,9 +197,9 @@ test('unread count akurat setelah beberapa notifikasi dibaca', function () {
         'data' => json_encode(['title' => 'Janji Temu Baru', 'message' => '', 'url' => '/dashboard']),
     ];
 
-    DatabaseNotification::forceCreate(['id' => (string) \Illuminate\Support\Str::uuid(), ...$base]);
-    $second = DatabaseNotification::forceCreate(['id' => (string) \Illuminate\Support\Str::uuid(), ...$base]);
-    DatabaseNotification::forceCreate(['id' => (string) \Illuminate\Support\Str::uuid(), ...$base]);
+    DatabaseNotification::forceCreate(['id' => (string) Str::uuid(), ...$base]);
+    $second = DatabaseNotification::forceCreate(['id' => (string) Str::uuid(), ...$base]);
+    DatabaseNotification::forceCreate(['id' => (string) Str::uuid(), ...$base]);
 
     $this->actingAs($targetUser)
         ->post(route('notifications.read', $second));

@@ -6,8 +6,8 @@ use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
 use App\Models\Staff;
 use App\Models\Visit;
-use App\Models\Visitor;
 use App\Models\VisitLog;
+use App\Models\Visitor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -34,8 +34,6 @@ class PublicGuestbookService
      *     pegawai_id: string,
      *     catatan?: string|null,
      * } $data
-     * @param UploadedFile|null $letter
-     * @return Visit
      *
      * @throws \InvalidArgumentException
      */

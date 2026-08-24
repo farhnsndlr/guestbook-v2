@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,7 +31,7 @@ use Illuminate\Support\Carbon;
  * @property-read Visitor $visitor
  * @property-read Staff $staff
  * @property-read Service $service
- * @property-read \Illuminate\Database\Eloquent\Collection<int, AppointmentLog> $logs
+ * @property-read Collection<int, AppointmentLog> $logs
  * @property-read AssignmentLetter|null $assignmentLetter
  */
 class Appointment extends Model

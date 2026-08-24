@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Feedback;
+use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -48,7 +49,7 @@ class FeedbackManagementService
         }
 
         // Registered Visitors can only submit feedback on their own visits
-        if ($user && $user instanceof \App\Models\User && $user->hasRole('Registered Visitor')) {
+        if ($user && $user instanceof User && $user->hasRole('Registered Visitor')) {
             if (! $visit->visitor || $visit->visitor->user_id !== $user->id) {
                 throw new \InvalidArgumentException('Anda hanya dapat memberikan feedback untuk kunjungan Anda sendiri.');
             }

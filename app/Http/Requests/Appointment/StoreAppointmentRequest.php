@@ -5,6 +5,7 @@ namespace App\Http\Requests\Appointment;
 use App\Models\Appointment;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreAppointmentRequest extends FormRequest
 {
@@ -38,7 +39,7 @@ class StoreAppointmentRequest extends FormRequest
     /**
      * Customize the after-validation hook to block incomplete profiles.
      */
-    public function withValidator(\Illuminate\Validation\Validator $validator): void
+    public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator) {
             $user = $this->user();

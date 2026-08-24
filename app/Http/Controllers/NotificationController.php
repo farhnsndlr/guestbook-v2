@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 
@@ -12,7 +13,7 @@ class NotificationController extends Controller
      * its stored target URL. Ownership is enforced server-side: a notification
      * belonging to another user is never touched.
      */
-    public function markRead(Request $request, DatabaseNotification $notification): \Illuminate\Http\RedirectResponse
+    public function markRead(Request $request, DatabaseNotification $notification): RedirectResponse
     {
         abort_unless($notification->notifiable_id == $request->user()->id, 403);
 

@@ -106,9 +106,9 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
         });
     };
 
-    const inputClass = 'h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40';
-    const labelClass = 'text-sm font-semibold text-[#404751]';
-    const textareaClass = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
+    const inputClass = 'h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60';
+    const labelClass = 'text-sm font-semibold text-muted-foreground';
+    const textareaClass = 'w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y';
 
     return (
         <AdminDashboardLayout>
@@ -116,18 +116,18 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/appointments"
                             aria-label="Kembali ke Janji Temu"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Tambah Janji Temu</h1>
-                            <p className="mt-0.5 text-sm text-[#404751]">Buat janji temu baru untuk pengunjung.</p>
+                            <h1 className="text-2xl font-bold tracking-tight text-foreground">Tambah Janji Temu</h1>
+                            <p className="mt-0.5 text-sm text-muted-foreground">Buat janji temu baru untuk pengunjung.</p>
                         </div>
                     </div>
                 </section>
@@ -135,14 +135,14 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     {/* Informasi Pengunjung */}
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                            <User className="h-4 w-4 text-[#067ac1]" />
+                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <User className="h-4 w-4 text-primary" />
                             Informasi Pengunjung
                         </h2>
                         <div className="space-y-1.5">
                             <Label htmlFor="visitor_id" className={labelClass}>
-                                Pengunjung <span className="text-red-500">*</span>
+                                Pengunjung <span className="text-destructive">*</span>
                             </Label>
                             <Select value={data.visitor_id} onValueChange={(val) => setData('visitor_id', val)}>
                                 <SelectTrigger id="visitor_id" className={inputClass}>
@@ -160,24 +160,24 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
                         </div>
 
                         {selectedVisitor && (
-                            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3 neo-sunken">
-                                <p className="text-sm text-[#0d1c2e]"><span className="font-medium text-[#404751]">Nama: </span>{selectedVisitor.name}</p>
-                                <p className="text-sm text-[#0d1c2e]"><span className="font-medium text-[#404751]">Instansi: </span>{selectedVisitor.institution_name || '—'}</p>
-                                <p className="text-sm text-[#0d1c2e]"><span className="font-medium text-[#404751]">Telepon: </span>{selectedVisitor.phone || '—'}</p>
+                            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-border bg-card px-4 py-3 neo-sunken">
+                                <p className="text-sm text-foreground"><span className="font-medium text-muted-foreground">Nama: </span>{selectedVisitor.name}</p>
+                                <p className="text-sm text-foreground"><span className="font-medium text-muted-foreground">Instansi: </span>{selectedVisitor.institution_name || '—'}</p>
+                                <p className="text-sm text-foreground"><span className="font-medium text-muted-foreground">Telepon: </span>{selectedVisitor.phone || '—'}</p>
                             </div>
                         )}
                     </section>
 
                     {/* Detail Janji Temu */}
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                            <CalendarDays className="h-4 w-4 text-[#067ac1]" />
+                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <CalendarDays className="h-4 w-4 text-primary" />
                             Detail Janji Temu
                         </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label htmlFor="service_id" className={labelClass}>
-                                    Layanan <span className="text-red-500">*</span>
+                                    Layanan <span className="text-destructive">*</span>
                                 </Label>
                                 <Select value={data.service_id} onValueChange={(val) => { setData('service_id', val); setData('staff_id', ''); }}>
                                     <SelectTrigger id="service_id" className={inputClass}>
@@ -194,7 +194,7 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
 
                             <div className="space-y-1.5">
                                 <Label htmlFor="staff_id" className={labelClass}>
-                                    Pegawai <span className="text-red-500">*</span>
+                                    Pegawai <span className="text-destructive">*</span>
                                 </Label>
                                 <Select value={data.staff_id} onValueChange={(val) => setData('staff_id', val)} disabled={!data.service_id}>
                                     <SelectTrigger id="staff_id" className={inputClass}>
@@ -202,9 +202,9 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
                                     </SelectTrigger>
                                     <SelectContent>
                                         {!data.service_id ? (
-                                            <div className="px-2 py-4 text-sm text-[#404751] text-center">Pilih layanan terlebih dahulu.</div>
+                                            <div className="px-2 py-4 text-sm text-muted-foreground text-center">Pilih layanan terlebih dahulu.</div>
                                         ) : filteredStaff.length === 0 ? (
-                                            <div className="px-2 py-4 text-sm text-[#404751] text-center">Belum ada pegawai yang tersedia untuk layanan ini.</div>
+                                            <div className="px-2 py-4 text-sm text-muted-foreground text-center">Belum ada pegawai yang tersedia untuk layanan ini.</div>
                                         ) : (
                                             filteredStaff.map((s) => (
                                                 <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
@@ -218,15 +218,15 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
                     </section>
 
                     {/* Jadwal & Keterangan */}
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                            <CalendarPlus className="h-4 w-4 text-[#067ac1]" />
+                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <CalendarPlus className="h-4 w-4 text-primary" />
                             Jadwal &amp; Keterangan
                         </h2>
                         <div className="space-y-4">
                             <div className="space-y-1.5">
                                 <Label htmlFor="scheduled_at" className={labelClass}>
-                                    Jadwal <span className="text-red-500">*</span>
+                                    Jadwal <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="scheduled_at"
@@ -239,7 +239,7 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="purpose" className={labelClass}>
-                                    Tujuan <span className="text-xs font-normal text-[#404751]/70">(Opsional)</span>
+                                    Tujuan <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
                                 </Label>
                                 <Input
                                     id="purpose"
@@ -254,7 +254,7 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
 
                             <div className="space-y-1.5">
                                 <Label htmlFor="description" className={labelClass}>
-                                    Keterangan <span className="text-xs font-normal text-[#404751]/70">(Opsional)</span>
+                                    Keterangan <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
                                 </Label>
                                 <Textarea
                                     id="description"
@@ -270,19 +270,19 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
                     </section>
 
                     {/* Surat Tugas */}
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
-                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                            <FileText className="h-4 w-4 text-[#067ac1]" />
+                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <FileText className="h-4 w-4 text-primary" />
                             Surat Tugas
                         </h2>
                         <div className="space-y-1.5">
                             <Label htmlFor="letter" className={labelClass}>
-                                Surat Tugas <span className="text-red-500">*</span>
+                                Surat Tugas <span className="text-destructive">*</span>
                             </Label>
                             {!letterFile ? (
-                                <label className="flex items-center gap-3 w-full bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3 text-sm cursor-pointer hover:border-[#067ac1]/30 transition-colors">
-                                    <Upload className="h-4 w-4 text-[#404751]/60 shrink-0" />
-                                    <span className="text-[#404751]/60">Pilih File</span>
+                                <label className="flex items-center gap-3 w-full bg-card neo-sunken rounded-xl border border-border px-4 py-3 text-sm cursor-pointer hover:border-primary/30 transition-colors">
+                                    <Upload className="h-4 w-4 text-muted-foreground/60 shrink-0" />
+                                    <span className="text-muted-foreground/60">Pilih File</span>
                                     <input
                                         id="letter"
                                         type="file"
@@ -294,36 +294,36 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
                                     />
                                 </label>
                             ) : (
-                                <div className="flex items-center justify-between bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3">
+                                <div className="flex items-center justify-between bg-card neo-sunken rounded-xl border border-border px-4 py-3">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <FileText className="h-4 w-4 text-[#067ac1] shrink-0" />
-                                        <div className="text-sm text-[#404751] truncate">
+                                        <FileText className="h-4 w-4 text-primary shrink-0" />
+                                        <div className="text-sm text-muted-foreground truncate">
                                             <span className="font-medium">{letterFile.name}</span>
-                                            <span className="text-[#404751]/50 ml-2 text-xs">{formatFileSize(letterFile.size)}</span>
+                                            <span className="text-muted-foreground/60 ml-2 text-xs">{formatFileSize(letterFile.size)}</span>
                                         </div>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={handleRemoveLetter}
-                                        className="shrink-0 ml-2 text-[#404751]/50 hover:text-red-500 transition-colors"
+                                        className="shrink-0 ml-2 text-muted-foreground/60 hover:text-destructive transition-colors"
                                         aria-label="Hapus file"
                                     >
                                         <X className="h-4 w-4" />
                                     </button>
                                 </div>
                             )}
-                            <p className="text-xs text-[#404751]/70">
+                            <p className="text-xs text-muted-foreground/70">
                                 Unggah surat tugas dalam format PDF, maksimal 10 MB.
                             </p>
                             {(errors.letter || letterError || (!letterFile && !processing)) && (
-                                <p className="text-sm font-medium text-red-500">
+                                <p className="text-sm font-medium text-destructive">
                                     {errors.letter ??
                                         letterError ??
                                         'Surat tugas wajib dilampirkan.'}
                                 </p>
                             )}
                             {!errors.letter && !letterError && letterFile && (
-                                <p className="text-xs text-[#404751]/70">
+                                <p className="text-xs text-muted-foreground/70">
                                     Tidak punya surat tugas? Silakan menuju Front
                                     Desk di lantai utama gedung.
                                 </p>
@@ -335,14 +335,14 @@ export default function AppointmentCreate({ visitors, staff, services, layout_va
                     <section className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href="/appointments"
-                            className="inline-flex h-11 items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-5 text-sm font-medium text-[#404751] neo-raised active:neo-recessed"
+                            className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-foreground"
                         >
                             Batal
                         </Link>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="h-11 rounded-xl bg-[#067ac1] px-5 text-sm font-medium text-white neo-raised hover:bg-[#067ac1]/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {processing ? <Spinner className="mr-2 h-4 w-4" /> : <CalendarPlus className="mr-2 h-4 w-4" />}
                             {processing ? 'Menyimpan...' : 'Tambah Janji Temu'}

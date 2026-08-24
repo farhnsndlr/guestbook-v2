@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
+use App\Services\AssignmentLetterService;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +31,7 @@ function visitSetup(): array
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+
     return [$visitor, $staff, $service];
 }
 
@@ -243,9 +245,9 @@ test('upload failure rolls back the created visit', function () {
     [$visitor, $staff, $service] = visitSetup();
 
     // Simulate a storage-layer failure after the visit row is created.
-    $letter = Mockery::mock(App\Services\AssignmentLetterService::class);
-    $letter->shouldReceive('upload')->andThrow(new \InvalidArgumentException('Penyimpanan gagal.'));
-    $this->app->instance(App\Services\AssignmentLetterService::class, $letter);
+    $letter = Mockery::mock(AssignmentLetterService::class);
+    $letter->shouldReceive('upload')->andThrow(new InvalidArgumentException('Penyimpanan gagal.'));
+    $this->app->instance(AssignmentLetterService::class, $letter);
 
     $this->actingAs($fo)->post(route('visits.store'), [
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,

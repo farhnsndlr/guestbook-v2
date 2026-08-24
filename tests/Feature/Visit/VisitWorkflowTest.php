@@ -23,6 +23,7 @@ function wfSetup(string $status = 'Created'): array
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
         'visit_source' => 'Walk-in', 'visit_status' => $status,
     ]);
+
     return [$visit];
 }
 

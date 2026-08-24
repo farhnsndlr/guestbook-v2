@@ -25,17 +25,17 @@ export function Pagination({
             className={`flex flex-col items-center justify-between gap-3 sm:flex-row ${className}`}
         >
             {total !== undefined && from !== undefined && to !== undefined && (
-                <div className="text-xs text-[#404751]">
+                <div className="text-xs text-muted-foreground">
                     Menampilkan{' '}
-                    <span className="font-medium text-[#0d1c2e]">
+                    <span className="font-medium text-foreground">
                         {from ?? 0}
                     </span>
                     –
-                    <span className="font-medium text-[#0d1c2e]">
+                    <span className="font-medium text-foreground">
                         {to ?? 0}
                     </span>{' '}
                     dari{' '}
-                    <span className="font-medium text-[#0d1c2e]">{total}</span>{' '}
+                    <span className="font-medium text-foreground">{total}</span>{' '}
                     data
                 </div>
             )}
@@ -55,7 +55,7 @@ export function Pagination({
                         return (
                             <span
                                 key={index}
-                                className="inline-flex min-w-[2rem] items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] px-3 py-1.5 text-xs text-[#404751]/40 neo-sunken"
+                                className="inline-flex min-w-[2rem] items-center justify-center rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground/40 neo-sunken"
                                 dangerouslySetInnerHTML={{ __html: cleanLabel }}
                             />
                         );
@@ -69,8 +69,8 @@ export function Pagination({
                             preserveState
                             className={`inline-flex min-w-[2rem] items-center justify-center rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
                                 link.active
-                                    ? 'bg-[#067ac1] text-white neo-raised'
-                                    : 'border border-white/40 bg-[#f0f2f5] text-[#404751] hover:text-[#067ac1] hover:shadow-neo-subtle active:neo-recessed'
+                                    ? 'bg-primary text-primary-foreground neo-raised'
+                                    : 'border border-border bg-card text-muted-foreground hover:text-primary hover:shadow-neo-subtle active:neo-recessed'
                             }`}
                             dangerouslySetInnerHTML={{ __html: cleanLabel }}
                         />

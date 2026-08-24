@@ -44,23 +44,23 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
             {/* Custom Neumorphic Success Modal */}
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1c2e]/40 backdrop-blur-sm p-4 sm:p-6 transition-opacity animate-in fade-in duration-200">
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full border border-white/40 shadow-xl flex flex-col items-center text-center animate-in zoom-in-95 duration-200">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/40 text-[#067ac1]">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-sm p-4 sm:p-6 transition-opacity animate-in fade-in duration-200">
+                    <div className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full border border-border shadow-xl flex flex-col items-center text-center animate-in zoom-in-95 duration-200">
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-card neo-sunken flex items-center justify-center border border-border text-primary">
                             <Mail className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
                         </div>
                         
-                        <h3 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
+                        <h3 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight mb-3">
                             Email Berhasil Dikirim
                         </h3>
                         
-                        <p className="text-sm text-[#404751] leading-relaxed mb-8 max-w-[320px]">
+                        <p className="text-sm text-muted-foreground leading-relaxed mb-8 max-w-[320px]">
                             Jika alamat email Anda terdaftar, tautan untuk mengatur ulang kata sandi telah dikirim ke email tersebut. Silakan periksa kotak masuk Anda. Jika belum menemukan email, periksa juga folder Spam atau Junk.
                         </p>
 
                         <TextLink 
                             href={login()}
-                            className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
+                            className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-ring"
                         >
                             Baik, Saya Mengerti
                         </TextLink>
@@ -83,7 +83,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             onChange={(e) => setData('email', e.target.value)}
                             onFocus={() => setEmailFocused(true)}
                             onBlur={() => { setEmailFocused(false); setEmailTouched(); }}
-                            className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${emailError ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                            className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${emailError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                             aria-invalid={emailError ? 'true' : 'false'}
                             aria-describedby={emailError ? 'email-error' : undefined}
                             disabled={processing}
@@ -92,15 +92,15 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             htmlFor="email"
                             className={`absolute left-4 transition-all duration-200 pointer-events-none ${
                                 emailFocused || data.email
-                                    ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
-                                    : 'top-3.5 text-sm text-[#404751]/60'
+                                    ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                    : 'top-3.5 text-sm text-muted-foreground/60'
                             }`}
                         >
                             Alamat Email
                         </label>
                     </div>
                     {emailError && (
-                        <p id="email-error" className="text-sm font-medium text-red-500 mt-1">
+                        <p id="email-error" className="text-sm font-medium text-destructive mt-1">
                             {emailError}
                         </p>
                     )}
@@ -109,7 +109,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                 <div className="mt-4 space-y-4">
                     <button
                         type="submit"
-                        className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
                         tabIndex={2}
                         disabled={processing || !isEmailValid}
                         data-test="email-password-reset-link-button"
@@ -118,9 +118,9 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         {processing ? 'MENGIRIM...' : 'KIRIM TAUTAN'}
                     </button>
 
-                    <div className="text-center text-sm text-[#404751]">
+                    <div className="text-center text-sm text-muted-foreground">
                         Atau, kembali ke{' '}
-                        <TextLink href={login()} tabIndex={3} className="font-semibold text-[#067ac1] hover:underline focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 rounded-sm px-1 py-0.5">
+                        <TextLink href={login()} tabIndex={3} className="font-semibold text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-ring rounded-sm px-1 py-0.5">
                             Masuk
                         </TextLink>
                     </div>

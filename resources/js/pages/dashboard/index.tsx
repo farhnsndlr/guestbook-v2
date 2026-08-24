@@ -84,7 +84,7 @@ const opStatus: OpStatusProps[] = [
 ];
 
 const accentConfig = {
-    blue: { dot: 'bg-[#067ac1]', icon: 'text-[#067ac1]' },
+    blue: { dot: 'bg-primary', icon: 'text-primary' },
     amber: { dot: 'bg-amber-500', icon: 'text-amber-500' },
     green: { dot: 'bg-green-500', icon: 'text-green-500' },
     red: { dot: 'bg-red-500', icon: 'text-red-500' },
@@ -125,14 +125,14 @@ function KpiCard({ accent, icon: Icon, label, value }: KpiCardProps) {
     const colors = accentConfig[accent];
 
     return (
-        <div className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-raised transition-[box-shadow,transform] duration-150 ease-out hover:shadow-neo-subtle">
+        <div className="rounded-xl border border-border bg-card p-3 neo-raised transition-[box-shadow,transform] duration-150 ease-out hover:shadow-neo-subtle">
             <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-[#404751]">{label}</p>
-                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-[#0d1c2e]">{value}</p>
+                    <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">{value}</p>
                 </div>
                 <div className={cn(
-                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken',
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card neo-sunken',
                     colors.icon,
                 )}>
                     <Icon className="h-5 w-5" />
@@ -146,13 +146,13 @@ function OpStatusItem({ accent, icon: Icon, label, value }: OpStatusProps) {
     const colors = accentConfig[accent];
 
     return (
-        <div className="flex items-center justify-between rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 neo-sunken transition-[background-color,border-color] duration-150">
+        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2.5 neo-sunken transition-[background-color,border-color] duration-150">
             <span className="flex min-w-0 items-center gap-2">
                 <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', colors.dot)} />
-                <span className="truncate text-xs text-[#404751]">{label}</span>
+                <span className="truncate text-xs text-muted-foreground">{label}</span>
             </span>
             <span className="flex items-center gap-1.5">
-                <span className="text-sm font-semibold tabular-nums text-[#0d1c2e]">{value}</span>
+                <span className="text-sm font-semibold tabular-nums text-foreground">{value}</span>
                 <Icon className={cn('h-3.5 w-3.5', colors.icon)} />
             </span>
         </div>
@@ -180,14 +180,14 @@ function NotificationCard({ items, unreadCount }: { items: NotificationItem[]; u
                         <button
                             type="button"
                             onClick={() => openNotification(item)}
-                            className="flex w-full items-start gap-3 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 text-left transition-[background-color,border-color,opacity] duration-150 hover:bg-[#067ac1]/5 hover:border-[#067ac1]/20 active:opacity-80"
+                            className="flex w-full items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-[background-color,border-color,opacity] duration-150 hover:bg-primary/5 hover:border-primary/20 active:opacity-80"
                         >
                             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-medium text-[#0d1c2e]">{item.title}</span>
-                                <span className="mt-0.5 line-clamp-1 block text-xs text-[#404751]">{item.message}</span>
+                                <span className="block truncate text-sm font-medium text-foreground">{item.title}</span>
+                                <span className="mt-0.5 line-clamp-1 block text-xs text-muted-foreground">{item.message}</span>
                             </span>
-                            <span className="shrink-0 text-xs text-[#404751]/70">
+                            <span className="shrink-0 text-xs text-muted-foreground/70">
                                 {item.created_at ? formatShortDate(item.created_at) : ''}
                             </span>
                         </button>
@@ -220,7 +220,7 @@ function StatusBadge({ status }: { status: string }) {
     const config = appointmentStatusConfig(status);
 
     return (
-        <span className="inline-flex items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium">
+        <span className="inline-flex items-center rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium">
             <StatusDot variant={config.variant} />
             <span className={config.textColor}>{config.label}</span>
         </span>
@@ -231,7 +231,7 @@ function VisitStatusBadge({ status }: { status: string }) {
     const config = visitStatusConfig(status);
 
     return (
-        <span className="inline-flex items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium">
+        <span className="inline-flex items-center rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium">
             <StatusDot variant={config.variant} />
             <span className={config.textColor}>{config.label}</span>
         </span>
@@ -252,10 +252,10 @@ function SectionCard({
     unreadCount?: number;
 }) {
     return (
-        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
+        <section className="rounded-xl border border-border bg-card p-4 neo-raised">
             <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                    {Icon ? <Icon className="h-4 w-4 text-[#067ac1]" /> : null}
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    {Icon ? <Icon className="h-4 w-4 text-primary" /> : null}
                     {title}
                     {unreadCount && unreadCount > 0 ? (
                         <span
@@ -275,17 +275,17 @@ function SectionCard({
 
 function EmptyState({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
     return (
-        <div className="flex min-h-24 flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] py-6 text-center neo-sunken">
-            <Icon className="mb-1.5 h-4 w-4 text-[#404751]/40" />
-            <p className="text-xs text-[#404751]">{title}</p>
+        <div className="flex min-h-24 flex-col items-center justify-center rounded-xl border border-border bg-card py-6 text-center neo-sunken">
+            <Icon className="mb-1.5 h-4 w-4 text-muted-foreground/40" />
+            <p className="text-xs text-muted-foreground">{title}</p>
         </div>
     );
 }
 
 const quickBtnBase =
     'inline-flex h-8 items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold transition-all active:neo-recessed disabled:cursor-not-allowed disabled:opacity-50';
-const quickBtnPrimary = `${quickBtnBase} bg-[#067ac1] text-white neo-raised hover:bg-[#0580d0]`;
-const quickBtnNeutral = `${quickBtnBase} border border-white/40 bg-[#f0f2f5] text-[#0d1c2e] neo-raised hover:text-[#067ac1]`;
+const quickBtnPrimary = `${quickBtnBase} bg-primary text-primary-foreground neo-raised hover:bg-primary/90`;
+const quickBtnNeutral = `${quickBtnBase} border border-border bg-card text-foreground neo-raised hover:text-primary`;
 const quickBtnSoftRed = `${quickBtnBase} border border-red-100 bg-red-50 text-red-600 neo-raised hover:bg-red-100`;
 
 function AppointmentCard({ apt }: { apt: Appointment }) {
@@ -328,19 +328,19 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
     const caps = apt.capabilities;
 
     return (
-        <div className="rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+        <div className="rounded-xl border border-border bg-card px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[#0d1c2e]">{apt.visitor?.name ?? '-'}</p>
-                    <p className="truncate text-xs text-[#404751]">{apt.service?.name ?? '-'}</p>
+                    <p className="truncate text-sm font-medium text-foreground">{apt.visitor?.name ?? '-'}</p>
+                    <p className="truncate text-xs text-muted-foreground">{apt.service?.name ?? '-'}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                     <StatusBadge status={apt.status} />
-                    <span className="text-xs text-[#404751]/70">{formatShortDate(apt.scheduled_at)}</span>
+                    <span className="text-xs text-muted-foreground/70">{formatShortDate(apt.scheduled_at)}</span>
                 </div>
             </div>
             {caps?.can_approve || caps?.can_reject || caps?.can_reschedule ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/40 pt-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
                     {caps.can_approve ? (
                         <button
                             type="button"
@@ -406,8 +406,8 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
             >
                 <div className="space-y-3">
                     <div>
-                        <Label htmlFor="reschedule-schedule" className="text-xs font-medium text-[#0d1c2e]">
-                            Jadwal Baru <span className="text-red-500">*</span>
+                        <Label htmlFor="reschedule-schedule" className="text-xs font-medium text-foreground">
+                            Jadwal Baru <span className="text-destructive">*</span>
                         </Label>
                         <Input
                             id="reschedule-schedule"
@@ -445,19 +445,19 @@ function VisitCard({ visit }: { visit: Visit }) {
     };
 
     return (
-        <div className="rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5">
+        <div className="rounded-xl border border-border bg-card px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[#0d1c2e]">{visit.visitor?.name ?? '-'}</p>
-                    <p className="truncate text-xs text-[#404751]">{visit.service?.name ?? '-'}</p>
+                    <p className="truncate text-sm font-medium text-foreground">{visit.visitor?.name ?? '-'}</p>
+                    <p className="truncate text-xs text-muted-foreground">{visit.service?.name ?? '-'}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                     <VisitStatusBadge status={visit.visit_status} />
-                    <span className="text-xs text-[#404751]/70">{formatShortDate(visit.arrived_at ?? visit.created_at)}</span>
+                    <span className="text-xs text-muted-foreground/70">{formatShortDate(visit.arrived_at ?? visit.created_at)}</span>
                 </div>
             </div>
             {caps?.can_verify ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/40 pt-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
                     <button
                         type="button"
                         onClick={() => setConfirmOpen(true)}
@@ -517,19 +517,19 @@ export default function Dashboard({
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
-                            <h1 className="truncate text-xl font-bold tracking-tight text-[#0d1c2e] sm:text-2xl">
+                            <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                                 Selamat Datang, {auth.user.name}
                             </h1>
-                            <p className="mt-0.5 text-xs text-[#404751] sm:text-sm">{today}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">{today}</p>
                         </div>
 
                         {can.create_visit ? (
                             <Link
                                 href={createVisit().url}
-                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed sm:text-sm"
+                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed sm:text-sm hover:bg-primary/90"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Kunjungan
@@ -539,12 +539,12 @@ export default function Dashboard({
                 </section>
 
                 {!staff_profile_linked ? (
-                    <section className="flex flex-col items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-12 text-center neo-sunken sm:px-6 sm:py-16">
-                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-[#f0f2f5] text-amber-500 neo-raised">
+                    <section className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-12 text-center neo-sunken sm:px-6 sm:py-16">
+                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-amber-500 neo-raised">
                             <AlertCircle className="h-6 w-6" />
                         </div>
-                        <h3 className="text-sm font-semibold text-[#0d1c2e]">Profil Pegawai Belum Terhubung</h3>
-                        <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#404751]">
+                        <h3 className="text-sm font-semibold text-foreground">Profil Pegawai Belum Terhubung</h3>
+                        <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
                             Akun Anda belum terhubung dengan data pegawai. Hubungi administrator untuk menghubungkan akun Anda dengan profil pegawai.
                         </p>
                     </section>
@@ -558,8 +558,8 @@ export default function Dashboard({
                 </section>
 
                 {/* Operational Status */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-sunken">
-                    <div className="mb-2 text-xs font-semibold text-[#0d1c2e]">Status Operasional</div>
+                <section className="rounded-xl border border-border bg-card p-3 neo-sunken">
+                    <div className="mb-2 text-xs font-semibold text-foreground">Status Operasional</div>
                     <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
                         {opMetrics.map((metric) => (
                             <OpStatusItem key={metric.label} {...metric} />
@@ -577,7 +577,7 @@ export default function Dashboard({
                         action={
                             <Link
                                 href={appointmentsIndex().url}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-[#067ac1] hover:underline"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                             >
                                 Lihat
                                 <ArrowRight className="h-3 w-3" />
@@ -600,7 +600,7 @@ export default function Dashboard({
                         action={
                             <Link
                                 href={visitsIndex().url}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-[#067ac1] hover:underline"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                             >
                                 Lihat
                                 <ArrowRight className="h-3 w-3" />
@@ -628,7 +628,7 @@ export default function Dashboard({
                     action={
                         <Link
                             href={feedbackIndex().url}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#067ac1] hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                         >
                             Lihat
                             <ArrowRight className="h-3 w-3" />
@@ -643,11 +643,11 @@ export default function Dashboard({
                                 <Link
                                     key={feedback.id}
                                     href={showFeedback({ feedback: feedback.id }).url}
-                                    className="flex items-start gap-3 rounded-xl border border-white/40 bg-[#f0f2f5] px-3 py-2.5 transition-colors hover:bg-[#067ac1]/[0.02]"
+                                    className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"
                                 >
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <p className="truncate text-sm font-medium text-[#0d1c2e]">
+                                            <p className="truncate text-sm font-medium text-foreground">
                                                 {feedback.visit?.visitor?.name ?? '-'}
                                             </p>
                                             <div className="flex items-center gap-1 text-amber-400" aria-label={`Rating ${feedback.rating} dari 5`}>
@@ -657,22 +657,22 @@ export default function Dashboard({
                                                             key={index}
                                                             className={cn(
                                                                 'h-2.5 w-2.5',
-                                                                index < feedback.rating ? 'fill-current' : 'text-[#404751]/20',
+                                                                index < feedback.rating ? 'fill-current' : 'text-muted-foreground/20',
                                                             )}
                                                         />
                                                     ))}
                                                 </span>
-                                                <span className="text-xs text-[#404751]">{feedback.rating}/5</span>
+                                                <span className="text-xs text-muted-foreground">{feedback.rating}/5</span>
                                             </div>
                                         </div>
-                                        <p className="mt-0.5 line-clamp-1 text-xs text-[#404751]">
+                                        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
                                             {feedback.comment || 'Tanpa komentar'}
                                         </p>
                                     </div>
-                                    <span className="shrink-0 text-xs text-[#404751]/70">
+                                    <span className="shrink-0 text-xs text-muted-foreground/70">
                                         {formatDateTime(feedback.submitted_at, {
-                                            day: 'numeric',
-                                            month: 'short',
+                                             day: 'numeric',
+                                             month: 'short',
                                         })}
                                     </span>
                                 </Link>

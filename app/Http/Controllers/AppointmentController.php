@@ -151,7 +151,7 @@ class AppointmentController extends Controller
         );
     }
 
-        /**
+    /**
      * Show the form for creating a new resource as a visitor.
      */
     public function createVisitor(Request $request): Response|RedirectResponse

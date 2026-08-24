@@ -112,7 +112,7 @@ const allRequirementsMet = data.password.length >= 8;
                                 onChange={(e) => setData('name', e.target.value)}
                                 onFocus={() => handleFocus('name')}
                                 onBlur={() => handleBlur('name')}
-                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${translatedErrors.name ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.name ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={translatedErrors.name ? 'true' : 'false'}
                                 aria-describedby={translatedErrors.name ? 'name-error' : undefined}
                             />
@@ -120,15 +120,15 @@ const allRequirementsMet = data.password.length >= 8;
                                 htmlFor="name"
                                 className={`absolute left-4 transition-all duration-200 pointer-events-none ${
                                     focusedFields.name || data.name
-                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
-                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
                                 Nama Lengkap
                             </label>
                         </div>
                         {translatedErrors.name && (
-                            <p id="name-error" className="text-sm font-medium text-red-500 mt-1">
+                            <p id="name-error" className="text-sm font-medium text-destructive mt-1">
                                 {translatedErrors.name}
                             </p>
                         )}
@@ -147,7 +147,7 @@ const allRequirementsMet = data.password.length >= 8;
                                 onChange={(e) => setData('email', e.target.value)}
                                 onFocus={() => handleFocus('email')}
                                 onBlur={() => { handleBlur('email'); setEmailTouched(); }}
-                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${emailError ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${emailError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={emailError ? 'true' : 'false'}
                                 aria-describedby={emailError ? 'email-error' : undefined}
                             />
@@ -155,15 +155,15 @@ const allRequirementsMet = data.password.length >= 8;
                                 htmlFor="email"
                                 className={`absolute left-4 transition-all duration-200 pointer-events-none ${
                                     focusedFields.email || data.email
-                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
-                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
                                 Alamat Email
                             </label>
                         </div>
                         {emailError && (
-                            <p id="email-error" className="text-sm font-medium text-red-500 mt-1">
+                            <p id="email-error" className="text-sm font-medium text-destructive mt-1">
                                 {emailError}
                             </p>
                         )}
@@ -182,7 +182,7 @@ const allRequirementsMet = data.password.length >= 8;
                                 onChange={(e) => setData('phone', e.target.value)}
                                 onFocus={() => handleFocus('phone')}
                                 onBlur={() => handleBlur('phone')}
-                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${translatedErrors.phone ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.phone ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={translatedErrors.phone ? 'true' : 'false'}
                                 aria-describedby={translatedErrors.phone ? 'phone-error' : undefined}
                             />
@@ -190,15 +190,15 @@ const allRequirementsMet = data.password.length >= 8;
                                 htmlFor="phone"
                                 className={`absolute left-4 transition-all duration-200 pointer-events-none ${
                                     focusedFields.phone || data.phone
-                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
-                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
                                 Nomor Telepon
                             </label>
                         </div>
                         {translatedErrors.phone && (
-                            <p id="phone-error" className="text-sm font-medium text-red-500 mt-1">
+                            <p id="phone-error" className="text-sm font-medium text-destructive mt-1">
                                 {translatedErrors.phone}
                             </p>
                         )}
@@ -218,7 +218,7 @@ const allRequirementsMet = data.password.length >= 8;
                                 onChange={(e) => setData('password', e.target.value)}
                                 onFocus={() => handleFocus('password')}
                                 onBlur={() => handleBlur('password')}
-                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-[#067ac1]/20 transition-all ${translatedErrors.password ? 'border-red-300 focus-within:ring-red-500/20' : 'border-white/40'}`}
+                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-ring transition-all ${translatedErrors.password ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={translatedErrors.password ? 'true' : 'false'}
                                 aria-describedby={translatedErrors.password ? 'password-error' : undefined}
                                 inputClassName="pb-2 pt-6"
@@ -227,21 +227,21 @@ const allRequirementsMet = data.password.length >= 8;
                                 htmlFor="password"
                                 className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
                                     focusedFields.password || data.password
-                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
-                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
                                 Kata Sandi
                             </label>
                         </div>
                         {!translatedErrors.password && (
-                            <p className={`text-xs font-medium mt-1.5 pl-1 transition-colors ${allRequirementsMet ? 'text-green-600' : 'text-[#404751]/60'}`}>
+                            <p className={`text-xs font-medium mt-1.5 pl-1 transition-colors ${allRequirementsMet ? 'text-emerald-600' : 'text-muted-foreground/60'}`}>
                                 Kata sandi minimal 8 karakter.
                             </p>
                         )}
                         </div>
                         {translatedErrors.password && (
-                            <p id="password-error" className="text-sm font-medium text-red-500 mt-1">
+                            <p id="password-error" className="text-sm font-medium text-destructive mt-1">
                                 {translatedErrors.password}
                             </p>
                         )}
@@ -261,7 +261,7 @@ const allRequirementsMet = data.password.length >= 8;
                                 onChange={(e) => setData('password_confirmation', e.target.value)}
                                 onFocus={() => handleFocus('password_confirmation')}
                                 onBlur={() => handleBlur('password_confirmation')}
-                                className={`peer w-full bg-[#f0f2f5] neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-[#067ac1]/20 transition-all ${translatedErrors.password_confirmation ? 'border-red-300 focus-within:ring-red-500/20' : 'border-white/40'}`}
+                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-ring transition-all ${translatedErrors.password_confirmation ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={translatedErrors.password_confirmation ? 'true' : 'false'}
                                 aria-describedby={translatedErrors.password_confirmation ? 'password_confirmation-error' : undefined}
                                 inputClassName="pb-2 pt-6"
@@ -270,21 +270,21 @@ const allRequirementsMet = data.password.length >= 8;
                                 htmlFor="password_confirmation"
                                 className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
                                     focusedFields.password_confirmation || data.password_confirmation
-                                        ? 'top-2 text-[10px] text-[#404751]/70 font-semibold'
-                                        : 'top-3.5 text-sm text-[#404751]/60'
+                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
                                 Konfirmasi Kata Sandi
                             </label>
                         </div>
                         {data.password_confirmation.length > 0 && !isConfirmationMatching && !translatedErrors.password_confirmation && (
-                            <div className="mt-1.5 text-xs font-medium text-red-500 flex items-center gap-1 pl-1">
+                            <div className="mt-1.5 text-xs font-medium text-destructive flex items-center gap-1 pl-1">
                                 Konfirmasi kata sandi tidak sesuai.
                             </div>
                         )}
                         </div>
                         {translatedErrors.password_confirmation && (
-                            <p id="password_confirmation-error" className="text-sm font-medium text-red-500 mt-1">
+                            <p id="password_confirmation-error" className="text-sm font-medium text-destructive mt-1">
                                 {translatedErrors.password_confirmation}
                             </p>
                         )}
@@ -292,7 +292,7 @@ const allRequirementsMet = data.password.length >= 8;
 
                     <button
                         type="submit"
-                        className="mt-4 w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="mt-4 w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
                         tabIndex={6}
                         disabled={processing || !isFormValid}
                         data-test="register-user-button"
@@ -302,9 +302,9 @@ const allRequirementsMet = data.password.length >= 8;
                     </button>
                 </div>
 
-                <div className="text-center text-sm text-[#404751] mt-4">
+                <div className="text-center text-sm text-muted-foreground mt-4">
                     Sudah memiliki akun?{' '}
-                    <TextLink href={login()} tabIndex={7} className="font-semibold text-[#067ac1] hover:underline">
+                    <TextLink href={login()} tabIndex={7} className="font-semibold text-primary hover:underline">
                         Masuk
                     </TextLink>
                 </div>

@@ -76,7 +76,7 @@ class DatabaseSeeder extends Seeder
         $staffRecords = Staff::whereNotNull('email')->orderBy('email')->get();
 
         foreach ($staffRecords as $index => $staff) {
-            $email = 'pegawai' . ($index + 1) . '@ditdaya.kemdiktisaintek.go.id';
+            $email = 'pegawai'.($index + 1).'@ditdaya.kemdiktisaintek.go.id';
 
             $user = User::updateOrCreate(
                 ['email' => $email],

@@ -46,6 +46,8 @@ type Props = {
     layout_variant: 'admin' | 'staff';
 };
 
+const inputCls = 'w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y';
+
 function FeedbackForm({ visitId }: { visitId: string }) {
     const { data, setData, post, processing, errors } = useForm({
         rating: 0,
@@ -60,13 +62,11 @@ function FeedbackForm({ visitId }: { visitId: string }) {
         });
     };
 
-    const inputCls = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
-
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-                <Label className="text-sm font-semibold text-[#404751]">
-                    Rating <span className="text-red-500">*</span>
+                <Label className="text-sm font-semibold text-muted-foreground">
+                    Rating <span className="text-destructive">*</span>
                 </Label>
                 <div
                     role="slider"
@@ -77,7 +77,7 @@ function FeedbackForm({ visitId }: { visitId: string }) {
                     aria-valuetext={data.rating > 0 ? `${data.rating} dari 5` : 'Belum dipilih'}
                     tabIndex={0}
                     onKeyDown={(e) => onRatingKey(e.key, data.rating, (n) => setData('rating', n))}
-                    className="mt-1 flex w-fit items-center gap-1 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
+                    className="mt-1 flex w-fit items-center gap-1 rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
                 >
                     <span id="visit-rating-label" className="sr-only">
                         Rating
@@ -86,15 +86,15 @@ function FeedbackForm({ visitId }: { visitId: string }) {
                         <Star
                             key={star}
                             onClick={() => setData('rating', star)}
-                            className={`h-8 w-8 cursor-pointer transition-colors ${star <= data.rating ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/30 hover:text-amber-300'}`}
+                            className={`h-8 w-8 cursor-pointer transition-colors ${star <= data.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30 hover:text-amber-300'}`}
                         />
                     ))}
                 </div>
-                {errors.rating && <p className="mt-1 text-xs text-red-600">{errors.rating}</p>}
+                {errors.rating && <p className="mt-1 text-xs text-destructive">{errors.rating}</p>}
             </div>
             <div>
-                <Label htmlFor="comment" className="text-sm font-semibold text-[#404751]">
-                    Komentar <span className="text-xs font-normal text-[#404751]/70">(Opsional)</span>
+                <Label htmlFor="comment" className="text-sm font-semibold text-muted-foreground">
+                    Komentar <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
                 </Label>
                 <Textarea
                     id="comment"
@@ -108,7 +108,7 @@ function FeedbackForm({ visitId }: { visitId: string }) {
             <button
                 type="submit"
                 disabled={processing || data.rating === 0}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#067ac1] px-5 text-sm font-medium text-white neo-raised hover:bg-[#067ac1]/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {processing && <Spinner className="h-4 w-4" />}
                 Kirim Feedback
@@ -120,7 +120,7 @@ function FeedbackForm({ visitId }: { visitId: string }) {
 function StatusBadge({ status }: { status: string }) {
     const config = visitStatusConfig(status);
     return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-[#f0f2f5] px-2.5 py-1 text-xs font-medium">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
             <span className={cn('h-1.5 w-1.5 rounded-full', config.dotColor)} />
             <span className={config.textColor}>{config.label}</span>
         </span>
@@ -130,16 +130,16 @@ function StatusBadge({ status }: { status: string }) {
 function InfoItem({ label, value, primary = false }: { label: string; value: string | React.ReactNode; primary?: boolean }) {
     return (
         <div className="min-w-0 space-y-1">
-            <span className="text-xs font-medium text-[#404751]">{label}</span>
-            <p className={cn('break-words text-[#0d1c2e]', primary ? 'text-base font-semibold' : 'text-sm')}>{value || '—'}</p>
+            <span className="text-xs font-medium text-muted-foreground">{label}</span>
+            <p className={cn('break-words text-foreground', primary ? 'text-base font-semibold' : 'text-sm')}>{value || '—'}</p>
         </div>
     );
 }
 
 function SectionTitle({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
     return (
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-            <Icon className="h-4 w-4 text-[#067ac1]" />
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Icon className="h-4 w-4 text-primary" />
             {children}
         </h2>
     );
@@ -244,10 +244,8 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
     const primaryKey = allowedTransitions[0]?.key;
 
     const btnBase = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-all active:neo-recessed disabled:cursor-not-allowed disabled:opacity-50';
-    const btnPrimary = `${btnBase} bg-[#067ac1] text-white neo-raised hover:bg-[#0580d0]`;
-    const btnNeutral = `${btnBase} border border-white/40 bg-[#f0f2f5] text-[#0d1c2e] neo-raised hover:text-[#067ac1]`;
-
-    const inputCls = 'w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/40 resize-y';
+    const btnPrimary = `${btnBase} bg-primary text-primary-foreground neo-raised hover:bg-primary/90`;
+    const btnNeutral = `${btnBase} border border-border bg-card text-foreground neo-raised hover:text-primary`;
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -255,22 +253,22 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
 
             <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
+                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                             <Link
                                 href="/visits"
                                 aria-label="Kembali ke Kunjungan"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div className="min-w-0 flex-1">
-                                <p className="text-xs font-medium uppercase tracking-wide text-[#404751]">Kunjungan</p>
-                                <h1 className="break-words text-lg font-semibold text-[#0d1c2e]">
+                                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Kunjungan</p>
+                                <h1 className="break-words text-lg font-semibold text-foreground">
                                     {visit.visitor?.name ?? 'Kunjungan'}
                                 </h1>
-                                <p className="break-words text-xs text-[#404751]">
+                                <p className="break-words text-xs text-muted-foreground">
                                     {[visit.visitor?.institution_name, visit.visitor?.phone].filter(Boolean).join(' · ') || '—'}
                                 </p>
                             </div>
@@ -284,15 +282,15 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                             variant="ghost"
                                             size="icon"
                                             aria-label="Aksi kunjungan"
-                                            className="h-9 w-9 text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1]"
+                                            className="h-9 w-9 text-muted-foreground hover:bg-primary/10 hover:text-primary"
                                         >
                                             <MoreVertical className="h-4 w-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+                                    <DropdownMenuContent align="end" className="bg-card border-border neo-raised">
 
                                         {can.update && (
-                                            <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
+                                            <DropdownMenuItem asChild className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10">
                                                 <Link href={`/visits/${visit.id}/edit`} className="flex items-center gap-2">
                                                     <Pencil className="h-4 w-4" />
                                                     Ubah
@@ -302,7 +300,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                         {can.delete && (
                                             <DropdownMenuItem
                                                 onClick={() => setDeleteModalOpen(true)}
-                                                className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
+                                                className="flex cursor-pointer items-center gap-2 text-sm text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                                 Hapus
@@ -317,7 +315,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
 
                 {/* Workflow actions */}
                 {hasWorkflowActions && (
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-sunken">
+                    <section className="rounded-xl border border-border bg-card p-4 neo-sunken">
                         <div className="flex flex-wrap items-center gap-2">
                             {allowedTransitions.map((t) => (
                                 <button
@@ -338,7 +336,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                     {/* Left column */}
                     <div className="flex flex-col gap-4">
                         {/* Informasi Pengunjung */}
-                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                             <SectionTitle icon={User}>Informasi Pengunjung</SectionTitle>
                             {visit.visitor ? (
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -346,7 +344,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                         label="Nama"
                                         primary
                                         value={
-                                            <Link href={`/visitors/${visit.visitor.id}`} className="text-[#067ac1] hover:underline">
+                                            <Link href={`/visitors/${visit.visitor.id}`} className="text-primary hover:underline">
                                                 {visit.visitor.name}
                                             </Link>
                                         }
@@ -356,12 +354,12 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                     <InfoItem label="Alamat" value={visit.visitor.address || '—'} />
                                 </div>
                             ) : (
-                                <p className="text-sm text-[#404751]">—</p>
+                                <p className="text-sm text-muted-foreground">—</p>
                             )}
                         </section>
 
                         {/* Informasi Kunjungan */}
-                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                             <SectionTitle icon={FileText}>Informasi Kunjungan</SectionTitle>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <InfoItem
@@ -371,14 +369,14 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                         <span className="block">
                                             {visit.service?.name ?? '—'}
                                             {visit.service?.code && (
-                                                <span className="ml-1 text-xs font-normal text-[#404751]">({visit.service.code})</span>
+                                                <span className="ml-1 text-xs font-normal text-muted-foreground">({visit.service.code})</span>
                                             )}
                                         </span>
                                     }
                                 />
                                 <InfoItem
                                     label="Pegawai"
-                                    value={visit.staff?.name ?? <span className="italic text-[#404751]/60">Belum ditugaskan</span>}
+                                    value={visit.staff?.name ?? <span className="italic text-muted-foreground/60">Belum ditugaskan</span>}
                                 />
                                 <InfoItem label="Sumber" value={visit.visit_source === 'Appointment' ? 'Janji Temu' : 'Walk-in'} />
                                 <InfoItem label="Waktu Kunjungan" value={formatDate(visit.created_at)} />
@@ -393,17 +391,17 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                     {/* Right column */}
                     <div className="flex flex-col gap-4">
                         {/* Surat Tugas */}
-                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                             <SectionTitle icon={FileText}>Surat Tugas</SectionTitle>
                             {visit.assignment_letter ? (
-                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
                                     <div className="flex min-w-0 items-center gap-3">
-                                        <FileText className="h-8 w-8 shrink-0 text-[#067ac1]" />
+                                        <FileText className="h-8 w-8 shrink-0 text-primary" />
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-medium text-[#0d1c2e]">
+                                            <p className="truncate text-sm font-medium text-foreground">
                                                 {visit.assignment_letter.file_name}
                                             </p>
-                                            <p className="text-xs text-[#404751]">
+                                            <p className="text-xs text-muted-foreground">
                                                 {(visit.assignment_letter.file_size / 1024).toFixed(1)} KB
                                             </p>
                                         </div>
@@ -417,7 +415,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                             <button
                                                 type="button"
                                                 onClick={() => setLetterDeleteModalOpen(true)}
-                                                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-red-100 bg-red-50 px-4 text-xs font-semibold text-red-600 neo-raised hover:bg-red-100"
+                                                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive/10 px-4 text-xs font-semibold text-destructive neo-raised hover:bg-destructive/20"
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                                 Hapus
@@ -427,7 +425,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                 </div>
                             ) : (
                                 <div>
-                                    <p className="mb-4 text-sm text-[#404751]">Belum ada surat tugas yang diunggah.</p>
+                                    <p className="mb-4 text-sm text-muted-foreground">Belum ada surat tugas yang diunggah.</p>
                                     {can.update && (
                                         <form onSubmit={handleUploadLetter} className="flex flex-col gap-3 sm:flex-row sm:items-end">
                                             <div className="flex-1">
@@ -442,7 +440,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                                     className={inputCls}
                                                 />
                                                 {letterForm.errors.letter && (
-                                                    <p className="mt-1 text-xs text-red-600">{letterForm.errors.letter}</p>
+                                                    <p className="mt-1 text-xs text-destructive">{letterForm.errors.letter}</p>
                                                 )}
                                             </div>
                                             <button
@@ -461,7 +459,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                         </section>
 
                         {/* Riwayat Status */}
-                        <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                        <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                             <SectionTitle icon={History}>Riwayat Status</SectionTitle>
                             {visit.logs && visit.logs.length > 0 ? (
                                 <ol className="relative space-y-6 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-[#d1d9e6]">
@@ -472,30 +470,30 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                             <li key={log.id} className="relative pl-6">
                                                 <span
                                                     className={cn(
-                                                        'absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border border-white/40 bg-[#f0f2f5]',
+                                                        'absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border border-border bg-card',
                                                         newConfig.dotColor,
                                                     )}
                                                 />
-                                                <p className="text-sm font-medium text-[#0d1c2e]">
+                                                <p className="text-sm font-medium text-foreground">
                                                     {log.actor?.name ?? 'Sistem'}
                                                 </p>
                                                 <p className="mt-0.5 text-xs">
                                                     {prevConfig ? (
                                                         <>
                                                             <span className={prevConfig.textColor}>{visitStatusLabel(log.previous_status ?? '')}</span>
-                                                            <span className="mx-1.5 text-[#404751]">→</span>
+                                                            <span className="mx-1.5 text-muted-foreground">→</span>
                                                         </>
                                                     ) : (
-                                                        <span className="text-[#404751]">Mulai</span>
+                                                        <span className="text-muted-foreground">Mulai</span>
                                                     )}
                                                     <span className={cn('font-medium', newConfig.textColor)}>
                                                         {visitStatusLabel(log.new_status)}
                                                     </span>
                                                 </p>
-                                                <p className="mt-0.5 text-xs text-[#404751]">{formatDate(log.created_at)}</p>
+                                                <p className="mt-0.5 text-xs text-muted-foreground">{formatDate(log.created_at)}</p>
                                                 {log.remarks && (
-                                                    <p className="mt-1.5 text-xs leading-relaxed text-[#404751]">
-                                                        <span className="font-medium text-[#0d1c2e]">Catatan:</span> {log.remarks}
+                                                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                                                        <span className="font-medium text-foreground">Catatan:</span> {log.remarks}
                                                     </p>
                                                 )}
                                             </li>
@@ -503,7 +501,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                     })}
                                 </ol>
                             ) : (
-                                <p className="text-sm text-[#404751]">Belum ada riwayat perubahan status.</p>
+                                <p className="text-sm text-muted-foreground">Belum ada riwayat perubahan status.</p>
                             )}
                         </section>
                     </div>
@@ -511,7 +509,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
 
                 {/* Feedback */}
                 {visit.visit_status === 'Completed' && (
-                    <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-5 neo-raised">
+                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                         <SectionTitle icon={MessageSquare}>Feedback</SectionTitle>
                         {(visit as any).feedback ? (
                             <div className="space-y-3">
@@ -522,19 +520,19 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                                 key={i}
                                                 className={cn(
                                                     'h-5 w-5',
-                                                    i < ((visit as any).feedback.rating) ? 'fill-amber-400 text-amber-400' : 'text-[#404751]/20',
+                                                    i < ((visit as any).feedback.rating) ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/20',
                                                 )}
                                             />
                                         ))}
                                     </span>
-                                    <span className="ml-2 text-sm font-medium text-[#0d1c2e]">
+                                    <span className="ml-2 text-sm font-medium text-foreground">
                                         {((visit as any).feedback.rating)}/5
                                     </span>
                                 </span>
                                 {((visit as any).feedback.comment) && (
-                                    <p className="text-sm leading-relaxed text-[#404751]">{((visit as any).feedback.comment)}</p>
+                                    <p className="text-sm leading-relaxed text-muted-foreground">{((visit as any).feedback.comment)}</p>
                                 )}
-                                <p className="text-xs text-[#404751]">
+                                <p className="text-xs text-muted-foreground">
                                     Dikirim: {formatDate(((visit as any).feedback.submitted_at))}
                                 </p>
                             </div>
@@ -578,7 +576,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                 onConfirm={() => workflow('verify', 'Kunjungan berhasil diverifikasi.', setVerifyOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-verify" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Label htmlFor="remarks-verify" className="text-sm font-semibold text-muted-foreground">Catatan</Label>
                     <Textarea
                         id="remarks-verify"
                         rows={2}
@@ -601,7 +599,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                 onConfirm={() => workflow('check-in', 'Pengunjung berhasil melakukan check-in.', setCheckInOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-check-in" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Label htmlFor="remarks-check-in" className="text-sm font-semibold text-muted-foreground">Catatan</Label>
                     <Textarea
                         id="remarks-check-in"
                         rows={2}
@@ -624,7 +622,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                 onConfirm={() => workflow('waiting', 'Pengunjung berhasil dimasukkan ke antrean.', setWaitingOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-waiting" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Label htmlFor="remarks-waiting" className="text-sm font-semibold text-muted-foreground">Catatan</Label>
                     <Textarea
                         id="remarks-waiting"
                         rows={2}
@@ -647,7 +645,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                 onConfirm={() => workflow('start-service', 'Pelayanan berhasil dimulai.', setStartOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-start" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Label htmlFor="remarks-start" className="text-sm font-semibold text-muted-foreground">Catatan</Label>
                     <Textarea
                         id="remarks-start"
                         rows={2}
@@ -671,7 +669,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                 onConfirm={() => workflow('complete', 'Kunjungan berhasil diselesaikan.', setCompleteOpen)}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="remarks-complete" className="text-sm font-semibold text-[#404751]">Catatan</Label>
+                    <Label htmlFor="remarks-complete" className="text-sm font-semibold text-muted-foreground">Catatan</Label>
                     <Textarea
                         id="remarks-complete"
                         rows={2}

@@ -72,7 +72,7 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
     };
 
     const inputClass = (error?: string) =>
-        `w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${error ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`;
+        `w-full bg-card text-foreground placeholder:text-muted-foreground/60 neo-sunken rounded-xl border px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${error ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`;
 
     return (
         <VisitorDashboardLayout>
@@ -80,16 +80,16 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
 
             <div className="w-full min-w-0 max-w-2xl mx-auto flex flex-col p-3 sm:p-6 md:p-8">
                 <div className="mb-6 sm:mb-8">
-                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#0d1c2e] tracking-tight mb-2">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight mb-2">
                         Profil Saya
                     </h1>
-                    <p className="text-[#404751]">
+                    <p className="text-muted-foreground">
                         Kelola data akun dan data diri Anda. Data diri dipakai otomatis saat mengajukan janji temu.
                     </p>
                 </div>
 
                 {successMsg && (
-                    <div className="mb-6 p-4 rounded-xl bg-green-50 text-green-700 text-sm border border-green-200 text-center font-medium shadow-sm">
+                    <div className="mb-6 p-4 rounded-xl bg-emerald-50 text-emerald-700 text-sm border border-emerald-200 text-center font-medium shadow-sm">
                         {successMsg}
                     </div>
                 )}
@@ -102,7 +102,7 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                 )}
 
                 {flash?.success && !successMsg && (
-                    <div className="mb-6 p-4 rounded-xl bg-green-50 text-green-700 text-sm border border-green-200 text-center font-medium shadow-sm">
+                    <div className="mb-6 p-4 rounded-xl bg-emerald-50 text-emerald-700 text-sm border border-emerald-200 text-center font-medium shadow-sm">
                         {flash.success}
                     </div>
                 )}
@@ -116,7 +116,7 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                             </p>
                             <Link
                                 href="#visitor-data"
-                                className="shrink-0 inline-flex items-center justify-center h-10 px-5 bg-[#067ac1] text-white neo-raised rounded-xl text-xs font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all"
+                                className="shrink-0 inline-flex items-center justify-center h-10 px-5 bg-primary text-primary-foreground neo-raised rounded-xl text-xs font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all"
                             >
                                 Lengkapi Profil
                             </Link>
@@ -126,19 +126,19 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
 
                 <div className="flex flex-col gap-6 flex-1">
                     {/* Account */}
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40">
-                        <h2 className="text-lg font-semibold text-[#0d1c2e] mb-5 flex items-center gap-2">
-                            <User className="w-5 h-5 text-[#067ac1]" />
+                    <div className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-border">
+                        <h2 className="text-lg font-semibold text-foreground mb-5 flex items-center gap-2">
+                            <User className="w-5 h-5 text-primary" />
                             Data Akun
                         </h2>
                         <form onSubmit={handleAccountSubmit} className="flex flex-col gap-5">
                             <div className="grid gap-2">
-                                <label htmlFor="name" className="text-xs font-semibold text-[#404751]/70 pl-1 uppercase tracking-[0.03em]">
-                                    Nama <span className="text-red-400">*</span>
+                                <label htmlFor="name" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
+                                    Nama <span className="text-destructive">*</span>
                                 </label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <User className="h-5 w-5 text-[#404751]/50" />
+                                        <User className="h-5 w-5 text-muted-foreground/50" />
                                     </div>
                                     <input
                                         id="name"
@@ -150,19 +150,19 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                     />
                                 </div>
                                 {accountForm.errors.name && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">
+                                    <p className="text-sm font-medium text-destructive mt-1 pl-1">
                                         {accountForm.errors.name.includes('required') ? 'Nama wajib diisi.' : accountForm.errors.name}
                                     </p>
                                 )}
                             </div>
 
                             <div className="grid gap-2">
-                                <label htmlFor="email" className="text-xs font-semibold text-[#404751]/70 pl-1 uppercase tracking-[0.03em]">
-                                    Alamat Email <span className="text-red-400">*</span>
+                                <label htmlFor="email" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
+                                    Alamat Email <span className="text-destructive">*</span>
                                 </label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <Mail className="h-5 w-5 text-[#404751]/50" />
+                                        <Mail className="h-5 w-5 text-muted-foreground/50" />
                                     </div>
                                     <input
                                         id="email"
@@ -174,7 +174,7 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                     />
                                 </div>
                                 {accountForm.errors.email && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">
+                                    <p className="text-sm font-medium text-destructive mt-1 pl-1">
                                         {accountForm.errors.email.includes('required') ? 'Email wajib diisi.' :
                                          accountForm.errors.email.includes('unique') ? 'Email tersebut sudah digunakan.' :
                                          accountForm.errors.email.includes('format') ? 'Format email tidak valid.' : accountForm.errors.email}
@@ -197,7 +197,7 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                                 Kirim ulang email verifikasi
                                             </Link>
                                             {status === 'verification-link-sent' && (
-                                                <p className="mt-2 text-green-600 font-medium">Tautan verifikasi baru telah dikirim.</p>
+                                                <p className="mt-2 text-emerald-600 font-medium">Tautan verifikasi baru telah dikirim.</p>
                                             )}
                                         </div>
                                     </div>
@@ -207,7 +207,7 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                             <button
                                 type="submit"
                                 disabled={accountForm.processing}
-                                className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {accountForm.processing && <Spinner className="w-4 h-4" />}
                                 {accountForm.processing ? 'MENYIMPAN...' : 'SIMPAN DATA AKUN'}
@@ -216,18 +216,18 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                     </div>
 
                     {/* Visitor profile */}
-                    <div id="visitor-data" className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40">
+                    <div id="visitor-data" className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-border">
                         <div className="flex items-center justify-between mb-5">
-                            <h2 className="text-lg font-semibold text-[#0d1c2e] flex items-center gap-2">
-                                <Lock className="w-5 h-5 text-[#067ac1]" />
+                            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                                <Lock className="w-5 h-5 text-primary" />
                                 Data Diri
                             </h2>
-                            <span className="text-[11px] text-[#404751]/60">Dipakai otomatis pada pengajuan janji temu</span>
+                            <span className="text-[11px] text-muted-foreground/60">Dipakai otomatis pada pengajuan janji temu</span>
                         </div>
                         <form onSubmit={handleProfileSubmit} className="flex flex-col gap-5">
                             <div className="grid gap-2">
-                                <label htmlFor="gender" className="text-xs font-semibold text-[#404751]/70 pl-1 uppercase tracking-[0.03em]">
-                                    Jenis Kelamin <span className="text-red-400">*</span>
+                                <label htmlFor="gender" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
+                                    Jenis Kelamin <span className="text-destructive">*</span>
                                 </label>
                                 <select
                                     id="gender"
@@ -240,13 +240,13 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                     <option value="P">Perempuan</option>
                                 </select>
                                 {profileForm.errors.gender && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">{profileForm.errors.gender}</p>
+                                    <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.gender}</p>
                                 )}
                             </div>
 
                             <div className="grid gap-2">
-                                <label htmlFor="identification_type" className="text-xs font-semibold text-[#404751]/70 pl-1 uppercase tracking-[0.03em]">
-                                    Jenis Identitas <span className="text-red-400">*</span>
+                                <label htmlFor="identification_type" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
+                                    Jenis Identitas <span className="text-destructive">*</span>
                                 </label>
                                 <select
                                     id="identification_type"
@@ -266,13 +266,13 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                     <option value="NUPTK">NUPTK</option>
                                 </select>
                                 {profileForm.errors.identification_type && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">{profileForm.errors.identification_type}</p>
+                                    <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.identification_type}</p>
                                 )}
                             </div>
 
                             <div className="grid gap-2">
-                                <label htmlFor="identification_number" className="text-xs font-semibold text-[#404751]/70 pl-1 uppercase tracking-[0.03em]">
-                                    Nomor Identitas <span className="text-red-400">*</span>
+                                <label htmlFor="identification_number" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
+                                    Nomor Identitas <span className="text-destructive">*</span>
                                 </label>
                                 <input
                                     id="identification_number"
@@ -301,26 +301,26 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                 {profileForm.data.identification_type ? (
                                     <p
                                         id="identification_number-hint"
-                                        className="text-[11px] text-[#404751]/50 pl-1"
+                                        className="text-[11px] text-muted-foreground/50 pl-1"
                                     >
                                         Masukkan 16 digit angka.
                                     </p>
                                 ) : (
                                     <p
                                         id="identification_number-disabled-hint"
-                                        className="text-[11px] text-[#404751]/50 pl-1"
+                                        className="text-[11px] text-muted-foreground/50 pl-1"
                                     >
                                         Pilih jenis identitas terlebih dahulu.
                                     </p>
                                 )}
                                 {profileForm.errors.identification_number && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">{profileForm.errors.identification_number}</p>
+                                    <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.identification_number}</p>
                                 )}
                             </div>
 
                             <div className="grid gap-2">
-                                <label htmlFor="phone" className="text-xs font-semibold text-[#404751]/70 pl-1 uppercase tracking-[0.03em]">
-                                    Nomor Telepon <span className="text-red-400">*</span>
+                                <label htmlFor="phone" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
+                                    Nomor Telepon <span className="text-destructive">*</span>
                                 </label>
                                 <input
                                     id="phone"
@@ -331,13 +331,13 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                     className={inputClass(profileForm.errors.phone)}
                                 />
                                 {profileForm.errors.phone && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">{profileForm.errors.phone}</p>
+                                    <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.phone}</p>
                                 )}
                             </div>
 
                             <div className="grid gap-2">
-                                <label htmlFor="institution_name" className="text-xs font-semibold text-[#404751]/70 pl-1 uppercase tracking-[0.03em]">
-                                    Instansi <span className="text-red-400">*</span>
+                                <label htmlFor="institution_name" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
+                                    Instansi <span className="text-destructive">*</span>
                                 </label>
                                 <input
                                     id="institution_name"
@@ -348,12 +348,12 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                     className={inputClass(profileForm.errors.institution_name)}
                                 />
                                 {profileForm.errors.institution_name && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">{profileForm.errors.institution_name}</p>
+                                    <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.institution_name}</p>
                                 )}
                             </div>
 
                             <div className="grid gap-2">
-                                <label htmlFor="address" className="text-xs font-semibold text-[#404751]/70 pl-1 uppercase tracking-[0.03em]">
+                                <label htmlFor="address" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
                                     Alamat
                                 </label>
                                 <textarea
@@ -365,14 +365,14 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                     className={`${inputClass(profileForm.errors.address)} resize-none`}
                                 />
                                 {profileForm.errors.address && (
-                                    <p className="text-sm font-medium text-red-500 mt-1 pl-1">{profileForm.errors.address}</p>
+                                    <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.address}</p>
                                 )}
                             </div>
 
                             <button
                                 type="submit"
                                 disabled={profileForm.processing}
-                                className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {profileForm.processing && <Spinner className="w-4 h-4" />}
                                 {profileForm.processing ? 'MENYIMPAN...' : 'SIMPAN DATA DIRI'}

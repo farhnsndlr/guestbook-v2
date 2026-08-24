@@ -26,6 +26,7 @@ function fbSetup(string $visitStatus = 'Completed'): array
         'visit_source' => 'Walk-in', 'visit_status' => $visitStatus,
         'completed_at' => $visitStatus === 'Completed' ? now() : null,
     ]);
+
     return [$visit];
 }
 
@@ -110,7 +111,8 @@ test('admin can view feedback list', function () {
 
 test('admin can delete feedback', function () {
     $admin = User::factory()->create();
-    $admin->email_verified_at = now(); $admin->save();
+    $admin->email_verified_at = now();
+    $admin->save();
     $admin->assignRole(RoleName::ADMINISTRATOR);
     [$visit] = fbSetup('Completed');
     $feedback = Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 4]);

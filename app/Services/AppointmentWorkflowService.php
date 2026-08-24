@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\AppointmentLogActorType;
 use App\Models\Appointment;
 use App\Models\AppointmentLog;
 use Illuminate\Support\Facades\DB;

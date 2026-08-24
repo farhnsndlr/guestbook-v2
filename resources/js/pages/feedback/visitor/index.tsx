@@ -67,12 +67,12 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                 {[1, 2, 3, 4, 5].map((star) => (
                     <Star
                         key={star}
-                        className={`w-4 h-4 ${star <= count ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}
+                        className={`w-4 h-4 ${star <= count ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`}
                         strokeWidth={1.5}
                     />
                 ))}
             </span>
-            <span className="text-xs text-[#404751]">{count}/5</span>
+            <span className="text-xs text-muted-foreground">{count}/5</span>
         </span>
     );
 
@@ -131,29 +131,29 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
 
             <div className="w-full min-w-0 max-w-4xl mx-auto flex flex-col p-3 sm:p-6 md:p-8">
                 <div className="mb-6 sm:mb-8">
-                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#0d1c2e] tracking-tight mb-2">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight mb-2">
                         Feedback Pengunjung
                     </h1>
-                    <p className="text-[#404751]">
+                    <p className="text-muted-foreground">
                         Berikan penilaian dan saran Anda setelah kunjungan selesai.
                     </p>
                 </div>
 
                 <div className="flex flex-col gap-6 sm:gap-8">
                     {/* ── SECTION A: Feedback Saya ── */}
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40">
+                    <div className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-border">
                         <div className="mb-5">
-                            <h2 className="text-lg font-bold text-[#0d1c2e] mb-1">Feedback Saya</h2>
-                            <p className="text-sm text-[#404751]">Riwayat penilaian dan masukan yang telah Anda berikan.</p>
+                            <h2 className="text-lg font-bold text-foreground mb-1">Feedback Saya</h2>
+                            <p className="text-sm text-muted-foreground">Riwayat penilaian dan masukan yang telah Anda berikan.</p>
                         </div>
 
                         {(!feedback.data || feedback.data.length === 0) ? (
                             <div className="flex flex-col items-center text-center py-6">
-                                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/40 text-[#404751]/40 mb-3">
+                                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-card neo-sunken flex items-center justify-center border border-border text-muted-foreground/40 mb-3">
                                     <MessageSquare className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
                                 </div>
-                                <h3 className="text-base font-bold text-[#0d1c2e] mb-1">Belum Ada Feedback</h3>
-                                <p className="text-sm text-[#404751] max-w-sm">
+                                <h3 className="text-base font-bold text-foreground mb-1">Belum Ada Feedback</h3>
+                                <p className="text-sm text-muted-foreground max-w-sm">
                                     Anda belum memberikan feedback untuk kunjungan yang telah selesai.
                                 </p>
                             </div>
@@ -163,24 +163,24 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                                     <Link
                                         key={fb.id}
                                         href={show({ feedback: fb.id }).url}
-                                        className="block bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 p-4 sm:p-5 hover:border-[#067ac1]/20 hover:shadow-neo-subtle transition-all group"
+                                        className="block bg-card neo-sunken rounded-xl border border-border p-4 sm:p-5 hover:border-primary/20 hover:shadow-neo-subtle transition-all group"
                                     >
                                         <div className="flex items-start justify-between gap-4">
                                             <div className="flex-1 min-w-0">
                                                 {renderStars(fb.rating)}
-                                                <h4 className="font-semibold text-[#0d1c2e] text-sm sm:text-base mt-2 mb-1">
+                                                <h4 className="font-semibold text-foreground text-sm sm:text-base mt-2 mb-1">
                                                     {fb.visit?.service?.name ?? '-'}
                                                 </h4>
-                                                <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-xs text-[#404751]/70">
+                                                <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-xs text-muted-foreground/70">
                                                     <span className="flex items-center gap-1"><User className="w-3 h-3" />{fb.visit?.staff?.name ?? '-'}</span>
-                                                    <span className="hidden sm:inline text-[#404751]/30">·</span>
+                                                    <span className="hidden sm:inline text-muted-foreground/30">·</span>
                                                     <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDate(fb.submitted_at)}</span>
                                                 </div>
                                                 {fb.comment && (
-                                                    <p className="text-xs text-[#404751]/60 mt-1.5 line-clamp-2">{fb.comment}</p>
+                                                    <p className="text-xs text-muted-foreground/60 mt-1.5 line-clamp-2">{fb.comment}</p>
                                                 )}
                                             </div>
-                                            <div className="shrink-0 flex items-center text-[#404751]/30 group-hover:text-[#067ac1] transition-colors pt-1">
+                                            <div className="shrink-0 flex items-center text-muted-foreground/30 group-hover:text-primary transition-colors pt-1">
                                                 <ChevronRight className="w-4 h-4" />
                                             </div>
                                         </div>
@@ -193,13 +193,13 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                             <div className="flex items-center justify-center gap-1 mt-6">
                                 {feedback.links?.map((link, i) => {
                                     if (!link.url) return (
-                                        <span key={i} className="inline-flex items-center justify-center w-8 h-8 text-xs text-[#404751]/30 select-none" dangerouslySetInnerHTML={{ __html: link.label }} />
+                                        <span key={i} className="inline-flex items-center justify-center w-8 h-8 text-xs text-muted-foreground/30 select-none" dangerouslySetInnerHTML={{ __html: link.label }} />
                                     );
                                     return (
                                         <Link
                                             key={i}
                                             href={link.url}
-                                            className={`inline-flex items-center justify-center min-w-[2rem] h-8 px-2 text-xs rounded-lg transition-colors ${link.active ? 'bg-[#067ac1] text-white font-semibold' : 'text-[#404751] hover:bg-[#067ac1]/10'}`}
+                                            className={`inline-flex items-center justify-center min-w-[2rem] h-8 px-2 text-xs rounded-lg transition-colors ${link.active ? 'bg-primary text-primary-foreground font-semibold' : 'text-muted-foreground hover:bg-primary/10'}`}
                                             dangerouslySetInnerHTML={{ __html: link.label }}
                                             preserveScroll
                                         />
@@ -210,19 +210,19 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                     </div>
 
                     {/* ── SECTION B: Berikan Feedback ── */}
-                    <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40">
+                    <div className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-border">
                         <div className="mb-5">
-                            <h2 className="text-lg font-bold text-[#0d1c2e] mb-1">Berikan Feedback</h2>
-                            <p className="text-sm text-[#404751]">Bagikan pengalaman Anda setelah kunjungan selesai.</p>
+                            <h2 className="text-lg font-bold text-foreground mb-1">Berikan Feedback</h2>
+                            <p className="text-sm text-muted-foreground">Bagikan pengalaman Anda setelah kunjungan selesai.</p>
                         </div>
 
                         {eligibleVisits.length === 0 ? (
                             <div className="flex flex-col items-center text-center py-6">
-                                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/40 text-[#404751]/40 mb-3">
+                                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-card neo-sunken flex items-center justify-center border border-border text-muted-foreground/40 mb-3">
                                     <CheckCircle className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
                                 </div>
-                                <h3 className="text-base font-bold text-[#0d1c2e] mb-1">Semua Kunjungan Sudah Dinilai</h3>
-                                <p className="text-sm text-[#404751] max-w-sm">
+                                <h3 className="text-base font-bold text-foreground mb-1">Semua Kunjungan Sudah Dinilai</h3>
+                                <p className="text-sm text-muted-foreground max-w-sm">
                                     Belum ada kunjungan selesai yang menunggu feedback.
                                 </p>
                             </div>
@@ -231,22 +231,22 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                                 {eligibleVisits.map((visit) => (
                                     <div
                                         key={visit.id}
-                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 p-4 sm:p-5"
+                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card neo-sunken rounded-xl border border-border p-4 sm:p-5"
                                     >
                                         <div className="flex-1 min-w-0">
-                                            <h4 className="font-semibold text-[#0d1c2e] text-sm sm:text-base mb-1">
+                                            <h4 className="font-semibold text-foreground text-sm sm:text-base mb-1">
                                                 {visit.service?.name ?? '-'}
                                             </h4>
-                                            <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-xs text-[#404751]/70">
+                                            <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-xs text-muted-foreground/70">
                                                 <span className="flex items-center gap-1"><User className="w-3 h-3" />{visit.staff?.name ?? '-'}</span>
-                                                <span className="hidden sm:inline text-[#404751]/30">·</span>
+                                                <span className="hidden sm:inline text-muted-foreground/30">·</span>
                                                 <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDate(visit.completed_at)} · {formatTime(visit.completed_at)}</span>
                                             </div>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => openForm(visit)}
-                                            className="shrink-0 inline-flex items-center justify-center h-10 px-5 bg-[#067ac1] text-white neo-raised rounded-xl text-xs font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all"
+                                            className="shrink-0 inline-flex items-center justify-center h-10 px-5 bg-primary text-primary-foreground neo-raised rounded-xl text-xs font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all"
                                         >
                                             Berikan Feedback
                                         </button>
@@ -267,17 +267,17 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
             >
                 {/* Visit context */}
                 {formVisit && (
-                    <div className="w-full space-y-2 text-sm text-[#404751] mb-6 text-left bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 p-4">
-                        <div className="flex justify-between"><span className="text-[#404751]/70">Layanan</span><span className="font-medium">{formVisit.service?.name ?? '-'}</span></div>
-                        <div className="flex justify-between"><span className="text-[#404751]/70">Pegawai</span><span className="font-medium">{formVisit.staff?.name ?? '-'}</span></div>
-                        <div className="flex justify-between"><span className="text-[#404751]/70">Tanggal</span><span className="font-medium">{formVisit.completed_at ? formatDate(formVisit.completed_at) : '-'}</span></div>
+                    <div className="w-full space-y-2 text-sm text-muted-foreground mb-6 text-left bg-card neo-sunken rounded-xl border border-border p-4">
+                        <div className="flex justify-between"><span className="text-muted-foreground/70">Layanan</span><span className="font-medium text-foreground">{formVisit.service?.name ?? '-'}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground/70">Pegawai</span><span className="font-medium text-foreground">{formVisit.staff?.name ?? '-'}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground/70">Tanggal</span><span className="font-medium text-foreground">{formVisit.completed_at ? formatDate(formVisit.completed_at) : '-'}</span></div>
                     </div>
                 )}
 
                 {/* Rating (keyboard-accessible slider) */}
                 <div className="w-full mb-5">
-                    <span id="fb-rating-label" className="text-xs font-semibold text-[#404751]/70 pl-1 mb-2 block text-left">
-                        Penilaian <span className="text-red-400">*</span>
+                    <span id="fb-rating-label" className="text-xs font-semibold text-muted-foreground/70 pl-1 mb-2 block text-left">
+                        Penilaian <span className="text-destructive">*</span>
                     </span>
                     <div
                         ref={ratingRef}
@@ -291,7 +291,7 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                         aria-disabled={processing}
                         onKeyDown={(e) => onRatingKey(e.key, rating, setRatingValue)}
                         onClick={() => ratingRef.current?.focus()}
-                        className="flex items-center justify-center gap-1.5 mb-2 py-1 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
+                        className="flex items-center justify-center gap-1.5 mb-2 py-1 rounded-xl focus:outline-none focus:ring-2 focus:ring-ring"
                     >
                         {[1, 2, 3, 4, 5].map((star) => (
                             <Star
@@ -300,7 +300,7 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                                 onMouseLeave={() => setHoverRating(0)}
                                 onClick={() => setRatingValue(star)}
                                 className={`w-8 h-8 sm:w-10 sm:h-10 transition-colors ${
-                                    star <= (hoverRating || rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'
+                                    star <= (hoverRating || rating) ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'
                                 }`}
                                 strokeWidth={1.5}
                             />
@@ -308,16 +308,16 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                     </div>
                     <p className="text-xs font-medium text-amber-600 min-h-4">{rating > 0 ? ratingLabels[rating] : ''}</p>
                     {clientError && (
-                        <p className="text-sm font-medium text-red-500 mt-2">{clientError}</p>
+                        <p className="text-sm font-medium text-destructive mt-2">{clientError}</p>
                     )}
                     {errors.rating && (
-                        <p className="text-sm font-medium text-red-500 mt-2">{errors.rating}</p>
+                        <p className="text-sm font-medium text-destructive mt-2">{errors.rating}</p>
                     )}
                 </div>
 
                 {/* Comment */}
                 <div className="w-full mb-6 text-left">
-                    <label htmlFor="fb-comment" className="text-xs font-semibold text-[#404751]/70 pl-1 mb-2 block">
+                    <label htmlFor="fb-comment" className="text-xs font-semibold text-muted-foreground/70 pl-1 mb-2 block">
                         Komentar atau Saran
                     </label>
                     <textarea
@@ -328,11 +328,11 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                         disabled={processing}
                         maxLength={5000}
                         placeholder="Ceritakan pengalaman atau saran Anda (opsional)"
-                        className="w-full bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all resize-none"
+                        className="w-full bg-card text-foreground placeholder:text-muted-foreground/60 neo-sunken rounded-xl border border-border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all resize-none"
                     />
-                    <p className="text-xs text-[#404751]/40 text-right mt-1">{comment.length} / 5000</p>
+                    <p className="text-xs text-muted-foreground/40 text-right mt-1">{comment.length} / 5000</p>
                     {errors.comment && (
-                        <p className="text-sm font-medium text-red-500 mt-1">
+                        <p className="text-sm font-medium text-destructive mt-1">
                             {typeof errors.comment === 'string' && errors.comment.includes('5000') ? 'Komentar tidak boleh lebih dari 5000 karakter.' : errors.comment}
                         </p>
                     )}
@@ -350,18 +350,18 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                 processing={processing}
                 processingLabel="Mengirim..."
             >
-                <div className="w-full space-y-3 text-sm text-[#404751] mb-6 text-left">
-                    <div className="flex justify-between border-b border-white/30 pb-2">
-                        <span className="text-[#404751]/70">Rating</span>
+                <div className="w-full space-y-3 text-sm text-muted-foreground mb-6 text-left">
+                    <div className="flex justify-between border-b border-border pb-2">
+                        <span className="text-muted-foreground/70">Rating</span>
                         <span className="flex items-center gap-0.5">
                             {renderStars(rating)}
                             <span className="ml-1 font-medium text-amber-600">{ratingLabels[rating]}</span>
                         </span>
                     </div>
                     {comment && (
-                        <div className="border-b border-white/30 pb-2">
-                            <span className="text-[#404751]/70 block mb-1">Komentar</span>
-                            <p className="text-[#0d1c2e] whitespace-pre-wrap break-words">{comment}</p>
+                        <div className="border-b border-border pb-2">
+                            <span className="text-muted-foreground/70 block mb-1">Komentar</span>
+                            <p className="text-foreground whitespace-pre-wrap break-words">{comment}</p>
                         </div>
                     )}
                 </div>

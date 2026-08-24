@@ -202,7 +202,7 @@ test('unlinked staff gets empty appointment and visit indexes', function () {
 });
 
 test('staff can view and mutate own appointment', function () {
-    [$staffA, , , ] = isolationSetup();
+    [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
 
     $appointmentA = Appointment::factory()->create([
@@ -353,7 +353,7 @@ test('front office retains global visit list', function () {
 });
 
 test('staff can view and mutate own visit', function () {
-    [$staffA, , , ] = isolationSetup();
+    [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
 
     $visitA = Visit::factory()->create([
@@ -391,7 +391,7 @@ test('administrator retains global appointment and visit access', function () {
 });
 
 test('staff cannot delete any visit, including own', function () {
-    [$staffA, , , ] = isolationSetup();
+    [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
 
     $visitA = Visit::factory()->create([
@@ -407,7 +407,7 @@ test('staff cannot delete any visit, including own', function () {
 });
 
 test('index can props match the capability contract per role', function () {
-    [$staffA, , , ] = isolationSetup();
+    [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
 
     // Staff: create=false, update=true (service owner), delete=false.
@@ -429,7 +429,7 @@ test('index can props match the capability contract per role', function () {
 });
 
 test('staff update of own visit requires manage permission', function () {
-    [$staffA, , , ] = isolationSetup();
+    [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
 
     $visitA = Visit::factory()->create([

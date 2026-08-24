@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\RoleName;
 use App\Models\Staff;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 class UserEnrollmentService
@@ -35,7 +36,7 @@ class UserEnrollmentService
 
                 return $user->fresh();
             });
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             // Unique-constraint race: another request linked this Staff profile
             // between our read and write. The transaction rolls back, so no
             // partial state remains. Surface the same friendly error.
@@ -145,7 +146,7 @@ class UserEnrollmentService
         });
     }
 
-    private function isUniqueViolation(\Illuminate\Database\QueryException $e): bool
+    private function isUniqueViolation(QueryException $e): bool
     {
         return str_contains($e->getMessage(), 'unique') || $e->getCode() === '23000';
     }

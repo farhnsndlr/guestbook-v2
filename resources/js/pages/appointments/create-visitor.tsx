@@ -144,7 +144,7 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
             >
                 <Link
                     href="/appointments"
-                    className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 mb-4"
+                    className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-ring mb-4 hover:bg-primary/90"
                 >
                     Lihat Janji Temu
                 </Link>
@@ -161,29 +161,29 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                 processingLabel="Mengajukan..."
                 icon={<CalendarPlus className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />}
             >
-                <div className="w-full space-y-3 text-sm text-[#404751] mb-6">
-                    <div className="flex justify-between border-b border-white/30 pb-2">
-                        <span className="text-[#404751]/70">Layanan</span>
-                        <span className="font-semibold text-right">{selectedService?.name ?? '-'}</span>
+                <div className="w-full space-y-3 text-sm text-muted-foreground mb-6">
+                    <div className="flex justify-between border-b border-border pb-2">
+                        <span className="text-muted-foreground/70">Layanan</span>
+                        <span className="font-semibold text-right text-foreground">{selectedService?.name ?? '-'}</span>
                     </div>
-                    <div className="flex justify-between border-b border-white/30 pb-2">
-                        <span className="text-[#404751]/70">Pegawai</span>
-                        <span className="font-semibold text-right">{selectedStaff?.name ?? '-'}</span>
+                    <div className="flex justify-between border-b border-border pb-2">
+                        <span className="text-muted-foreground/70">Pegawai</span>
+                        <span className="font-semibold text-right text-foreground">{selectedStaff?.name ?? '-'}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span className="text-[#404751]/70">Tanggal/Waktu</span>
-                        <span className="font-semibold text-right">{formatDateTime(data.scheduled_at)}</span>
+                        <span className="text-muted-foreground/70">Tanggal/Waktu</span>
+                        <span className="font-semibold text-right text-foreground">{formatDateTime(data.scheduled_at)}</span>
                     </div>
                 </div>
             </VisitorConfirmModal>
             {/* Main Form */}
             <div className="w-full min-w-0 max-w-3xl mx-auto flex flex-col p-3 sm:p-6 md:p-8">
-                <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 border border-white/40 flex-1">
+                <div className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 border border-border flex-1">
                     <div className="flex items-start mb-6 relative">
                         <div className="shrink-0 -ml-2 -mt-1 relative z-10">
                             <Link
                                 href="/dashboard"
-                                className="inline-flex w-10 h-10 items-center justify-center rounded-full bg-[#f0f2f5] text-[#404751] hover:text-[#067ac1] neo-raised hover:shadow-neo-subtle active:neo-recessed transition-all focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30"
+                                className="inline-flex w-10 h-10 items-center justify-center rounded-full bg-card text-muted-foreground hover:text-primary neo-raised hover:shadow-neo-subtle active:neo-recessed transition-all focus:outline-none focus:ring-2 focus:ring-ring"
                                 aria-label="Kembali"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -193,75 +193,75 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                             </Link>
                         </div>
                         <div className="flex-1 space-y-1 pt-1 -ml-8 pr-2 text-center">
-                            <h2 className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight">
+                            <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                                 Ajukan Janji Temu
                             </h2>
-                            <p className="text-sm text-[#404751] px-4">
+                            <p className="text-sm text-muted-foreground px-4">
                                 Lengkapi data berikut untuk mengajukan jadwal pertemuan dengan pegawai.
                             </p>
                         </div>
                     </div>
                             {/* Server Error Banner */}
                             {serverError && (
-                                <div className="mb-6 p-4 rounded-xl bg-red-50 text-red-600 text-sm border border-red-100 text-center font-medium shadow-sm">
+                                <div className="mb-6 p-4 rounded-xl bg-destructive/10 text-destructive text-sm border border-destructive/20 text-center font-medium shadow-sm">
                                     {serverError}
                                 </div>
                             )}
                             <form onSubmit={handleOpenConfirm} className="flex flex-col gap-5">
                                 {/* Informasi Pengunjung (read-only, from profile) */}
-                                <div className="rounded-xl border border-white/40 bg-[#f0f2f5] neo-sunken p-4">
+                                <div className="rounded-xl border border-border bg-card neo-sunken p-4">
                                     <div className="flex items-center justify-between mb-3">
-                                        <h3 className="text-sm font-semibold text-[#0d1c2e]">
+                                        <h3 className="text-sm font-semibold text-foreground">
                                             Informasi Pengunjung
                                         </h3>
                                         <Link
                                             href="/settings/profile"
-                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#067ac1] hover:underline"
+                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                                         >
                                             <Lock className="w-3 h-3" />
                                             Ubah dari Profil
                                         </Link>
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
-                                            <span className="text-xs text-[#404751]/70">Nama</span>
-                                            <span className="font-medium text-[#0d1c2e] truncate">{visitor.name}</span>
+                                        <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
+                                            <span className="text-xs text-muted-foreground/70">Nama</span>
+                                            <span className="font-medium text-foreground truncate">{visitor.name}</span>
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
-                                            <span className="text-xs text-[#404751]/70">Jenis Kelamin</span>
-                                            <span className="font-medium text-[#0d1c2e]">
+                                        <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
+                                            <span className="text-xs text-muted-foreground/70">Jenis Kelamin</span>
+                                            <span className="font-medium text-foreground">
                                                 {visitor.gender === 'L' ? 'Laki-laki' : visitor.gender === 'P' ? 'Perempuan' : '-'}
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
-                                            <span className="text-xs text-[#404751]/70">Jenis Identitas</span>
-                                            <span className="font-medium text-[#0d1c2e]">{visitor.identification_type ?? '-'}</span>
+                                        <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
+                                            <span className="text-xs text-muted-foreground/70">Jenis Identitas</span>
+                                            <span className="font-medium text-foreground">{visitor.identification_type ?? '-'}</span>
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
-                                            <span className="text-xs text-[#404751]/70">Nomor Identitas</span>
-                                            <span className="font-medium text-[#0d1c2e] truncate font-mono">{visitor.identification_number ?? '-'}</span>
+                                        <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
+                                            <span className="text-xs text-muted-foreground/70">Nomor Identitas</span>
+                                            <span className="font-medium text-foreground truncate font-mono">{visitor.identification_number ?? '-'}</span>
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
-                                            <span className="text-xs text-[#404751]/70">Nomor Telepon</span>
-                                            <span className="font-medium text-[#0d1c2e]">{visitor.phone}</span>
+                                        <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
+                                            <span className="text-xs text-muted-foreground/70">Nomor Telepon</span>
+                                            <span className="font-medium text-foreground">{visitor.phone}</span>
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 border-b border-white/40 pb-1.5">
-                                            <span className="text-xs text-[#404751]/70">Instansi</span>
-                                            <span className="font-medium text-[#0d1c2e] truncate">{visitor.institution_name ?? '-'}</span>
+                                        <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
+                                            <span className="text-xs text-muted-foreground/70">Instansi</span>
+                                            <span className="font-medium text-foreground truncate">{visitor.institution_name ?? '-'}</span>
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 sm:col-span-2 border-b border-white/40 pb-1.5">
-                                            <span className="text-xs text-[#404751]/70">Alamat</span>
-                                            <span className="font-medium text-[#0d1c2e] text-right break-words max-w-[60%]">{visitor.address || '-'}</span>
+                                        <div className="flex items-center justify-between gap-2 sm:col-span-2 border-b border-border pb-1.5">
+                                            <span className="text-xs text-muted-foreground/70">Alamat</span>
+                                            <span className="font-medium text-foreground text-right break-words max-w-[60%]">{visitor.address || '-'}</span>
                                         </div>
                                     </div>
-                                    <p className="mt-3 text-[11px] text-[#404751]/60">
+                                    <p className="mt-3 text-[11px] text-muted-foreground/60">
                                         Data ini diambil dari profil Anda dan tidak dapat diubah di sini.
                                     </p>
                                 </div>
                                 {/* Layanan */}
                                 <div className="grid gap-2">
-                                    <label htmlFor="service_id" className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                        Layanan <span className="text-red-400">*</span>
+                                    <label htmlFor="service_id" className="text-xs font-semibold text-muted-foreground/70 pl-1">
+                                        Layanan <span className="text-destructive">*</span>
                                     </label>
                                     <select
                                         id="service_id"
@@ -272,7 +272,7 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                             setServerError(null);
                                             clearErrors();
                                         }}
-                                        className={`w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${translatedErrors.service_id ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                        className={`w-full bg-card neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.service_id ? 'border-destructive/50 focus:ring-destructive/20' : 'border-border'}`}
                                         aria-invalid={translatedErrors.service_id ? 'true' : 'false'}
                                     >
                                         <option value="">Pilih layanan...</option>
@@ -283,13 +283,13 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                         ))}
                                     </select>
                                     {translatedErrors.service_id && (
-                                        <p className="text-sm font-medium text-red-500 mt-1">{translatedErrors.service_id}</p>
+                                        <p className="text-sm font-medium text-destructive mt-1">{translatedErrors.service_id}</p>
                                     )}
                                 </div>
                                 {/* Pegawai */}
                                 <div className="grid gap-2">
-                                    <label htmlFor="staff_id" className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                        Pegawai yang Dituju <span className="text-red-400">*</span>
+                                    <label htmlFor="staff_id" className="text-xs font-semibold text-muted-foreground/70 pl-1">
+                                        Pegawai yang Dituju <span className="text-destructive">*</span>
                                     </label>
                                     <select
                                         id="staff_id"
@@ -300,7 +300,7 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                             clearErrors();
                                         }}
                                         disabled={!data.service_id || filteredStaff.length === 0}
-                                        className={`w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${translatedErrors.staff_id ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'} disabled:opacity-50 disabled:cursor-not-allowed`}
+                                        className={`w-full bg-card neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.staff_id ? 'border-destructive/50 focus:ring-destructive/20' : 'border-border'} disabled:opacity-50 disabled:cursor-not-allowed`}
                                         aria-invalid={translatedErrors.staff_id ? 'true' : 'false'}
                                     >
                                         <option value="">
@@ -317,13 +317,13 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                         ))}
                                     </select>
                                     {translatedErrors.staff_id && (
-                                        <p className="text-sm font-medium text-red-500 mt-1">{translatedErrors.staff_id}</p>
+                                        <p className="text-sm font-medium text-destructive mt-1">{translatedErrors.staff_id}</p>
                                     )}
                                 </div>
                                 {/* Tujuan/Keperluan */}
                                 <div className="grid gap-2">
-                                    <label htmlFor="purpose" className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                        Tujuan / Keperluan <span className="text-red-400">*</span>
+                                    <label htmlFor="purpose" className="text-xs font-semibold text-muted-foreground/70 pl-1">
+                                        Tujuan / Keperluan <span className="text-destructive">*</span>
                                     </label>
                                     <input
                                         id="purpose"
@@ -331,16 +331,16 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                         placeholder="Misal: Konsultasi akademik"
                                         value={data.purpose}
                                         onChange={(e) => setData('purpose', e.target.value)}
-                                        className={`w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${translatedErrors.purpose ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                        className={`w-full bg-card neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.purpose ? 'border-destructive/50 focus:ring-destructive/20' : 'border-border'}`}
                                     />
                                     {translatedErrors.purpose && (
-                                        <p className="text-sm font-medium text-red-500 mt-1">{translatedErrors.purpose}</p>
+                                        <p className="text-sm font-medium text-destructive mt-1">{translatedErrors.purpose}</p>
                                     )}
                                 </div>
                                 {/* Keterangan */}
                                 <div className="grid gap-2">
-                                    <label htmlFor="description" className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                        Keterangan <span className="text-xs text-[#404751]/40">(Opsional)</span>
+                                    <label htmlFor="description" className="text-xs font-semibold text-muted-foreground/70 pl-1">
+                                        Keterangan <span className="text-xs text-muted-foreground/60">(Opsional)</span>
                                     </label>
                                     <textarea
                                         id="description"
@@ -348,13 +348,13 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                         placeholder="Detail keperluan..."
                                         value={data.description}
                                         onChange={(e) => setData('description', e.target.value)}
-                                        className="w-full bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all resize-none"
+                                        className="w-full bg-card neo-sunken rounded-xl border border-border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all resize-none"
                                     />
                                 </div>
                                 {/* Jadwal */}
                                 <div className="grid gap-2">
-                                    <label htmlFor="scheduled_at" className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                        Jadwal Pertemuan <span className="text-red-400">*</span>
+                                    <label htmlFor="scheduled_at" className="text-xs font-semibold text-muted-foreground/70 pl-1">
+                                        Jadwal Pertemuan <span className="text-destructive">*</span>
                                     </label>
                                     <input
                                         id="scheduled_at"
@@ -365,26 +365,27 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                             setServerError(null);
                                             clearErrors();
                                         }}
-                                        className={`w-full bg-[#f0f2f5] neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#067ac1]/20 transition-all ${translatedErrors.scheduled_at ? 'border-red-300 focus:ring-red-500/20' : 'border-white/40'}`}
+                                        className={`w-full bg-card neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.scheduled_at ? 'border-destructive/50 focus:ring-destructive/20' : 'border-border'}`}
                                         aria-invalid={translatedErrors.scheduled_at ? 'true' : 'false'}
                                     />
                                     {translatedErrors.scheduled_at && (
-                                        <p className="text-sm font-medium text-red-500 mt-1">{translatedErrors.scheduled_at}</p>
+                                        <p className="text-sm font-medium text-destructive mt-1">{translatedErrors.scheduled_at}</p>
                                     )}
                                 </div>
                                 {/* Dokumen Pendukung */}
                                 <div className="grid gap-2">
-                                    <label htmlFor="letter" className="text-xs font-semibold text-[#404751]/70 pl-1">
-                                        Surat Tugas <span className="text-red-400">*</span>
+                                    <label htmlFor="letter" className="text-xs font-semibold text-muted-foreground/70 pl-1">
+                                        Surat Tugas <span className="text-destructive">*</span>
                                     </label>
-                                    <p className="text-[11px] text-[#404751]/50 pl-1 -mt-1">
+                                    <p className="text-[11px] text-muted-foreground/60 pl-1 -mt-1">
                                         Unggah surat tugas dalam format PDF, maksimal 10 MB.
                                     </p>
                                     {!letterFile ? (
-                                        <label className="flex items-center gap-3 w-full bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3 text-sm cursor-pointer hover:border-[#067ac1]/30 transition-colors">
-                                            <Upload className="w-4 h-4 text-[#404751]/60 shrink-0" />
-                                            <span className="text-[#404751]/60">Pilih File</span>
+                                        <label className="flex items-center gap-3 w-full bg-card neo-sunken rounded-xl border border-border px-4 py-3 text-sm cursor-pointer hover:border-primary/30 transition-colors">
+                                            <Upload className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                                            <span className="text-muted-foreground/60">Pilih File</span>
                                             <input
+                                                id="letter"
                                                 type="file"
                                                 accept="application/pdf"
                                                 className="hidden"
@@ -394,18 +395,18 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                             />
                                         </label>
                                     ) : (
-                                        <div className="flex items-center justify-between bg-[#f0f2f5] neo-sunken rounded-xl border border-white/40 px-4 py-3">
+                                        <div className="flex items-center justify-between bg-card neo-sunken rounded-xl border border-border px-4 py-3">
                                             <div className="flex items-center gap-3 min-w-0">
-                                                <FileText className="w-4 h-4 text-[#067ac1] shrink-0" />
-                                                <div className="text-sm text-[#404751] truncate">
-                                                    <span className="font-medium">{letterFile.name}</span>
-                                                    <span className="text-[#404751]/50 ml-2 text-xs">{formatFileSize(letterFile.size)}</span>
+                                                <FileText className="w-4 h-4 text-primary shrink-0" />
+                                                <div className="text-sm text-muted-foreground truncate">
+                                                    <span className="font-medium text-foreground">{letterFile.name}</span>
+                                                    <span className="text-muted-foreground/60 ml-2 text-xs">{formatFileSize(letterFile.size)}</span>
                                                 </div>
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={handleRemoveLetter}
-                                                className="shrink-0 ml-2 text-[#404751]/50 hover:text-red-500 transition-colors"
+                                                className="shrink-0 ml-2 text-muted-foreground/60 hover:text-destructive transition-colors"
                                                 aria-label="Hapus file"
                                             >
                                                 <X className="w-4 h-4" />
@@ -413,11 +414,11 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                         </div>
                                     )}
                                     {(translatedErrors.letter || letterError) && (
-                                        <p className="text-sm font-medium text-red-500 mt-1">
+                                        <p className="text-sm font-medium text-destructive mt-1">
                                             {translatedErrors.letter ?? letterError}
                                         </p>
                                     )}
-                                    <p className="text-[11px] text-[#404751]/50 pl-1">
+                                    <p className="text-[11px] text-muted-foreground/60 pl-1">
                                         Tidak memiliki surat tugas? Silakan menuju Front Desk di lantai utama gedung.
                                     </p>
                                 </div>
@@ -425,7 +426,7 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                     <button
                                         type="submit"
                                         disabled={processing || !isFormValid}
-                                        className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90"
                                     >
                                         {processing && <Spinner className="w-4 h-4" />}
                                         {processing ? 'MENGAJUKAN...' : 'AJUKAN JANJI TEMU'}

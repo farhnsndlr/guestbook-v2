@@ -1,9 +1,7 @@
 <?php
 
-use App\Enums\RoleName;
 use App\Models\Service;
 use App\Models\Staff;
-use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
@@ -323,4 +321,3 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
     $response->assertRedirect(route('guestbook.create'));
     $response->assertSessionHas('success');
 });
-

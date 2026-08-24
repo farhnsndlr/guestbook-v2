@@ -9,6 +9,7 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -20,6 +21,7 @@ function quickStaff(Service $service, User $user): Staff
 {
     $staff = Staff::factory()->create(['is_active' => true, 'user_id' => $user->id]);
     $staff->services()->attach($service->id);
+
     return $staff;
 }
 
@@ -158,7 +160,7 @@ test('successful quick action changes state and marks related notification read'
     ]);
 
     $notification = DatabaseNotification::forceCreate([
-        'id' => (string) \Illuminate\Support\Str::uuid(),
+        'id' => (string) Str::uuid(),
         'type' => 'appointment.created',
         'notifiable_type' => User::class,
         'notifiable_id' => $user->id,
@@ -316,7 +318,7 @@ test('reschedule marks related notification read and updates unread count', func
     ]);
 
     $notification = DatabaseNotification::forceCreate([
-        'id' => (string) \Illuminate\Support\Str::uuid(),
+        'id' => (string) Str::uuid(),
         'type' => 'appointment.created',
         'notifiable_type' => User::class,
         'notifiable_id' => $user->id,

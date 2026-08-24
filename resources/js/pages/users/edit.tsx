@@ -100,20 +100,20 @@ export default function UserEdit({
             <Head title={`Ubah ${user.name}`} />
 
             <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
-                <section className="neo-raised rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4">
+                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex items-center gap-3">
                         <Link
                             href={`/users/${user.id}`}
                             aria-label="Kembali ke Detail Pengguna"
-                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] hover:text-[#067ac1]"
+                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div className="min-w-0 flex-1">
-                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">
+                            <h1 className="truncate text-lg font-semibold text-foreground">
                                 Ubah Pengguna
                             </h1>
-                            <p className="truncate text-xs text-[#404751]">
+                            <p className="truncate text-xs text-muted-foreground">
                                 {user.email}
                             </p>
                         </div>
@@ -125,9 +125,9 @@ export default function UserEdit({
                     className="flex flex-col gap-4"
                     noValidate
                 >
-                    <section className="neo-raised rounded-xl border border-white/40 bg-[#f0f2f5] p-5">
-                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                            <UserPen className="h-4 w-4 text-[#067ac1]" />
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <UserPen className="h-4 w-4 text-primary" />
                             Informasi Akun
                         </h2>
 
@@ -135,7 +135,7 @@ export default function UserEdit({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="name"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
                                     Nama
                                 </Label>
@@ -147,7 +147,7 @@ export default function UserEdit({
                                         setData('name', e.target.value)
                                     }
                                     aria-invalid={Boolean(errors.name)}
-                                    className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                    className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
                                 <InputError message={errors.name} />
                             </div>
@@ -155,7 +155,7 @@ export default function UserEdit({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="email"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
                                     Email
                                 </Label>
@@ -167,7 +167,7 @@ export default function UserEdit({
                                         setData('email', e.target.value)
                                     }
                                     aria-invalid={Boolean(errors.email)}
-                                    className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                    className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -175,7 +175,7 @@ export default function UserEdit({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="role"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
                                     Role
                                 </Label>
@@ -186,7 +186,7 @@ export default function UserEdit({
                                 >
                                     <SelectTrigger
                                         id="role"
-                                        className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                                        className="h-11 w-full rounded-xl border border-border bg-card text-sm disabled:cursor-not-allowed disabled:opacity-60"
                                     >
                                         <SelectValue />
                                     </SelectTrigger>
@@ -205,7 +205,7 @@ export default function UserEdit({
                                     </SelectContent>
                                 </Select>
                                 {isAdminTarget && (
-                                    <p className="text-xs text-[#404751]/70">
+                                    <p className="text-xs text-muted-foreground/70">
                                         Role Administrator tidak dapat diubah.
                                     </p>
                                 )}
@@ -216,7 +216,7 @@ export default function UserEdit({
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="staff_id"
-                                        className="text-sm font-semibold text-[#404751]"
+                                        className="text-sm font-semibold text-muted-foreground"
                                     >
                                         Profil Pegawai
                                     </Label>
@@ -228,7 +228,7 @@ export default function UserEdit({
                                     >
                                         <SelectTrigger
                                             id="staff_id"
-                                            className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm"
+                                            className="h-11 w-full rounded-xl border border-border bg-card text-sm"
                                         >
                                             <SelectValue placeholder="Pilih profil pegawai..." />
                                         </SelectTrigger>
@@ -253,14 +253,14 @@ export default function UserEdit({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="password"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
                                     Password Baru{' '}
-                                    <span className="font-normal text-[#404751]/70">
+                                    <span className="font-normal text-muted-foreground/70">
                                         (Opsional)
                                     </span>
                                 </Label>
-                                <div className="rounded-xl border border-white/40 bg-[#f0f2f5]">
+                                <div className="rounded-xl border border-border bg-card">
                                     <PasswordInput
                                         id="password"
                                         value={data.password}
@@ -279,11 +279,11 @@ export default function UserEdit({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="password_confirmation"
-                                    className="text-sm font-semibold text-[#404751]"
+                                    className="text-sm font-semibold text-muted-foreground"
                                 >
                                     Konfirmasi Password
                                 </Label>
-                                <div className="rounded-xl border border-white/40 bg-[#f0f2f5]">
+                                <div className="rounded-xl border border-border bg-card">
                                     <PasswordInput
                                         id="password_confirmation"
                                         value={data.password_confirmation}
@@ -309,27 +309,27 @@ export default function UserEdit({
                     </section>
 
                     {hasProfile && (
-                        <section className="neo-raised rounded-xl border border-white/40 bg-[#f0f2f5] p-5">
-                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#0d1c2e]">
-                                <Building2 className="h-4 w-4 text-[#067ac1]" />
+                        <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <Building2 className="h-4 w-4 text-primary" />
                                 Informasi Pribadi
                             </h2>
 
                             <div className="flex flex-col gap-4">
                                 {isStaff ? (
                                     <>
-                                        <p className="text-xs text-[#404751]/70">
+                                        <p className="text-xs text-muted-foreground/70">
                                             Data pegawai (nama, email, nomor telepon)
                                             merupakan data master dan dikelola pada menu{' '}
                                             <Link
                                                 href={`/staff/${user.staff?.id}/edit`}
-                                                className="font-medium text-[#067ac1] hover:underline"
+                                                className="font-medium text-primary hover:underline"
                                             >
                                                 Master Data Pegawai
                                             </Link>
                                             .
                                         </p>
-                                        <div className="rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3 text-sm text-[#404751] neo-sunken">
+                                        <div className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground neo-sunken">
                                             {user.staff?.name}
                                             {user.staff?.email ? ` — ${user.staff.email}` : ''}
                                         </div>
@@ -340,7 +340,7 @@ export default function UserEdit({
                                             <div className="space-y-1.5">
                                                 <Label
                                                     htmlFor="phone"
-                                                    className="text-sm font-semibold text-[#404751]"
+                                                    className="text-sm font-semibold text-muted-foreground"
                                                 >
                                                     Nomor Telepon
                                                 </Label>
@@ -352,7 +352,7 @@ export default function UserEdit({
                                                         setData('phone', e.target.value)
                                                     }
                                                     aria-invalid={Boolean(errors.phone)}
-                                                    className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                                    className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                                 />
                                                 <InputError message={errors.phone} />
                                             </div>
@@ -360,7 +360,7 @@ export default function UserEdit({
                                             <div className="space-y-1.5">
                                                 <Label
                                                     htmlFor="gender"
-                                                    className="text-sm font-semibold text-[#404751]"
+                                                    className="text-sm font-semibold text-muted-foreground"
                                                 >
                                                     Jenis Kelamin
                                                 </Label>
@@ -372,7 +372,7 @@ export default function UserEdit({
                                                 >
                                                     <SelectTrigger
                                                         id="gender"
-                                                        className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm"
+                                                        className="h-11 w-full rounded-xl border border-border bg-card text-sm"
                                                     >
                                                         <SelectValue
                                                             placeholder={
@@ -400,7 +400,7 @@ export default function UserEdit({
                                         <div className="space-y-1.5">
                                             <Label
                                                 htmlFor="institution_name"
-                                                className="text-sm font-semibold text-[#404751]"
+                                                className="text-sm font-semibold text-muted-foreground"
                                             >
                                                 Instansi / Institusi
                                             </Label>
@@ -417,7 +417,7 @@ export default function UserEdit({
                                                 aria-invalid={Boolean(
                                                     errors.institution_name,
                                                 )}
-                                                className="h-11 w-full rounded-xl border border-white/40 bg-[#f0f2f5] text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                                className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                             />
                                             <InputError
                                                 message={errors.institution_name}
@@ -427,7 +427,7 @@ export default function UserEdit({
                                         <div className="space-y-1.5">
                                             <Label
                                                 htmlFor="address"
-                                                className="text-sm font-semibold text-[#404751]"
+                                                className="text-sm font-semibold text-muted-foreground"
                                             >
                                                 Alamat
                                             </Label>
@@ -439,14 +439,14 @@ export default function UserEdit({
                                                     setData('address', e.target.value)
                                                 }
                                                 aria-invalid={Boolean(errors.address)}
-                                                className="h-auto w-full resize-none rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-3 text-sm text-[#0d1c2e] placeholder:text-[#404751]/50"
+                                                className="h-auto w-full resize-none rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-ring"
                                             />
                                             <InputError message={errors.address} />
                                         </div>
                                     </>
                                 )}
 
-                                <div className="rounded-lg border border-white/40 bg-[#f0f2f5] px-4 py-3 text-xs text-[#404751]/70 neo-sunken">
+                                <div className="rounded-lg border border-border bg-card px-4 py-3 text-xs text-muted-foreground/70 neo-sunken">
                                     Nomor identitas dan foto profil tidak dapat diubah
                                     melalui Manajemen Pengguna.
                                 </div>
@@ -457,14 +457,14 @@ export default function UserEdit({
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href={`/users/${user.id}`}
-                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-white/40 bg-[#f0f2f5] px-5 text-sm font-medium text-[#404751]"
+                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
                             Batal
                         </Link>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-[#067ac1] px-5 text-sm font-medium text-white hover:bg-[#067ac1]/90 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {processing ? (
                                 <Spinner className="mr-2 h-4 w-4" />

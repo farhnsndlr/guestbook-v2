@@ -227,19 +227,23 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
         <AdminDashboardLayout variant={layout_variant}>
             <Head title="Pengunjung" />
 
-            <main className="flex flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Pengunjung</h1>
-                            <p className="mt-0.5 text-sm text-[#404751]">Kelola data pengunjung</p>
+                            <h1 className="text-xl font-bold tracking-tight text-[#0d1c2e] sm:text-2xl">
+                                Pengunjung
+                            </h1>
+                            <p className="mt-0.5 text-xs text-[#404751] sm:text-sm">
+                                Kelola data master pengunjung dan riwayat kunjungan.
+                            </p>
                         </div>
 
                         {can.create && (
                             <Link
                                 href="/visitors/create"
-                                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed"
+                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed sm:text-sm"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Pengunjung
@@ -263,9 +267,9 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
                             />
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <Select value={statusFilter} onValueChange={handleStatusChange}>
-                                <SelectTrigger aria-label="Filter status" className="h-10 w-[130px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                <SelectTrigger aria-label="Filter status" className="h-10 w-full flex-1 rounded-lg border border-white/40 bg-[#f0f2f5] text-sm sm:w-[130px] sm:flex-initial">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -441,7 +445,7 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
                         </div>
                     </section>
                 )}
-            </main>
+            </div>
 
             {/* Confirmation Dialog */}
             <ConfirmationDialog

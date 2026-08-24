@@ -129,9 +129,9 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
         <VisitorDashboardLayout>
             <Head title="Feedback Pengunjung" />
 
-            <div className="w-full h-full p-6 md:p-8 max-w-4xl mx-auto flex flex-col">
+            <div className="w-full min-w-0 max-w-4xl mx-auto flex flex-col p-3 sm:p-6 md:p-8">
                 <div className="mb-6 sm:mb-8">
-                    <h1 className="text-2xl md:text-3xl font-bold text-[#0d1c2e] tracking-tight mb-2">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#0d1c2e] tracking-tight mb-2">
                         Feedback Pengunjung
                     </h1>
                     <p className="text-[#404751]">

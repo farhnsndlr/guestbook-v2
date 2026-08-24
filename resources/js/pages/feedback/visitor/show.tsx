@@ -38,8 +38,8 @@ export default function VisitorFeedbackShow({ feedback }: Props) {
         <VisitorDashboardLayout>
             <Head title="Detail Feedback" />
 
-            <div className="w-full h-full p-6 md:p-8 max-w-2xl mx-auto flex flex-col">
-                <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/40 flex-1">
+            <div className="w-full min-w-0 max-w-2xl mx-auto flex flex-col p-3 sm:p-6 md:p-8">
+                <div className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 border border-white/40 flex-1">
                     {/* Back button */}
                     <div className="flex items-start mb-5 relative">
                         <div className="shrink-0 -ml-2 -mt-1 relative z-10">

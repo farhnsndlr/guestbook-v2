@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Search, SearchX, UserCog, UserPlus } from 'lucide-react';
+import { Search, SearchX, UserCog, UserPlus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
@@ -62,30 +62,34 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
         <AdminDashboardLayout variant={layout_variant}>
             <Head title="Manajemen Pengguna" />
 
-            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
+                {/* Header */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-[#0d1c2e]">Manajemen Pengguna</h1>
-                        <p className="mt-0.5 text-sm text-[#404751]">Kelola akun dan akses pengguna sistem.</p>
-                    </div>
-                    {can.manage && (
-                        <div className="mt-4 flex justify-end">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h1 className="text-xl font-bold tracking-tight text-[#0d1c2e] sm:text-2xl">
+                                Manajemen Pengguna
+                            </h1>
+                            <p className="mt-0.5 text-xs text-[#404751] sm:text-sm">
+                                Kelola data akun pengguna dan hak akses sistem Ditdaya.
+                            </p>
+                        </div>
+
+                        {can.manage && (
                             <Link
                                 href="/users/create"
-                                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-4 text-sm font-medium text-white neo-raised active:neo-recessed"
+                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#067ac1] px-4 text-xs font-semibold text-white neo-raised active:neo-recessed sm:text-sm"
                             >
-                                <UserPlus className="h-4 w-4" />
+                                <Plus className="h-3.5 w-3.5" />
                                 Tambah Pengguna
                             </Link>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </section>
 
+                {/* Search & Filter Toolbar */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] p-3 neo-sunken">
-                    <form
-                        onSubmit={(e) => { e.preventDefault(); applyFilters(); }}
-                        className="flex flex-col gap-2 lg:flex-row lg:items-center"
-                    >
+                    <form onSubmit={(e) => { e.preventDefault(); applyFilters(); }} className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <div className="relative flex-1">
                             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#404751]" />
                             <Input
@@ -100,7 +104,7 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
 
                         <div className="flex flex-wrap items-center gap-2">
                             <Select value={roleFilter} onValueChange={(v) => { setRoleFilter(v); }}>
-                                <SelectTrigger aria-label="Filter peran" className="h-10 w-[160px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                <SelectTrigger aria-label="Filter peran" className="h-10 w-full flex-1 rounded-lg border border-white/40 bg-[#f0f2f5] text-sm sm:w-[160px] sm:flex-initial">
                                     <SelectValue placeholder="Semua Peran" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -112,7 +116,7 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                             </Select>
 
                             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v)}>
-                                <SelectTrigger aria-label="Filter status" className="h-10 w-[150px] rounded-lg border border-white/40 bg-[#f0f2f5] text-sm">
+                                <SelectTrigger aria-label="Filter status" className="h-10 w-full flex-1 rounded-lg border border-white/40 bg-[#f0f2f5] text-sm sm:w-[150px] sm:flex-initial">
                                     <SelectValue placeholder="Semua Status" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -124,7 +128,7 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
 
                             <Button
                                 type="submit"
-                                className="h-10 rounded-lg bg-[#067ac1] px-4 text-sm text-white neo-raised active:neo-recessed"
+                                className="h-10 flex-1 rounded-lg bg-[#067ac1] px-4 text-sm text-white neo-raised active:neo-recessed sm:flex-none"
                             >
                                 Cari
                             </Button>
@@ -158,41 +162,48 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                             </thead>
                             <tbody>
                                 {users.data.map((user) => (
-                                    <tr key={user.id} className="border-b border-white/30 last:border-0 hover:bg-[#067ac1]/[0.02]">
+                                    <tr key={user.id} className="border-b border-white/20 hover:bg-white/30">
                                         <td className="px-4 py-3">
                                             <p className="font-medium text-[#0d1c2e]">{user.name}</p>
                                             <p className="text-xs text-[#404751]">{user.email}</p>
                                         </td>
                                         <td className="px-4 py-3">
-                                            <span className="inline-flex items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium text-[#404751]">
+                                            <span className="inline-flex items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2.5 py-0.5 text-xs font-medium text-[#404751]">
                                                 {roleLabels[user.current_role] ?? user.current_role}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-3">
+                                        <td className="px-4 py-3 text-xs text-[#404751]">
                                             {user.current_role === 'Staff' ? (
                                                 user.staff ? (
-                                                    <span className="inline-flex items-center gap-1 text-xs text-green-700">
+                                                    <span className="inline-flex items-center gap-1 text-green-700">
                                                         <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-                                                        Terhubung
+                                                        {user.staff.name}
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1 text-xs text-amber-700">
+                                                    <span className="inline-flex items-center gap-1 text-amber-700">
                                                         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                                                         Belum terhubung
                                                     </span>
                                                 )
                                             ) : (
-                                                <span className="text-xs text-[#404751]/50">—</span>
+                                                <span className="text-[#404751]/40">—</span>
                                             )}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <span className="inline-flex items-center gap-1 text-xs">
-                                                <span className={cn('h-1.5 w-1.5 rounded-full', user.email_verified_at ? 'bg-green-500' : 'bg-amber-500')} />
-                                                <span className="text-[#404751]">{user.email_verified_at ? 'Terverifikasi' : 'Belum terverifikasi'}</span>
-                                            </span>
+                                            {user.email_verified_at ? (
+                                                <span className="inline-flex items-center gap-1 text-xs text-green-700">
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                                                    Terverifikasi
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 text-xs text-amber-700">
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                                                    Belum
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            <div className="flex items-center justify-end gap-2">
+                                            <div className="flex items-center justify-end gap-1.5">
                                                 <Link
                                                     href={`/users/${user.id}`}
                                                     className="inline-flex h-9 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-xs font-medium text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
@@ -219,9 +230,9 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                     {users.data.map((user) => (
                         <div key={user.id} className="rounded-xl border border-white/40 bg-[#f0f2f5] p-4 neo-raised">
                             <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="truncate font-medium text-[#0d1c2e]">{user.name}</p>
-                                    <p className="truncate text-xs text-[#404751]">{user.email}</p>
+                                <div className="min-w-0 flex-1">
+                                    <p className="break-words font-medium text-[#0d1c2e]">{user.name}</p>
+                                    <p className="break-words text-xs text-[#404751]">{user.email}</p>
                                 </div>
                                 <span className="inline-flex shrink-0 items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2 py-0.5 text-xs font-medium text-[#404751]">
                                     {roleLabels[user.current_role] ?? user.current_role}
@@ -242,13 +253,13 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                             <div className="mt-3 flex gap-2">
                                 <Link
                                     href={`/users/${user.id}`}
-                                    className="inline-flex h-9 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-xs font-medium text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                                    className="flex-1 inline-flex h-9 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-xs font-medium text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
                                 >
                                     Lihat
                                 </Link>
                                 <Link
                                     href={`/users/${user.id}/edit`}
-                                    className="inline-flex h-9 items-center justify-center rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
+                                    className="flex-1 inline-flex h-9 items-center justify-center rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
                                 >
                                     Ubah
                                 </Link>
@@ -284,7 +295,7 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                     to={users.to}
                     total={users.total}
                 />
-            </main>
+            </div>
         </AdminDashboardLayout>
     );
 }

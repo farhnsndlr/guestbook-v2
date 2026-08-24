@@ -1,6 +1,6 @@
 import { Link, usePage, router, useForm } from '@inertiajs/react';
 import { Home, Calendar, User as UserIcon, LogOut, Menu, X, AlertCircle, MessageSquare } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { logout } from '@/routes';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -9,11 +9,22 @@ type Props = {
 };
 
 export default function VisitorDashboardLayout({ children }: Props) {
-    const { auth, name: appName } = usePage().props as any;
+    const { auth } = usePage().props as any;
     const [mobileOpen, setMobileOpen] = useState(false);
     const [logoutModalOpen, setLogoutModalOpen] = useState(false);
     const { post: logoutPost, processing: logoutProcessing } = useForm();
     const { url } = usePage();
+
+    useEffect(() => {
+        if (mobileOpen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [mobileOpen]);
 
     const handleLogout = () => {
         logoutPost(logout().url, {
@@ -34,36 +45,39 @@ export default function VisitorDashboardLayout({ children }: Props) {
         <>
             <Link
                 href="/dashboard"
+                onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                     isCurrentRoute('/dashboard')
                         ? 'bg-[#067ac1]/10 text-[#067ac1] font-semibold'
                         : 'text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]'
                 }`}
             >
-                <Home className="w-5 h-5" />
-                <span>Beranda</span>
+                <Home className="w-5 h-5 shrink-0" />
+                <span className="truncate">Beranda</span>
             </Link>
             <Link
                 href="/appointments"
+                onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                     isCurrentRoute('/appointments')
                         ? 'bg-[#067ac1]/10 text-[#067ac1] font-semibold'
                         : 'text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]'
                 }`}
             >
-                <Calendar className="w-5 h-5" />
-                <span>Janji Temu Saya</span>
+                <Calendar className="w-5 h-5 shrink-0" />
+                <span className="truncate">Janji Temu Saya</span>
             </Link>
             <Link
                 href="/feedback"
+                onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                     isCurrentRoute('/feedback')
                         ? 'bg-[#067ac1]/10 text-[#067ac1] font-semibold'
                         : 'text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]'
                 }`}
             >
-                <MessageSquare className="w-5 h-5" />
-                <span>Feedback</span>
+                <MessageSquare className="w-5 h-5 shrink-0" />
+                <span className="truncate">Feedback</span>
             </Link>
         </>
     );
@@ -75,20 +89,21 @@ export default function VisitorDashboardLayout({ children }: Props) {
             <div className="mt-3 border-t border-white/40 pt-3" />
             <Link
                 href="/settings/profile"
+                onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                     isCurrentRoute('/settings/profile')
                         ? 'bg-[#067ac1]/10 text-[#067ac1] font-semibold'
                         : 'text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]'
                 }`}
             >
-                <UserIcon className="w-5 h-5" />
-                <span>Profil</span>
+                <UserIcon className="w-5 h-5 shrink-0" />
+                <span className="truncate">Profil</span>
             </Link>
         </>
     );
 
     return (
-        <div className="min-h-svh bg-[#f0f2f5] text-[#0d1c2e] font-sans flex relative overflow-hidden">
+        <div className="min-h-svh bg-[#f0f2f5] text-[#0d1c2e] font-sans flex relative">
             {/* Abstract Background Shapes */}
             <div className="neo-bg-shape-1 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
@@ -96,7 +111,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
             {/* Desktop Sidebar */}
             <aside className="hidden md:flex flex-col w-64 fixed h-full z-20 bg-[#f0f2f5] border-r border-white/40 neo-raised">
-                <div className="p-6">
+                <div className="p-6 shrink-0">
                     <Link href="/" className="flex items-center gap-3">
                         <div className="w-10 h-10 neo-raised rounded-full flex items-center justify-center p-1.5 bg-[#f0f2f5] shrink-0">
                             <img alt="Logo" className="w-full h-full object-contain rounded-full" src="/logo-kemdiktisaintek.webp" />
@@ -107,8 +122,8 @@ export default function VisitorDashboardLayout({ children }: Props) {
                     </Link>
                 </div>
 
-                <div className="px-4 py-2 mt-2">
-                    <div className="px-4 py-3 neo-sunken rounded-xl border border-white/40 flex flex-col mb-6 bg-[#f0f2f5]">
+                <div className="px-4 py-2 mt-2 flex-1 overflow-y-auto flex flex-col">
+                    <div className="px-4 py-3 neo-sunken rounded-xl border border-white/40 flex flex-col mb-4 bg-[#f0f2f5]">
                         <span className="text-sm font-semibold text-[#0d1c2e] truncate">{auth.user?.name}</span>
                         <span className="text-xs text-[#404751] truncate">{auth.user?.email}</span>
                     </div>
@@ -119,13 +134,13 @@ export default function VisitorDashboardLayout({ children }: Props) {
                     </nav>
                 </div>
 
-                <div className="mt-auto p-4 border-t border-white/30">
+                <div className="mt-auto p-4 border-t border-white/30 shrink-0">
                     <button
                         type="button"
                         onClick={() => setLogoutModalOpen(true)}
                         className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[#404751] hover:bg-red-50 hover:text-red-500 transition-all text-left"
                     >
-                        <LogOut className="w-5 h-5" />
+                        <LogOut className="w-5 h-5 shrink-0" />
                         <span className="font-medium">Keluar</span>
                     </button>
                 </div>
@@ -184,7 +199,9 @@ export default function VisitorDashboardLayout({ children }: Props) {
                     <span className="font-bold text-[#067ac1] tracking-tight text-sm">Portal Tamu</span>
                 </Link>
                 <button
+                    type="button"
                     onClick={() => setMobileOpen(true)}
+                    aria-label="Buka menu"
                     className="w-10 h-10 neo-raised rounded-xl flex items-center justify-center text-[#404751] active:neo-recessed"
                 >
                     <Menu className="w-5 h-5" />
@@ -195,17 +212,19 @@ export default function VisitorDashboardLayout({ children }: Props) {
             {mobileOpen && (
                 <div className="md:hidden fixed inset-0 z-50 bg-[#0d1c2e]/20 backdrop-blur-sm flex">
                     <div className="w-64 h-full bg-[#f0f2f5] neo-raised flex flex-col">
-                        <div className="p-4 flex items-center justify-between border-b border-white/30">
+                        <div className="p-4 flex items-center justify-between border-b border-white/30 shrink-0">
                             <span className="font-bold text-[#067ac1] tracking-tight">Menu Pengunjung</span>
                             <button
+                                type="button"
                                 onClick={() => setMobileOpen(false)}
+                                aria-label="Tutup menu"
                                 className="w-8 h-8 neo-raised rounded-xl flex items-center justify-center text-[#404751] active:neo-recessed"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
-                        <div className="p-4">
-                            <div className="px-4 py-3 neo-sunken rounded-xl border border-white/40 flex flex-col mb-6 bg-[#f0f2f5]">
+                        <div className="p-4 flex-1 overflow-y-auto">
+                            <div className="px-4 py-3 neo-sunken rounded-xl border border-white/40 flex flex-col mb-4 bg-[#f0f2f5]">
                                 <span className="text-sm font-semibold text-[#0d1c2e] truncate">{auth.user?.name}</span>
                                 <span className="text-xs text-[#404751] truncate">{auth.user?.email}</span>
                             </div>
@@ -214,13 +233,16 @@ export default function VisitorDashboardLayout({ children }: Props) {
                                 <NavProfile />
                             </nav>
                         </div>
-                        <div className="mt-auto p-4 border-t border-white/30">
+                        <div className="mt-auto p-4 border-t border-white/30 shrink-0">
                             <button
                                 type="button"
-                                onClick={() => setLogoutModalOpen(true)}
+                                onClick={() => {
+                                    setMobileOpen(false);
+                                    setLogoutModalOpen(true);
+                                }}
                                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[#404751] hover:bg-red-50 hover:text-red-500 transition-all text-left"
                             >
-                                <LogOut className="w-5 h-5" />
+                                <LogOut className="w-5 h-5 shrink-0" />
                                 <span className="font-medium">Keluar</span>
                             </button>
                         </div>
@@ -230,7 +252,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
             )}
 
             {/* Main Content */}
-            <main className="flex-1 md:ml-64 relative z-10 pt-16 md:pt-0 min-h-svh flex flex-col">
+            <main className="flex-1 md:ml-64 relative z-10 pt-16 md:pt-0 min-h-svh flex flex-col w-full min-w-0">
                 {children}
             </main>
         </div>

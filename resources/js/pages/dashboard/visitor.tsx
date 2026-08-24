@@ -31,9 +31,9 @@ export default function VisitorDashboard({ auth, latestAppointments }: Props) {
         <VisitorDashboardLayout>
             <Head title="Beranda" />
 
-            <div className="p-6 md:p-8 max-w-4xl mx-auto w-full">
+            <div className="w-full max-w-4xl mx-auto min-w-0 p-3 sm:p-6 md:p-8">
                 <div className="mb-8">
-                    <h1 className="text-2xl md:text-3xl font-bold text-[#0d1c2e] tracking-tight mb-2">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#0d1c2e] tracking-tight mb-2">
                         Selamat Datang, {auth.user?.name}
                     </h1>
                     <p className="text-[#404751]">

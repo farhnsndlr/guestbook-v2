@@ -166,7 +166,7 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
         <AdminDashboardLayout variant={layout_variant}>
             <Head title="Feedback" />
 
-            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+            <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
                     <div>
@@ -294,10 +294,10 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                                                 {initials(f.visit?.visitor?.name)}
                                             </div>
                                             <div className="min-w-0">
-                                                <Link href={`/feedback/${f.id}`} className="block truncate text-sm font-semibold text-[#0d1c2e]">
+                                                <Link href={`/feedback/${f.id}`} className="block break-words text-sm font-semibold text-[#0d1c2e]">
                                                     {f.visit?.visitor?.name ?? '-'}
                                                 </Link>
-                                                <p className="truncate text-xs text-[#404751]">
+                                                <p className="break-words text-xs text-[#404751]">
                                                     {f.visit?.visitor?.institution_name || 'Tanpa instansi'}
                                                 </p>
                                             </div>
@@ -329,7 +329,7 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                         </div>
                     </section>
                 )}
-            </main>
+            </div>
 
             {/* Confirmation Dialog */}
             <ConfirmationDialog

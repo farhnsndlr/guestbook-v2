@@ -220,18 +220,18 @@ export default function MeetingCalendar() {
     })();
 
     return (
-        <section className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-4 neo-raised sm:p-5">
+        <section className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-3 sm:p-5 neo-raised">
             <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2.5 text-sm font-semibold text-[#0d1c2e]">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#0d1c2e] sm:gap-2.5">
                     <span
-                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] text-[#067ac1] neo-subtle"
+                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] text-[#067ac1] neo-subtle shrink-0"
                         aria-hidden="true"
                     >
                         <CalendarCheck2 className="h-4 w-4" />
                     </span>
-                    Jadwal Pertemuan
+                    <span className="truncate">Jadwal Pertemuan</span>
                 </h2>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 sm:gap-1.5">
                     <button
                         type="button"
                         onClick={() => goToMonth(-1)}
@@ -244,7 +244,7 @@ export default function MeetingCalendar() {
                         type="button"
                         onClick={goToday}
                         aria-label="Hari ini"
-                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] px-3 text-xs font-semibold text-[#067ac1] neo-subtle transition-all duration-150 hover:bg-[#e0e8ee] hover:text-[#0568a5] active:neo-recessed"
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-[#e8eef3] px-2.5 sm:px-3 text-xs font-semibold text-[#067ac1] neo-subtle transition-all duration-150 hover:bg-[#e0e8ee] hover:text-[#0568a5] active:neo-recessed"
                     >
                         Hari Ini
                     </button>
@@ -313,7 +313,7 @@ export default function MeetingCalendar() {
                                         aria-pressed={isSelected}
                                         aria-label={`${ariaDate}${count ? `, ${count} pertemuan` : ', tidak ada pertemuan'}`}
                                         className={cn(
-                                            'relative mx-auto flex h-10 w-10 flex-col items-center justify-center rounded-xl text-sm tabular-nums transition-all duration-150 sm:h-11 sm:w-11',
+                                            'relative mx-auto flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 sm:h-11 sm:w-11 flex-col items-center justify-center rounded-xl text-xs min-[380px]:text-sm tabular-nums transition-all duration-150',
                                             isSelected
                                                 ? 'bg-[#067ac1]/12 font-bold text-[#067ac1] shadow-[inset_2px_2px_5px_#c5d2dd,inset_-2px_-2px_5px_#ffffff]'
                                                 : 'text-[#0d1c2e] hover:bg-[#e8eef3]/70 hover:shadow-[inset_2px_2px_4px_#c9d3dd,inset_-2px_-2px_4px_#ffffff] active:bg-[#e0e8ee]',
@@ -346,12 +346,13 @@ export default function MeetingCalendar() {
                     </div>
 
                     {/* Selected-day detail */}
-                    <div className="min-w-0 lg:border-l lg:border-white/60 lg:pl-6">
+                    <div className="min-w-0 pt-2 lg:border-l lg:border-white/60 lg:pl-6 lg:pt-0">
                         <DayPanel dateLabel={selectedDateLabel} events={eventsByDay.get(selectedDate) ?? []} />
                     </div>
                 </div>
             )}
         </section>
     );
+
 }
 

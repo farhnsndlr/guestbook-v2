@@ -87,14 +87,14 @@ export default function VisitorConfirmModal({
                 aria-modal="true"
                 aria-labelledby={titleId}
                 tabIndex={-1}
-                className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full border border-white/40 flex flex-col items-center text-center max-h-[90vh] overflow-y-auto outline-none"
+                className="bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-md w-full border border-white/40 flex flex-col items-center text-center max-h-[90vh] overflow-y-auto outline-none"
             >
                 {icon && (
-                    <div className={`w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 ${iconClassName}`}>
+                    <div className={`w-14 h-14 sm:w-20 sm:h-20 mb-4 sm:mb-6 rounded-full bg-[#f0f2f5] neo-sunken flex items-center justify-center border border-white/20 shrink-0 ${iconClassName}`}>
                         {icon}
                     </div>
                 )}
-                <h3 id={titleId} className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-3">
+                <h3 id={titleId} className="text-xl sm:text-2xl font-bold text-[#0d1c2e] tracking-tight mb-2 sm:mb-3">
                     {title}
                 </h3>
                 {description && (
@@ -103,12 +103,12 @@ export default function VisitorConfirmModal({
 
                 {children}
 
-                <div className="flex gap-3 w-full">
+                <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 w-full mt-2">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={processing}
-                        className="flex-1 flex items-center justify-center h-[52px] px-4 bg-[#f0f2f5] text-[#404751] neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50"
+                        className="flex-1 flex items-center justify-center h-12 sm:h-[52px] px-4 bg-[#f0f2f5] text-[#404751] neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50"
                     >
                         {dismissOnly ? (dismissLabel ?? 'Tutup') : 'Batal'}
                     </button>
@@ -117,7 +117,7 @@ export default function VisitorConfirmModal({
                             type="button"
                             onClick={onConfirm}
                             disabled={processing}
-                            className={`flex-1 flex items-center justify-center gap-2 h-[52px] px-4 rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50 disabled:cursor-not-allowed ${confirmClassName}`}
+                            className={`flex-1 flex items-center justify-center gap-2 h-12 sm:h-[52px] px-4 rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#067ac1]/30 disabled:opacity-50 disabled:cursor-not-allowed ${confirmClassName}`}
                         >
                             {processing && <Spinner className="w-4 h-4" />}
                             {processing ? (processingLabel ?? 'Memproses...') : confirmLabel}
@@ -128,3 +128,4 @@ export default function VisitorConfirmModal({
         </div>
     );
 }
+

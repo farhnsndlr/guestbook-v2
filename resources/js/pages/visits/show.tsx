@@ -253,25 +253,27 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Kunjungan - ${visit.visitor?.name}`} />
 
-            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Link
-                            href="/visits"
-                            aria-label="Kembali ke Kunjungan"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium uppercase tracking-wide text-[#404751]">Kunjungan</p>
-                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">
-                                {visit.visitor?.name ?? 'Kunjungan'}
-                            </h1>
-                            <p className="truncate text-xs text-[#404751]">
-                                {[visit.visitor?.institution_name, visit.visitor?.phone].filter(Boolean).join(' · ') || '—'}
-                            </p>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <Link
+                                href="/visits"
+                                aria-label="Kembali ke Kunjungan"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                            </Link>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium uppercase tracking-wide text-[#404751]">Kunjungan</p>
+                                <h1 className="break-words text-lg font-semibold text-[#0d1c2e]">
+                                    {visit.visitor?.name ?? 'Kunjungan'}
+                                </h1>
+                                <p className="break-words text-xs text-[#404751]">
+                                    {[visit.visitor?.institution_name, visit.visitor?.phone].filter(Boolean).join(' · ') || '—'}
+                                </p>
+                            </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                             <StatusBadge status={visit.visit_status} />
@@ -288,6 +290,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+
                                         {can.update && (
                                             <DropdownMenuItem asChild className="text-sm text-[#404751] hover:bg-[#067ac1]/10 hover:text-[#067ac1] focus:bg-[#067ac1]/10">
                                                 <Link href={`/visits/${visit.id}/edit`} className="flex items-center gap-2">
@@ -540,7 +543,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                         )}
                     </section>
                 )}
-            </main>
+            </div>
 
             {/* Confirmation Dialogs */}
             <ConfirmationDialog

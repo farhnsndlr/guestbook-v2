@@ -131,22 +131,24 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
         <AdminDashboardLayout>
             <Head title={visitor.name} />
 
-            <main className="flex flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
-                    <div className="flex items-center gap-3">
-                        <Link
-                            href="/visitors"
-                            aria-label="Kembali ke Pengunjung"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">{visitor.name}</h1>
-                            <p className="truncate text-xs text-[#404751]">
-                                {[visitor.institution_name, visitor.phone].filter(Boolean).join(' · ') || '—'}
-                            </p>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <Link
+                                href="/visitors"
+                                aria-label="Kembali ke Pengunjung"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                            </Link>
+                            <div className="min-w-0 flex-1">
+                                <h1 className="break-words text-lg font-semibold text-[#0d1c2e]">{visitor.name}</h1>
+                                <p className="break-words text-xs text-[#404751]">
+                                    {[visitor.institution_name, visitor.phone].filter(Boolean).join(' · ') || '—'}
+                                </p>
+                            </div>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
@@ -172,6 +174,7 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="bg-[#f0f2f5] border-white/40 neo-raised">
+
                                         <DropdownMenuItem
                                             onClick={() => setDeleteModalOpen(true)}
                                             className="flex cursor-pointer items-center gap-2 text-sm text-red-600 hover:bg-red-50 focus:bg-red-50"
@@ -314,7 +317,7 @@ export default function VisitorShow({ visitor, appointments, visits, feedback, c
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
 
             {/* Confirmation Dialog */}
             <ConfirmationDialog

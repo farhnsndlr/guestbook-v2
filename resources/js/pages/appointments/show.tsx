@@ -195,28 +195,30 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Janji Temu - ${appointment.service?.name ?? appointment.visitor?.name ?? 'Detail'}`} />
 
-            <main className="flex flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Link
-                            href="/appointments"
-                            aria-label="Kembali ke Janji Temu"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium uppercase tracking-wide text-[#404751]">Janji Temu</p>
-                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">
-                                {appointment.service?.name ?? 'Janji Temu'}
-                            </h1>
-                            <p className="truncate text-xs text-[#404751]">
-                                {appointment.visitor?.name ?? '—'}
-                                {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).length > 0 && (
-                                    <> · {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).join(' · ')}</>
-                                )}
-                            </p>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <Link
+                                href="/appointments"
+                                aria-label="Kembali ke Janji Temu"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                            </Link>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium uppercase tracking-wide text-[#404751]">Janji Temu</p>
+                                <h1 className="break-words text-lg font-semibold text-[#0d1c2e]">
+                                    {appointment.service?.name ?? 'Janji Temu'}
+                                </h1>
+                                <p className="break-words text-xs text-[#404751]">
+                                    {appointment.visitor?.name ?? '—'}
+                                    {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).length > 0 && (
+                                        <> · {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).join(' · ')}</>
+                                    )}
+                                </p>
+                            </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                             <StatusBadge status={appointment.status} />
@@ -256,6 +258,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                         </div>
                     </div>
                 </section>
+
 
                 {/* Workflow actions */}
                 {hasWorkflowActions && (
@@ -535,7 +538,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                         <p className="text-sm text-[#404751]">Belum ada riwayat perubahan status.</p>
                     )}
                 </section>
-            </main>
+            </div>
 
             <ConfirmationDialog
                 open={deleteModalOpen}

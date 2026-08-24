@@ -74,41 +74,45 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Kelola ${user.name}`} />
 
-            <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
+            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 <section className="rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-4 neo-raised">
-                    <div className="flex items-center gap-3">
-                        <Link
-                            href="/users"
-                            aria-label="Kembali ke Manajemen Pengguna"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                            <h1 className="truncate text-lg font-semibold text-[#0d1c2e]">{user.name}</h1>
-                            <p className="truncate text-xs text-[#404751]">{user.email}</p>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <Link
+                                href="/users"
+                                aria-label="Kembali ke Manajemen Pengguna"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/40 bg-[#f0f2f5] text-[#404751] neo-raised active:neo-recessed hover:text-[#067ac1]"
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                            </Link>
+                            <div className="min-w-0 flex-1">
+                                <h1 className="break-words text-lg font-semibold text-[#0d1c2e]">{user.name}</h1>
+                                <p className="break-words text-xs text-[#404751]">{user.email}</p>
+                            </div>
+                            <span className="inline-flex shrink-0 items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2.5 py-1 text-xs font-medium text-[#404751]">
+                                {roleLabels[current_role] ?? current_role}
+                            </span>
                         </div>
-                        <span className="inline-flex shrink-0 items-center rounded-full border border-white/40 bg-[#f0f2f5] px-2.5 py-1 text-xs font-medium text-[#404751]">
-                            {roleLabels[current_role] ?? current_role}
-                        </span>
-                        {can.manage && (
-                            <Link
-                                href={`/users/${user.id}/edit`}
-                                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
-                            >
-                                <UserPen className="h-3.5 w-3.5" />
-                                Ubah Data
-                            </Link>
-                        )}
-                        {can.visitor_edit && user.visitor && (
-                            <Link
-                                href={`/visitors/${user.visitor.id}/edit`}
-                                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-xs font-medium text-[#404751] neo-raised active:neo-recessed"
-                            >
-                                <UserCog className="h-3.5 w-3.5" />
-                                Profil Pengunjung
-                            </Link>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {can.manage && (
+                                <Link
+                                    href={`/users/${user.id}/edit`}
+                                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#067ac1] px-3 text-xs font-medium text-white neo-raised active:neo-recessed"
+                                >
+                                    <UserPen className="h-3.5 w-3.5" />
+                                    Ubah Data
+                                </Link>
+                            )}
+                            {can.visitor_edit && user.visitor && (
+                                <Link
+                                    href={`/visitors/${user.visitor.id}/edit`}
+                                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/40 bg-[#f0f2f5] px-3 text-xs font-medium text-[#404751] neo-raised active:neo-recessed"
+                                >
+                                    <UserCog className="h-3.5 w-3.5" />
+                                    Profil Pengunjung
+                                </Link>
+                            )}
+                        </div>
                     </div>
                 </section>
 
@@ -226,7 +230,7 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
                     onConfirm={submit}
                     loading={processing}
                 />
-            </main>
+            </div>
         </AdminDashboardLayout>
     );
 }

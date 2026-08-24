@@ -12,7 +12,7 @@ import {
     Users,
     X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
@@ -78,6 +78,17 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
     const primaryNavigation = variant === 'staff' ? staffPrimaryNavigation : adminPrimaryNavigation;
     const branding = brand(variant);
 
+    useEffect(() => {
+        if (mobileOpen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [mobileOpen]);
+
     const handleLogout = () => {
         logoutPost(logout().url, {
             onSuccess: () => router.flushAll(),
@@ -102,14 +113,14 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                     : 'text-[#404751] hover:bg-[#067ac1]/5 hover:text-[#067ac1]'
             }`}
         >
-            <Icon className="h-5 w-5" />
-            <span>{label}</span>
+            <Icon className="h-5 w-5 shrink-0" />
+            <span className="truncate">{label}</span>
         </Link>
     );
 
     const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
         <>
-            <div className="p-6">
+            <div className="p-6 shrink-0">
                 <Link href="/" className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f0f2f5] p-1.5 neo-raised">
                         <img
@@ -131,7 +142,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                 </Link>
             </div>
 
-            <div className="flex flex-1 flex-col px-4 py-4">
+            <div className="flex flex-1 flex-col overflow-y-auto px-4 py-2">
                 <div className="mb-4 flex flex-col rounded-xl border border-white/40 bg-[#f0f2f5] px-4 py-3 neo-sunken">
                     <span className="truncate text-sm font-semibold text-[#0d1c2e]">
                         {auth.user?.name}
@@ -159,7 +170,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                 </nav>
             </div>
 
-            <div className="mt-auto border-t border-white/30 p-4">
+            <div className="mt-auto shrink-0 border-t border-white/30 p-4">
                 <button
                     type="button"
                     onClick={() => {
@@ -168,7 +179,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                     }}
                     className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[#404751] transition-all hover:bg-red-50 hover:text-red-500"
                 >
-                    <LogOut className="h-5 w-5" />
+                    <LogOut className="h-5 w-5 shrink-0" />
                     <span className="font-medium">Keluar</span>
                 </button>
             </div>
@@ -178,7 +189,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
     );
 
     return (
-        <div className="relative flex min-h-svh overflow-hidden bg-[#f0f2f5] font-sans text-[#0d1c2e]">
+        <div className="relative flex min-h-svh bg-[#f0f2f5] font-sans text-[#0d1c2e]">
             <div className="neo-bg-shape-1 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-3 fixed" aria-hidden="true" />
@@ -273,9 +284,10 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                 </div>
             ) : null}
 
-            <main className="relative z-10 flex min-h-svh flex-1 flex-col pt-16 md:ml-64 md:pt-0">
+            <main className="relative z-10 flex min-h-svh w-full min-w-0 flex-1 flex-col pt-16 md:ml-64 md:pt-0">
                 {children}
             </main>
         </div>
     );
 }
+

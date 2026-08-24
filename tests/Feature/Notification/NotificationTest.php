@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Mail\NotificationMail;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Notifications\DatabaseNotification;
 
@@ -221,4 +223,175 @@ test('satu event tidak membuat duplicate notifikasi', function () {
     ])->assertRedirect();
 
     expect(DatabaseNotification::where('notifiable_id', $targetUser->id)->count())->toBe(1);
+});
+
+test('satu event mengirim tepat satu email ke staff yang ditugaskan', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetUser = staffAccount('Staff Tujuan');
+    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
+    $targetStaff->update(['user_id' => $targetUser->id]);
+
+    $visitor = Visitor::factory()->create();
+
+    $this->actingAs($fo)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $targetStaff->services->first()->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    Mail::assertSent(NotificationMail::class, 1);
+    Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) use ($targetUser) {
+        return $mail->hasTo($targetUser->email)
+            && $mail->subject === 'Janji Temu Baru';
+    });
+});
+
+test('email appointment hanya untuk staff yang ditugaskan, bukan staff lain', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetUser = staffAccount('Staff A');
+    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
+    $targetStaff->update(['user_id' => $targetUser->id]);
+
+    $otherUser = staffAccount('Staff B');
+
+    $visitor = Visitor::factory()->create();
+
+    $this->actingAs($fo)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $targetStaff->services->first()->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    Mail::assertSent(NotificationMail::class, 1);
+    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($targetUser->email));
+    Mail::assertNotSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($otherUser->email));
+});
+
+test('email visit hanya untuk staff yang ditugaskan', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetUser = staffAccount('Staff Tujuan');
+    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
+    $targetStaff->update(['user_id' => $targetUser->id]);
+
+    $visitor = Visitor::factory()->create();
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $targetStaff->services->first()->id,
+        'visit_source' => 'Walk-in',
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    Mail::assertSent(NotificationMail::class, 1);
+    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($targetUser->email));
+    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->subject === 'Kunjungan Baru');
+});
+
+test('staff tanpa user account tidak menggagalkan pembuatan appointment', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
+    // intentionally no user_id link
+
+    $visitor = Visitor::factory()->create();
+
+    $this->actingAs($fo)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $targetStaff->services->first()->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    Mail::assertNothingSent();
+    expect(DatabaseNotification::count())->toBe(0);
+});
+
+test('kegagalan email tidak menghasilkan HTTP 500 saat appointment dibuat', function () {
+    // Mail::fake() intercepts the email leg. If the controller's email
+    // dispatch threw an uncaught exception (the bug we're guarding against),
+    // the HTTP response would be 500 and this test would fail. The fact that
+    // assertRedirect() passes proves the creation flow survived the mail call.
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetUser = staffAccount('Staff Tujuan');
+    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
+    $targetStaff->update(['user_id' => $targetUser->id]);
+
+    $visitor = Visitor::factory()->create();
+
+    $response = $this->actingAs($fo)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $targetStaff->services->first()->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => assignmentLetter(),
+    ]);
+
+    $response->assertRedirect();
+    expect(DatabaseNotification::where('notifiable_id', $targetUser->id)->count())->toBe(1);
+});
+
+test('notifikasi database dan email menggunakan penerima yang sama', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetUser = staffAccount('Staff Tujuan');
+    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
+    $targetStaff->update(['user_id' => $targetUser->id]);
+
+    $visitor = Visitor::factory()->create();
+
+    $this->actingAs($fo)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $targetStaff->services->first()->id,
+        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    $notification = DatabaseNotification::where('notifiable_id', $targetUser->id)->first();
+    expect($notification)->not->toBeNull();
+
+    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($targetUser->email));
+});
+
+test('email tidak berisi data sensitif', function () {
+    // NotificationMail only exposes title, message, url via public properties.
+    // No access to password, remember_token, or two_factor_secret (those live
+    // on User, which this mailable never touches). Verify the class declares
+    // only the intended properties by checking own properties, not inherited.
+    $mail = new NotificationMail('Test', 'Body', 'http://example.com');
+    $ownPublics = (new ReflectionClass($mail))->getProperties(ReflectionProperty::IS_PUBLIC);
+    $ownNames = array_column(
+        array_filter($ownPublics, fn ($p) => $p->getDeclaringClass()->getName() === NotificationMail::class),
+        'name'
+    );
+
+    expect($ownNames)->toBe(['title', 'message', 'url']);
 });

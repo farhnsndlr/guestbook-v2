@@ -93,6 +93,8 @@ class AppointmentWorkflowService
             $appointment->update([
                 'status' => 'Pending',
                 'scheduled_at' => $newScheduledAt,
+                'visitor_reminder_sent_at' => null,
+                'staff_reminder_sent_at' => null,
             ]);
 
             $this->log($appointment, 'Rescheduled', 'Pending',

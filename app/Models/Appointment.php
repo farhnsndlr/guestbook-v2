@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AppointmentStatus;
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,6 +26,8 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string|null $rejection_reason
  * @property Carbon|null $rescheduled_to
+ * @property Carbon|null $visitor_reminder_sent_at
+ * @property Carbon|null $staff_reminder_sent_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -61,6 +64,8 @@ class Appointment extends Model
         'status',
         'rejection_reason',
         'rescheduled_to',
+        'visitor_reminder_sent_at',
+        'staff_reminder_sent_at',
     ];
 
     /**
@@ -73,6 +78,8 @@ class Appointment extends Model
         return [
             'scheduled_at' => 'datetime',
             'rescheduled_to' => 'datetime',
+            'visitor_reminder_sent_at' => 'datetime',
+            'staff_reminder_sent_at' => 'datetime',
         ];
     }
 
@@ -161,5 +168,24 @@ class Appointment extends Model
                     $vq->where('name', 'like', "%{$search}%");
                 });
         });
+    }
+
+    /**
+     * Scope a query to include active appointments needing reminders for a specific target date (default tomorrow H-1).
+     *
+     * @param  Builder<Appointment>  $query
+     * @return Builder<Appointment>
+     */
+    public function scopeNeedsReminder(Builder $query, ?Carbon $date = null): Builder
+    {
+        $targetDate = ($date ?? Carbon::today(config('app.timezone') ?: 'Asia/Jakarta')->addDay())->toDateString();
+
+        return $query
+            ->whereIn('status', [AppointmentStatus::PENDING->value, AppointmentStatus::APPROVED->value])
+            ->whereDate('scheduled_at', $targetDate)
+            ->where(function (Builder $q) {
+                $q->whereNull('visitor_reminder_sent_at')
+                    ->orWhereNull('staff_reminder_sent_at');
+            });
     }
 }

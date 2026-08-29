@@ -21,8 +21,8 @@ createInertiaApp({
             case name.startsWith('appointments/'):
             case name.startsWith('visits/'):
             case name.startsWith('feedback/'):
-            case name.startsWith('users/'):
             case name === 'settings/profile':
+            case name === 'settings/profile-visitor':
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

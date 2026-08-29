@@ -189,7 +189,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
     );
 
     return (
-        <div className="relative flex min-h-svh bg-card font-sans text-foreground">
+        <div className="relative flex min-h-svh bg-card font-sans text-foreground overflow-x-hidden w-full">
             <div className="neo-bg-shape-1 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-3 fixed" aria-hidden="true" />

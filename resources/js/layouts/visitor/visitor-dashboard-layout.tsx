@@ -103,7 +103,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
     );
 
     return (
-        <div className="min-h-svh bg-card text-foreground font-sans flex relative">
+        <div className="min-h-svh bg-card text-foreground font-sans flex relative overflow-x-hidden w-full">
             {/* Abstract Background Shapes */}
             <div className="neo-bg-shape-1 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />

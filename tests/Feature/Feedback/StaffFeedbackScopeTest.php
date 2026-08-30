@@ -114,3 +114,92 @@ test('staff without linked profile gets an empty feedback list', function () {
     $response->assertInertia(fn (Assert $page) => $page->has('feedback.data', 0));
     $this->assertNotContains($feedbackB->id, $response->viewData('page')['props']['feedback']['data'] ?? []);
 });
+
+test('staff cannot find staff b feedback by searching visitor name or service name', function () {
+    [$userA, , $feedbackA, $feedbackB] = staffScopeSetup();
+    $visitorBName = $feedbackB->visit->visitor->name;
+    $serviceName = $feedbackB->visit->service->name;
+
+    // Searching for visitor B's name returns nothing for staff A.
+    $byVisitor = $this->actingAs($userA)->get(route('feedback.index', ['search' => $visitorBName]));
+    $byVisitor->assertOk();
+    $byVisitor->assertInertia(fn (Assert $page) => $page->has('feedback.data', 0));
+    $this->assertNotContains($feedbackB->id, $byVisitor->viewData('page')['props']['feedback']['data'] ?? []);
+
+    // Searching for service name returns only staff A's feedback, not staff B's.
+    $byService = $this->actingAs($userA)->get(route('feedback.index', ['search' => $serviceName]));
+    $byService->assertOk();
+    $byService->assertInertia(fn (Assert $page) => $page->has('feedback.data', 1)->where('feedback.data.0.id', $feedbackA->id));
+    $this->assertNotContains($feedbackB->id, $byService->viewData('page')['props']['feedback']['data'] ?? []);
+});
+
+test('staff cannot delete any feedback including own', function () {
+    [$userA, , $feedbackA, $feedbackB] = staffScopeSetup();
+
+    // Staff cannot delete own feedback
+    $this->actingAs($userA)->delete(route('feedback.destroy', $feedbackA))->assertForbidden();
+    $this->assertNotSoftDeleted('feedback', ['id' => $feedbackA->id]);
+
+    // Staff cannot delete another staff feedback
+    $this->actingAs($userA)->delete(route('feedback.destroy', $feedbackB))->assertForbidden();
+    $this->assertNotSoftDeleted('feedback', ['id' => $feedbackB->id]);
+});
+
+test('query parameter staff_id cannot bypass staff feedback scope', function () {
+    [$userA, $staffB, $feedbackA, $feedbackB] = staffScopeSetup();
+
+    $response = $this->actingAs($userA)->get(route('feedback.index', ['staff_id' => $staffB->id]));
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('feedback.data', 1)
+        ->where('feedback.data.0.id', $feedbackA->id));
+    $this->assertNotContains($feedbackB->id, $response->viewData('page')['props']['feedback']['data'] ?? []);
+});
+
+test('feedback for appointment-derived visit is scoped to the assigned staff', function () {
+    [$userA, $staffB] = staffScopeSetup();
+    $service = Service::factory()->create(['is_active' => true]);
+
+    $visitAppointmentA = Visit::factory()->create([
+        'visitor_id' => Visitor::factory()->create()->id,
+        'staff_id' => $userA->staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Appointment',
+        'visit_status' => 'Completed',
+        'completed_at' => now(),
+    ]);
+    $visitAppointmentB = Visit::factory()->create([
+        'visitor_id' => Visitor::factory()->create()->id,
+        'staff_id' => $staffB->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Appointment',
+        'visit_status' => 'Completed',
+        'completed_at' => now(),
+    ]);
+
+    $feedbackApptA = Feedback::factory()->create(['visit_id' => $visitAppointmentA->id, 'rating' => 5, 'comment' => 'From Appt A']);
+    $feedbackApptB = Feedback::factory()->create(['visit_id' => $visitAppointmentB->id, 'rating' => 4, 'comment' => 'From Appt B']);
+
+    $response = $this->actingAs($userA)->get(route('feedback.index'));
+    $response->assertOk();
+
+    $dataIds = collect($response->viewData('page')['props']['feedback']['data'])->pluck('id');
+    expect($dataIds)->toContain($feedbackApptA->id)
+        ->and($dataIds)->not->toContain($feedbackApptB->id);
+
+    $this->actingAs($userA)->get(route('feedback.show', $feedbackApptA))->assertOk();
+    $this->actingAs($userA)->get(route('feedback.show', $feedbackApptB))->assertForbidden();
+});
+
+test('front office retains global feedback access', function () {
+    [, , $feedbackA, $feedbackB] = staffScopeSetup();
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $response = $this->actingAs($fo)->get(route('feedback.index'));
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->has('feedback.data', 2));
+
+    $this->actingAs($fo)->get(route('feedback.show', $feedbackA))->assertOk();
+    $this->actingAs($fo)->get(route('feedback.show', $feedbackB))->assertOk();
+});

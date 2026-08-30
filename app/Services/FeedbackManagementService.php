@@ -17,8 +17,12 @@ class FeedbackManagementService
         $query = Feedback::query()->with(['visit.visitor:id,name', 'visit.staff:id,name', 'visit.service:id,name']);
 
         // Staff are scoped to feedback for visits assigned to their own Staff profile.
-        if (! empty($filters['staff_id'])) {
-            $query->whereHas('visit', fn ($q) => $q->where('staff_id', $filters['staff_id']));
+        if (isset($filters['staff_id'])) {
+            if ($filters['staff_id'] === 'none') {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('visit', fn ($q) => $q->where('staff_id', $filters['staff_id']));
+            }
         }
 
         if (! empty($filters['search'])) {
@@ -32,9 +36,6 @@ class FeedbackManagementService
         return $query->orderBy($sortBy, $sortDirection)->paginate($perPage)->withQueryString();
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     */
     /**
      * @throws \InvalidArgumentException
      */

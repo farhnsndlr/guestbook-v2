@@ -9,13 +9,22 @@ use App\Models\User;
 
 class FeedbackPolicy
 {
+    protected function isStaffPortalUser(User $user): bool
+    {
+        return $user->hasRole(RoleName::STAFF->value)
+            && ! $user->hasAnyRole([
+                RoleName::ADMINISTRATOR->value,
+                RoleName::FRONT_OFFICE->value,
+            ]);
+    }
+
     /**
      * Staff may only view feedback for visits assigned to their own Staff
      * profile. A Staff user without a linked Staff record is denied.
      */
     protected function isStaffOwner(User $user, Feedback $feedback): bool
     {
-        if (! $user->hasRole(RoleName::STAFF->value)) {
+        if (! $this->isStaffPortalUser($user)) {
             return false;
         }
 
@@ -31,12 +40,12 @@ class FeedbackPolicy
 
     public function view(User $user, Feedback $feedback): bool
     {
-        if ($user->hasRole('Registered Visitor')) {
-            return $feedback->visit->visitor->user_id === $user->id;
+        if ($user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            return $feedback->visit?->visitor?->user_id === $user->id;
         }
 
         // Staff are isolated to feedback for their own assigned visits
-        if ($user->hasRole(RoleName::STAFF->value)) {
+        if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $feedback);
         }
 
@@ -50,6 +59,10 @@ class FeedbackPolicy
 
     public function delete(User $user, Feedback $feedback): bool
     {
+        if ($this->isStaffPortalUser($user) || $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            return false;
+        }
+
         return $user->hasPermissionTo(PermissionName::FEEDBACK_DELETE->value);
     }
 }

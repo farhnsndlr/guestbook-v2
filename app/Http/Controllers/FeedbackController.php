@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Http\Requests\Feedback\StoreFeedbackRequest;
 use App\Models\Feedback;
 use App\Models\Visit;
@@ -27,13 +28,12 @@ class FeedbackController extends Controller
 
         // Visitor-specific: scope to own feedback only.
         // An RV without a linked Visitor profile is denied — never a global fallback.
-        if ($user && $user->hasRole('Registered Visitor')) {
+        if ($user && $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
             abort_unless($user->visitor !== null, 403);
 
             $feedback = Feedback::query()
                 ->with(['visit.visitor:id,name', 'visit.staff:id,name', 'visit.service:id,name'])
                 ->whereHas('visit', fn ($q) => $q->where('visitor_id', $user->visitor->id))
-
                 ->orderBy('submitted_at', 'desc')
                 ->paginate(10)
                 ->withQueryString();
@@ -54,7 +54,7 @@ class FeedbackController extends Controller
         // Staff see only feedback for visits assigned to their own Staff profile.
         // An unlinked Staff user matches nothing (empty scope), never global.
         // Non-Staff roles (Administrator, Front Office) are unscoped.
-        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office'])) {
+        if ($user && $user->hasRole(RoleName::STAFF->value) && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value])) {
             $filters['staff_id'] = $user->staff?->id ?? 'none';
         }
 
@@ -67,7 +67,7 @@ class FeedbackController extends Controller
                 'sort_by' => $filters['sort_by'] ?? 'submitted_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',
             ],
-            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
             'can' => [
                 // Delete is a per-model policy; a class-level answer would call
                 // FeedbackPolicy::delete without a model. Answer it from the same
@@ -86,7 +86,7 @@ class FeedbackController extends Controller
         $feedback->load(['visit.visitor', 'visit.staff', 'visit.service']);
 
         $user = $request->user();
-        $page = ($user && $user->hasRole('Registered Visitor'))
+        $page = ($user && $user->hasRole(RoleName::REGISTERED_VISITOR->value))
             ? 'feedback/visitor/show'
             : 'feedback/show';
 
@@ -98,7 +98,7 @@ class FeedbackController extends Controller
             'can' => [
                 'delete' => $user?->can('delete', $feedback) ?? false,
             ],
-            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
         ]);
     }
 

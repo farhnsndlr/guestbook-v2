@@ -158,12 +158,16 @@ class AppointmentController extends Controller
      */
     public function createVisitor(Request $request): Response|RedirectResponse
     {
-        $this->authorize('create', Appointment::class);
-
         $user = $request->user();
-        if (! $user || ! $user->hasRole('Registered Visitor')) {
-            abort(403);
+        if (! $user) {
+            return redirect()->route('login');
         }
+
+        if (! $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            return redirect()->route('dashboard');
+        }
+
+        $this->authorize('create', Appointment::class);
 
         $visitor = $user->visitor;
 

@@ -9,11 +9,26 @@ beforeEach(function () {
     $rbacService->syncRolesAndPermissions();
 });
 
-test('admin gets 403 on specific route', function () {
+test('admin hitting /janji-temu redirects to dashboard', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
-    // See if the admin hitting /janji-temu gets 403
     $response = $this->actingAs($admin)->get('/janji-temu');
-    echo "\nAdmin hitting /janji-temu gets: ".$response->getStatusCode()."\n";
+    $response->assertRedirect('/dashboard');
+});
+
+test('staff hitting /janji-temu redirects to dashboard', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole(RoleName::STAFF->value);
+
+    $response = $this->actingAs($staff)->get('/janji-temu');
+    $response->assertRedirect('/dashboard');
+});
+
+test('front office hitting /janji-temu redirects to dashboard', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $response = $this->actingAs($fo)->get('/janji-temu');
+    $response->assertRedirect('/dashboard');
 });

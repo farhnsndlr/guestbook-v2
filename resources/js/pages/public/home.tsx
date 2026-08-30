@@ -1,6 +1,19 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 export default function Home() {
+    const { auth } = usePage().props as {
+        auth?: {
+            user?: {
+                id: string;
+                name: string;
+                roles: string[];
+            } | null;
+        };
+    };
+
+    const isAuthenticated = Boolean(auth?.user);
+    const appointmentHref = isAuthenticated ? '/dashboard' : '/janji-temu';
+
     return (
         <div className="min-h-screen lg:h-screen lg:max-h-screen w-full flex flex-col justify-between relative bg-[#f0f2f5] text-[#0d1c2e] p-4 sm:p-6 md:p-8 lg:p-10 box-border overflow-y-auto lg:overflow-hidden select-none font-sans">
             <Head>
@@ -92,7 +105,7 @@ export default function Home() {
                             </p>
                         </div>
                         <Link
-                            href="/janji-temu"
+                            href={appointmentHref}
                             className="w-full inline-block text-center py-3 sm:py-3.5 lg:py-4 px-6 bg-[#f0f2f5] text-[#067ac1] neo-raised rounded-xl text-[11px] sm:text-[12px] leading-[16px] tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase border border-white/50"
                         >
                             Masuk atau Daftar

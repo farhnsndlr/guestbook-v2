@@ -140,7 +140,7 @@ test('administrator login discards stale visitor appointment intended url', func
     $response->assertRedirect('/dashboard');
     $response->assertSessionMissing('url.intended');
 
-    $this->get('/janji-temu')->assertForbidden();
+    $this->get('/janji-temu')->assertRedirect('/dashboard');
     $this->get('/dashboard')->assertOk();
 });
 

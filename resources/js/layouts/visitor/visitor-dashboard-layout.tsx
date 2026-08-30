@@ -1,6 +1,12 @@
 import { Link, usePage, router, useForm } from '@inertiajs/react';
 import { Home, Calendar, User as UserIcon, LogOut, Menu, X, AlertCircle, MessageSquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { logout } from '@/routes';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -147,23 +153,32 @@ export default function VisitorDashboardLayout({ children }: Props) {
             </aside>
 
             {/* Logout Confirmation Modal */}
-            {logoutModalOpen && (
-                <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/25 p-4 backdrop-blur-md animate-in fade-in-0 duration-200 ease-out motion-reduce:animate-none sm:p-6"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="logout-modal-title"
+            <Dialog
+                open={logoutModalOpen}
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !logoutProcessing) {
+                        setLogoutModalOpen(false);
+                    }
+                }}
+            >
+                <DialogContent
+                    onPointerDownOutside={(event) => {
+                        if (logoutProcessing) {
+                            event.preventDefault();
+                        }
+                    }}
+                    onEscapeKeyDown={(event) => event.preventDefault()}
+                    className="flex w-[calc(100%-2rem)] max-w-sm flex-col items-center gap-0 rounded-2xl bg-card p-6 text-center sm:rounded-3xl sm:p-8 [&>button]:hidden"
                 >
-                    <div className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-white/50 bg-card p-6 text-center shadow-[0_24px_70px_-24px_rgba(13,28,46,0.42),0_10px_28px_-16px_rgba(13,28,46,0.24)] animate-in fade-in-0 zoom-in-[0.97] slide-in-from-bottom-2 duration-200 ease-out motion-reduce:animate-none sm:rounded-3xl sm:p-8">
                         <div className="w-16 h-16 sm:w-20 sm:h-20 mb-5 sm:mb-6 rounded-full bg-card neo-sunken flex items-center justify-center border border-border text-destructive">
                             <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
                         </div>
-                        <h3 id="logout-modal-title" className="text-xl sm:text-2xl font-bold text-foreground tracking-tight mb-3">
+                        <DialogTitle className="text-xl sm:text-2xl font-bold text-foreground tracking-tight mb-3">
                             Keluar dari Akun?
-                        </h3>
-                        <p className="text-sm text-muted-foreground leading-relaxed mb-8">
+                        </DialogTitle>
+                        <DialogDescription className="text-sm text-muted-foreground leading-relaxed mb-8">
                             Apakah Anda yakin ingin keluar dari akun Anda?
-                        </p>
+                        </DialogDescription>
 
                         <div className="flex gap-3 w-full">
                             <button
@@ -184,11 +199,8 @@ export default function VisitorDashboardLayout({ children }: Props) {
                                 {logoutProcessing ? 'Memproses...' : 'Keluar'}
                             </button>
                         </div>
-                    </div>
-                    {/* Backdrop click handler */}
-                    <div className="absolute inset-0 -z-10" onClick={() => !logoutProcessing && setLogoutModalOpen(false)} />
-                </div>
-            )}
+                </DialogContent>
+            </Dialog>
 
             {/* Mobile Header */}
             <div className="md:hidden fixed top-0 w-full h-16 bg-card/90 backdrop-blur border-b border-border z-30 flex items-center justify-between px-4 neo-raised">

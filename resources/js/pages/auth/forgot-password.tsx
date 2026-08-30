@@ -44,8 +44,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
             {/* Custom Neumorphic Success Modal */}
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-md animate-in fade-in-0 duration-200 ease-out motion-reduce:animate-none sm:p-6">
-                    <div className="flex w-full max-w-md flex-col items-center rounded-2xl border border-white/50 bg-card p-6 text-center shadow-[0_24px_70px_-24px_rgba(13,28,46,0.42),0_10px_28px_-16px_rgba(13,28,46,0.24)] animate-in fade-in-0 zoom-in-[0.97] slide-in-from-bottom-2 duration-200 ease-out motion-reduce:animate-none sm:rounded-3xl sm:p-8">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-sm animate-in fade-in-0 duration-200 ease-out motion-reduce:animate-none motion-reduce:backdrop-blur-none sm:p-6">
+                    <div className="flex w-full max-w-md flex-col items-center rounded-2xl border border-white/40 bg-card p-6 text-center shadow-[0_24px_64px_-28px_rgba(13,28,46,0.38),0_8px_24px_-16px_rgba(13,28,46,0.22)] animate-in fade-in-0 zoom-in-[0.97] slide-in-from-bottom-2 duration-200 ease-out motion-reduce:animate-none sm:rounded-3xl sm:p-8">
                         <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/50 bg-card text-primary shadow-[inset_2px_2px_6px_rgba(209,217,230,0.7),inset_-2px_-2px_6px_rgba(255,255,255,0.55)] sm:mb-6 sm:h-20 sm:w-20">
                             <Mail className="w-8 h-8 sm:w-10 sm:h-10 opacity-90" strokeWidth={1.5} />
                         </div>

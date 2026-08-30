@@ -102,8 +102,8 @@ export default function ResetPassword({
 
             <Dialog open={Boolean(status)}>
                 <DialogContent
-                    overlayClassName="bg-black/25 backdrop-blur-md duration-200 ease-out motion-reduce:animate-none"
-                    className="w-[calc(100%-2rem)] max-w-md gap-0 overflow-hidden rounded-2xl border border-white/50 bg-card p-6 text-center shadow-[0_24px_70px_-24px_rgba(13,28,46,0.42),0_10px_28px_-16px_rgba(13,28,46,0.24)] duration-200 ease-out outline-none data-[state=closed]:slide-out-to-bottom-2 data-[state=closed]:zoom-out-[0.97] data-[state=open]:slide-in-from-bottom-2 data-[state=open]:zoom-in-[0.97] motion-reduce:animate-none sm:rounded-3xl sm:p-8 [&>button]:hidden"
+                    overlayClassName="bg-black/20 backdrop-blur-sm duration-200 ease-out motion-reduce:animate-none motion-reduce:backdrop-blur-none"
+                    className="w-[calc(100%-2rem)] max-w-md gap-0 overflow-hidden rounded-2xl border border-white/40 bg-card p-6 text-center shadow-[0_24px_64px_-28px_rgba(13,28,46,0.38),0_8px_24px_-16px_rgba(13,28,46,0.22)] duration-200 ease-out outline-none data-[state=closed]:slide-out-to-bottom-2 data-[state=closed]:zoom-out-[0.97] data-[state=open]:slide-in-from-bottom-2 data-[state=open]:zoom-in-[0.97] motion-reduce:animate-none sm:rounded-3xl sm:p-8 [&>button]:hidden"
                 >
                     <DialogHeader className="items-center gap-0 text-center">
                         <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/50 bg-card text-emerald-600 shadow-[inset_2px_2px_6px_rgba(209,217,230,0.7),inset_-2px_-2px_6px_rgba(255,255,255,0.55)] sm:mb-6 sm:h-20 sm:w-20">

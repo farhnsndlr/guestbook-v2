@@ -164,7 +164,12 @@ function NotificationCard({ items, unreadCount }: { items: NotificationItem[]; u
     if (items.length === 0) {
         return (
             <SectionCard title="Notifikasi" icon={Bell}>
-                <EmptyState title="Tidak Ada Notifikasi" icon={Bell} />
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 py-3 text-center neo-sunken">
+                    <Bell className="h-4 w-4 shrink-0 text-muted-foreground/40" />
+                    <p className="text-xs text-muted-foreground">
+                        Tidak Ada Notifikasi
+                    </p>
+                </div>
             </SectionCard>
         );
     }
@@ -175,7 +180,7 @@ function NotificationCard({ items, unreadCount }: { items: NotificationItem[]; u
 
     return (
         <SectionCard title="Notifikasi" icon={Bell} unreadCount={unreadCount}>
-            <ul className="space-y-2">
+            <ul className="max-h-64 space-y-2 overflow-y-auto overscroll-contain pr-1">
                 {items.map((item) => (
                     <li key={item.id}>
                         <button
@@ -483,6 +488,69 @@ function VisitCard({ visit }: { visit: Visit }) {
     );
 }
 
+function RecentDashboardCards({
+    appointments,
+    visits,
+    stacked = false,
+}: {
+    appointments: Appointment[];
+    visits: Visit[];
+    stacked?: boolean;
+}) {
+    return (
+        <div className={cn('grid min-w-0 gap-4', !stacked && 'lg:grid-cols-2')}>
+            <SectionCard
+                title="Janji Temu Terbaru"
+                action={
+                    <Link
+                        href={appointmentsIndex().url}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                        Lihat
+                        <ArrowRight className="h-3 w-3" />
+                    </Link>
+                }
+            >
+                {appointments.length === 0 ? (
+                    <EmptyState title="Belum Ada Janji Temu" icon={CalendarDays} />
+                ) : (
+                    <div className="space-y-2">
+                        {appointments.map((appointment) => (
+                            <AppointmentCard
+                                key={appointment.id}
+                                apt={appointment}
+                            />
+                        ))}
+                    </div>
+                )}
+            </SectionCard>
+
+            <SectionCard
+                title="Kunjungan Terbaru"
+                action={
+                    <Link
+                        href={visitsIndex().url}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                        Lihat
+                        <ArrowRight className="h-3 w-3" />
+                    </Link>
+                }
+            >
+                {visits.length === 0 ? (
+                    <EmptyState title="Belum Ada Kunjungan" icon={ClipboardCheck} />
+                ) : (
+                    <div className="space-y-2">
+                        {visits.map((visit) => (
+                            <VisitCard key={visit.id} visit={visit} />
+                        ))}
+                    </div>
+                )}
+            </SectionCard>
+        </div>
+    );
+}
+
 export default function Dashboard({
     summary,
     latestAppointments,
@@ -569,60 +637,29 @@ export default function Dashboard({
                     </div>
                 </section>
 
-                {/* Meeting Calendar */}
-                <MeetingCalendar feedbackByTeam={feedbackByTeam} />
-
-                {/* Appointments & Visits */}
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <SectionCard
-                        title="Janji Temu Terbaru"
-                        action={
-                            <Link
-                                href={appointmentsIndex().url}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                            >
-                                Lihat
-                                <ArrowRight className="h-3 w-3" />
-                            </Link>
-                        }
-                    >
-                        {latestAppointments.length === 0 ? (
-                            <EmptyState title="Belum Ada Janji Temu" icon={CalendarDays} />
-                        ) : (
-                            <div className="space-y-2">
-                                {latestAppointments.map((apt) => (
-                                    <AppointmentCard key={apt.id} apt={apt} />
-                                ))}
-                            </div>
-                        )}
-                    </SectionCard>
-
-                    <SectionCard
-                        title="Kunjungan Terbaru"
-                        action={
-                            <Link
-                                href={visitsIndex().url}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                            >
-                                Lihat
-                                <ArrowRight className="h-3 w-3" />
-                            </Link>
-                        }
-                    >
-                        {latestVisits.length === 0 ? (
-                            <EmptyState title="Belum Ada Kunjungan" icon={ClipboardCheck} />
-                        ) : (
-                            <div className="space-y-2">
-                                {latestVisits.map((visit) => (
-                                    <VisitCard key={visit.id} visit={visit} />
-                                ))}
-                            </div>
-                        )}
-                    </SectionCard>
-                </div>
-
                 {/* Notifications */}
                 <NotificationCard items={notificationItems} unreadCount={notificationCount} />
+
+                {layout_variant === 'staff' ? (
+                    <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
+                        <MeetingCalendar />
+                        <RecentDashboardCards
+                            appointments={latestAppointments}
+                            visits={latestVisits}
+                            stacked
+                        />
+                    </div>
+                ) : (
+                    <>
+                        {/* Meeting Calendar + Admin-only feedback visualization */}
+                        <MeetingCalendar feedbackByTeam={feedbackByTeam} />
+
+                        <RecentDashboardCards
+                            appointments={latestAppointments}
+                            visits={latestVisits}
+                        />
+                    </>
+                )}
 
                 {/* Feedback */}
                 <SectionCard

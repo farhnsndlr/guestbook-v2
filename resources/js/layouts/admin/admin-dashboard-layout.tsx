@@ -13,6 +13,12 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
@@ -231,29 +237,35 @@ export default function AdminDashboardLayout({
                 <SidebarContent />
             </aside>
 
-            {logoutModalOpen ? (
-                <div
-                    className="fixed inset-0 z-[60] flex animate-in items-center justify-center bg-black/25 p-4 backdrop-blur-md duration-200 ease-out fade-in-0 motion-reduce:animate-none sm:p-6"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="logout-modal-title"
+            <Dialog
+                open={logoutModalOpen}
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen && !logoutProcessing) {
+                        setLogoutModalOpen(false);
+                    }
+                }}
+            >
+                <DialogContent
+                    onPointerDownOutside={(event) => {
+                        if (logoutProcessing) {
+                            event.preventDefault();
+                        }
+                    }}
+                    onEscapeKeyDown={(event) => event.preventDefault()}
+                    className="flex w-[calc(100%-2rem)] max-w-sm flex-col items-center gap-0 rounded-2xl bg-card p-6 text-center sm:rounded-3xl sm:p-8 [&>button]:hidden"
                 >
-                    <div className="flex w-full max-w-sm animate-in flex-col items-center rounded-2xl border border-white/50 bg-card p-6 text-center shadow-[0_24px_70px_-24px_rgba(13,28,46,0.42),0_10px_28px_-16px_rgba(13,28,46,0.24)] duration-200 ease-out fade-in-0 slide-in-from-bottom-2 zoom-in-[0.97] motion-reduce:animate-none sm:rounded-3xl sm:p-8">
                         <div className="neo-sunken mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card text-destructive sm:mb-6 sm:h-20 sm:w-20">
                             <AlertCircle
                                 className="h-8 w-8 opacity-90 sm:h-10 sm:w-10"
                                 strokeWidth={1.5}
                             />
                         </div>
-                        <h3
-                            id="logout-modal-title"
-                            className="mb-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl"
-                        >
+                        <DialogTitle className="mb-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                             Keluar dari Akun?
-                        </h3>
-                        <p className="mb-8 text-sm leading-relaxed text-muted-foreground">
+                        </DialogTitle>
+                        <DialogDescription className="mb-8 text-sm leading-relaxed text-muted-foreground">
                             Apakah Anda yakin ingin keluar dari akun Anda?
-                        </p>
+                        </DialogDescription>
 
                         <div className="flex w-full gap-3">
                             <button
@@ -276,15 +288,8 @@ export default function AdminDashboardLayout({
                                 {logoutProcessing ? 'Memproses...' : 'Keluar'}
                             </button>
                         </div>
-                    </div>
-                    <div
-                        className="absolute inset-0 -z-10"
-                        onClick={() =>
-                            !logoutProcessing && setLogoutModalOpen(false)
-                        }
-                    />
-                </div>
-            ) : null}
+                </DialogContent>
+            </Dialog>
 
             <div className="neo-raised fixed top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur md:hidden">
                 <Link href="/" className="flex items-center gap-2">

@@ -1,4 +1,9 @@
-import { useEffect, useRef } from 'react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 
 type Props = {
@@ -40,75 +45,48 @@ export default function VisitorConfirmModal({
     dismissOnly = false,
     dismissLabel,
 }: Props) {
-    const titleId = useRef(`rv-modal-${Math.random().toString(36).slice(2)}`).current;
-    const dialogRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!open) return;
-
-        const previouslyFocused = document.activeElement as HTMLElement | null;
-        const dialog = dialogRef.current;
-
-        // Move focus into the dialog (first focusable element or the dialog itself).
-        const firstFocusable = dialog?.querySelector<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        );
-        firstFocusable?.focus() ?? dialog?.focus();
-
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape' || processing) return;
-            e.stopPropagation();
-            onClose();
-        };
-        const onFocusIn = (e: FocusEvent) => {
-            // Trap focus inside the dialog while open.
-            if (dialog && !dialog.contains(e.target as Node)) {
-                firstFocusable?.focus() ?? dialog.focus();
-            }
-        };
-
-        document.addEventListener('keydown', onKeyDown);
-        document.addEventListener('focusin', onFocusIn);
-
-        return () => {
-            document.removeEventListener('keydown', onKeyDown);
-            document.removeEventListener('focusin', onFocusIn);
-            previouslyFocused?.focus?.();
-        };
-    }, [open, processing, onClose]);
-
-    if (!open) return null;
-
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-foreground/40 p-4 sm:p-6 transition-opacity animate-in fade-in-0 duration-200">
-            <div
-                ref={dialogRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={titleId}
-                tabIndex={-1}
-                className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-md w-full border border-border flex flex-col items-center text-center max-h-[90vh] overflow-y-auto outline-none animate-in fade-in-0 zoom-in-95 duration-200 ease-out"
+        <Dialog
+            open={open}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen && !processing) {
+                    onClose();
+                }
+            }}
+        >
+            <DialogContent
+                onPointerDownOutside={(event) => event.preventDefault()}
+                onEscapeKeyDown={(event) => {
+                    if (processing) {
+                        event.preventDefault();
+                    }
+                }}
+                className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-md flex-col items-center gap-0 overflow-y-auto rounded-2xl bg-card p-5 text-center outline-none sm:rounded-3xl sm:p-8 [&>button]:hidden"
             >
                 {icon && (
-                    <div className={`w-14 h-14 sm:w-20 sm:h-20 mb-4 sm:mb-6 rounded-full bg-card neo-sunken flex items-center justify-center border border-border shrink-0 ${iconClassName}`}>
+                    <div
+                        className={`neo-sunken mb-4 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-card sm:mb-6 sm:h-20 sm:w-20 ${iconClassName}`}
+                    >
                         {icon}
                     </div>
                 )}
-                <h3 id={titleId} className="text-xl sm:text-2xl font-bold text-foreground tracking-tight mb-2 sm:mb-3">
+                <DialogTitle className="mb-2 text-xl font-bold tracking-tight text-foreground sm:mb-3 sm:text-2xl">
                     {title}
-                </h3>
+                </DialogTitle>
                 {description && (
-                    <p className="text-sm text-muted-foreground leading-relaxed mb-6">{description}</p>
+                    <DialogDescription className="mb-6 text-sm leading-relaxed text-muted-foreground">
+                        {description}
+                    </DialogDescription>
                 )}
 
                 {children}
 
-                <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 w-full mt-2">
+                <div className="mt-2 flex w-full flex-col-reverse gap-2.5 sm:flex-row sm:gap-3">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={processing}
-                        className="flex-1 flex items-center justify-center h-12 sm:h-[52px] px-4 bg-card text-muted-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-12 flex-1 items-center justify-center rounded-xl bg-card px-4 text-sm font-semibold tracking-[0.05em] text-muted-foreground transition-all duration-200 focus:ring-2 focus:ring-ring focus:outline-none disabled:opacity-50 sm:h-[52px]"
                     >
                         {dismissOnly ? (dismissLabel ?? 'Tutup') : 'Batal'}
                     </button>
@@ -117,15 +95,16 @@ export default function VisitorConfirmModal({
                             type="button"
                             onClick={onConfirm}
                             disabled={processing}
-                            className={`flex-1 flex items-center justify-center gap-2 h-12 sm:h-[52px] px-4 rounded-xl shadow-sm text-sm tracking-[0.05em] font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed ${confirmClassName}`}
+                            className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold tracking-[0.05em] shadow-sm transition-all duration-200 focus:ring-2 focus:ring-ring focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:h-[52px] ${confirmClassName}`}
                         >
-                            {processing && <Spinner className="w-4 h-4" />}
-                            {processing ? (processingLabel ?? 'Memproses...') : confirmLabel}
+                            {processing && <Spinner className="h-4 w-4" />}
+                            {processing
+                                ? (processingLabel ?? 'Memproses...')
+                                : confirmLabel}
                         </button>
                     )}
                 </div>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
-

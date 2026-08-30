@@ -114,12 +114,24 @@ class VisitController extends Controller
             return;
         }
 
+        $dateFormatted = $visit->created_at->translatedFormat('l, d F Y, H:i').' WIB';
+        $visitor = $visit->visitor;
+
+        $details = [
+            'Pengunjung' => $visitor?->name ?? 'Pengunjung',
+            'Instansi' => $visitor?->institution_name ?: 'Umum / Mandiri',
+            'Layanan' => $visit->service?->name ?? '-',
+            'Waktu Kedatangan' => $dateFormatted,
+        ];
+
         $this->notificationService->notifyStaff(
             $staff,
             NotificationService::TYPE_VISIT_CREATED,
             'Kunjungan Baru',
-            "{$visit->visitor->name} melakukan kunjungan ({$visit->service->name}).",
+            "{$visitor?->name} telah hadir di kantor untuk keperluan layanan {$visit->service?->name}. Silakan periksa detail kunjungan melalui portal.",
             route('visits.show', $visit),
+            'Lihat Detail Kunjungan',
+            $details,
         );
     }
 

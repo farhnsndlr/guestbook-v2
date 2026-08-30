@@ -145,12 +145,25 @@ class AppointmentController extends Controller
             return;
         }
 
+        $dateFormatted = $appointment->scheduled_at->translatedFormat('l, d F Y');
+        $timeFormatted = $appointment->scheduled_at->format('H:i').' WIB';
+        $visitor = $appointment->visitor;
+
+        $details = [
+            'Pengunjung' => $visitor?->name ?? 'Pengunjung',
+            'Instansi' => $visitor?->institution_name ?: 'Umum / Mandiri',
+            'Layanan' => $appointment->service?->name ?? '-',
+            'Jadwal Pertemuan' => "{$dateFormatted}, {$timeFormatted}",
+        ];
+
         $this->notificationService->notifyStaff(
             $staff,
             NotificationService::TYPE_APPOINTMENT_CREATED,
             'Janji Temu Baru',
-            "{$appointment->visitor->name} mengajukan janji temu dengan Anda.",
+            "{$visitor?->name} telah mengajukan janji temu baru untuk layanan {$appointment->service?->name}. Silakan periksa detail dan konfirmasi jadwal melalui portal.",
             route('appointments.show', $appointment),
+            'Tinjau Janji Temu',
+            $details,
         );
     }
 

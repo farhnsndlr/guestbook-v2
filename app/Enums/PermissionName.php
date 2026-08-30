@@ -51,6 +51,10 @@ enum PermissionName: string
     case SETTINGS_VIEW = 'settings.view';
     case SETTINGS_MANAGE = 'settings.manage';
 
+    // Service Hours Management
+    case SERVICE_HOURS_VIEW = 'service-hours.view';
+    case SERVICE_HOURS_MANAGE = 'service-hours.manage';
+
     /**
      * Get all permission values as an array.
      *
@@ -77,6 +81,7 @@ enum PermissionName: string
             self::FEEDBACK_VIEW, self::FEEDBACK_CREATE, self::FEEDBACK_DELETE => 'Feedback',
             self::DASHBOARD_VIEW => 'Dashboard',
             self::SETTINGS_VIEW, self::SETTINGS_MANAGE => 'Settings',
+            self::SERVICE_HOURS_VIEW, self::SERVICE_HOURS_MANAGE => 'Service Hours Management',
         };
     }
 }

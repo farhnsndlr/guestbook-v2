@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
+use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\Visit;
 use App\Models\VisitLog;
 use App\Models\Visitor;
+use DateTimeInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -37,20 +39,12 @@ class PublicGuestbookService
      *
      * @throws \InvalidArgumentException
      */
-    public function registerWalkIn(array $data, ?UploadedFile $letter = null): Visit
+    public function registerWalkIn(array $data, ?UploadedFile $letter = null, ?DateTimeInterface $currentTime = null): Visit
     {
-        // Enforce walk-in schedule: Monday-Thursday only, cutoff after 16:00 (Asia/Jakarta / WIB)
-        $nowWib = now()->setTimezone('Asia/Jakarta');
-
-        // Day of week: 1 = Monday, 4 = Thursday, 5 = Friday, 6 = Saturday, 7 = Sunday
-        $dayOfWeek = (int) $nowWib->isoFormat('E');
-        if ($dayOfWeek < 1 || $dayOfWeek > 4) {
-            throw new \InvalidArgumentException('Kunjungan langsung hanya dapat diajukan pada hari Senin sampai Kamis.');
-        }
-
-        // At exactly 16:00:00 is allowed; after 16:00 is not allowed
-        if ($nowWib->format('H:i:s') > '16:00:00') {
-            throw new \InvalidArgumentException('Kunjungan langsung hanya dapat diajukan sampai pukul 16.00 WIB.');
+        // Enforce dynamic walk-in schedule from database configuration
+        $check = ServiceHour::checkIsOpen($currentTime);
+        if (! $check['is_open']) {
+            throw new \InvalidArgumentException($check['reason'] ?? 'Layanan kunjungan langsung saat ini tidak tersedia.');
         }
 
         // Validate staff handles the selected service

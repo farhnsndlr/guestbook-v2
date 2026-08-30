@@ -7,6 +7,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\Public\GuestbookController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\ServiceHourController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserManagementController;
@@ -33,6 +34,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('teams', TeamController::class);
     Route::resource('positions', PositionController::class);
     Route::resource('services', ServiceController::class);
+    Route::get('service-hours', [ServiceHourController::class, 'index'])->name('service-hours.index');
+    Route::put('service-hours', [ServiceHourController::class, 'update'])->name('service-hours.update');
     Route::resource('staff', StaffController::class);
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\RoleName;
 use App\Models\Position;
+use App\Models\ServiceHour;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -59,6 +60,7 @@ class HandleInertiaRequests extends Middleware
                     // environments) degrades to "cannot manage" instead of throwing.
                     'manageUsers' => $this->canManageUsers($user),
                     'managePositions' => $this->canManagePositions($user),
+                    'manageServiceHours' => $this->canManageServiceHours($user),
                 ],
                 'notifications' => $this->notificationData($user),
             ],
@@ -98,6 +100,24 @@ class HandleInertiaRequests extends Middleware
 
         try {
             return $user->hasRole(RoleName::ADMINISTRATOR->value) || $user->can('viewAny', Position::class);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether the authenticated user may manage service hours (Administrator & Front Office).
+     */
+    private function canManageServiceHours(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->hasRole(RoleName::ADMINISTRATOR->value)
+                || $user->hasRole(RoleName::FRONT_OFFICE->value)
+                || $user->can('update', ServiceHour::class);
         } catch (\Throwable) {
             return false;
         }

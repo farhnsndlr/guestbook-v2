@@ -269,7 +269,7 @@ test('walk-in registration after 16:00 is rejected', function () {
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
-    $response->assertSessionHas('error', 'Kunjungan langsung hanya dapat diajukan sampai pukul 16.00 WIB.');
+    $response->assertSessionHas('error', 'Layanan kunjungan langsung untuk hari ini sudah ditutup (pukul 16:00 WIB).');
 });
 
 test('walk-in registration on friday saturday or sunday is rejected', function () {
@@ -294,7 +294,7 @@ test('walk-in registration on friday saturday or sunday is rejected', function (
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
-    $response->assertSessionHas('error', 'Kunjungan langsung hanya dapat diajukan pada hari Senin sampai Kamis.');
+    $response->assertSessionHas('error', 'Layanan kunjungan langsung tidak beroperasi pada hari Jumat.');
 });
 
 test('walk-in registration on monday to thursday before 16:00 is allowed', function () {

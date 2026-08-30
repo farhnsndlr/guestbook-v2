@@ -23,6 +23,15 @@ type StaffItem = {
     services?: ServiceItem[];
 };
 
+type ScheduleItem = {
+    id: number;
+    day_of_week: number;
+    day_name: string;
+    is_active: boolean;
+    open_time: string;
+    close_time: string;
+};
+
 type Props = {
     services: ServiceItem[];
     staff: StaffItem[];
@@ -30,10 +39,19 @@ type Props = {
     isClosed?: boolean;
     closedReason?: string | null;
     closedMessage?: string | null;
+    schedules?: ScheduleItem[];
+    scheduleSummary?: string;
     serverTime?: string;
 };
 
-export default function GuestbookCreate({ services, staff, isClosed, closedReason, closedMessage }: Props) {
+export default function GuestbookCreate({
+    services,
+    staff,
+    isClosed,
+    closedReason,
+    closedMessage,
+    scheduleSummary,
+}: Props) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const dateInputId = useId();
     const timeInputId = useId();
@@ -45,34 +63,13 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} WIB`;
     });
 
-    // Determine if schedule is closed (Monday-Thursday only, 00:00 - 16:00 WIB)
+    // Determine if schedule is closed based on backend configuration
     const scheduleStatus = useMemo(() => {
         if (isClosed !== undefined) {
             return {
                 isClosed,
                 reason: closedReason || (isClosed ? 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.' : ''),
                 actionText: closedMessage || (isClosed ? 'Jika Anda ingin mengatur kunjungan di luar jam layanan, Anda dapat mengajukan janji temu.' : ''),
-            };
-        }
-
-        const now = new Date();
-        const day = now.getDay(); // 0 = Sunday, 1 = Monday, ..., 4 = Thursday, 5 = Friday, 6 = Saturday
-        const isNotMonToThu = day < 1 || day > 4;
-        const isPast16 = now.getHours() > 16 || (now.getHours() === 16 && (now.getMinutes() > 0 || now.getSeconds() > 0));
-
-        if (isNotMonToThu) {
-            return {
-                isClosed: true,
-                reason: 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.',
-                actionText: 'Jika Anda ingin mengatur kunjungan di luar jam layanan, Anda dapat mengajukan janji temu.',
-            };
-        }
-
-        if (isPast16) {
-            return {
-                isClosed: true,
-                reason: 'Maaf, layanan kunjungan langsung untuk hari ini sudah ditutup.',
-                actionText: 'Jika Anda tetap ingin melakukan kunjungan, Anda dapat mengajukan janji temu.',
             };
         }
 
@@ -336,6 +333,41 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                                 </p>
                             </div>
                         </div>
+
+                        {/* Informational Schedule Banner */}
+                        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#eaf2ff] px-4 py-3 text-xs text-[#00609b] border border-[#d5e3fc]/80 shadow-xs">
+                            <div className="flex items-center gap-2">
+                                <span className="material-symbols-outlined text-base text-[#00609b]">schedule</span>
+                                <span>
+                                    <strong>Waktu Layanan:</strong> {scheduleSummary || 'Senin–Kamis, 08.00–16.00 WIB'}
+                                </span>
+                            </div>
+                            <span className="text-[11px] text-[#404751] font-mono">
+                                Waktu: {currentTime}
+                            </span>
+                        </div>
+
+                        {/* Closed Service Warning Alert */}
+                        {scheduleStatus.isClosed && (
+                            <div className="mb-8 rounded-xl bg-amber-50/90 border border-amber-200/80 p-4 text-amber-900 shadow-xs">
+                                <div className="flex items-start gap-3">
+                                    <span className="material-symbols-outlined text-amber-600 mt-0.5">warning</span>
+                                    <div className="flex-1">
+                                        <p className="font-bold text-[14px] text-amber-950">{scheduleStatus.reason}</p>
+                                        <p className="mt-1 text-xs text-amber-800 leading-relaxed">{scheduleStatus.actionText}</p>
+                                        <div className="mt-3">
+                                            <Link
+                                                href="/janji-temu"
+                                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+                                            >
+                                                <span>Ajukan Janji Temu</span>
+                                                <span className="material-symbols-outlined text-xs">arrow_forward</span>
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                     {flash?.success && (
                         <div className="mb-8 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">

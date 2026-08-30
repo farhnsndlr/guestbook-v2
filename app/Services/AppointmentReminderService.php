@@ -81,11 +81,12 @@ class AppointmentReminderService
                 return;
             }
 
-            $dateFormatted = $lockedAppointment->scheduled_at->format('d M Y');
+            $dateFormatted = $lockedAppointment->scheduled_at->translatedFormat('l, d F Y');
             $timeFormatted = $lockedAppointment->scheduled_at->format('H:i');
             $serviceName = $lockedAppointment->service?->name ?? '-';
-            $staffName = $lockedAppointment->staff?->name ?? 'Petugas';
+            $staffName = $lockedAppointment->staff?->name ?? 'Petugas Layanan';
             $visitorName = $lockedAppointment->visitor?->name ?? 'Pengunjung';
+            $visitorInstitution = $lockedAppointment->visitor?->institution_name ?: 'Umum / Mandiri';
             $url = route('appointments.show', $lockedAppointment);
 
             // 1. Process Visitor Recipient
@@ -99,16 +100,28 @@ class AppointmentReminderService
                     $title = 'Pengingat Janji Temu — Besok';
                     $subject = "Pengingat Janji Temu dengan {$staffName} — Besok";
                     $body = "Halo {$visitorName},\n\n".
-                        "Ini adalah pengingat bahwa Anda memiliki janji temu yang akan dilaksanakan besok.\n\n".
-                        "Detail Janji Temu:\n".
-                        "- Layanan: {$serviceName}\n".
-                        "- Pegawai: {$staffName}\n".
-                        "- Tanggal: {$dateFormatted}\n".
-                        "- Waktu: {$timeFormatted}\n\n".
-                        'Silakan hadir sesuai jadwal yang telah ditentukan. Terima kasih.';
+                        "Ini adalah pengingat resmi bahwa Anda memiliki jadwal janji temu layanan di Direktorat Sumber Daya, Kemdiktisaintek yang akan dilaksanakan besok.\n\n".
+                        'Mohon hadir 10–15 menit sebelum waktu yang ditentukan. Pastikan Anda membawa kartu identitas yang berlaku serta dokumen pendukung atau surat tugas (jika diperlukan).';
+
+                    $details = [
+                        'Layanan' => $serviceName,
+                        'Pegawai yang Ditemui' => $staffName,
+                        'Hari & Tanggal' => $dateFormatted,
+                        'Waktu' => "{$timeFormatted} WIB",
+                        'Lokasi' => 'Kantor Direktorat Sumber Daya, Gedung D Kemdiktisaintek, Senayan, Jakarta Pusat',
+                    ];
+
+                    $notice = 'Jika Anda berhalangan hadir atau memerlukan penyesuaian jadwal, silakan akses portal layanan sebelum jadwal pertemuan.';
 
                     try {
-                        $mail = new NotificationMail($title, $body, $url);
+                        $mail = new NotificationMail(
+                            title: $title,
+                            message: $body,
+                            url: $url,
+                            buttonText: 'Lihat Detail Janji Temu',
+                            details: $details,
+                            notice: $notice,
+                        );
                         $mail->to($visitorEmail);
                         $mail->subject($subject);
 
@@ -139,16 +152,25 @@ class AppointmentReminderService
                     $title = 'Pengingat Janji Temu — Besok';
                     $subject = "Pengingat Janji Temu dengan {$visitorName} — Besok";
                     $body = "Halo {$staffName},\n\n".
-                        "Ini adalah pengingat bahwa Anda memiliki janji temu dengan seorang pengunjung besok.\n\n".
-                        "Detail Janji Temu:\n".
-                        "- Pengunjung: {$visitorName}\n".
-                        "- Layanan: {$serviceName}\n".
-                        "- Tanggal: {$dateFormatted}\n".
-                        "- Waktu: {$timeFormatted}\n\n".
-                        'Silakan mempersiapkan pertemuan sesuai jadwal. Terima kasih.';
+                        "Ini adalah pengingat bahwa terdapat pengunjung yang memiliki jadwal janji temu layanan dengan Anda besok di Portal Layanan Ditdaya.\n\n".
+                        'Mohon mempersiapkan waktu dan materi layanan sesuai dengan agenda pertemuan tersebut.';
+
+                    $details = [
+                        'Pengunjung' => $visitorName,
+                        'Instansi' => $visitorInstitution,
+                        'Layanan' => $serviceName,
+                        'Hari & Tanggal' => $dateFormatted,
+                        'Waktu' => "{$timeFormatted} WIB",
+                    ];
 
                     try {
-                        $mail = new NotificationMail($title, $body, $url);
+                        $mail = new NotificationMail(
+                            title: $title,
+                            message: $body,
+                            url: $url,
+                            buttonText: 'Buka Detail Janji Temu',
+                            details: $details,
+                        );
                         $mail->to($staffEmail);
                         $mail->subject($subject);
 

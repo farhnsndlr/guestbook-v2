@@ -24,6 +24,7 @@ createInertiaApp({
             case name.startsWith('users/'):
             case name.startsWith('positions/'):
             case name.startsWith('staff/'):
+            case name.startsWith('service-hours/'):
             case name === 'settings/profile':
             case name === 'settings/profile-visitor':
                 return null;

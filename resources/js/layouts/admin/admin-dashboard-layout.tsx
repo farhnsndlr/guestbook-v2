@@ -4,6 +4,7 @@ import {
     Briefcase,
     CalendarDays,
     ClipboardCheck,
+    Clock,
     LayoutDashboard,
     LogOut,
     Menu,
@@ -91,6 +92,7 @@ export default function AdminDashboardLayout({
             can?: {
                 manageUsers?: boolean;
                 managePositions?: boolean;
+                manageServiceHours?: boolean;
             };
             notifications?: {
                 unread_count?: number;
@@ -220,6 +222,13 @@ export default function AdminDashboardLayout({
                             href="/positions"
                             icon={Briefcase}
                             label="Kelola Jabatan"
+                        />
+                    )}
+                    {auth.can?.manageServiceHours && (
+                        <NavLink
+                            href="/service-hours"
+                            icon={Clock}
+                            label="Kelola Waktu Layanan"
                         />
                     )}
                 </nav>

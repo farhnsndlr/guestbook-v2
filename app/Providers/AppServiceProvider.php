@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\Position;
 use App\Models\Service;
+use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\User;
@@ -15,6 +16,7 @@ use App\Models\Visitor;
 use App\Policies\AppointmentPolicy;
 use App\Policies\FeedbackPolicy;
 use App\Policies\PositionPolicy;
+use App\Policies\ServiceHourPolicy;
 use App\Policies\ServicePolicy;
 use App\Policies\StaffPolicy;
 use App\Policies\TeamPolicy;
@@ -22,9 +24,12 @@ use App\Policies\UserPolicy;
 use App\Policies\VisitorPolicy;
 use App\Policies\VisitPolicy;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -50,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureRateLimiting();
         $this->configureAuthorization();
+        $this->configureAuthEmails();
     }
 
     /**
@@ -104,10 +110,40 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Appointment::class, AppointmentPolicy::class);
         Gate::policy(Visit::class, VisitPolicy::class);
         Gate::policy(Feedback::class, FeedbackPolicy::class);
+        Gate::policy(ServiceHour::class, ServiceHourPolicy::class);
 
         // Implicitly grant Administrator role all permissions
         Gate::before(function (User $user, string $ability): ?bool {
             return $user->hasRole(RoleName::ADMINISTRATOR->value) ? true : null;
+        });
+    }
+
+    /**
+     * Configure customized transactional authentication emails.
+     */
+    protected function configureAuthEmails(): void
+    {
+        VerifyEmail::toMailUsing(function (User $notifiable, string $url): MailMessage {
+            return (new MailMessage)
+                ->subject('Verifikasi Alamat Email Anda — Portal Layanan Ditdaya')
+                ->view('emails.verify-email', [
+                    'user' => $notifiable,
+                    'url' => $url,
+                ]);
+        });
+
+        ResetPassword::toMailUsing(function (User $notifiable, string $token): MailMessage {
+            $url = route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ]);
+
+            return (new MailMessage)
+                ->subject('Permintaan Atur Ulang Password — Portal Layanan Ditdaya')
+                ->view('emails.reset-password', [
+                    'user' => $notifiable,
+                    'url' => $url,
+                ]);
         });
     }
 }

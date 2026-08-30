@@ -40,6 +40,8 @@ class NotificationService
 
     /**
      * Notify the user account linked to a Staff profile.
+     *
+     * @param  array<string, string>|null  $details
      */
     public function notifyStaff(
         Staff $staff,
@@ -47,6 +49,8 @@ class NotificationService
         string $title,
         string $message,
         string $url,
+        ?string $buttonText = 'Buka di Aplikasi',
+        ?array $details = null,
     ): ?DatabaseNotification {
         $user = $staff->user;
         if (! $user) {
@@ -90,7 +94,7 @@ class NotificationService
         // Mail delivery must never break the creation flow or roll back an
         // already-committed record. Only the SMTP leg is guarded; a sandbox
         // outage is logged and the stored notification is still returned.
-        $this->dispatchEmail($user, $type, $title, $message, $url);
+        $this->dispatchEmail($user, $type, $title, $message, $url, $buttonText, $details);
 
         return $user
             ->notifications()
@@ -102,6 +106,8 @@ class NotificationService
     /**
      * Send the email copy. Guarded so a mail failure never surfaces as a 500
      * after the operational record has committed; the failure is logged.
+     *
+     * @param  array<string, string>|null  $details
      */
     protected function dispatchEmail(
         User $user,
@@ -109,9 +115,17 @@ class NotificationService
         string $title,
         string $message,
         string $url,
+        ?string $buttonText = 'Buka di Aplikasi',
+        ?array $details = null,
     ): void {
         try {
-            $mail = new NotificationMail($title, $message, $url);
+            $mail = new NotificationMail(
+                title: $title,
+                message: $message,
+                url: $url,
+                buttonText: $buttonText,
+                details: $details,
+            );
             $mail->to($user->email);
             $mail->subject($title);
 

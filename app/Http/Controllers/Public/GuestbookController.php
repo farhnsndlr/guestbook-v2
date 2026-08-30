@@ -6,6 +6,7 @@ use App\Enums\IdentificationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\StorePublicGuestbookRequest;
 use App\Models\Service;
+use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Services\PublicGuestbookService;
 use Illuminate\Http\RedirectResponse;
@@ -24,20 +25,9 @@ class GuestbookController extends Controller
     public function create(): Response
     {
         $nowWib = now()->setTimezone('Asia/Jakarta');
-        $dayOfWeek = (int) $nowWib->isoFormat('E');
-        $isClosedDay = $dayOfWeek < 1 || $dayOfWeek > 4;
-        $isClosedTime = $nowWib->format('H:i:s') > '16:00:00';
-        $isClosed = $isClosedDay || $isClosedTime;
-
-        $closedReason = null;
-        $closedMessage = null;
-        if ($isClosedDay) {
-            $closedReason = 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.';
-            $closedMessage = 'Jika Anda ingin mengatur kunjungan di luar jam layanan, Anda dapat mengajukan janji temu.';
-        } elseif ($isClosedTime) {
-            $closedReason = 'Maaf, layanan kunjungan langsung untuk hari ini sudah ditutup.';
-            $closedMessage = 'Jika Anda tetap ingin melakukan kunjungan, Anda dapat mengajukan janji temu.';
-        }
+        $check = ServiceHour::checkIsOpen($nowWib);
+        $schedules = ServiceHour::ordered()->get();
+        $scheduleSummary = ServiceHour::getActiveScheduleSummary();
 
         return Inertia::render('public/guestbook', [
             'services' => Service::active()
@@ -48,9 +38,11 @@ class GuestbookController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name', 'email']),
             'identificationTypes' => IdentificationType::values(),
-            'isClosed' => $isClosed,
-            'closedReason' => $closedReason,
-            'closedMessage' => $closedMessage,
+            'isClosed' => ! $check['is_open'],
+            'closedReason' => $check['reason'],
+            'closedMessage' => $check['message'],
+            'schedules' => $schedules,
+            'scheduleSummary' => $scheduleSummary,
             'serverTime' => $nowWib->format('H:i:s'),
         ]);
     }

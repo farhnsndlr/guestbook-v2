@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Carbon\Carbon;
 
 beforeEach(function () {
     $rbacService = app(RbacService::class);
@@ -223,7 +224,7 @@ test('staff can reschedule to a future datetime', function () {
     [$appointment, $staff] = workflowSetup();
     $user = staffUser($staff);
 
-    $newDate = now()->addMinutes(1)->format('Y-m-d\TH:i');
+    $newDate = now()->next(Carbon::TUESDAY)->setTime(10, 0)->format('Y-m-d\TH:i');
 
     $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
         'scheduled_at' => $newDate,
@@ -234,4 +235,18 @@ test('staff can reschedule to a future datetime', function () {
     expect($appointment->status)->toBe('Pending');
     expect($appointment->scheduled_at->format('Y-m-d\TH:i'))->toBe($newDate);
     expect($appointment->logs)->toHaveCount(2);
+});
+
+test('staff cannot reschedule appointment to Friday, Saturday, or Sunday', function () {
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
+
+    $friday = now()->next(Carbon::FRIDAY)->setTime(10, 0)->format('Y-m-d\TH:i');
+
+    $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
+        'scheduled_at' => $friday,
+    ]);
+
+    $response->assertSessionHasErrors(['scheduled_at' => 'Pertemuan hanya dapat dijadwalkan pada hari Senin–Kamis.']);
+    expect($appointment->fresh()->status)->toBe('Pending');
 });

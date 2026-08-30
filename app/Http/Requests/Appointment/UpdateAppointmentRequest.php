@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Appointment;
 
 use App\Models\Appointment;
+use App\Rules\AppointmentScheduleDay;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -52,6 +53,7 @@ class UpdateAppointmentRequest extends FormRequest
                 'required',
                 'date',
                 'after:now',
+                new AppointmentScheduleDay,
             ],
             'purpose' => [
                 'nullable',

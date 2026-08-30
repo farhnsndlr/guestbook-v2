@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 
 export default function VisitorCreate({ layout_variant }: { layout_variant: 'admin' | 'staff' }) {
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         name: '',
         gender: '',
         phone: '',
@@ -31,6 +31,11 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (data.phone && /[^0-9]/.test(data.phone)) {
+            setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+            return;
+        }
 
         post('/visitors', {
             onSuccess: () => {
@@ -114,10 +119,23 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                 <Input
                                     id="phone"
                                     type="text"
-                                    placeholder="Nomor telepon"
+                                    inputMode="numeric"
+                                    autoComplete="tel"
+                                    placeholder="08xxxxxxx"
                                     value={data.phone}
-                                    onChange={(e) => setData('phone', e.target.value)}
-                                    className={inputClass}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        setData('phone', val);
+                                        if (!val) {
+                                            clearErrors('phone');
+                                        } else if (/[^0-9]/.test(val)) {
+                                            setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+                                        } else {
+                                            clearErrors('phone');
+                                        }
+                                    }}
+                                    aria-invalid={Boolean(errors.phone)}
+                                    className={`${inputClass} font-mono`}
                                 />
                                 <InputError message={errors.phone} />
                             </div>

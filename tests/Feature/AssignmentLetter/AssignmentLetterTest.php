@@ -38,19 +38,18 @@ function letterSetup(): array
     return [$appointment, $staff];
 }
 
-/** Create a Staff-role user linked to the given Staff profile. */
-function letterStaffUser(Staff $profile): User
+/** Create an authorized user for managing assignment letters. */
+function letterAuthorizedUser(): User
 {
     $user = User::factory()->create();
-    $user->assignRole(RoleName::STAFF->value);
-    $profile->update(['user_id' => $user->id]);
+    $user->assignRole(RoleName::ADMINISTRATOR->value);
 
     return $user;
 }
 
-test('staff can upload a PDF assignment letter to an appointment', function () {
+test('authorized user can upload a PDF assignment letter to an appointment', function () {
     [$appointment, $staff] = letterSetup();
-    $user = letterStaffUser($staff);
+    $user = letterAuthorizedUser();
 
     $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf');
 
@@ -71,7 +70,7 @@ test('staff can upload a PDF assignment letter to an appointment', function () {
 
 test('upload rejects non-PDF files', function () {
     [$appointment, $staff] = letterSetup();
-    $user = letterStaffUser($staff);
+    $user = letterAuthorizedUser();
 
     $image = UploadedFile::fake()->image('foto.png');
 
@@ -84,7 +83,7 @@ test('upload rejects non-PDF files', function () {
 
 test('uploading a new letter replaces the existing one', function () {
     [$appointment, $staff] = letterSetup();
-    $user = letterStaffUser($staff);
+    $user = letterAuthorizedUser();
 
     $firstPdf = UploadedFile::fake()->create('surat-pertama.pdf', 256, 'application/pdf');
     $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
@@ -106,9 +105,9 @@ test('uploading a new letter replaces the existing one', function () {
     Storage::disk('assignment-letters')->assertExists($appointment->assignmentLetter->file_path);
 });
 
-test('staff can delete an assignment letter', function () {
+test('authorized user can delete an assignment letter', function () {
     [$appointment, $staff] = letterSetup();
-    $user = letterStaffUser($staff);
+    $user = letterAuthorizedUser();
 
     $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 256, 'application/pdf');
     $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
@@ -138,40 +137,17 @@ test('unauthenticated users cannot upload letters', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('staff can upload and delete their own appointment letter', function () {
+test('staff portal user cannot upload or delete appointment letter', function () {
     [$appointment, $staff] = letterSetup();
-    $user = letterStaffUser($staff);
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
 
     $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 256, 'application/pdf');
     $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
         'letter' => $pdf,
-    ])->assertSessionHas('success');
-
-    $appointment->refresh();
-    expect($appointment->assignmentLetter)->not->toBeNull();
-
-    $this->actingAs($user)->delete(route('appointments.letter.delete', $appointment))
-        ->assertSessionHas('success');
-    $appointment->refresh();
-    expect($appointment->assignmentLetter)->toBeNull();
-});
-
-test('staff cannot upload or delete another staff appointment letter', function () {
-    [$appointment, $staff] = letterSetup();
-
-    $staffB = Staff::factory()->create(['is_active' => true]);
-    $staffB->services()->attach($appointment->service_id);
-    $other = letterStaffUser($staffB);
-
-    $pdf = UploadedFile::fake()->create('surat-tugas.pdf', 256, 'application/pdf');
-    $this->actingAs($other)->post(route('appointments.letter.upload', $appointment), [
-        'letter' => $pdf,
     ])->assertForbidden();
 
-    $appointment->refresh();
-    expect($appointment->assignmentLetter)->toBeNull();
-
-    $this->actingAs($other)->delete(route('appointments.letter.delete', $appointment))
+    $this->actingAs($user)->delete(route('appointments.letter.delete', $appointment))
         ->assertForbidden();
 });
 

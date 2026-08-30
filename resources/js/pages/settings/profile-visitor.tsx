@@ -77,6 +77,41 @@ export default function VisitorProfile({
     const handleProfileSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setSuccessMsg('');
+
+        const idNum = profileForm.data.identification_number;
+        if (!profileForm.data.gender) {
+            profileForm.setError('gender', 'Jenis kelamin wajib dipilih.');
+            return;
+        }
+        if (!profileForm.data.phone.trim()) {
+            profileForm.setError('phone', 'Nomor telepon wajib diisi.');
+            return;
+        }
+        if (/[^0-9]/.test(profileForm.data.phone)) {
+            profileForm.setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+            return;
+        }
+        if (!profileForm.data.identification_type) {
+            profileForm.setError('identification_type', 'Jenis identitas wajib dipilih.');
+            return;
+        }
+        if (!idNum.trim()) {
+            profileForm.setError('identification_number', 'Nomor identitas wajib diisi.');
+            return;
+        }
+        if (/[^0-9]/.test(idNum)) {
+            profileForm.setError('identification_number', 'Nomor identitas hanya boleh berisi angka (0–9).');
+            return;
+        }
+        if (idNum.length !== 16) {
+            profileForm.setError('identification_number', 'Nomor identitas harus terdiri dari 16 digit angka.');
+            return;
+        }
+        if (!profileForm.data.institution_name.trim()) {
+            profileForm.setError('institution_name', 'Nama instansi wajib diisi.');
+            return;
+        }
+
         profileForm.patch(updateVisitorProfile().url, {
             preserveScroll: true,
             onSuccess: () => setSuccessMsg('Profil berhasil diperbarui.'),
@@ -386,20 +421,40 @@ export default function VisitorProfile({
                                     <input
                                         id="phone"
                                         type="text"
-                                        placeholder="Nomor telepon"
+                                        inputMode="numeric"
+                                        autoComplete="tel"
+                                        placeholder="08xxxxxxx"
                                         value={profileForm.data.phone}
-                                        onChange={(e) =>
-                                            profileForm.setData(
-                                                'phone',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className={inputClass(
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            profileForm.setData('phone', val);
+                                            if (!val) {
+                                                profileForm.clearErrors('phone');
+                                            } else if (/[^0-9]/.test(val)) {
+                                                profileForm.setError(
+                                                    'phone',
+                                                    'Nomor telepon hanya boleh berisi angka (0–9).',
+                                                );
+                                            } else {
+                                                profileForm.clearErrors('phone');
+                                            }
+                                        }}
+                                        aria-invalid={Boolean(
                                             profileForm.errors.phone,
                                         )}
+                                        aria-describedby={
+                                            profileForm.errors.phone
+                                                ? 'phone-error'
+                                                : undefined
+                                        }
+                                        className={`${inputClass(profileForm.errors.phone)} font-mono`}
                                     />
                                     {profileForm.errors.phone && (
-                                        <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                        <p
+                                            id="phone-error"
+                                            role="alert"
+                                            className="mt-1 pl-1 text-sm font-medium text-destructive"
+                                        >
                                             {profileForm.errors.phone}
                                         </p>
                                     )}
@@ -479,23 +534,34 @@ export default function VisitorProfile({
                                     </div>
 
                                     <div className="flex min-w-0 flex-col gap-2">
-                                        <label
-                                            htmlFor="identification_number"
-                                            className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
-                                        >
-                                            Nomor Identitas{' '}
-                                            <span className="text-destructive">
-                                                *
-                                            </span>
-                                        </label>
+                                        <div className="flex items-center justify-between">
+                                            <label
+                                                htmlFor="identification_number"
+                                                className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
+                                            >
+                                                Nomor Identitas{' '}
+                                                <span className="text-destructive">
+                                                    *
+                                                </span>
+                                            </label>
+                                            {profileForm.data.identification_number ? (
+                                                <span
+                                                    className={`text-[11px] font-mono transition-colors ${
+                                                        profileForm.data.identification_number.length === 16 && /^\d+$/.test(profileForm.data.identification_number)
+                                                            ? 'text-primary font-medium'
+                                                            : 'text-destructive font-medium'
+                                                    }`}
+                                                >
+                                                    {profileForm.data.identification_number.length}/16 digit
+                                                </span>
+                                            ) : null}
+                                        </div>
                                         <input
                                             id="identification_number"
                                             type="text"
                                             inputMode="numeric"
-                                            pattern="[0-9]*"
-                                            maxLength={16}
                                             autoComplete="off"
-                                            placeholder="Nomor identitas"
+                                            placeholder="Masukkan 16 digit angka"
                                             value={
                                                 profileForm.data
                                                     .identification_number
@@ -504,15 +570,33 @@ export default function VisitorProfile({
                                                 !profileForm.data
                                                     .identification_type
                                             }
-                                            onChange={(e) =>
+                                            onChange={(e) => {
+                                                const val = e.target.value;
                                                 profileForm.setData(
                                                     'identification_number',
-                                                    e.target.value
-                                                        .replace(/\D/g, '')
-                                                        .slice(0, 16),
-                                                )
-                                            }
+                                                    val,
+                                                );
+                                                if (!val) {
+                                                    profileForm.clearErrors('identification_number');
+                                                } else if (/[^0-9]/.test(val)) {
+                                                    profileForm.setError(
+                                                        'identification_number',
+                                                        'Nomor identitas hanya boleh berisi angka (0–9).',
+                                                    );
+                                                } else if (val.length !== 16) {
+                                                    profileForm.setError(
+                                                        'identification_number',
+                                                        'Nomor identitas harus terdiri dari 16 digit angka.',
+                                                    );
+                                                } else {
+                                                    profileForm.clearErrors('identification_number');
+                                                }
+                                            }}
                                             aria-required="true"
+                                            aria-invalid={Boolean(
+                                                profileForm.errors
+                                                    .identification_number,
+                                            )}
                                             aria-describedby={`${
                                                 profileForm.data
                                                     .identification_type
@@ -527,25 +611,8 @@ export default function VisitorProfile({
                                             className={`${inputClass(profileForm.errors.identification_number)} font-mono`}
                                         />
                                         <div className="flex min-w-0 flex-col gap-1">
-                                            {profileForm.data
-                                                .identification_type ? (
-                                                <p
-                                                    id="identification_number-hint"
-                                                    className="text-[11px] leading-tight text-muted-foreground/50"
-                                                >
-                                                    Masukkan 16 digit angka.
-                                                </p>
-                                            ) : (
-                                                <p
-                                                    id="identification_number-disabled-hint"
-                                                    className="text-[11px] leading-tight text-muted-foreground/50"
-                                                >
-                                                    Pilih jenis identitas
-                                                    terlebih dahulu.
-                                                </p>
-                                            )}
                                             {profileForm.errors
-                                                .identification_number && (
+                                                .identification_number ? (
                                                 <p
                                                     id="identification_number-error"
                                                     role="alert"
@@ -555,6 +622,22 @@ export default function VisitorProfile({
                                                         profileForm.errors
                                                             .identification_number
                                                     }
+                                                </p>
+                                            ) : profileForm.data
+                                                .identification_type ? (
+                                                <p
+                                                    id="identification_number-hint"
+                                                    className="text-[11px] leading-tight text-muted-foreground/60"
+                                                >
+                                                    Harus terdiri dari 16 digit angka sesuai KTP/NUPTK.
+                                                </p>
+                                            ) : (
+                                                <p
+                                                    id="identification_number-disabled-hint"
+                                                    className="text-[11px] leading-tight text-muted-foreground/60"
+                                                >
+                                                    Pilih jenis identitas
+                                                    terlebih dahulu.
                                                 </p>
                                             )}
                                         </div>

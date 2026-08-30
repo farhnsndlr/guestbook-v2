@@ -321,3 +321,31 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
     $response->assertRedirect(route('guestbook.create'));
     $response->assertSessionHas('success');
 });
+
+test('walk-in guestbook preserves leading zero on NIK or NUPTK', function () {
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $response = $this->post(route('guestbook.store'), [
+        'nama_lengkap' => 'Pengunjung Nol Depan',
+        'jenis_kelamin' => 'P',
+        'alamat' => 'Jl. Anggrek No. 5',
+        'jenis_identitas' => 'NUPTK',
+        'nomor_identitas' => '0123456789012345',
+        'telepon' => '081234560000',
+        'instansi' => 'Kemdikbud',
+        'jabatan' => 'Guru',
+        'layanan_id' => $service->id,
+        'pegawai_id' => $staff->id,
+    ]);
+
+    $response->assertRedirect(route('guestbook.create'));
+    $response->assertSessionHas('success');
+
+    $this->assertDatabaseHas('visitors', [
+        'name' => 'Pengunjung Nol Depan',
+        'identification_type' => 'NUPTK',
+        'identification_number' => '0123456789012345',
+    ]);
+});

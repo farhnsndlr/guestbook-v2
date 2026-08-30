@@ -22,6 +22,7 @@ import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import MeetingCalendar from '@/components/dashboard/meeting-calendar';
 import { Spinner } from '@/components/ui/spinner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { approve as approveAppointment, reject as rejectAppointment, reschedule as rescheduleAppointment } from '@/routes/appointments';
@@ -419,16 +420,9 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
             >
                 <div className="space-y-3">
                     <div>
-                        <Label htmlFor="reschedule-schedule" className="text-xs font-medium text-foreground">
-                            Jadwal Baru <span className="text-destructive">*</span>
-                        </Label>
-                        <Input
-                            id="reschedule-schedule"
-                            type="datetime-local"
+                        <DateTimePicker
                             value={scheduledAt}
-                            onChange={(e) => setScheduledAt(e.target.value)}
-                            required
-                            className="mt-1"
+                            onChange={(val) => setScheduledAt(val)}
                         />
                     </div>
                 </div>

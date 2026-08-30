@@ -73,10 +73,18 @@ const allRequirementsMet = data.password.length >= 8;
         return result;
     }, [errors]);
 
+    const phoneError = useMemo(() => {
+        if (data.phone && /[^0-9]/.test(data.phone)) {
+            return 'Nomor telepon hanya boleh berisi angka (0–9).';
+        }
+        return translatedErrors.phone;
+    }, [data.phone, translatedErrors.phone]);
+
     const isFormValid =
         data.name.trim() !== '' &&
         isEmailValid &&
         data.phone.trim() !== '' &&
+        !phoneError &&
         allRequirementsMet &&
         data.password_confirmation !== '';
 
@@ -174,17 +182,19 @@ const allRequirementsMet = data.password.length >= 8;
                             <input
                                 id="phone"
                                 type="text"
+                                inputMode="numeric"
                                 required
                                 tabIndex={3}
                                 autoComplete="tel"
+                                placeholder="08xxxxxxx"
                                 name="phone"
                                 value={data.phone}
                                 onChange={(e) => setData('phone', e.target.value)}
                                 onFocus={() => handleFocus('phone')}
                                 onBlur={() => handleBlur('phone')}
-                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.phone ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
-                                aria-invalid={translatedErrors.phone ? 'true' : 'false'}
-                                aria-describedby={translatedErrors.phone ? 'phone-error' : undefined}
+                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${phoneError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
+                                aria-invalid={phoneError ? 'true' : 'false'}
+                                aria-describedby={phoneError ? 'phone-error' : undefined}
                             />
                             <label
                                 htmlFor="phone"
@@ -197,9 +207,9 @@ const allRequirementsMet = data.password.length >= 8;
                                 Nomor Telepon
                             </label>
                         </div>
-                        {translatedErrors.phone && (
-                            <p id="phone-error" className="text-sm font-medium text-destructive mt-1">
-                                {translatedErrors.phone}
+                        {phoneError && (
+                            <p id="phone-error" role="alert" className="text-sm font-medium text-destructive mt-1">
+                                {phoneError}
                             </p>
                         )}
                     </div>

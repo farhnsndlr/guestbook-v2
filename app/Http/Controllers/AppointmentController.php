@@ -10,6 +10,7 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Visitor;
+use App\Rules\AppointmentScheduleDay;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
@@ -365,7 +366,7 @@ class AppointmentController extends Controller
         $this->authorize('reschedule', $appointment);
 
         $validated = $request->validate([
-            'scheduled_at' => ['required', 'date', 'after:now'],
+            'scheduled_at' => ['required', 'date', 'after:now', new AppointmentScheduleDay],
         ], [
             'scheduled_at.required' => 'Jadwal baru wajib diisi.',
             'scheduled_at.after' => 'Jadwal harus setelah waktu sekarang.',

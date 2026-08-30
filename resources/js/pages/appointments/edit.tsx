@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -165,18 +166,13 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
                             Jadwal &amp; Keterangan
                         </h2>
                         <div className="space-y-4">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="scheduled_at" className={labelClass}>
-                                    Jadwal <span className="text-destructive">*</span>
-                                </Label>
-                                <Input
-                                    id="scheduled_at"
-                                    type="datetime-local"
+                            <div>
+                                <DateTimePicker
                                     value={data.scheduled_at}
-                                    onChange={(e) => setData('scheduled_at', e.target.value)}
-                                    className={inputClass}
+                                    onChange={(val) => setData('scheduled_at', val)}
+                                    disabled={processing}
+                                    error={errors.scheduled_at}
                                 />
-                                <InputError message={errors.scheduled_at} />
                             </div>
 
                             <div className="space-y-1.5">

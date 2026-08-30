@@ -110,3 +110,48 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+test('visitor can update their visitor profile with valid 16-digit NIK or NUPTK including leading zeros', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create(['user_id' => $user->id]);
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('profile.visitor.update'), [
+            'gender' => 'L',
+            'phone' => '081234567890',
+            'identification_type' => 'NIK',
+            'identification_number' => '0123456789012345',
+            'institution_name' => 'Universitas Indonesia',
+            'address' => 'Jl. Salemba Raya No. 4',
+        ]);
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
+
+    $visitor->refresh();
+    expect($visitor->identification_number)->toBe('0123456789012345');
+    expect($visitor->identification_type)->toBe('NIK');
+    expect($visitor->institution_name)->toBe('Universitas Indonesia');
+});
+
+test('visitor profile update fails when identification number is not 16 digits', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create(['user_id' => $user->id]);
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('profile.visitor.update'), [
+            'gender' => 'L',
+            'phone' => '081234567890',
+            'identification_type' => 'NUPTK',
+            'identification_number' => '12345',
+            'institution_name' => 'Universitas Indonesia',
+            'address' => 'Jl. Salemba Raya No. 4',
+        ]);
+
+    $response->assertSessionHasErrors('identification_number');
+});

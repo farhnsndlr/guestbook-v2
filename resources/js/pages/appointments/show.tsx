@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Button } from '@/components/ui/button';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -326,20 +327,11 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                         {showRescheduleForm && (
                             <form onSubmit={handleReschedule} className="mt-4 space-y-3 rounded-lg border border-border bg-card p-4 neo-raised">
                                 <div>
-                                    <Label htmlFor="new-schedule" className="text-xs font-medium text-foreground">
-                                        Jadwal Baru <span className="text-destructive">*</span>
-                                    </Label>
-                                    <Input
-                                        id="new-schedule"
-                                        type="datetime-local"
+                                    <DateTimePicker
                                         value={rescheduleForm.data.scheduled_at}
-                                        onChange={(e) => rescheduleForm.setData('scheduled_at', e.target.value)}
-                                        required
-                                        className={cn(inputCls, 'mt-1')}
+                                        onChange={(val) => rescheduleForm.setData('scheduled_at', val)}
+                                        error={rescheduleForm.errors.scheduled_at}
                                     />
-                                    {rescheduleForm.errors.scheduled_at && (
-                                        <p className="mt-1 text-xs text-destructive">{rescheduleForm.errors.scheduled_at}</p>
-                                    )}
                                 </div>
                                 <div>
                                     <Label htmlFor="reschedule-remarks" className="text-xs font-medium text-foreground">

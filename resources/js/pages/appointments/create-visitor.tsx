@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { CalendarPlus, CheckCircle, FileText, Lock, Upload, X } from 'lucide-react';
 import VisitorConfirmModal from '@/components/visitor-confirm-modal';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/appointments';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
@@ -50,10 +51,22 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
     );
     const selectedService = services.find((s) => s.id === data.service_id);
     const selectedStaff = staff.find((s) => s.id === data.staff_id);
+    const isScheduledAtValid = useMemo(() => {
+        if (!data.scheduled_at) return false;
+        const [d] = data.scheduled_at.replace(' ', 'T').split('T');
+        if (!d) return false;
+        const [y, m, day] = d.split('-').map(Number);
+        if (isNaN(y) || isNaN(m) || isNaN(day)) return false;
+        const date = new Date(y, m - 1, day);
+        const dayOfWeek = date.getDay();
+        return dayOfWeek >= 1 && dayOfWeek <= 4;
+    }, [data.scheduled_at]);
+
     const isFormValid =
         data.service_id !== '' &&
         data.staff_id !== '' &&
         data.scheduled_at !== '' &&
+        isScheduledAtValid &&
         letterFile !== null;
     const formatDateTime = (iso: string) => {
         if (!iso) return '';
@@ -351,26 +364,18 @@ export default function CreateVisitorAppointment({ services, staff, visitor }: P
                                         className="w-full bg-card neo-sunken rounded-xl border border-border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all resize-none"
                                     />
                                 </div>
-                                {/* Jadwal */}
+                                {/* Jadwal Pertemuan */}
                                 <div className="grid gap-2">
-                                    <label htmlFor="scheduled_at" className="text-xs font-semibold text-muted-foreground/70 pl-1">
-                                        Jadwal Pertemuan <span className="text-destructive">*</span>
-                                    </label>
-                                    <input
-                                        id="scheduled_at"
-                                        type="datetime-local"
+                                    <DateTimePicker
                                         value={data.scheduled_at}
-                                        onChange={(e) => {
-                                            setData('scheduled_at', e.target.value);
+                                        onChange={(val) => {
+                                            setData('scheduled_at', val);
                                             setServerError(null);
                                             clearErrors();
                                         }}
-                                        className={`w-full bg-card neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.scheduled_at ? 'border-destructive/50 focus:ring-destructive/20' : 'border-border'}`}
-                                        aria-invalid={translatedErrors.scheduled_at ? 'true' : 'false'}
+                                        disabled={processing}
+                                        error={translatedErrors.scheduled_at}
                                     />
-                                    {translatedErrors.scheduled_at && (
-                                        <p className="text-sm font-medium text-destructive mt-1">{translatedErrors.scheduled_at}</p>
-                                    )}
                                 </div>
                                 {/* Dokumen Pendukung */}
                                 <div className="grid gap-2">

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
 use App\Services\RbacService;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -27,6 +28,11 @@ function createAppointmentData(): array
     return [$visitor, $staff, $service];
 }
 
+function validAppointmentDate(): string
+{
+    return now()->next(Carbon::TUESDAY)->setTime(10, 0)->format('Y-m-d\TH:i');
+}
+
 test('unauthenticated users cannot access appointments', function () {
     $response = $this->get(route('appointments.index'));
     $response->assertRedirect(route('login'));
@@ -42,7 +48,7 @@ test('front office can create appointment for any visitor', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
         'purpose' => 'Konsultasi program',
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
@@ -66,7 +72,7 @@ test('registered visitor can create their own appointment', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(5)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
         'purpose' => 'Audiensi pimpinan',
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
@@ -171,7 +177,7 @@ test('administrator can update an appointment', function () {
     $response = $this->actingAs($admin)->put(route('appointments.update', $appointment), [
         'staff_id' => $newStaff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(7)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
     ]);
 
     $response->assertRedirect(route('appointments.index'));
@@ -660,3 +666,82 @@ test('appointment creation with a valid letter stores the file', function () {
     expect($appointment->assignmentLetter)->not->toBeNull();
     Storage::disk('assignment-letters')->assertExists($appointment->assignmentLetter->file_path);
 });
+
+test('appointment cannot be scheduled on Friday, Saturday, or Sunday', function (int $carbonDay) {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+
+    $invalidDate = now()->next($carbonDay)->setTime(10, 0)->format('Y-m-d\TH:i');
+
+    $response = $this->actingAs($frontOffice)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => $invalidDate,
+        'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
+    ]);
+
+    $response->assertSessionHasErrors([
+        'scheduled_at' => 'Pertemuan hanya dapat dijadwalkan pada hari Senin–Kamis.',
+    ]);
+    expect(Appointment::count())->toBe(0);
+})->with([
+    Carbon::FRIDAY,
+    Carbon::SATURDAY,
+    Carbon::SUNDAY,
+]);
+
+test('appointment cannot be updated to Friday, Saturday, or Sunday', function (int $carbonDay) {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->next(Carbon::MONDAY)->setTime(10, 0),
+        'status' => 'Pending',
+    ]);
+
+    $invalidDate = now()->next($carbonDay)->setTime(10, 0)->format('Y-m-d\TH:i');
+
+    $response = $this->actingAs($admin)->put(route('appointments.update', $appointment), [
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => $invalidDate,
+    ]);
+
+    $response->assertSessionHasErrors([
+        'scheduled_at' => 'Pertemuan hanya dapat dijadwalkan pada hari Senin–Kamis.',
+    ]);
+})->with([
+    Carbon::FRIDAY,
+    Carbon::SATURDAY,
+    Carbon::SUNDAY,
+]);
+
+test('appointment can be scheduled on Monday, Tuesday, Wednesday, and Thursday', function (int $carbonDay) {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+
+    $validDate = now()->next($carbonDay)->setTime(10, 0)->format('Y-m-d\TH:i');
+
+    $response = $this->actingAs($frontOffice)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => $validDate,
+        'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
+    ]);
+
+    $response->assertSessionHas('success');
+    expect(Appointment::count())->toBe(1);
+})->with([
+    Carbon::MONDAY,
+    Carbon::TUESDAY,
+    Carbon::WEDNESDAY,
+    Carbon::THURSDAY,
+]);

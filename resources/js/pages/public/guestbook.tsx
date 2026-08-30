@@ -168,9 +168,15 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
         }
         if (!data.nomor_identitas.trim()) {
             newErrors.nomor_identitas = 'Nomor identitas wajib diisi.';
+        } else if (/[^0-9]/.test(data.nomor_identitas)) {
+            newErrors.nomor_identitas = 'Nomor identitas hanya boleh berisi angka (0–9).';
+        } else if (data.nomor_identitas.length !== 16) {
+            newErrors.nomor_identitas = 'Nomor identitas harus terdiri dari 16 digit angka.';
         }
         if (!data.telepon.trim()) {
             newErrors.telepon = 'Nomor telepon wajib diisi.';
+        } else if (/[^0-9]/.test(data.telepon)) {
+            newErrors.telepon = 'Nomor telepon hanya boleh berisi angka (0–9).';
         }
         if (data.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
             newErrors.email = 'Format alamat email tidak valid.';
@@ -186,6 +192,9 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
         }
         if (!data.pegawai_id) {
             newErrors.pegawai_id = 'Pegawai yang dituju wajib dipilih.';
+        }
+        if (!data.surat_tugas) {
+            newErrors.surat_tugas = 'Surat tugas wajib diunggah.';
         }
 
         setClientErrors(newErrors);
@@ -456,11 +465,24 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
 
                                 {/* Nomor Identitas */}
                                 <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="nomor_identitas">
-                                        Nomor Identitas <span className="text-[#ba1a1a]">*</span>
-                                    </label>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <label className="text-[12px] font-semibold tracking-wider text-[#404751] block" htmlFor="nomor_identitas">
+                                            Nomor Identitas <span className="text-[#ba1a1a]">*</span>
+                                        </label>
+                                        {data.nomor_identitas ? (
+                                            <span
+                                                className={`text-[11px] font-mono transition-colors ${
+                                                    data.nomor_identitas.length === 16 && /^\d+$/.test(data.nomor_identitas)
+                                                        ? 'text-[#00609b] font-medium'
+                                                        : 'text-[#ba1a1a] font-medium'
+                                                }`}
+                                            >
+                                                {data.nomor_identitas.length}/16 digit
+                                            </span>
+                                        ) : null}
+                                    </div>
                                     <input
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] font-mono ${
                                             mergedErrors.nomor_identitas
                                                 ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
@@ -468,14 +490,41 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                                         id="nomor_identitas"
                                         name="nomor_identitas"
                                         type="text"
+                                        inputMode="numeric"
+                                        autoComplete="off"
+                                        placeholder="Masukkan 16 digit angka"
                                         value={data.nomor_identitas}
+                                        aria-invalid={Boolean(mergedErrors.nomor_identitas)}
+                                        aria-describedby={mergedErrors.nomor_identitas ? 'nomor_identitas-error' : undefined}
                                         onChange={(e) => {
-                                            clearFieldError('nomor_identitas');
-                                            setData('nomor_identitas', e.target.value);
+                                            const val = e.target.value;
+                                            setData('nomor_identitas', val);
+                                            if (!val) {
+                                                clearFieldError('nomor_identitas');
+                                            } else if (/[^0-9]/.test(val)) {
+                                                setClientErrors((prev) => ({
+                                                    ...prev,
+                                                    nomor_identitas: 'Nomor identitas hanya boleh berisi angka (0–9).',
+                                                }));
+                                            } else if (val.length !== 16) {
+                                                setClientErrors((prev) => ({
+                                                    ...prev,
+                                                    nomor_identitas: 'Nomor identitas harus terdiri dari 16 digit angka.',
+                                                }));
+                                            } else {
+                                                clearFieldError('nomor_identitas');
+                                            }
                                         }}
                                     />
-                                    {mergedErrors.nomor_identitas && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.nomor_identitas}</span>
+                                    {mergedErrors.nomor_identitas ? (
+                                        <span id="nomor_identitas-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.nomor_identitas}
+                                        </span>
+                                    ) : (
+                                        <span className="text-[11px] text-[#404751]/70 mt-1">
+                                            Harus terdiri dari 16 digit angka sesuai KTP/NUPTK.
+                                        </span>
                                     )}
                                 </div>
 
@@ -569,7 +618,7 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                                         Nomor Telepon <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] font-mono ${
                                             mergedErrors.telepon
                                                 ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
@@ -577,14 +626,32 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                                         id="telepon"
                                         name="telepon"
                                         type="tel"
+                                        inputMode="numeric"
+                                        autoComplete="tel"
+                                        placeholder="08xxxxxxx"
                                         value={data.telepon}
+                                        aria-invalid={Boolean(mergedErrors.telepon)}
+                                        aria-describedby={mergedErrors.telepon ? 'telepon-error' : undefined}
                                         onChange={(e) => {
-                                            clearFieldError('telepon');
-                                            setData('telepon', e.target.value);
+                                            const val = e.target.value;
+                                            setData('telepon', val);
+                                            if (!val) {
+                                                clearFieldError('telepon');
+                                            } else if (/[^0-9]/.test(val)) {
+                                                setClientErrors((prev) => ({
+                                                    ...prev,
+                                                    telepon: 'Nomor telepon hanya boleh berisi angka (0–9).',
+                                                }));
+                                            } else {
+                                                clearFieldError('telepon');
+                                            }
                                         }}
                                     />
                                     {mergedErrors.telepon && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.telepon}</span>
+                                        <span id="telepon-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.telepon}
+                                        </span>
                                     )}
                                 </div>
                             </div>
@@ -707,7 +774,7 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                             <div className="grid grid-cols-1 gap-4">
                                 <div className="flex flex-col">
                                     <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block">
-                                        Surat Tugas
+                                        Surat Tugas <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <div
                                         role="button"
@@ -719,6 +786,8 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                                                 fileInputRef.current?.click();
                                             }
                                         }}
+                                        aria-invalid={Boolean(mergedErrors.surat_tugas)}
+                                        aria-describedby={mergedErrors.surat_tugas ? 'surat_tugas-error' : undefined}
                                         className={`w-full bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg border-2 border-dashed p-8 flex flex-col items-center justify-center cursor-pointer hover:bg-[#f8f9ff] transition-colors focus:outline-none focus:ring-2 ${
                                             mergedErrors.surat_tugas
                                                 ? 'border-[#ba1a1a] focus:ring-[#ba1a1a]/30'
@@ -747,8 +816,19 @@ export default function GuestbookCreate({ services, staff, isClosed, closedReaso
                                         />
                                     </div>
                                     {mergedErrors.surat_tugas && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.surat_tugas}</span>
+                                        <span id="surat_tugas-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.surat_tugas}
+                                        </span>
                                     )}
+
+                                    {/* Direction banner */}
+                                    <div className="mt-2.5 rounded-lg border border-[#d5e3fc] bg-[#f0f4fd] p-3 text-xs text-[#00609b] flex items-start gap-2">
+                                        <span className="material-symbols-outlined text-base shrink-0 mt-0.5">info</span>
+                                        <span className="leading-relaxed">
+                                            Jika tidak memiliki surat tugas, silakan mendatangi <strong>Front Desk</strong> di lantai utama gedung.
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <div className="flex flex-col mt-4">

@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, CalendarPlus } from 'lucide-react';
 import { useMemo } from 'react';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Spinner } from '@/components/ui/spinner';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { filterStaffByService } from '@/lib/appointment-status';
@@ -139,26 +140,17 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
                             )}
                         </div>
 
-                        {/* Jadwal */}
+                        {/* Jadwal Pertemuan */}
                         <div className="grid gap-2">
-                            <label htmlFor="scheduled_at" className={labelClass}>
-                                Jadwal Pertemuan <span className="text-destructive">*</span>
-                            </label>
-                            <input
-                                id="scheduled_at"
-                                type="datetime-local"
+                            <DateTimePicker
                                 value={data.scheduled_at}
-                                onChange={(e) => {
-                                    setData('scheduled_at', e.target.value);
+                                onChange={(val) => {
+                                    setData('scheduled_at', val);
                                     clearErrors();
                                 }}
                                 disabled={processing}
-                                aria-invalid={errors.scheduled_at ? 'true' : 'false'}
-                                className={`${inputClass} ${errors.scheduled_at ? errorClass : 'border-border'}`}
+                                error={errors.scheduled_at}
                             />
-                            {errors.scheduled_at && (
-                                <p className="text-sm font-medium text-destructive mt-1">{errors.scheduled_at}</p>
-                            )}
                         </div>
 
                         {/* Tujuan */}

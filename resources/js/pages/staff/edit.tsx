@@ -50,7 +50,7 @@ export default function StaffEdit({ staff, teams, positions }: Props) {
         },
     ];
 
-    const { data, setData, put, processing, errors } = useForm({
+    const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
         team_id: staff.team_id,
         position_id: staff.position_id || '',
         employee_number: staff.employee_number || '',
@@ -62,6 +62,13 @@ export default function StaffEdit({ staff, teams, positions }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        clearErrors();
+
+        if (data.phone && /[^0-9]/.test(data.phone)) {
+            setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+            return;
+        }
 
         put(`/staff/${staff.id}`, {
             onSuccess: () => {
@@ -247,11 +254,26 @@ export default function StaffEdit({ staff, teams, positions }: Props) {
                                     <Input
                                         id="phone"
                                         type="text"
-                                        placeholder="Nomor telepon pegawai"
+                                        inputMode="numeric"
+                                        autoComplete="tel"
+                                        placeholder="08xxxxxxx"
                                         value={data.phone}
-                                        onChange={(e) =>
-                                            setData('phone', e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setData('phone', val);
+                                            if (!val) {
+                                                clearErrors('phone');
+                                            } else if (/[^0-9]/.test(val)) {
+                                                setError(
+                                                    'phone',
+                                                    'Nomor telepon hanya boleh berisi angka (0–9).',
+                                                );
+                                            } else {
+                                                clearErrors('phone');
+                                            }
+                                        }}
+                                        aria-invalid={Boolean(errors.phone)}
+                                        className="font-mono"
                                     />
                                     <InputError message={errors.phone} />
                                 </div>

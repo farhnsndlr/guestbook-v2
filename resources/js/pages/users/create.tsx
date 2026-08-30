@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, UserPlus } from 'lucide-react';
+import { ArrowLeft, UserPlus, Building2 } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { Position } from '@/types';
 
 type StaffOption = {
     id: string;
@@ -25,6 +27,7 @@ type StaffOption = {
 
 type Props = {
     staffOptions: StaffOption[];
+    positions?: Position[];
     roleOptions: string[];
     layout_variant: 'admin' | 'staff';
 };
@@ -37,29 +40,53 @@ const roleLabels: Record<string, string> = {
 };
 
 export default function UserCreate({
-    staffOptions,
+    staffOptions = [],
+    positions = [],
     roleOptions,
     layout_variant,
 }: Props) {
-    const { data, setData, post, processing, errors } = useForm({
+    const [staffInputMode, setStaffInputMode] = useState<'manual' | 'existing'>('manual');
+
+    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
         role: 'Registered Visitor',
         staff_id: '',
+        position_id: '',
+        phone: '',
     });
 
     const isStaff = data.role === 'Staff';
 
     const handleRoleChange = (v: string) => {
-        setData((d) => ({ ...d, role: v, staff_id: '' }));
+        setData((d) => ({
+            ...d,
+            role: v,
+            staff_id: '',
+            position_id: '',
+            phone: '',
+        }));
     };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (isStaff && !data.staff_id) {
+        clearErrors();
+
+        if (data.phone && /[^0-9]/.test(data.phone)) {
+            setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+            return;
+        }
+
+        if (isStaff && staffInputMode === 'existing' && !data.staff_id) {
+            setError('staff_id', 'Pilih profil pegawai yang akan dihubungkan.');
+            return;
+        }
+
+        if (isStaff && staffInputMode === 'manual' && !data.position_id) {
+            setError('position_id', 'Jabatan wajib dipilih.');
             return;
         }
 
@@ -77,22 +104,22 @@ export default function UserCreate({
         <AdminDashboardLayout variant={layout_variant}>
             <Head title="Tambah Pengguna" />
 
-            <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
-                    <div className="flex items-center gap-3">
+            <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <div className="flex items-center gap-3.5">
                         <Link
                             href="/users"
                             aria-label="Kembali ke Manajemen Pengguna"
-                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
+                            className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-primary transition-colors"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div className="min-w-0 flex-1">
-                            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                                 Tambah Pengguna
                             </h1>
-                            <p className="mt-0.5 text-sm text-muted-foreground">
-                                Tambahkan akun pengguna dan tentukan aksesnya.
+                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                Tambahkan akun pengguna dan tentukan hak akses sistem Ditdaya.
                             </p>
                         </div>
                     </div>
@@ -100,10 +127,10 @@ export default function UserCreate({
 
                 <form
                     onSubmit={handleSubmit}
-                    className="flex flex-col gap-4"
+                    className="flex flex-col gap-5"
                     noValidate
                 >
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <UserPlus className="h-4 w-4 text-primary" />
                             Informasi Akun
@@ -113,13 +140,14 @@ export default function UserCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="name"
-                                    className="text-sm font-semibold text-muted-foreground"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                                 >
                                     Nama Lengkap <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="name"
                                     type="text"
+                                    placeholder="Masukkan nama lengkap pengguna"
                                     value={data.name}
                                     onChange={(e) => setData('name', e.target.value)}
                                     aria-invalid={Boolean(errors.name)}
@@ -131,13 +159,14 @@ export default function UserCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="email"
-                                    className="text-sm font-semibold text-muted-foreground"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                                 >
-                                    Email <span className="text-destructive">*</span>
+                                    Alamat Email <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="email"
                                     type="email"
+                                    placeholder="nama@kemdiktisaintek.go.id"
                                     value={data.email}
                                     onChange={(e) => setData('email', e.target.value)}
                                     aria-invalid={Boolean(errors.email)}
@@ -148,54 +177,10 @@ export default function UserCreate({
 
                             <div className="space-y-1.5">
                                 <Label
-                                    htmlFor="password"
-                                    className="text-sm font-semibold text-muted-foreground"
-                                >
-                                    Password <span className="text-destructive">*</span>
-                                </Label>
-                                <div className="rounded-xl border border-border bg-card">
-                                    <PasswordInput
-                                        id="password"
-                                        value={data.password}
-                                        onChange={(e) =>
-                                            setData('password', e.target.value)
-                                        }
-                                        autoComplete="new-password"
-                                        aria-invalid={Boolean(errors.password)}
-                                        className="w-full"
-                                    />
-                                </div>
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="password_confirmation"
-                                    className="text-sm font-semibold text-muted-foreground"
-                                >
-                                    Konfirmasi Password <span className="text-destructive">*</span>
-                                </Label>
-                                <div className="rounded-xl border border-border bg-card">
-                                    <PasswordInput
-                                        id="password_confirmation"
-                                        value={data.password_confirmation}
-                                        onChange={(e) =>
-                                            setData('password_confirmation', e.target.value)
-                                        }
-                                        autoComplete="new-password"
-                                        aria-invalid={Boolean(errors.password_confirmation)}
-                                        className="w-full"
-                                    />
-                                </div>
-                                <InputError message={errors.password_confirmation} />
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label
                                     htmlFor="role"
-                                    className="text-sm font-semibold text-muted-foreground"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                                 >
-                                    Peran <span className="text-destructive">*</span>
+                                    Peran / Hak Akses <span className="text-destructive">*</span>
                                 </Label>
                                 <Select
                                     value={data.role}
@@ -217,66 +202,213 @@ export default function UserCreate({
                                 </Select>
                                 <InputError message={errors.role} />
                             </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <Label
+                                        htmlFor="password"
+                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    >
+                                        Kata Sandi <span className="text-destructive">*</span>
+                                    </Label>
+                                    <div className="rounded-xl border border-border bg-card">
+                                        <PasswordInput
+                                            id="password"
+                                            value={data.password}
+                                            onChange={(e) =>
+                                                setData('password', e.target.value)
+                                            }
+                                            autoComplete="new-password"
+                                            placeholder="Minimal 8 karakter"
+                                            aria-invalid={Boolean(errors.password)}
+                                            className="w-full"
+                                        />
+                                    </div>
+                                    <InputError message={errors.password} />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label
+                                        htmlFor="password_confirmation"
+                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    >
+                                        Konfirmasi Kata Sandi <span className="text-destructive">*</span>
+                                    </Label>
+                                    <div className="rounded-xl border border-border bg-card">
+                                        <PasswordInput
+                                            id="password_confirmation"
+                                            value={data.password_confirmation}
+                                            onChange={(e) =>
+                                                setData('password_confirmation', e.target.value)
+                                            }
+                                            autoComplete="new-password"
+                                            placeholder="Ulangi kata sandi"
+                                            aria-invalid={Boolean(errors.password_confirmation)}
+                                            className="w-full"
+                                        />
+                                    </div>
+                                    <InputError message={errors.password_confirmation} />
+                                </div>
+                            </div>
                         </div>
                     </section>
 
                     {isStaff && (
-                        <section className="rounded-xl border border-border bg-card p-5 neo-raised">
-                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-                                <UserPlus className="h-4 w-4 text-primary" />
-                                Profil Pegawai
-                            </h2>
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="staff_id"
-                                    className="text-sm font-semibold text-muted-foreground"
-                                >
-                                    Pilih Profil Pegawai <span className="text-destructive">*</span>
-                                </Label>
-                                <Select
-                                    value={data.staff_id}
-                                    onValueChange={(v) => setData('staff_id', v)}
-                                >
-                                    <SelectTrigger
-                                        id="staff_id"
-                                        className="h-11 w-full rounded-xl border border-border bg-card text-sm"
-                                    >
-                                        <SelectValue placeholder="Pilih profil pegawai..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {staffOptions.map((s) => (
-                                            <SelectItem key={s.id} value={s.id}>
-                                                {s.name}
-                                                {s.position?.name
-                                                    ? ` — ${s.position.name}`
-                                                    : ''}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <InputError message={errors.staff_id} />
+                        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+                                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                    <Building2 className="h-4 w-4 text-primary" />
+                                    Profil Pegawai
+                                </h2>
+
+                                {staffOptions.length > 0 && (
+                                    <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-1 neo-sunken">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStaffInputMode('manual');
+                                                setData('staff_id', '');
+                                            }}
+                                            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                                                staffInputMode === 'manual'
+                                                    ? 'bg-card text-primary shadow-xs font-semibold'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                            }`}
+                                        >
+                                            Input Manual
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStaffInputMode('existing');
+                                            }}
+                                            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                                                staffInputMode === 'existing'
+                                                    ? 'bg-card text-primary shadow-xs font-semibold'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                            }`}
+                                        >
+                                            Pilih Profil Tersedia
+                                        </button>
+                                    </div>
+                                )}
                             </div>
+
+                            {staffInputMode === 'existing' && staffOptions.length > 0 ? (
+                                <div className="space-y-1.5">
+                                    <Label
+                                        htmlFor="staff_id"
+                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    >
+                                        Pilih Profil Pegawai <span className="text-destructive">*</span>
+                                    </Label>
+                                    <Select
+                                        value={data.staff_id}
+                                        onValueChange={(v) => setData('staff_id', v)}
+                                    >
+                                        <SelectTrigger
+                                            id="staff_id"
+                                            className="h-11 w-full rounded-xl border border-border bg-card text-sm"
+                                        >
+                                            <SelectValue placeholder="Pilih profil pegawai..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {staffOptions.map((s) => (
+                                                <SelectItem key={s.id} value={s.id}>
+                                                    {s.name}
+                                                    {s.position?.name ? ` — ${s.position.name}` : ''}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.staff_id} />
+                                </div>
+                            ) : (
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="space-y-1.5 sm:col-span-2">
+                                        <Label
+                                            htmlFor="position_id"
+                                            className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        >
+                                            Jabatan <span className="text-destructive">*</span>
+                                        </Label>
+                                        <Select
+                                            value={data.position_id}
+                                            onValueChange={(v) => {
+                                                setData('position_id', v);
+                                                clearErrors('position_id');
+                                            }}
+                                        >
+                                            <SelectTrigger
+                                                id="position_id"
+                                                className="h-11 w-full rounded-xl border border-border bg-card text-sm"
+                                            >
+                                                <SelectValue placeholder="Pilih jabatan..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {positions.map((p) => (
+                                                    <SelectItem key={p.id} value={p.id}>
+                                                        {p.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError message={errors.position_id} />
+                                    </div>
+
+                                    <div className="space-y-1.5 sm:col-span-2">
+                                        <Label
+                                            htmlFor="phone"
+                                            className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        >
+                                            Nomor Telepon <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                        </Label>
+                                        <Input
+                                            id="phone"
+                                            type="text"
+                                            inputMode="numeric"
+                                            autoComplete="tel"
+                                            placeholder="08xxxxxxx"
+                                            value={data.phone}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                setData('phone', val);
+                                                if (!val) {
+                                                    clearErrors('phone');
+                                                } else if (/[^0-9]/.test(val)) {
+                                                    setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+                                                } else {
+                                                    clearErrors('phone');
+                                                }
+                                            }}
+                                            aria-invalid={Boolean(errors.phone)}
+                                            className="h-11 w-full rounded-xl border border-border bg-card font-mono text-sm text-foreground placeholder:text-muted-foreground/60"
+                                        />
+                                        <InputError message={errors.phone} />
+                                    </div>
+                                </div>
+                            )}
                         </section>
                     )}
 
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href="/users"
-                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
+                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
                         >
                             Kembali
                         </Link>
                         <Button
                             type="submit"
-                            disabled={processing || (isStaff && !data.staff_id)}
-                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={processing}
+                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
                         >
                             {processing ? (
                                 <Spinner className="mr-2 h-4 w-4" />
                             ) : (
                                 <UserPlus className="mr-2 h-4 w-4" />
                             )}
-                            {processing ? 'Menambahkan...' : 'Tambah Pengguna'}
+                            {processing ? 'Menyimpan...' : 'Tambah Pengguna'}
                         </Button>
                     </div>
                 </form>
@@ -284,3 +416,4 @@ export default function UserCreate({
         </AdminDashboardLayout>
     );
 }
+

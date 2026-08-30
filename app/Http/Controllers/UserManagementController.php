@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\RoleName;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Models\Position;
 use App\Models\Staff;
 use App\Models\User;
 use App\Services\UserEnrollmentService;
@@ -30,7 +31,11 @@ class UserManagementController extends Controller
 
         $filters = $request->only(['search', 'role', 'status']);
 
-        $query = User::query()->with(['staff:id,user_id,name,email', 'visitor:id,user_id,name']);
+        $query = User::query()->with([
+            'staff:id,user_id,name,email,position_id',
+            'staff.position:id,code,name',
+            'visitor:id,user_id,name',
+        ]);
 
         if (! empty($filters['search'])) {
             $query->where(function ($q) use ($filters) {
@@ -88,6 +93,7 @@ class UserManagementController extends Controller
 
         return Inertia::render('users/create', [
             'staffOptions' => $staffOptions,
+            'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
             'roleOptions' => RoleName::values(),
             'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
@@ -108,6 +114,8 @@ class UserManagementController extends Controller
                 'password' => $validated['password'],
                 'role' => $validated['role'],
                 'staff_id' => $validated['staff_id'] ?? null,
+                'position_id' => $validated['position_id'] ?? null,
+                'phone' => $validated['phone'] ?? null,
             ]);
         } catch (\InvalidArgumentException $e) {
             // Unique-constraint race: another request linked the profile between
@@ -125,7 +133,11 @@ class UserManagementController extends Controller
     {
         $this->authorize('view', $user);
 
-        $user->load(['staff:id,user_id,name,email', 'visitor:id,user_id,name']);
+        $user->load([
+            'staff:id,user_id,name,email,position_id,phone',
+            'staff.position:id,code,name',
+            'visitor:id,user_id,name',
+        ]);
 
         $staffOptions = Staff::query()
             ->with('position:id,name')
@@ -153,7 +165,8 @@ class UserManagementController extends Controller
         $this->authorize('update', $user);
 
         $user->load([
-            'staff:id,user_id,name,email,phone',
+            'staff:id,user_id,name,email,phone,position_id',
+            'staff.position:id,code,name',
             'visitor:id,user_id,name,phone,email,address,institution_name,gender',
         ]);
 
@@ -167,6 +180,7 @@ class UserManagementController extends Controller
             'user' => $user,
             'current_role' => $this->resolveRole($user),
             'staffOptions' => $staffOptions,
+            'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
             'roleOptions' => RoleName::values(),
             'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
@@ -188,13 +202,6 @@ class UserManagementController extends Controller
             ]);
         }
 
-        // Staff enrollment requires a Staff profile link.
-        if ($validated['role'] === RoleName::STAFF->value && empty($validated['staff_id'])) {
-            throw ValidationException::withMessages([
-                'staff_id' => 'Pilih profil pegawai untuk pendaftaran sebagai staff.',
-            ]);
-        }
-
         try {
             $this->enrollment->updateUser($user, [
                 'name' => $validated['name'],
@@ -205,7 +212,10 @@ class UserManagementController extends Controller
                     ? ($validated['staff_id'] ?? null)
                     : null,
                 'profile' => [
+                    'name' => $validated['name'] ?? null,
+                    'email' => $validated['email'] ?? null,
                     'phone' => $validated['phone'] ?? null,
+                    'position_id' => $validated['position_id'] ?? null,
                     'address' => $validated['address'] ?? null,
                     'institution_name' => $validated['institution_name'] ?? null,
                     'gender' => $validated['gender'] ?? null,

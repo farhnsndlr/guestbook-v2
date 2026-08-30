@@ -60,7 +60,7 @@ class PositionController extends Controller
 
         return redirect()
             ->route('positions.index')
-            ->with('success', 'Position created successfully.');
+            ->with('success', 'Jabatan berhasil ditambahkan.');
     }
 
     /**
@@ -100,7 +100,7 @@ class PositionController extends Controller
 
         return redirect()
             ->route('positions.index')
-            ->with('success', 'Position updated successfully.');
+            ->with('success', 'Jabatan berhasil diperbarui.');
     }
 
     /**
@@ -114,6 +114,6 @@ class PositionController extends Controller
 
         return redirect()
             ->route('positions.index')
-            ->with('success', 'Position deleted successfully.');
+            ->with('success', 'Jabatan berhasil dihapus.');
     }
 }

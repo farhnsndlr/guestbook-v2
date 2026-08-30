@@ -1,48 +1,21 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Briefcase } from 'lucide-react';
+import { ArrowLeft, Briefcase, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, Position } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { Position } from '@/types';
 
 type Props = {
     position: Position;
 };
 
 export default function PositionEdit({ position }: Props) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        {
-            title: 'Dashboard',
-            href: '/dashboard',
-        },
-        {
-            title: 'Positions',
-            href: '/positions',
-        },
-        {
-            title: position.name,
-            href: `/positions/${position.id}`,
-        },
-        {
-            title: 'Edit',
-            href: `/positions/${position.id}/edit`,
-        },
-    ];
-
     const { data, setData, put, processing, errors } = useForm({
-        code: position.code,
         name: position.name,
         description: position.description || '',
         is_active: position.is_active,
@@ -53,158 +26,134 @@ export default function PositionEdit({ position }: Props) {
 
         put(`/positions/${position.id}`, {
             onSuccess: () => {
-                toast.success('Position updated successfully.');
+                toast.success('Jabatan berhasil diperbarui.');
             },
             onError: () => {
-                toast.error('Please check the form for errors.');
+                toast.error('Periksa kembali formulir yang diisi.');
             },
         });
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Edit ${position.name} - Master Data`} />
+        <AdminDashboardLayout variant="admin">
+            <Head title={`Ubah Jabatan - ${position.name}`} />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" asChild>
-                        <Link href="/positions">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
+                {/* Header */}
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/positions"
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                        >
                             <ArrowLeft className="h-4 w-4" />
-                            <span className="sr-only">Back</span>
+                            <span className="sr-only">Kembali ke daftar jabatan</span>
                         </Link>
-                    </Button>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Edit Position
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Update code, name, and operational status for{' '}
-                            <span className="font-medium text-foreground">
-                                {position.name}
-                            </span>
-                        </p>
+                        <div>
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                Ubah Jabatan
+                            </h1>
+                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                Perbarui data dan status jabatan <span className="font-semibold text-foreground">{position.name}</span>.
+                            </p>
+                        </div>
                     </div>
-                </div>
+                </section>
 
-                <div className="max-w-2xl">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <Briefcase className="h-5 w-5 text-primary" />
-                                Position Information
-                            </CardTitle>
-                            <CardDescription>
-                                Modify the organizational position settings.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                {/* Code Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="code">
-                                        Position Code{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="code"
-                                        type="text"
-                                        placeholder="e.g. KEPALA"
-                                        value={data.code}
-                                        onChange={(e) =>
-                                            setData('code', e.target.value)
-                                        }
-                                        required
-                                        className="font-mono uppercase"
-                                    />
-                                    <InputError message={errors.code} />
-                                </div>
+                {/* Form Section */}
+                <form onSubmit={handleSubmit} className="flex flex-col gap-5 max-w-3xl">
+                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised space-y-5">
+                        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground border-b border-border/50 pb-3">
+                            <Briefcase className="h-4 w-4 text-primary" />
+                            Informasi Jabatan
+                        </h2>
 
-                                {/* Name Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="name">
-                                        Position Name{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        type="text"
-                                        placeholder="e.g. Kepala Bagian"
-                                        value={data.name}
-                                        onChange={(e) =>
-                                            setData('name', e.target.value)
-                                        }
-                                        required
-                                    />
-                                    <InputError message={errors.name} />
-                                </div>
+                        <div className="space-y-1.5">
+                            <Label
+                                htmlFor="name"
+                                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                            >
+                                Nama Jabatan <span className="text-destructive">*</span>
+                            </Label>
+                            <Input
+                                id="name"
+                                type="text"
+                                placeholder="Contoh: Direktur Sumber Daya, Pranata Komputer Ahli Muda"
+                                value={data.name}
+                                onChange={(e) => setData('name', e.target.value)}
+                                required
+                                className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
+                            />
+                            <InputError message={errors.name} />
+                        </div>
 
-                                {/* Description Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="description">
-                                        Description{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Optional)
-                                        </span>
-                                    </Label>
-                                    <textarea
-                                        id="description"
-                                        rows={3}
-                                        className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-                                        placeholder="Brief description of position responsibilities..."
-                                        value={data.description}
-                                        onChange={(e) =>
-                                            setData(
-                                                'description',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError message={errors.description} />
-                                </div>
+                        <div className="space-y-1.5">
+                            <Label
+                                htmlFor="description"
+                                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                            >
+                                Deskripsi Jabatan <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                            </Label>
+                            <textarea
+                                id="description"
+                                rows={3}
+                                className="flex min-h-[90px] w-full rounded-xl border border-border bg-card p-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/20"
+                                placeholder="Deskripsi singkat mengenai tugas pokok dan tanggung jawab jabatan..."
+                                value={data.description}
+                                onChange={(e) => setData('description', e.target.value)}
+                            />
+                            <InputError message={errors.description} />
+                        </div>
 
-                                {/* Active Status */}
-                                <div className="flex items-center space-x-2 pt-2">
-                                    <Checkbox
-                                        id="is_active"
-                                        checked={data.is_active}
-                                        onCheckedChange={(checked) =>
-                                            setData('is_active', Boolean(checked))
-                                        }
-                                    />
-                                    <Label
-                                        htmlFor="is_active"
-                                        className="text-sm font-medium leading-none cursor-pointer"
-                                    >
-                                        Active status (visible for staff position assignment)
-                                    </Label>
+                        <div className="rounded-xl border border-border bg-card p-4 neo-sunken">
+                            <label htmlFor="is_active" className="flex items-center gap-3 cursor-pointer">
+                                <Checkbox
+                                    id="is_active"
+                                    checked={data.is_active}
+                                    onCheckedChange={(checked) =>
+                                        setData('is_active', Boolean(checked))
+                                    }
+                                />
+                                <div>
+                                    <p className="text-sm font-semibold text-foreground">
+                                        Status Aktif
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Jabatan ini dapat dipilih saat menambahkan atau mengubah akun pegawai.
+                                    </p>
                                 </div>
+                            </label>
+                        </div>
+                    </section>
 
-                                {/* Actions */}
-                                <div className="flex items-center justify-end gap-3 pt-4 border-t">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        asChild
-                                    >
-                                        <Link href="/positions">Cancel</Link>
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={processing}
-                                    >
-                                        {processing && <Spinner />}
-                                        Update Position
-                                    </Button>
-                                </div>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </div>
+                    {/* Actions */}
+                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+                        <Link
+                            href="/positions"
+                            className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                        >
+                            Batal
+                        </Link>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                        >
+                            {processing ? (
+                                <span className="flex items-center gap-2">
+                                    <Spinner className="h-4 w-4" />
+                                    Menyimpan...
+                                </span>
+                            ) : (
+                                <span className="flex items-center gap-2">
+                                    <Save className="h-4 w-4" />
+                                    Simpan Perubahan
+                                </span>
+                            )}
+                        </Button>
+                    </div>
+                </form>
             </div>
-        </AppLayout>
+        </AdminDashboardLayout>
     );
 }

@@ -3,7 +3,6 @@
 use App\Enums\RoleName;
 use App\Models\Position;
 use App\Models\Staff;
-use App\Models\Team;
 use App\Models\User;
 use App\Services\RbacService;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -23,17 +22,15 @@ test('administrator can view staff list with search and filters', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
-    $team = Team::factory()->create(['code' => 'TMPT']);
+    $position = Position::factory()->create(['name' => 'Direktur']);
 
     $staff1 = Staff::factory()->create([
-        'team_id' => $team->id,
+        'position_id' => $position->id,
         'name' => 'Budi Santoso',
-        'employee_number' => 'NIP-00001',
     ]);
     $staff2 = Staff::factory()->create([
-        'team_id' => $team->id,
+        'position_id' => $position->id,
         'name' => 'Siti Aminah',
-        'employee_number' => 'NIP-00002',
     ]);
 
     $response = $this->actingAs($admin)->get(route('staff.index'));
@@ -54,15 +51,14 @@ test('administrator can view staff list with search and filters', function () {
         ->where('staff.data.0.name', 'Budi Santoso'),
     );
 
-    // Test team filter
-    $team2 = Team::factory()->create(['code' => 'TMKU']);
+    // Test position filter
+    $position2 = Position::factory()->create(['name' => 'Kasubdit']);
     Staff::factory()->create([
-        'team_id' => $team2->id,
+        'position_id' => $position2->id,
         'name' => 'Other Person',
-        'employee_number' => 'NIP-00003',
     ]);
 
-    $filterResponse = $this->actingAs($admin)->get(route('staff.index', ['team_id' => $team2->id]));
+    $filterResponse = $this->actingAs($admin)->get(route('staff.index', ['position_id' => $position2->id]));
     $filterResponse->assertOk();
     $filterResponse->assertInertia(fn (Assert $page) => $page
         ->component('staff/index')
@@ -80,8 +76,8 @@ test('front office, normal staff, and registered visitors cannot access staff ma
     $visitor = User::factory()->create();
     $visitor->assignRole(RoleName::REGISTERED_VISITOR->value);
 
-    $team = Team::factory()->create();
-    $staff = Staff::factory()->create(['team_id' => $team->id]);
+    $position = Position::factory()->create();
+    $staff = Staff::factory()->create(['position_id' => $position->id]);
 
     // Front Office
     $this->actingAs($frontOffice)->get(route('staff.index'))->assertForbidden();
@@ -100,13 +96,10 @@ test('administrator can create a new staff with valid data', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
-    $team = Team::factory()->create();
     $position = Position::factory()->create();
 
     $response = $this->actingAs($admin)->post(route('staff.store'), [
-        'team_id' => $team->id,
         'position_id' => $position->id,
-        'employee_number' => 'NIP-12345',
         'name' => 'Budi Santoso',
         'email' => 'budi.santoso@kemdiktisaintek.go.id',
         'phone' => '081234567890',
@@ -117,68 +110,55 @@ test('administrator can create a new staff with valid data', function () {
     $response->assertSessionHas('success');
 
     $this->assertDatabaseHas('staff', [
-        'employee_number' => 'NIP-12345',
         'name' => 'Budi Santoso',
         'email' => 'budi.santoso@kemdiktisaintek.go.id',
-        'team_id' => $team->id,
         'position_id' => $position->id,
         'is_active' => true,
     ]);
 });
 
-test('staff email and employee_number must be unique and validated', function () {
+test('staff email must be unique and position_id is required', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
-    $team = Team::factory()->create();
+    $position = Position::factory()->create();
 
     Staff::factory()->create([
-        'team_id' => $team->id,
+        'position_id' => $position->id,
         'email' => 'budi.santoso@kemdiktisaintek.go.id',
-        'employee_number' => 'NIP-00001',
     ]);
 
     // Duplicate email
     $this->actingAs($admin)->post(route('staff.store'), [
-        'team_id' => $team->id,
+        'position_id' => $position->id,
         'name' => 'Another Person',
         'email' => 'budi.santoso@kemdiktisaintek.go.id',
     ])->assertSessionHasErrors('email');
 
-    // Duplicate employee_number
-    $this->actingAs($admin)->post(route('staff.store'), [
-        'team_id' => $team->id,
-        'name' => 'Another Person',
-        'email' => 'another@kemdiktisaintek.go.id',
-        'employee_number' => 'NIP-00001',
-    ])->assertSessionHasErrors('employee_number');
-
     // Required fields
     $this->actingAs($admin)->post(route('staff.store'), [
-        'team_id' => '',
+        'position_id' => '',
         'name' => '',
         'email' => '',
-    ])->assertSessionHasErrors(['team_id', 'name', 'email']);
+    ])->assertSessionHasErrors(['position_id', 'name', 'email']);
 });
 
 test('administrator can update an existing staff record', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
-    $team = Team::factory()->create();
-    $team2 = Team::factory()->create();
-    $position = Position::factory()->create();
+    $position1 = Position::factory()->create();
+    $position2 = Position::factory()->create();
 
     $staff = Staff::factory()->create([
-        'team_id' => $team->id,
+        'position_id' => $position1->id,
         'name' => 'Old Name',
         'email' => 'old@kemdiktisaintek.go.id',
         'is_active' => true,
     ]);
 
     $response = $this->actingAs($admin)->put(route('staff.update', $staff), [
-        'team_id' => $team2->id,
-        'position_id' => $position->id,
+        'position_id' => $position2->id,
         'name' => 'New Name',
         'email' => 'new@kemdiktisaintek.go.id',
         'phone' => '08111111111',
@@ -191,21 +171,18 @@ test('administrator can update an existing staff record', function () {
     $staff->refresh();
     expect($staff->name)->toBe('New Name');
     expect($staff->email)->toBe('new@kemdiktisaintek.go.id');
-    expect($staff->team_id)->toBe($team2->id);
-    expect($staff->position_id)->toBe($position->id);
+    expect($staff->position_id)->toBe($position2->id);
     expect($staff->phone)->toBe('08111111111');
     expect($staff->is_active)->toBeFalse();
 });
 
-test('staff detail page shows relationships', function () {
+test('staff detail page shows position relationship', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
-    $team = Team::factory()->create(['code' => 'TMPT', 'name' => 'Tim Kerja PT']);
-    $position = Position::factory()->create(['code' => 'KEPALA', 'name' => 'Kepala Bagian']);
+    $position = Position::factory()->create(['name' => 'Kepala Bagian']);
 
     $staff = Staff::factory()->create([
-        'team_id' => $team->id,
         'position_id' => $position->id,
         'name' => 'Budi Santoso',
     ]);
@@ -215,8 +192,6 @@ test('staff detail page shows relationships', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('staff/show')
-        ->has('staff.team')
-        ->where('staff.team.code', 'TMPT')
         ->has('staff.position')
         ->where('staff.position.name', 'Kepala Bagian'),
     );
@@ -226,9 +201,9 @@ test('administrator can soft delete a staff record', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
-    $team = Team::factory()->create();
+    $position = Position::factory()->create();
     $staff = Staff::factory()->create([
-        'team_id' => $team->id,
+        'position_id' => $position->id,
         'name' => 'Staff to Delete',
     ]);
 
@@ -246,8 +221,8 @@ test('administrator can soft delete a staff record', function () {
 });
 
 test('non-admin users cannot create, update, or delete staff', function () {
-    $team = Team::factory()->create();
-    $staff = Staff::factory()->create(['team_id' => $team->id]);
+    $position = Position::factory()->create();
+    $staff = Staff::factory()->create(['position_id' => $position->id]);
 
     $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::REGISTERED_VISITOR];
 
@@ -257,14 +232,14 @@ test('non-admin users cannot create, update, or delete staff', function () {
 
         // Cannot create
         $this->actingAs($user)->post(route('staff.store'), [
-            'team_id' => $team->id,
+            'position_id' => $position->id,
             'name' => 'New Staff',
             'email' => 'new@test.com',
         ])->assertForbidden();
 
         // Cannot update
         $this->actingAs($user)->put(route('staff.update', $staff), [
-            'team_id' => $team->id,
+            'position_id' => $position->id,
             'name' => 'Updated Name',
             'email' => 'updated@test.com',
         ])->assertForbidden();

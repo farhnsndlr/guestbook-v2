@@ -25,21 +25,10 @@ class StoreStaffRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'team_id' => [
+            'position_id' => [
                 'required',
                 'string',
-                'exists:teams,id',
-            ],
-            'position_id' => [
-                'nullable',
-                'string',
                 'exists:positions,id',
-            ],
-            'employee_number' => [
-                'nullable',
-                'string',
-                'max:50',
-                Rule::unique(Staff::class, 'employee_number')->whereNotNull('employee_number'),
             ],
             'name' => [
                 'required',
@@ -60,6 +49,19 @@ class StoreStaffRequest extends FormRequest
             'is_active' => [
                 'boolean',
             ],
+        ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'position_id.required' => 'Jabatan wajib dipilih.',
+            'position_id.exists' => 'Jabatan yang dipilih tidak valid.',
         ];
     }
 }

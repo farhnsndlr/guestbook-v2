@@ -24,11 +24,8 @@ class PositionFactory extends Factory
      */
     public function definition(): array
     {
-        $code = strtoupper(fake()->unique()->bothify('POS-###'));
-
         return [
-            'code' => $code,
-            'name' => fake()->unique()->jobTitle().' '.$code,
+            'name' => fake()->unique()->jobTitle().' '.fake()->unique()->randomNumber(4),
             'description' => fake()->sentence(),
             'is_active' => true,
         ];

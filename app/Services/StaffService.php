@@ -13,7 +13,7 @@ class StaffService
      *
      * @param  array{
      *     search?: string|null,
-     *     team_id?: string|null,
+     *     position_id?: string|null,
      *     sort_by?: string|null,
      *     sort_direction?: string|null,
      *     is_active?: bool|string|null,
@@ -21,14 +21,14 @@ class StaffService
      */
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Staff::query()->with(['team:id,code,name', 'position:id,code,name']);
+        $query = Staff::query()->with(['position:id,code,name']);
 
         if (! empty($filters['search'])) {
             $query->search($filters['search']);
         }
 
-        if (! empty($filters['team_id'])) {
-            $query->where('team_id', $filters['team_id']);
+        if (! empty($filters['position_id'])) {
+            $query->where('position_id', $filters['position_id']);
         }
 
         if (isset($filters['is_active']) && $filters['is_active'] !== '' && $filters['is_active'] !== null) {
@@ -38,7 +38,7 @@ class StaffService
             }
         }
 
-        $allowedSorts = ['name', 'employee_number', 'email', 'is_active', 'created_at'];
+        $allowedSorts = ['name', 'email', 'is_active', 'created_at'];
         $sortBy = in_array($filters['sort_by'] ?? null, $allowedSorts, true)
             ? $filters['sort_by']
             : 'name';
@@ -56,9 +56,7 @@ class StaffService
      * Create a new staff record.
      *
      * @param  array{
-     *     team_id: string,
-     *     position_id?: string|null,
-     *     employee_number?: string|null,
+     *     position_id: string,
      *     name: string,
      *     email: string,
      *     phone?: string|null,
@@ -69,9 +67,7 @@ class StaffService
     {
         return DB::transaction(function () use ($data) {
             return Staff::create([
-                'team_id' => $data['team_id'],
-                'position_id' => $data['position_id'] ?? null,
-                'employee_number' => isset($data['employee_number']) ? trim($data['employee_number']) : null,
+                'position_id' => $data['position_id'],
                 'name' => trim($data['name']),
                 'email' => trim($data['email']),
                 'phone' => isset($data['phone']) ? trim($data['phone']) : null,
@@ -84,9 +80,7 @@ class StaffService
      * Update an existing staff record.
      *
      * @param  array{
-     *     team_id?: string,
-     *     position_id?: string|null,
-     *     employee_number?: string|null,
+     *     position_id?: string,
      *     name?: string,
      *     email?: string,
      *     phone?: string|null,
@@ -97,13 +91,9 @@ class StaffService
     {
         return DB::transaction(function () use ($staff, $data) {
             $staff->update([
-                'team_id' => $data['team_id'] ?? $staff->team_id,
                 'position_id' => array_key_exists('position_id', $data)
                     ? $data['position_id']
                     : $staff->position_id,
-                'employee_number' => array_key_exists('employee_number', $data)
-                    ? ($data['employee_number'] !== null ? trim($data['employee_number']) : null)
-                    : $staff->employee_number,
                 'name' => isset($data['name']) ? trim($data['name']) : $staff->name,
                 'email' => isset($data['email']) ? trim($data['email']) : $staff->email,
                 'phone' => array_key_exists('phone', $data)

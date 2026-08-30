@@ -3,7 +3,6 @@
 use App\Enums\RoleName;
 use App\Models\Service;
 use App\Models\Staff;
-use App\Models\Team;
 use App\Models\User;
 use App\Services\RbacService;
 
@@ -14,10 +13,7 @@ beforeEach(function () {
 
 function createStaffWithRelations(): Staff
 {
-    $team = Team::factory()->create();
-
     return Staff::factory()->create([
-        'team_id' => $team->id,
         'is_active' => true,
     ]);
 }

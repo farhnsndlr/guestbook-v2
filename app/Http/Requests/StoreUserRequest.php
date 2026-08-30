@@ -35,7 +35,7 @@ class StoreUserRequest extends FormRequest
             'password' => $this->passwordRules(),
             'role' => ['required', Rule::in(RoleName::values())],
             'staff_id' => [
-                Rule::requiredIf(fn () => $this->input('role') === RoleName::STAFF->value),
+                Rule::requiredIf(fn () => $this->input('role') === RoleName::STAFF->value && empty($this->input('position_id'))),
                 'nullable',
                 Rule::exists('staff', 'id'),
                 function ($attribute, $value, $fail) {
@@ -50,6 +50,32 @@ class StoreUserRequest extends FormRequest
                     }
                 },
             ],
+            'position_id' => [
+                Rule::requiredIf(fn () => $this->input('role') === RoleName::STAFF->value && empty($this->input('staff_id'))),
+                'nullable',
+                'string',
+                'exists:positions,id',
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+            ],
+        ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'position_id.required' => 'Jabatan wajib dipilih.',
+            'position_id.required_if' => 'Jabatan wajib dipilih untuk akun Pegawai.',
+            'position_id.exists' => 'Jabatan yang dipilih tidak valid.',
+            'staff_id.required_if' => 'Pilih profil pegawai atau tentukan jabatan untuk akun Pegawai.',
         ];
     }
 }

@@ -15,6 +15,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
 
             $table->foreignUuid('team_id')
+                ->nullable()
                 ->constrained('teams')
                 ->cascadeOnDelete();
 

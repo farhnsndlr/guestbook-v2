@@ -77,24 +77,41 @@ class UserEnrollmentService
                 $user->forceFill(['email_verified_at' => null])->save();
             }
 
-            $this->updateProfile($user, $data['profile'] ?? []);
-
             $role = $data['role'];
 
             if ($role === RoleName::STAFF->value) {
-                $this->enrollAsStaff($user, $data['staff_id']);
+                if (! empty($data['staff_id'])) {
+                    $this->enrollAsStaff($user, $data['staff_id']);
+                    if (! empty($data['profile']['position_id'])) {
+                        $user->staff?->update(['position_id' => $data['profile']['position_id']]);
+                    }
+                } elseif ($user->staff) {
+                    $user->syncRoles(RoleName::STAFF->value);
+                } elseif (! empty($data['profile']['position_id'])) {
+                    $user->syncRoles(RoleName::STAFF->value);
+                    Staff::create([
+                        'position_id' => $data['profile']['position_id'],
+                        'name' => trim($user->name),
+                        'email' => trim($user->email),
+                        'phone' => isset($data['profile']['phone']) ? trim($data['profile']['phone']) : null,
+                        'user_id' => $user->id,
+                        'is_active' => true,
+                    ]);
+                } else {
+                    $user->syncRoles(RoleName::STAFF->value);
+                }
             } else {
                 $this->enrollAsOperational($user, $role);
             }
+
+            $this->updateProfile($user, $data['profile'] ?? []);
 
             return $user->fresh();
         });
     }
 
     /**
-     * Create a user and assign its role in one transaction. A Staff role links
-     * an existing Staff master profile; any other role detaches nothing (new
-     * account). No new Staff/Visitor master records are ever created.
+     * Create a user and assign its role in one transaction.
      *
      * @throws \InvalidArgumentException when the Staff profile is missing or already linked.
      */
@@ -108,7 +125,24 @@ class UserEnrollmentService
             ]);
 
             if ($data['role'] === RoleName::STAFF->value) {
-                $this->enrollAsStaff($user, $data['staff_id']);
+                if (! empty($data['staff_id'])) {
+                    $this->enrollAsStaff($user, $data['staff_id']);
+                    if (! empty($data['position_id'])) {
+                        $user->staff?->update(['position_id' => $data['position_id']]);
+                    }
+                } elseif (! empty($data['position_id'])) {
+                    $user->syncRoles(RoleName::STAFF->value);
+                    Staff::create([
+                        'position_id' => $data['position_id'],
+                        'name' => trim($data['name']),
+                        'email' => trim($data['email']),
+                        'phone' => isset($data['phone']) ? trim($data['phone']) : null,
+                        'user_id' => $user->id,
+                        'is_active' => true,
+                    ]);
+                } else {
+                    $user->syncRoles(RoleName::STAFF->value);
+                }
             } else {
                 $user->syncRoles($data['role']);
             }
@@ -120,26 +154,30 @@ class UserEnrollmentService
     /**
      * Sync ordinary personal fields onto the user's linked profile.
      *
-     * Only non-sensitive fields that already exist on the profile are copied;
-     * identity numbers and other sensitive values are never touched. Staff
-     * keeps its own name/email (master data); its link id is preserved on role
-     * change. A missing profile is left untouched.
-     *
      * @param  array<string, mixed>  $data
      */
     public function updateProfile(User $user, array $data = []): User
     {
         return DB::transaction(function () use ($user, $data) {
-            $profile = $user->staff ?? $user->visitor;
+            $user->loadMissing(['staff', 'visitor']);
 
-            if ($profile && ! $profile instanceof Staff) {
+            if ($user->staff) {
+                $staffAttributes = array_intersect_key($data, array_flip([
+                    'phone', 'position_id',
+                ]));
+                $cleanStaffAttributes = array_filter($staffAttributes, fn ($v) => $v !== null);
+
+                if (! empty($cleanStaffAttributes)) {
+                    $user->staff->update($cleanStaffAttributes);
+                }
+            }
+
+            if ($user->visitor) {
                 $attributes = array_intersect_key($data, array_flip([
                     'name', 'phone', 'address', 'institution_name', 'gender',
                 ]));
-                // Guard the link: some visitor records still carry a null
-                // user_id from the guestbook flow.
                 $attributes['user_id'] = $user->id;
-                $profile->update($attributes);
+                $user->visitor->update($attributes);
             }
 
             return $user->fresh();

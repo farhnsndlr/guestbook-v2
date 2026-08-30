@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Position;
 use App\Models\Staff;
-use App\Models\Team;
 use Illuminate\Database\Seeder;
 
 class StaffSeeder extends Seeder
@@ -19,35 +18,27 @@ class StaffSeeder extends Seeder
      */
     public function run(): void
     {
-        $team = Team::where('code', 'TMPT')->first();
-
-        if (! $team) {
-            return;
-        }
-
         $staffList = [
-            ['name' => 'Sri Suning Susumawardani', 'position' => 'DIREKTUR'],
-            ['name' => 'Santi Sayanti Agustina', 'position' => 'KASUBDIT-DOSEN'],
-            ['name' => 'Windi Kurnia Lestari', 'position' => 'KASUBDIT-SARPRAS'],
-            ['name' => 'Effi Setyowati', 'position' => 'KASUBBAG-TU'],
-            ['name' => 'Juniarti Duwi Lestari', 'position' => 'KETUA-TIM-KARIR'],
-            ['name' => 'Nafiron Musfiqinuddin', 'position' => 'KETUA-TIM-KOMPETENSI'],
-            ['name' => 'Anis Apriliawati', 'position' => 'KETUA-TIM-KUALIFIKASI'],
-            ['name' => 'Rini Nuzulul Furqoniyati', 'position' => 'KETUA-TIM-PHLN'],
-            ['name' => 'Bagus Setiawan', 'position' => 'KETUA-TIM-SBSN'],
+            ['name' => 'Sri Suning Susumawardani', 'position' => 'Direktur Sumber Daya'],
+            ['name' => 'Santi Sayanti Agustina', 'position' => 'Kasubdit Pengelolaan Dosen dan Tenaga Kependidikan'],
+            ['name' => 'Windi Kurnia Lestari', 'position' => 'Kasubdit Sarana dan Prasarana'],
+            ['name' => 'Effi Setyowati', 'position' => 'Kasubbag Tata Usaha Ditdaya'],
+            ['name' => 'Juniarti Duwi Lestari', 'position' => 'Ketua Tim Kerja Karir Pendidik dan Tenaga Kependidikan'],
+            ['name' => 'Nafiron Musfiqinuddin', 'position' => 'Ketua Tim Kerja Kompetensi Pendidik dan Tenaga Kependidikan'],
+            ['name' => 'Anis Apriliawati', 'position' => 'Ketua Tim Kerja Pembinaan Kualifikasi Pendidik dan Tenaga Kependidikan'],
+            ['name' => 'Rini Nuzulul Furqoniyati', 'position' => 'Ketua Tim Kerja PHLN dan Inisiasi K3 dan Laboratorium'],
+            ['name' => 'Bagus Setiawan', 'position' => 'Ketua Tim Kerja SBSN dan KDP'],
         ];
 
         foreach ($staffList as $index => $staff) {
             $email = 'pegawai'.($index + 1).'@ditdaya.kemdiktisaintek.go.id';
-            $position = Position::where('code', $staff['position'])->first();
+            $position = Position::where('name', $staff['position'])->first();
 
             Staff::firstOrCreate(
                 ['email' => $email],
                 [
-                    'team_id' => $team->id,
                     'position_id' => $position?->id,
                     'user_id' => null,
-                    'employee_number' => 'NIP-'.str_pad((string) ($index + 1), 5, '0', STR_PAD_LEFT),
                     'name' => $staff['name'],
                     'phone' => '0812'.str_pad((string) ($index + 1), 8, '0', STR_PAD_LEFT),
                     'is_active' => true,

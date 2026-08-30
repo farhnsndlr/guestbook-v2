@@ -7,23 +7,16 @@ import {
     Clock,
     Hash,
     Pencil,
+    Shield,
     Trash2,
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, Position } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { Position } from '@/types';
 
 type Props = {
     position: Position;
@@ -34,21 +27,6 @@ type Props = {
 };
 
 export default function PositionShow({ position, can }: Props) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        {
-            title: 'Dashboard',
-            href: '/dashboard',
-        },
-        {
-            title: 'Positions',
-            href: '/positions',
-        },
-        {
-            title: position.name,
-            href: `/positions/${position.id}`,
-        },
-    ];
-
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -56,184 +34,160 @@ export default function PositionShow({ position, can }: Props) {
         setIsDeleting(true);
         router.delete(`/positions/${position.id}`, {
             onSuccess: () => {
-                toast.success('Position deleted successfully.');
+                toast.success('Jabatan berhasil dihapus.');
             },
             onError: () => {
-                toast.error('Failed to delete position.');
+                toast.error('Gagal menghapus jabatan.');
                 setIsDeleting(false);
             },
         });
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`${position.name} - Position Details`} />
+        <AdminDashboardLayout variant="admin">
+            <Head title={`Detail Jabatan - ${position.name}`} />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-4">
-                        <Button variant="outline" size="icon" asChild>
-                            <Link href="/positions">
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3">
+                            <Link
+                                href="/positions"
+                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                            >
                                 <ArrowLeft className="h-4 w-4" />
-                                <span className="sr-only">Back</span>
+                                <span className="sr-only">Kembali ke daftar jabatan</span>
                             </Link>
-                        </Button>
-                        <div>
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                {position.name}
-                            </h1>
-                            <p className="text-sm text-muted-foreground font-mono">
-                                Code: {position.code}
-                            </p>
+                            <div>
+                                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                    {position.name}
+                                </h1>
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                    Detail master data jabatan pegawai
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            {can.update && (
+                                <Link
+                                    href={`/positions/${position.id}/edit`}
+                                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                    Ubah Jabatan
+                                </Link>
+                            )}
+                            {can.delete && (
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteModalOpen(true)}
+                                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20 transition-colors"
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Hapus
+                                </button>
+                            )}
                         </div>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                        {can.update && (
-                            <Button variant="outline" asChild className="gap-2">
-                                <Link href={`/positions/${position.id}/edit`}>
-                                    <Pencil className="h-4 w-4" />
-                                    Edit
-                                </Link>
-                            </Button>
-                        )}
-                        {can.delete && (
-                            <Button
-                                variant="destructive"
-                                onClick={() => setDeleteModalOpen(true)}
-                                className="gap-2"
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                Delete
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                </section>
 
                 {/* Details Grid */}
-                <div className="grid gap-6 md:grid-cols-3">
-                    <Card className="md:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <Briefcase className="h-5 w-5 text-primary" />
-                                Position Overview
-                            </CardTitle>
-                            <CardDescription>
-                                Key operational and descriptive details for this
-                                position.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-1">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">
-                                        Position Code
+                <div className="grid gap-5 lg:grid-cols-3">
+                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised lg:col-span-2 space-y-5">
+                        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground border-b border-border/50 pb-3">
+                            <Briefcase className="h-4 w-4 text-primary" />
+                            Informasi Detail Jabatan
+                        </h2>
+
+                        <div className="rounded-xl border border-border bg-card p-4 neo-sunken">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Nama Jabatan
+                            </p>
+                            <p className="text-base font-semibold text-foreground mt-1">
+                                {position.name}
+                            </p>
+                        </div>
+
+                        <div className="rounded-xl border border-border bg-card p-4 neo-sunken">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Status Operasional
+                            </p>
+                            <div className="mt-1">
+                                {position.is_active ? (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700 neo-raised">
+                                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                                        Aktif (Dapat Ditugaskan)
                                     </span>
-                                    <p className="font-mono text-base font-semibold text-foreground">
-                                        {position.code}
-                                    </p>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">
-                                        Operational Status
+                                ) : (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground neo-raised">
+                                        <XCircle className="h-3.5 w-3.5" />
+                                        Nonaktif
                                     </span>
-                                    <div>
-                                        {position.is_active ? (
-                                            <Badge
-                                                variant="default"
-                                                className="gap-1 bg-emerald-600 text-white"
-                                            >
-                                                <CheckCircle2 className="h-3 w-3" />
-                                                Active
-                                            </Badge>
-                                        ) : (
-                                            <Badge
-                                                variant="secondary"
-                                                className="gap-1 text-muted-foreground"
-                                            >
-                                                <XCircle className="h-3 w-3" />
-                                                Inactive
-                                            </Badge>
-                                        )}
-                                    </div>
-                                </div>
+                                )}
                             </div>
+                        </div>
 
-                            <div className="space-y-1 border-t pt-4">
-                                <span className="text-xs font-medium uppercase text-muted-foreground">
-                                    Full Position Title
-                                </span>
-                                <p className="text-base font-medium text-foreground">
-                                    {position.name}
-                                </p>
-                            </div>
-
-                            <div className="space-y-1 border-t pt-4">
-                                <span className="text-xs font-medium uppercase text-muted-foreground">
-                                    Description & Scope
-                                </span>
-                                <p className="text-sm leading-relaxed text-muted-foreground">
-                                    {position.description ||
-                                        'No description provided for this position.'}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                        <div className="rounded-xl border border-border bg-card p-4 neo-sunken">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Deskripsi &amp; Cakupan Tugas
+                            </p>
+                            <p className="text-sm leading-relaxed text-muted-foreground mt-1">
+                                {position.description || 'Tidak ada deskripsi tambahan untuk jabatan ini.'}
+                            </p>
+                        </div>
+                    </section>
 
                     {/* Metadata Card */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base font-semibold">
-                                System Metadata
-                            </CardTitle>
-                            <CardDescription>
-                                Audit and tracking identifiers
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4 text-sm">
-                            <div className="flex items-start gap-3">
-                                <Hash className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                <div className="space-y-0.5 overflow-hidden">
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                        UUID Key
-                                    </p>
-                                    <p className="font-mono text-xs text-foreground truncate">
-                                        {position.id}
-                                    </p>
-                                </div>
-                            </div>
+                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised space-y-4">
+                        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground border-b border-border/50 pb-3">
+                            <Shield className="h-4 w-4 text-primary" />
+                            Informasi Sistem
+                        </h2>
 
-                            <div className="flex items-start gap-3 border-t pt-3">
-                                <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                <div className="space-y-0.5">
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                        Created At
-                                    </p>
-                                    <p className="text-xs text-foreground">
-                                        {new Date(
-                                            position.created_at,
-                                        ).toLocaleString()}
-                                    </p>
-                                </div>
+                        <div className="flex items-start gap-3">
+                            <Hash className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                                <p className="text-xs font-medium text-muted-foreground">
+                                    ID Unik (UUID)
+                                </p>
+                                <p className="font-mono text-xs text-foreground truncate">
+                                    {position.id}
+                                </p>
                             </div>
+                        </div>
 
-                            <div className="flex items-start gap-3 border-t pt-3">
-                                <Clock className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                <div className="space-y-0.5">
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                        Last Updated
-                                    </p>
-                                    <p className="text-xs text-foreground">
-                                        {new Date(
-                                            position.updated_at,
-                                        ).toLocaleString()}
-                                    </p>
-                                </div>
+                        <div className="flex items-start gap-3 border-t border-border/50 pt-3">
+                            <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                                <p className="text-xs font-medium text-muted-foreground">
+                                    Tanggal Dibuat
+                                </p>
+                                <p className="text-xs text-foreground">
+                                    {new Date(position.created_at).toLocaleString('id-ID', {
+                                        dateStyle: 'medium',
+                                        timeStyle: 'short',
+                                    })}
+                                </p>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+
+                        <div className="flex items-start gap-3 border-t border-border/50 pt-3">
+                            <Clock className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                                <p className="text-xs font-medium text-muted-foreground">
+                                    Terakhir Diperbarui
+                                </p>
+                                <p className="text-xs text-foreground">
+                                    {new Date(position.updated_at).toLocaleString('id-ID', {
+                                        dateStyle: 'medium',
+                                        timeStyle: 'short',
+                                    })}
+                                </p>
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </div>
 
@@ -241,13 +195,13 @@ export default function PositionShow({ position, can }: Props) {
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Delete Position"
-                description={`Are you sure you want to delete "${position.name}" (${position.code})? This will soft-delete the record.`}
-                confirmText="Delete"
+                title="Hapus Jabatan?"
+                description={`Apakah Anda yakin ingin menghapus jabatan "${position.name}"? Data jabatan ini akan dinonaktifkan/dihapus dari daftar.`}
+                confirmText="Hapus Jabatan"
                 variant="destructive"
                 loading={isDeleting}
                 onConfirm={handleConfirmDelete}
             />
-        </AppLayout>
+        </AdminDashboardLayout>
     );
 }

@@ -15,10 +15,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
- * @property string $team_id
  * @property string|null $position_id
  * @property int|null $user_id
- * @property string|null $employee_number
  * @property string $name
  * @property string $email
  * @property string|null $phone
@@ -26,7 +24,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
- * @property-read Team $team
  * @property-read Position|null $position
  * @property-read User|null $user
  * @property-read Collection<int, Service> $services
@@ -49,10 +46,8 @@ class Staff extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'team_id',
         'position_id',
         'user_id',
-        'employee_number',
         'name',
         'email',
         'phone',
@@ -69,14 +64,6 @@ class Staff extends Model
         return [
             'is_active' => 'boolean',
         ];
-    }
-
-    /**
-     * Get the team that this staff belongs to.
-     */
-    public function team(): BelongsTo
-    {
-        return $this->belongsTo(Team::class, 'team_id', 'id');
     }
 
     /**
@@ -119,7 +106,7 @@ class Staff extends Model
     }
 
     /**
-     * Scope a query to search staff by name, email, or employee number.
+     * Scope a query to search staff by name or email.
      *
      * @param  Builder<Staff>  $query
      * @return Builder<Staff>
@@ -132,8 +119,7 @@ class Staff extends Model
 
         return $query->where(function (Builder $q) use ($search) {
             $q->where('name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")
-                ->orWhere('employee_number', 'like', "%{$search}%");
+                ->orWhere('email', 'like', "%{$search}%");
         });
     }
 }

@@ -12,7 +12,6 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
- * @property string $code
  * @property string $name
  * @property string|null $description
  * @property bool $is_active
@@ -38,7 +37,6 @@ class Position extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'code',
         'name',
         'description',
         'is_active',
@@ -68,7 +66,7 @@ class Position extends Model
     }
 
     /**
-     * Scope a query to search positions by name or code.
+     * Scope a query to search positions by name or description.
      *
      * @param  Builder<Position>  $query
      * @return Builder<Position>
@@ -81,7 +79,6 @@ class Position extends Model
 
         return $query->where(function (Builder $q) use ($search) {
             $q->where('name', 'like', "%{$search}%")
-                ->orWhere('code', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%");
         });
     }

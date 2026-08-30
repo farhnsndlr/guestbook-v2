@@ -81,7 +81,7 @@ class Visit extends Model
 
     public function staff(): BelongsTo
     {
-        return $this->belongsTo(Staff::class, 'staff_id', 'id');
+        return $this->belongsTo(Staff::class, 'staff_id', 'id')->withTrashed();
     }
 
     public function service(): BelongsTo

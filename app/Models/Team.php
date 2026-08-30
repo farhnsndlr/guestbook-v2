@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -57,16 +56,6 @@ class Team extends Model
         return [
             'is_active' => 'boolean',
         ];
-    }
-
-    /**
-     * Get the staff members belonging to this team.
-     *
-     * @return HasMany<Staff>
-     */
-    public function staff(): HasMany
-    {
-        return $this->hasMany(Staff::class, 'team_id', 'id');
     }
 
     /**

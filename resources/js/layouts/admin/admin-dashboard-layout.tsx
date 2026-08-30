@@ -1,6 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
+    Briefcase,
     CalendarDays,
     ClipboardCheck,
     LayoutDashboard,
@@ -75,6 +76,7 @@ export default function AdminDashboardLayout({
             };
             can?: {
                 manageUsers?: boolean;
+                managePositions?: boolean;
             };
             notifications?: {
                 unread_count?: number;
@@ -193,6 +195,13 @@ export default function AdminDashboardLayout({
                             href="/users"
                             icon={UserCog}
                             label="Manajemen Pengguna"
+                        />
+                    )}
+                    {auth.can?.managePositions && (
+                        <NavLink
+                            href="/positions"
+                            icon={Briefcase}
+                            label="Kelola Jabatan"
                         />
                     )}
                 </nav>

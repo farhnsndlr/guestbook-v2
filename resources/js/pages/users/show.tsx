@@ -1,6 +1,19 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Building2, UserCog, UserPen } from 'lucide-react';
+import {
+    ArrowLeft,
+    Building2,
+    CheckCircle2,
+    Eye,
+    Hash,
+    Mail,
+    Phone,
+    Shield,
+    UserCog,
+    UserPen,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -11,10 +24,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { User } from '@/types';
-import { cn } from '@/lib/utils';
 
 type StaffOption = {
     id: string;
@@ -26,8 +37,14 @@ type StaffOption = {
 
 type Props = {
     user: User & {
-        staff?: { id: string; name: string; email?: string } | null;
-        visitor?: { id: string; name: string } | null;
+        staff?: {
+            id: string;
+            name: string;
+            email?: string;
+            phone?: string | null;
+            position?: { id: string; code: string; name: string } | null;
+        } | null;
+        visitor?: { id: string; name: string; phone?: string | null } | null;
     };
     current_role: string;
     staffOptions: StaffOption[];
@@ -43,8 +60,17 @@ const roleLabels: Record<string, string> = {
     'Registered Visitor': 'Pengunjung',
 };
 
-export default function UserShow({ user, current_role, staffOptions, roleOptions, can, layout_variant }: Props) {
-    const [role, setRole] = useState<string>(current_role === 'Staff' || current_role === 'Front Office' ? current_role : '');
+export default function UserShow({
+    user,
+    current_role,
+    staffOptions = [],
+    roleOptions,
+    can,
+    layout_variant,
+}: Props) {
+    const [role, setRole] = useState<string>(
+        current_role === 'Staff' || current_role === 'Front Office' ? current_role : '',
+    );
     const [staffId, setStaffId] = useState<string>(user.staff?.id ?? '');
     const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -74,41 +100,47 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Kelola ${user.name}`} />
 
-            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
+                {/* Header */}
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
                             <Link
                                 href="/users"
                                 aria-label="Kembali ke Manajemen Pengguna"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div className="min-w-0 flex-1">
-                                <h1 className="break-words text-lg font-semibold text-foreground">{user.name}</h1>
-                                <p className="break-words text-xs text-muted-foreground">{user.email}</p>
+                                <h1 className="break-words text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                    {user.name}
+                                </h1>
+                                <p className="break-words text-xs text-muted-foreground sm:text-sm mt-0.5">
+                                    {user.email}
+                                </p>
                             </div>
-                            <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                            <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground/80 neo-sunken">
                                 {roleLabels[current_role] ?? current_role}
                             </span>
                         </div>
+
                         <div className="flex flex-wrap items-center gap-2">
                             {can.manage && (
                                 <Link
                                     href={`/users/${user.id}/edit`}
-                                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90"
+                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
                                 >
-                                    <UserPen className="h-3.5 w-3.5" />
+                                    <UserPen className="h-4 w-4" />
                                     Ubah Data
                                 </Link>
                             )}
                             {can.visitor_edit && user.visitor && (
                                 <Link
                                     href={`/visitors/${user.visitor.id}/edit`}
-                                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
+                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
                                 >
-                                    <UserCog className="h-3.5 w-3.5" />
+                                    <UserCog className="h-4 w-4" />
                                     Profil Pengunjung
                                 </Link>
                             )}
@@ -116,27 +148,80 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
                     </div>
                 </section>
 
-                <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                {/* Profil Pegawai Detail (if Staff) */}
+                {current_role === 'Staff' && (
+                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                        <div className="flex items-center justify-between gap-3 mb-4">
+                            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <Building2 className="h-4 w-4 text-primary" />
+                                Profil &amp; Jabatan Pegawai
+                            </h2>
+                            {user.staff && (
+                                <Link
+                                    href={`/staff/${user.staff.id}`}
+                                    className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                                >
+                                    <Eye className="h-3.5 w-3.5" />
+                                    Lihat di Master Pegawai
+                                </Link>
+                            )}
+                        </div>
+
+                        {user.staff ? (
+                            <div className="grid gap-3.5 sm:grid-cols-2">
+                                <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Jabatan
+                                    </p>
+                                    <p className="text-sm font-medium text-foreground mt-1 flex items-center gap-1.5">
+                                        <Shield className="h-4 w-4 text-primary shrink-0" />
+                                        {user.staff.position?.name ?? '—'}
+                                    </p>
+                                </div>
+
+                                <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Nomor Telepon
+                                    </p>
+                                    <p className="text-sm font-mono font-medium text-foreground mt-1 flex items-center gap-1.5">
+                                        <Phone className="h-4 w-4 text-primary shrink-0" />
+                                        {user.staff.phone ?? '—'}
+                                    </p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="rounded-xl border border-border bg-card p-4 text-center neo-sunken">
+                                <p className="text-xs text-muted-foreground">
+                                    Pengguna ini belum terhubung dengan data profil pegawai.
+                                </p>
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {/* Akses & Peran */}
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
                     <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                         <UserCog className="h-4 w-4 text-primary" />
-                        Akses &amp; Peran
+                        Pengaturan Akses &amp; Peran
                     </h2>
 
                     {isAdmin ? (
-                        <div className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground neo-sunken">
-                            Akun Administrator tidak dapat diubah perannya untuk menjaga ketersediaan akses administratif.
+                        <div className="rounded-xl border border-border bg-card px-4 py-3.5 text-xs text-muted-foreground neo-sunken flex items-center gap-2.5">
+                            <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                            <span>Akun Administrator memiliki hak akses penuh dan perannya dilindungi dari perubahan langsung.</span>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-4">
                             <div className="space-y-1.5">
-                                <Label className="text-sm font-semibold text-muted-foreground">
-                                    Role Saat Ini <span className="font-normal text-muted-foreground/70">— {roleLabels[current_role] ?? current_role}</span>
+                                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Peran Saat Ini <span className="font-normal text-muted-foreground/70">— {roleLabels[current_role] ?? current_role}</span>
                                 </Label>
                             </div>
 
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="role" className="text-sm font-semibold text-muted-foreground">
+                                    <Label htmlFor="role" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                         Ubah Peran
                                     </Label>
                                     <Select value={role} onValueChange={(v) => { setRole(v); clearErrors(); }}>
@@ -156,8 +241,8 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
 
                                 {isStaffTarget && (
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="staff_id" className="text-sm font-semibold text-muted-foreground">
-                                            Profil Pegawai
+                                        <Label htmlFor="staff_id" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Hubungkan Profil Pegawai
                                         </Label>
                                         <Select value={staffId} onValueChange={(v) => { setStaffId(v); clearErrors(); }}>
                                             <SelectTrigger id="staff_id" className="h-11 w-full rounded-xl border border-border bg-card text-sm">
@@ -177,39 +262,20 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
                                 )}
                             </div>
 
-                            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+                            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end mt-2">
                                 <Button
                                     type="button"
                                     onClick={() => setConfirmOpen(true)}
                                     disabled={isUnchanged || (isStaffTarget && !staffId) || processing}
-                                    className="h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="h-11 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 >
                                     {processing ? <Spinner className="mr-2 h-4 w-4" /> : <UserCog className="mr-2 h-4 w-4" />}
-                                    {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
+                                    {processing ? 'Menyimpan...' : 'Simpan Perubahan Peran'}
                                 </Button>
                             </div>
                         </div>
                     )}
                 </section>
-
-                {current_role === 'Staff' && (
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
-                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-                            <Building2 className="h-4 w-4 text-primary" />
-                            Profil Pegawai
-                        </h2>
-                        {user.staff ? (
-                            <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 neo-sunken">
-                                <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-foreground">{user.staff.name}</p>
-                                    {user.staff.email && <p className="truncate text-xs text-muted-foreground">{user.staff.email}</p>}
-                                </div>
-                            </div>
-                        ) : (
-                            <p className="text-sm text-muted-foreground/70">Belum terhubung dengan profil pegawai.</p>
-                        )}
-                    </section>
-                )}
 
                 <ConfirmationDialog
                     open={confirmOpen}
@@ -217,7 +283,7 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
                     title={isStaffTarget ? 'Enroll sebagai Staff?' : 'Ubah Peran?'}
                     description={
                         isStaffTarget
-                            ? 'Pengguna ini akan mendapatkan akses operasional sebagai pegawai dan harus terhubung dengan profil pegawai.'
+                            ? 'Pengguna ini akan mendapatkan akses operasional sebagai pegawai dan akan dihubungkan dengan data profil pegawai terpilih.'
                             : `Peran pengguna akan diubah menjadi ${roleLabels[role] ?? role}.`
                     }
                     confirmText={confirmLabel}
@@ -228,3 +294,4 @@ export default function UserShow({ user, current_role, staffOptions, roleOptions
         </AdminDashboardLayout>
     );
 }
+

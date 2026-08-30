@@ -1,11 +1,13 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Models\Position;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -881,4 +883,108 @@ test('create user password is hashed and never returned to the client', function
     $user = User::where('email', 'hash@example.com')->first();
     expect(Hash::check('rahasia123', $user->password))->toBeTrue();
     expect($user->password)->not->toBe('rahasia123');
+});
+
+// ── Position integration & validation for Staff ──
+
+test('creating a staff user requires position_id when staff_id is not provided', function () {
+    $admin = umAdmin();
+
+    $response = $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Pegawai Tanpa Jabatan',
+        'email' => 'staff-no-pos@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => RoleName::STAFF->value,
+    ]);
+
+    $response->assertSessionHasErrors(['position_id' => 'Jabatan wajib dipilih.']);
+});
+
+test('creating a staff user with position_id persists staff profile with position relation', function () {
+    $admin = umAdmin();
+    $position = Position::factory()->create(['name' => 'Pranata Komputer Ahli Muda', 'code' => 'PRAKOM']);
+
+    $response = $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Pegawai Baru',
+        'email' => 'staff-with-pos@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => RoleName::STAFF->value,
+        'position_id' => $position->id,
+    ]);
+
+    $response->assertRedirect();
+
+    $user = User::where('email', 'staff-with-pos@example.com')->first();
+    expect($user)->not->toBeNull();
+    expect($user->hasRole(RoleName::STAFF->value))->toBeTrue();
+    expect($user->staff)->not->toBeNull();
+    expect($user->staff->position_id)->toBe($position->id);
+    expect($user->staff->position->name)->toBe('Pranata Komputer Ahli Muda');
+});
+
+test('creating a registered visitor does not require position_id', function () {
+    $admin = umAdmin();
+
+    $response = $this->actingAs($admin)->post(route('users.store'), [
+        'name' => 'Pengunjung Luar',
+        'email' => 'visitor-no-pos@example.com',
+        'password' => 'rahasia123',
+        'password_confirmation' => 'rahasia123',
+        'role' => RoleName::REGISTERED_VISITOR->value,
+    ]);
+
+    $response->assertRedirect();
+    $user = User::where('email', 'visitor-no-pos@example.com')->first();
+    expect($user)->not->toBeNull();
+    expect($user->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
+});
+
+test('updating a staff user requires position_id and updates position relation', function () {
+    $admin = umAdmin();
+    $position1 = Position::factory()->create(['name' => 'Jabatan A', 'code' => 'JAB-A']);
+    $position2 = Position::factory()->create(['name' => 'Jabatan B', 'code' => 'JAB-B']);
+
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+    Staff::factory()->create([
+        'user_id' => $user->id,
+        'position_id' => $position1->id,
+    ]);
+
+    // Updating without position_id fails
+    $failResponse = $this->actingAs($admin)->put(route('users.update', $user), [
+        'name' => $user->name,
+        'email' => $user->email,
+        'role' => RoleName::STAFF->value,
+        'position_id' => '',
+    ]);
+    $failResponse->assertSessionHasErrors(['position_id' => 'Jabatan wajib dipilih.']);
+
+    // Updating with position_id succeeds
+    $successResponse = $this->actingAs($admin)->put(route('users.update', $user), [
+        'name' => $user->name,
+        'email' => $user->email,
+        'role' => RoleName::STAFF->value,
+        'position_id' => $position2->id,
+    ]);
+    $successResponse->assertRedirect();
+    expect($user->fresh()->staff->position_id)->toBe($position2->id);
+});
+
+test('inertia shared props include managePositions capability for administrator', function () {
+    $admin = umAdmin();
+    $staff = User::factory()->create();
+    $staff->assignRole(RoleName::STAFF->value);
+
+    $this->actingAs($admin)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.can.managePositions', true)
+        );
+
+    $this->actingAs($staff)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.can.managePositions', false)
+        );
 });

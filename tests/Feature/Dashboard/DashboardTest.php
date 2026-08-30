@@ -5,9 +5,9 @@ use App\Enums\RoleName;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
 use App\Models\Feedback;
+use App\Models\Position;
 use App\Models\Service;
 use App\Models\Staff;
-use App\Models\Team;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -75,9 +75,9 @@ function dashCreateStaffUser(string $name): array
     return [$user, $staff];
 }
 
-function dashCreateTeamFeedback(Team $team, int $count): void
+function dashCreateTeamFeedback(Position $position, int $count): void
 {
-    $staff = Staff::factory()->create(['team_id' => $team->id]);
+    $staff = Staff::factory()->create(['position_id' => $position->id]);
     $visitor = Visitor::factory()->create();
     $service = Service::factory()->create();
 
@@ -229,37 +229,37 @@ test('dashboard shows latest feedback', function () {
 
 test('administrator receives the top five teams aggregated by feedback count', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    $teamCounts = [
-        'Tim Alpha' => 5,
-        'Tim Beta' => 5,
-        'Tim Gamma' => 4,
-        'Tim Kerja dengan Nama yang Sangat Panjang untuk Visualisasi' => 3,
-        'Tim Epsilon' => 2,
-        'Tim Zeta' => 1,
+    $positionCounts = [
+        'Jabatan Alpha' => 5,
+        'Jabatan Beta' => 5,
+        'Jabatan Gamma' => 4,
+        'Jabatan dengan Nama yang Sangat Panjang untuk Visualisasi' => 3,
+        'Jabatan Epsilon' => 2,
+        'Jabatan Zeta' => 1,
     ];
 
-    foreach ($teamCounts as $teamName => $count) {
-        $team = Team::factory()->create(['name' => $teamName]);
-        dashCreateTeamFeedback($team, $count);
+    foreach ($positionCounts as $positionName => $count) {
+        $position = Position::factory()->create(['name' => $positionName]);
+        dashCreateTeamFeedback($position, $count);
     }
 
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('feedbackByTeam', [
-                ['team' => 'Tim Alpha', 'count' => 5],
-                ['team' => 'Tim Beta', 'count' => 5],
-                ['team' => 'Tim Gamma', 'count' => 4],
-                ['team' => 'Tim Kerja dengan Nama yang Sangat Panjang untuk Visualisasi', 'count' => 3],
-                ['team' => 'Tim Epsilon', 'count' => 2],
+                ['team' => 'Jabatan Alpha', 'count' => 5],
+                ['team' => 'Jabatan Beta', 'count' => 5],
+                ['team' => 'Jabatan Gamma', 'count' => 4],
+                ['team' => 'Jabatan dengan Nama yang Sangat Panjang untuk Visualisasi', 'count' => 3],
+                ['team' => 'Jabatan Epsilon', 'count' => 2],
             ]),
         );
 });
 
 test('administrator feedback aggregation excludes soft deleted records', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    $team = Team::factory()->create(['name' => 'Tim Valid']);
-    $staff = Staff::factory()->create(['team_id' => $team->id]);
+    $position = Position::factory()->create(['name' => 'Jabatan Valid']);
+    $staff = Staff::factory()->create(['position_id' => $position->id]);
     $visitor = Visitor::factory()->create();
     $service = Service::factory()->create();
 
@@ -289,7 +289,7 @@ test('administrator feedback aggregation excludes soft deleted records', functio
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('feedbackByTeam', [
-                ['team' => 'Tim Valid', 'count' => 1],
+                ['team' => 'Jabatan Valid', 'count' => 1],
             ]),
         );
 });

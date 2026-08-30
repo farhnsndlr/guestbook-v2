@@ -3,13 +3,6 @@ import { ArrowLeft, UserPen } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,39 +14,17 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, Position, Staff, Team } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { Position, Staff } from '@/types';
 
 type Props = {
     staff: Staff;
-    teams: Team[];
     positions: Position[];
 };
 
-export default function StaffEdit({ staff, teams, positions }: Props) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        {
-            title: 'Dashboard',
-            href: '/dashboard',
-        },
-        {
-            title: 'Pegawai',
-            href: '/staff',
-        },
-        {
-            title: staff.name,
-            href: `/staff/${staff.id}`,
-        },
-        {
-            title: 'Ubah',
-            href: `/staff/${staff.id}/edit`,
-        },
-    ];
-
+export default function StaffEdit({ staff, positions = [] }: Props) {
     const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
-        team_id: staff.team_id,
         position_id: staff.position_id || '',
-        employee_number: staff.employee_number || '',
         name: staff.name,
         email: staff.email,
         phone: staff.phone || '',
@@ -65,6 +36,11 @@ export default function StaffEdit({ staff, teams, positions }: Props) {
 
         clearErrors();
 
+        if (!data.position_id) {
+            setError('position_id', 'Jabatan wajib dipilih.');
+            return;
+        }
+
         if (data.phone && /[^0-9]/.test(data.phone)) {
             setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
             return;
@@ -72,7 +48,7 @@ export default function StaffEdit({ staff, teams, positions }: Props) {
 
         put(`/staff/${staff.id}`, {
             onSuccess: () => {
-                toast.success('Pegawai berhasil diperbarui.');
+                toast.success('Data pegawai berhasil diperbarui.');
             },
             onError: () => {
                 toast.error('Periksa kembali formulir yang diisi.');
@@ -81,242 +57,198 @@ export default function StaffEdit({ staff, teams, positions }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AdminDashboardLayout variant="admin">
             <Head title={`Ubah ${staff.name} - Master Data`} />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" asChild>
-                        <Link href="/staff">
+            <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
+                {/* Header */}
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <div className="flex items-center gap-3.5">
+                        <Link
+                            href={`/staff/${staff.id}`}
+                            aria-label="Kembali ke Detail Pegawai"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                        >
                             <ArrowLeft className="h-4 w-4" />
-                            <span className="sr-only">Kembali</span>
                         </Link>
-                    </Button>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Ubah Pegawai
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Perbarui data untuk{' '}
-                            <span className="font-medium text-foreground">
-                                {staff.name}
-                            </span>
-                        </p>
+                        <div className="min-w-0 flex-1">
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                Ubah Pegawai
+                            </h1>
+                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                Perbarui data profil dan jabatan untuk{' '}
+                                <span className="font-semibold text-foreground">
+                                    {staff.name}
+                                </span>
+                            </p>
+                        </div>
                     </div>
-                </div>
+                </section>
 
-                <div className="max-w-2xl">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <UserPen className="h-5 w-5 text-primary" />
-                                Informasi Pegawai
-                            </CardTitle>
-                            <CardDescription>
-                                Ubah tim, jabatan, atau data kontak pegawai.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                {/* Tim */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="team_id">
-                                        Tim{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Select
-                                        value={data.team_id}
-                                        onValueChange={(val) =>
-                                            setData('team_id', val)
-                                        }
+                {/* Form */}
+                <form
+                    onSubmit={handleSubmit}
+                    className="flex flex-col gap-5"
+                    noValidate
+                >
+                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <UserPen className="h-4 w-4 text-primary" />
+                            Informasi Profil Pegawai
+                        </h2>
+
+                        <div className="flex flex-col gap-4">
+                            {/* Nama Lengkap */}
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="name"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                >
+                                    Nama Lengkap <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id="name"
+                                    type="text"
+                                    placeholder="Masukkan nama lengkap pegawai"
+                                    value={data.name}
+                                    onChange={(e) => setData('name', e.target.value)}
+                                    aria-invalid={Boolean(errors.name)}
+                                    className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+
+                            {/* Email */}
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="email"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                >
+                                    Alamat Email <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    placeholder="nama@kemdiktisaintek.go.id"
+                                    value={data.email}
+                                    onChange={(e) => setData('email', e.target.value)}
+                                    aria-invalid={Boolean(errors.email)}
+                                    className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
+                                />
+                                <InputError message={errors.email} />
+                            </div>
+
+                            {/* Jabatan (Mandatory) */}
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="position_id"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                >
+                                    Jabatan <span className="text-destructive">*</span>
+                                </Label>
+                                <Select
+                                    value={data.position_id}
+                                    onValueChange={(val) => {
+                                        setData('position_id', val);
+                                        clearErrors('position_id');
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        id="position_id"
+                                        className="h-11 w-full rounded-xl border border-border bg-card text-sm"
                                     >
-                                        <SelectTrigger id="team_id">
-                                            <SelectValue placeholder="Pilih tim..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {teams.map((t) => (
-                                                <SelectItem
-                                                    key={t.id}
-                                                    value={t.id}
-                                                >
-                                                    {t.code} - {t.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={errors.team_id} />
-                                </div>
+                                        <SelectValue placeholder="Pilih jabatan..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {positions.map((p) => (
+                                            <SelectItem key={p.id} value={p.id}>
+                                                {p.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.position_id} />
+                            </div>
 
-                                {/* Jabatan */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="position_id">
-                                        Jabatan{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Select
-                                        value={data.position_id}
-                                        onValueChange={(val) =>
-                                            setData('position_id', val)
+                            {/* Nomor Telepon */}
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="phone"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                >
+                                    Nomor Telepon <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                </Label>
+                                <Input
+                                    id="phone"
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="tel"
+                                    placeholder="08xxxxxxx"
+                                    value={data.phone}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        setData('phone', val);
+                                        if (!val) {
+                                            clearErrors('phone');
+                                        } else if (/[^0-9]/.test(val)) {
+                                            setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+                                        } else {
+                                            clearErrors('phone');
                                         }
-                                    >
-                                        <SelectTrigger id="position_id">
-                                            <SelectValue placeholder="Pilih jabatan..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {positions.map((p) => (
-                                                <SelectItem
-                                                    key={p.id}
-                                                    value={p.id}
-                                                >
-                                                    {p.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={errors.position_id} />
-                                </div>
+                                    }}
+                                    aria-invalid={Boolean(errors.phone)}
+                                    className="h-11 w-full rounded-xl border border-border bg-card font-mono text-sm text-foreground placeholder:text-muted-foreground/60"
+                                />
+                                <InputError message={errors.phone} />
+                            </div>
 
-                                {/* NIP */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="employee_number">
-                                        NIP{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="employee_number"
-                                        type="text"
-                                        placeholder="Nomor Induk Pegawai"
-                                        value={data.employee_number}
-                                        onChange={(e) =>
-                                            setData('employee_number', e.target.value)
-                                        }
-                                        className="font-mono"
-                                    />
-                                    <InputError message={errors.employee_number} />
-                                </div>
-
-                                {/* Nama */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="name">
-                                        Nama{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        type="text"
-                                        placeholder="Nama lengkap pegawai"
-                                        value={data.name}
-                                        onChange={(e) =>
-                                            setData('name', e.target.value)
-                                        }
-                                        required
-                                    />
-                                    <InputError message={errors.name} />
-                                </div>
-
-                                {/* Email */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="email">
-                                        Email{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        placeholder="Alamat email pegawai"
-                                        value={data.email}
-                                        onChange={(e) =>
-                                            setData('email', e.target.value)
-                                        }
-                                        required
-                                    />
-                                    <InputError message={errors.email} />
-                                </div>
-
-                                {/* Telepon */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="phone">
-                                        Telepon{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="phone"
-                                        type="text"
-                                        inputMode="numeric"
-                                        autoComplete="tel"
-                                        placeholder="08xxxxxxx"
-                                        value={data.phone}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            setData('phone', val);
-                                            if (!val) {
-                                                clearErrors('phone');
-                                            } else if (/[^0-9]/.test(val)) {
-                                                setError(
-                                                    'phone',
-                                                    'Nomor telepon hanya boleh berisi angka (0–9).',
-                                                );
-                                            } else {
-                                                clearErrors('phone');
-                                            }
-                                        }}
-                                        aria-invalid={Boolean(errors.phone)}
-                                        className="font-mono"
-                                    />
-                                    <InputError message={errors.phone} />
-                                </div>
-
-                                {/* Status Aktif */}
-                                <div className="flex items-center space-x-2 pt-2">
-                                    <Checkbox
-                                        id="is_active"
-                                        checked={data.is_active}
-                                        onCheckedChange={(checked) =>
-                                            setData('is_active', Boolean(checked))
-                                        }
-                                    />
+                            {/* Status Aktif */}
+                            <div className="flex items-center space-x-3 rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                                <Checkbox
+                                    id="is_active"
+                                    checked={data.is_active}
+                                    onCheckedChange={(checked) =>
+                                        setData('is_active', Boolean(checked))
+                                    }
+                                />
+                                <div className="space-y-0.5 leading-none">
                                     <Label
                                         htmlFor="is_active"
-                                        className="text-sm font-medium leading-none cursor-pointer"
+                                        className="text-sm font-medium cursor-pointer text-foreground"
                                     >
-                                        Status aktif (dapat menerima kunjungan)
+                                        Status Pegawai Aktif
                                     </Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        Pegawai aktif dapat ditugaskan untuk melayani kunjungan dan janji temu.
+                                    </p>
                                 </div>
+                            </div>
+                        </div>
+                    </section>
 
-                                {/* Actions */}
-                                <div className="flex items-center justify-end gap-3 pt-4 border-t">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        asChild
-                                    >
-                                        <Link href="/staff">Batal</Link>
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={processing}
-                                    >
-                                        {processing && <Spinner />}
-                                        Simpan
-                                    </Button>
-                                </div>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-        </AppLayout>
+                    {/* Submit Actions */}
+                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+                        <Link
+                            href={`/staff/${staff.id}`}
+                            className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-foreground transition-colors"
+                        >
+                            Kembali
+                        </Link>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                        >
+                            {processing ? (
+                                <Spinner className="mr-2 h-4 w-4" />
+                            ) : (
+                                <UserPen className="mr-2 h-4 w-4" />
+                            )}
+                            {processing ? 'Menyimpan...' : 'Perbarui Pegawai'}
+                        </Button>
+                    </div>
+                </form>
+            </main>
+        </AdminDashboardLayout>
     );
 }

@@ -199,7 +199,7 @@ class DashboardService
     }
 
     /**
-     * Top teams by feedback count for the administrator dashboard.
+     * Top positions by feedback count for the administrator dashboard.
      *
      * @return array<int, array{team: string, count: int}>
      */
@@ -212,14 +212,14 @@ class DashboardService
         return $this->feedbackQuery($user)
             ->join('visits', 'feedback.visit_id', '=', 'visits.id')
             ->join('staff', 'visits.staff_id', '=', 'staff.id')
-            ->join('teams', 'staff.team_id', '=', 'teams.id')
+            ->join('positions', 'staff.position_id', '=', 'positions.id')
             ->whereNull('visits.deleted_at')
             ->whereNull('staff.deleted_at')
-            ->whereNull('teams.deleted_at')
-            ->selectRaw('teams.name as team, COUNT(feedback.id) as feedback_count')
-            ->groupBy('teams.id', 'teams.name')
+            ->whereNull('positions.deleted_at')
+            ->selectRaw('positions.name as team, COUNT(feedback.id) as feedback_count')
+            ->groupBy('positions.id', 'positions.name')
             ->orderByDesc('feedback_count')
-            ->orderBy('teams.name')
+            ->orderBy('positions.name')
             ->limit($limit)
             ->get()
             ->map(fn (Feedback $feedback) => [

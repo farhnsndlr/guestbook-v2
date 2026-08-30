@@ -1,16 +1,13 @@
-import type { Position, Service, Team } from '@/types';
+import type { Position, Service } from '@/types';
 
 export type Staff = {
     id: string;
-    team_id: string;
-    position_id: string | null;
+    position_id: string;
     user_id: number | null;
-    employee_number: string | null;
     name: string;
     email: string;
     phone: string | null;
     is_active: boolean;
-    team?: Team;
     position?: Position | null;
     services?: Service[];
     created_at: string;
@@ -19,7 +16,7 @@ export type Staff = {
 
 export type StaffFilters = {
     search?: string;
-    team_id?: string;
+    position_id?: string;
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';
     is_active?: string;

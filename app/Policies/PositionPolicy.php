@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Models\Position;
 use App\Models\User;
 
@@ -13,7 +14,8 @@ class PositionPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_VIEW->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::MASTER_DATA_VIEW->value);
     }
 
     /**
@@ -21,7 +23,8 @@ class PositionPolicy
      */
     public function view(User $user, Position $position): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_VIEW->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::MASTER_DATA_VIEW->value);
     }
 
     /**
@@ -29,7 +32,8 @@ class PositionPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
     }
 
     /**
@@ -37,7 +41,8 @@ class PositionPolicy
      */
     public function update(User $user, Position $position): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
     }
 
     /**
@@ -45,7 +50,8 @@ class PositionPolicy
      */
     public function delete(User $user, Position $position): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
     }
 
     /**
@@ -53,6 +59,7 @@ class PositionPolicy
      */
     public function restore(User $user, Position $position): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
     }
 }

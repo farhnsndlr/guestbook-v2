@@ -36,7 +36,7 @@ class PositionService
         }
 
         // Sorting
-        $allowedSorts = ['name', 'code', 'is_active', 'created_at'];
+        $allowedSorts = ['name', 'is_active', 'created_at'];
         $sortBy = in_array($filters['sort_by'] ?? null, $allowedSorts, true)
             ? $filters['sort_by']
             : 'name';
@@ -54,7 +54,6 @@ class PositionService
      * Create a new position.
      *
      * @param  array{
-     *     code: string,
      *     name: string,
      *     description?: string|null,
      *     is_active?: bool,
@@ -64,7 +63,6 @@ class PositionService
     {
         return DB::transaction(function () use ($data) {
             return Position::create([
-                'code' => strtoupper(trim($data['code'])),
                 'name' => trim($data['name']),
                 'description' => isset($data['description']) ? trim($data['description']) : null,
                 'is_active' => $data['is_active'] ?? true,
@@ -76,7 +74,6 @@ class PositionService
      * Update an existing position.
      *
      * @param  array{
-     *     code?: string,
      *     name?: string,
      *     description?: string|null,
      *     is_active?: bool,
@@ -86,7 +83,6 @@ class PositionService
     {
         return DB::transaction(function () use ($position, $data) {
             $position->update([
-                'code' => isset($data['code']) ? strtoupper(trim($data['code'])) : $position->code,
                 'name' => isset($data['name']) ? trim($data['name']) : $position->name,
                 'description' => array_key_exists('description', $data)
                     ? ($data['description'] !== null ? trim($data['description']) : null)

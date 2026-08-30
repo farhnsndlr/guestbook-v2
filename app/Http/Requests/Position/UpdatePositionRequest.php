@@ -32,12 +32,6 @@ class UpdatePositionRequest extends FormRequest
         $id = $position?->id;
 
         return [
-            'code' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique(Position::class, 'code')->ignore($id),
-            ],
             'name' => [
                 'required',
                 'string',

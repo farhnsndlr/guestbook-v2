@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\Position;
 use App\Models\Staff;
-use App\Models\Team;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -27,10 +26,8 @@ class StaffFactory extends Factory
     public function definition(): array
     {
         return [
-            'team_id' => Team::factory(),
             'position_id' => Position::factory(),
             'user_id' => null,
-            'employee_number' => strtoupper(fake()->unique()->bothify('NIP-#####')),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'phone' => fake()->phoneNumber(),

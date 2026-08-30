@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\AppointmentStatus;
 use App\Enums\RoleName;
+use App\Enums\VisitSource;
+use App\Enums\VisitStatus;
 use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\User;
@@ -14,20 +17,39 @@ use Illuminate\Database\Eloquent\Collection;
 class DashboardService
 {
     /**
-     * Get daily operational summary counts.
+     * Get operational summary counts using the same role/staff scope as the
+     * latest-record sections. Primary KPI totals cover the full scoped data;
+     * the explicitly daily operational metrics remain limited to today.
      *
      * @return array<string, int>
      */
     public function summary(User $user): array
     {
+        $waitingAppointments = $this->appointmentQuery($user)
+            ->where('status', AppointmentStatus::PENDING->value)
+            ->count();
+        $waitingVisits = $this->visitQuery($user)
+            ->where('visit_status', VisitStatus::WAITING->value)
+            ->count();
+
         return [
-            'total_visits_today' => $this->visitQuery($user)->whereDate('created_at', today())->count(),
-            'appointments_today' => $this->appointmentQuery($user)->whereDate('scheduled_at', today())->count(),
-            'walk_in_today' => $this->visitQuery($user)->whereDate('created_at', today())->where('visit_source', 'Walk-in')->count(),
-            'waiting' => $this->visitQuery($user)->where('visit_status', 'Waiting')->count(),
-            'in_service' => $this->visitQuery($user)->where('visit_status', 'In Service')->count(),
-            'completed' => $this->visitQuery($user)->where('visit_status', 'Completed')->whereDate('created_at', today())->count(),
-            'no_show' => $this->appointmentQuery($user)->where('status', 'No Show')->whereDate('scheduled_at', today())->count(),
+            'total_visits' => $this->visitQuery($user)->count(),
+            'total_appointments' => $this->appointmentQuery($user)->count(),
+            'walk_in_today' => $this->visitQuery($user)
+                ->whereDate('created_at', today())
+                ->where('visit_source', VisitSource::WALK_IN->value)
+                ->count(),
+            'waiting' => $waitingAppointments + $waitingVisits,
+            'in_service' => $this->visitQuery($user)
+                ->where('visit_status', VisitStatus::IN_SERVICE->value)
+                ->count(),
+            'completed' => $this->visitQuery($user)
+                ->where('visit_status', VisitStatus::COMPLETED->value)
+                ->count(),
+            'no_show' => $this->appointmentQuery($user)
+                ->where('status', AppointmentStatus::NO_SHOW->value)
+                ->whereDate('scheduled_at', today())
+                ->count(),
         ];
     }
 

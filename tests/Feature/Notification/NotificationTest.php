@@ -12,6 +12,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $rbacService = app(RbacService::class);
@@ -205,6 +206,43 @@ test('unread count akurat setelah beberapa notifikasi dibaca', function () {
         ->post(route('notifications.read', $second));
 
     expect($targetUser->fresh()->unreadNotifications()->count())->toBe(2);
+});
+
+test('shared unread notification state follows the real notification lifecycle', function () {
+    $targetUser = staffAccount('Staff Indikator');
+    $base = [
+        'type' => 'appointment.created',
+        'notifiable_type' => User::class,
+        'notifiable_id' => $targetUser->id,
+        'data' => json_encode(['title' => 'Janji Temu Baru', 'message' => '', 'url' => '/dashboard']),
+    ];
+
+    $this->actingAs($targetUser)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.notifications.unread_count', 0));
+
+    $first = DatabaseNotification::forceCreate(['id' => (string) Str::uuid(), ...$base]);
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.notifications.unread_count', 1));
+
+    $second = DatabaseNotification::forceCreate(['id' => (string) Str::uuid(), ...$base]);
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.notifications.unread_count', 2));
+
+    $this->followingRedirects()
+        ->post(route('notifications.read', $first))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.notifications.unread_count', 1));
+
+    $this->followingRedirects()
+        ->post(route('notifications.read', $second))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.notifications.unread_count', 0));
+
+    DatabaseNotification::forceCreate(['id' => (string) Str::uuid(), ...$base]);
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.notifications.unread_count', 1));
 });
 
 test('satu event tidak membuat duplicate notifikasi', function () {

@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\AppointmentStatus;
 use App\Enums\RoleName;
+use App\Enums\VisitStatus;
 use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\Service;
@@ -90,7 +92,7 @@ test('dashboard shows correct visit count', function () {
 
     $response = $this->actingAs($admin)->get(route('dashboard'));
     $response->assertInertia(fn (Assert $page) => $page
-        ->where('summary.total_visits_today', 2)
+        ->where('summary.total_visits', 2)
         ->where('summary.walk_in_today', 2),
     );
 });
@@ -123,6 +125,79 @@ test('dashboard shows latest visits', function () {
     $response->assertInertia(fn (Assert $page) => $page->has('latestVisits', 1));
 });
 
+test('primary statistics use the same scoped records as the latest sections', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visitor, $staff, $service] = dashSetup();
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => AppointmentStatus::PENDING->value,
+        'scheduled_at' => now()->subMonth(),
+        'created_at' => now()->subMonth(),
+    ]);
+    $completedVisit = Visit::factory()->completed()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'created_at' => now()->subMonth(),
+        'completed_at' => now()->subMonth(),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total_visits', 1)
+            ->where('summary.total_appointments', 1)
+            ->where('summary.waiting', 1)
+            ->where('summary.completed', 1)
+            ->where('latestAppointments.0.id', $appointment->id)
+            ->where('latestVisits.0.id', $completedVisit->id),
+        );
+
+    Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_status' => VisitStatus::WAITING->value,
+        'created_at' => now()->subWeeks(2),
+    ]);
+    Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => AppointmentStatus::APPROVED->value,
+        'scheduled_at' => now()->subWeeks(2),
+        'created_at' => now()->subWeeks(2),
+    ]);
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total_visits', 2)
+            ->where('summary.total_appointments', 2)
+            ->where('summary.waiting', 2)
+            ->where('summary.completed', 1)
+            ->has('latestAppointments', 2)
+            ->has('latestVisits', 2),
+        );
+});
+
+test('primary statistics are zero when the scoped database is empty', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total_visits', 0)
+            ->where('summary.total_appointments', 0)
+            ->where('summary.waiting', 0)
+            ->where('summary.completed', 0)
+            ->has('latestAppointments', 0)
+            ->has('latestVisits', 0),
+        );
+});
+
 test('dashboard shows latest feedback', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
     [$visitor, $staff, $service] = dashSetup();
@@ -147,8 +222,8 @@ test('administrator receives global dashboard data', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('dashboard/index')
-        ->where('summary.total_visits_today', 2)
-        ->where('summary.appointments_today', 2)
+        ->where('summary.total_visits', 2)
+        ->where('summary.total_appointments', 2)
         ->where('summary.walk_in_today', 2)
         ->where('summary.waiting', 2)
         ->where('summary.no_show', 2)
@@ -172,8 +247,8 @@ test('front office receives global dashboard data', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('dashboard/index')
-        ->where('summary.total_visits_today', 2)
-        ->where('summary.appointments_today', 2)
+        ->where('summary.total_visits', 2)
+        ->where('summary.total_appointments', 2)
         ->has('latestAppointments', 2)
         ->has('latestVisits', 2)
         ->has('latestFeedback', 2),
@@ -191,8 +266,8 @@ test('staff receives only assigned dashboard data', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('dashboard/index')
-        ->where('summary.total_visits_today', 1)
-        ->where('summary.appointments_today', 1)
+        ->where('summary.total_visits', 1)
+        ->where('summary.total_appointments', 1)
         ->where('summary.walk_in_today', 1)
         ->where('summary.waiting', 1)
         ->where('summary.no_show', 1)
@@ -220,8 +295,8 @@ test('staff without linked staff profile receives no dashboard records', functio
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('dashboard/index')
-        ->where('summary.total_visits_today', 0)
-        ->where('summary.appointments_today', 0)
+        ->where('summary.total_visits', 0)
+        ->where('summary.total_appointments', 0)
         ->where('summary.walk_in_today', 0)
         ->where('summary.waiting', 0)
         ->where('summary.in_service', 0)

@@ -34,8 +34,8 @@ import { cn } from '@/lib/utils';
 
 type Props = {
     summary: {
-        total_visits_today: number;
-        appointments_today: number;
+        total_visits: number;
+        total_appointments: number;
         walk_in_today: number;
         waiting: number;
         in_service: number;
@@ -497,8 +497,8 @@ export default function Dashboard({
     const notificationCount = auth.notifications?.unread_count ?? 0;
 
     const primaryMetrics = [
-        { ...kpiCards[0], value: summary.total_visits_today },
-        { ...kpiCards[1], value: summary.appointments_today },
+        { ...kpiCards[0], value: summary.total_visits },
+        { ...kpiCards[1], value: summary.total_appointments },
         { ...kpiCards[2], value: summary.waiting },
         { ...kpiCards[3], value: summary.completed },
     ];

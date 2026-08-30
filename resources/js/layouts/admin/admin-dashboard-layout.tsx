@@ -58,7 +58,10 @@ const brand = (variant: 'admin' | 'staff') =>
         ? { portal: 'Portal Staff', mobileMenu: 'Menu Staff' }
         : { portal: 'Portal Admin', mobileMenu: 'Menu Admin' };
 
-export default function AdminDashboardLayout({ children, variant = 'admin' }: Props) {
+export default function AdminDashboardLayout({
+    children,
+    variant = 'admin',
+}: Props) {
     const { auth } = usePage().props as {
         auth: {
             user?: {
@@ -68,6 +71,9 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
             can?: {
                 manageUsers?: boolean;
             };
+            notifications?: {
+                unread_count?: number;
+            };
         };
     };
     const { url } = usePage();
@@ -75,8 +81,10 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
     const [logoutModalOpen, setLogoutModalOpen] = useState(false);
     const { post: logoutPost, processing: logoutProcessing } = useForm();
 
-    const primaryNavigation = variant === 'staff' ? staffPrimaryNavigation : adminPrimaryNavigation;
+    const primaryNavigation =
+        variant === 'staff' ? staffPrimaryNavigation : adminPrimaryNavigation;
     const branding = brand(variant);
+    const hasUnreadNotifications = (auth.notifications?.unread_count ?? 0) > 0;
 
     useEffect(() => {
         if (mobileOpen) {
@@ -103,26 +111,45 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
         return url === path || url.startsWith(`${path}/`);
     };
 
-    const NavLink = ({ href, icon: Icon, label }: NavigationItem) => (
-        <Link
-            href={href}
-            onClick={() => setMobileOpen(false)}
-            className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-[color,background-color,border-color,box-shadow] duration-150 ease-out ${
-                isCurrentRoute(href)
-                    ? 'bg-primary/10 text-primary font-semibold'
-                    : 'text-muted-foreground hover:bg-primary/5 hover:text-primary'
-            }`}
-        >
-            <Icon className="h-5 w-5 shrink-0" />
-            <span className="truncate">{label}</span>
-        </Link>
-    );
+    const NavLink = ({ href, icon: Icon, label }: NavigationItem) => {
+        const showUnreadIndicator =
+            href === '/dashboard' && hasUnreadNotifications;
+
+        return (
+            <Link
+                href={href}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-[color,background-color,border-color,box-shadow] duration-150 ease-out ${
+                    isCurrentRoute(href)
+                        ? 'bg-primary/10 font-semibold text-primary'
+                        : 'text-muted-foreground hover:bg-primary/5 hover:text-primary'
+                }`}
+            >
+                <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+                    <Icon className="h-5 w-5" />
+                    {showUnreadIndicator ? (
+                        <span
+                            className="absolute -top-0.5 -right-0.5 h-2 w-2 animate-in rounded-full bg-destructive ring-2 ring-card duration-150 fade-in-0 zoom-in-50 motion-reduce:animate-none"
+                            aria-hidden="true"
+                            data-testid="unread-notification-dot"
+                        />
+                    ) : null}
+                </span>
+                <span className="truncate">{label}</span>
+                {showUnreadIndicator ? (
+                    <span className="sr-only">
+                        Ada notifikasi yang belum dibaca
+                    </span>
+                ) : null}
+            </Link>
+        );
+    };
 
     const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
         <>
-            <div className="p-6 shrink-0">
+            <div className="shrink-0 p-6">
                 <Link href="/" className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5 neo-raised">
+                    <div className="neo-raised flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5">
                         <img
                             alt="Logo"
                             className="h-full w-full rounded-full object-contain"
@@ -130,12 +157,12 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                         />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-sm font-bold leading-tight tracking-tight text-primary">
+                        <p className="text-sm leading-tight font-bold tracking-tight text-primary">
                             Direktorat
                             <br />
                             Sumber Daya
                         </p>
-                        <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                        <p className="mt-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
                             {branding.portal}
                         </p>
                     </div>
@@ -143,7 +170,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
             </div>
 
             <div className="flex flex-1 flex-col overflow-y-auto px-4 py-2">
-                <div className="mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3 neo-sunken">
+                <div className="neo-sunken mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3">
                     <span className="truncate text-sm font-semibold text-foreground">
                         {auth.user?.name}
                     </span>
@@ -157,7 +184,11 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                         <NavLink key={item.href} {...item} />
                     ))}
                     {auth.can?.manageUsers && (
-                        <NavLink href="/users" icon={UserCog} label="Manajemen Pengguna" />
+                        <NavLink
+                            href="/users"
+                            icon={UserCog}
+                            label="Manajemen Pengguna"
+                        />
                     )}
                 </nav>
 
@@ -184,32 +215,40 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                 </button>
             </div>
 
-            {mobile ? null : <div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-white/40" />}
+            {mobile ? null : (
+                <div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-white/40" />
+            )}
         </>
     );
 
     return (
-        <div className="relative flex min-h-svh bg-card font-sans text-foreground overflow-x-hidden w-full">
+        <div className="relative flex min-h-svh w-full overflow-x-hidden bg-card font-sans text-foreground">
             <div className="neo-bg-shape-1 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-3 fixed" aria-hidden="true" />
 
-            <aside className="fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card neo-raised md:flex">
+            <aside className="neo-raised fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card md:flex">
                 <SidebarContent />
             </aside>
 
             {logoutModalOpen ? (
                 <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/25 p-4 backdrop-blur-md animate-in fade-in-0 duration-200 ease-out motion-reduce:animate-none sm:p-6"
+                    className="fixed inset-0 z-[60] flex animate-in items-center justify-center bg-black/25 p-4 backdrop-blur-md duration-200 ease-out fade-in-0 motion-reduce:animate-none sm:p-6"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="logout-modal-title"
                 >
-                    <div className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-white/50 bg-card p-6 text-center shadow-[0_24px_70px_-24px_rgba(13,28,46,0.42),0_10px_28px_-16px_rgba(13,28,46,0.24)] animate-in fade-in-0 zoom-in-[0.97] slide-in-from-bottom-2 duration-200 ease-out motion-reduce:animate-none sm:rounded-3xl sm:p-8">
-                        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card text-destructive neo-sunken sm:mb-6 sm:h-20 sm:w-20">
-                            <AlertCircle className="h-8 w-8 opacity-90 sm:h-10 sm:w-10" strokeWidth={1.5} />
+                    <div className="flex w-full max-w-sm animate-in flex-col items-center rounded-2xl border border-white/50 bg-card p-6 text-center shadow-[0_24px_70px_-24px_rgba(13,28,46,0.42),0_10px_28px_-16px_rgba(13,28,46,0.24)] duration-200 ease-out fade-in-0 slide-in-from-bottom-2 zoom-in-[0.97] motion-reduce:animate-none sm:rounded-3xl sm:p-8">
+                        <div className="neo-sunken mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card text-destructive sm:mb-6 sm:h-20 sm:w-20">
+                            <AlertCircle
+                                className="h-8 w-8 opacity-90 sm:h-10 sm:w-10"
+                                strokeWidth={1.5}
+                            />
                         </div>
-                        <h3 id="logout-modal-title" className="mb-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                        <h3
+                            id="logout-modal-title"
+                            className="mb-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                        >
                             Keluar dari Akun?
                         </h3>
                         <p className="mb-8 text-sm leading-relaxed text-muted-foreground">
@@ -221,7 +260,7 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                                 type="button"
                                 onClick={() => setLogoutModalOpen(false)}
                                 disabled={logoutProcessing}
-                                className="flex h-[52px] flex-1 items-center justify-center rounded-xl bg-card px-4 text-sm font-semibold tracking-[0.05em] text-muted-foreground transition-[color,background-color,box-shadow] duration-150 neo-raised hover:shadow-neo-subtle focus:outline-none focus:ring-2 focus:ring-ring active:neo-recessed disabled:opacity-50"
+                                className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] flex-1 items-center justify-center rounded-xl bg-card px-4 text-sm font-semibold tracking-[0.05em] text-muted-foreground transition-[color,background-color,box-shadow] duration-150 focus:ring-2 focus:ring-ring focus:outline-none disabled:opacity-50"
                             >
                                 Batal
                             </button>
@@ -229,62 +268,76 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
                                 type="button"
                                 onClick={handleLogout}
                                 disabled={logoutProcessing}
-                                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold tracking-[0.05em] text-destructive-foreground transition-[background-color,transform,opacity] duration-150 hover:bg-destructive/90 focus:outline-none focus:ring-2 focus:ring-destructive/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold tracking-[0.05em] text-destructive-foreground transition-[background-color,transform,opacity] duration-150 hover:bg-destructive/90 focus:ring-2 focus:ring-destructive/30 focus:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                {logoutProcessing ? <Spinner className="h-4 w-4" /> : null}
+                                {logoutProcessing ? (
+                                    <Spinner className="h-4 w-4" />
+                                ) : null}
                                 {logoutProcessing ? 'Memproses...' : 'Keluar'}
                             </button>
                         </div>
                     </div>
                     <div
                         className="absolute inset-0 -z-10"
-                        onClick={() => !logoutProcessing && setLogoutModalOpen(false)}
+                        onClick={() =>
+                            !logoutProcessing && setLogoutModalOpen(false)
+                        }
                     />
                 </div>
             ) : null}
 
-            <div className="fixed top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur neo-raised md:hidden">
+            <div className="neo-raised fixed top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur md:hidden">
                 <Link href="/" className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card p-1 neo-raised">
+                    <div className="neo-raised flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card p-1">
                         <img
                             alt="Logo"
                             className="h-full w-full rounded-full object-contain"
                             src="/logo-kemdiktisaintek.webp"
                         />
                     </div>
-                    <span className="text-sm font-bold tracking-tight text-primary">{branding.portal}</span>
+                    <span className="text-sm font-bold tracking-tight text-primary">
+                        {branding.portal}
+                    </span>
                 </Link>
                 <button
                     type="button"
                     onClick={() => setMobileOpen(true)}
                     aria-label="Buka menu"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground neo-raised active:neo-recessed"
+                    className="neo-raised active:neo-recessed flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground"
                 >
                     <Menu className="h-5 w-5" />
                 </button>
             </div>
 
             {mobileOpen ? (
-                <div className="fixed inset-0 z-50 flex bg-foreground/20 backdrop-blur-sm md:hidden animate-in fade-in-0 duration-200">
-                    <div className="flex h-full w-64 flex-col bg-card neo-raised animate-in slide-in-from-left duration-250 ease-out">
+                <div className="fixed inset-0 z-50 flex animate-in bg-foreground/20 backdrop-blur-sm duration-200 fade-in-0 md:hidden">
+                    <div className="neo-raised flex h-full w-64 animate-in flex-col bg-card duration-250 ease-out slide-in-from-left">
                         <div className="flex items-center justify-between border-b border-border p-4">
-                            <span className="font-bold tracking-tight text-primary">{branding.mobileMenu}</span>
+                            <span className="font-bold tracking-tight text-primary">
+                                {branding.mobileMenu}
+                            </span>
                             <button
                                 type="button"
                                 onClick={() => setMobileOpen(false)}
                                 aria-label="Tutup menu"
-                                className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground neo-raised active:neo-recessed"
+                                className="neo-raised active:neo-recessed flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground"
                             >
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
                         <SidebarContent mobile />
                     </div>
-                    <div className="flex-1" onClick={() => setMobileOpen(false)} />
+                    <div
+                        className="flex-1"
+                        onClick={() => setMobileOpen(false)}
+                    />
                 </div>
             ) : null}
 
-            <main key={url} className="relative z-10 flex min-h-svh w-full min-w-0 flex-1 flex-col pt-16 md:ml-64 md:pt-0 animate-in fade-in-0 duration-150 ease-out">
+            <main
+                key={url}
+                className="relative z-10 flex min-h-svh w-full min-w-0 flex-1 animate-in flex-col pt-16 duration-150 ease-out fade-in-0 md:ml-64 md:pt-0"
+            >
                 {children}
             </main>
         </div>

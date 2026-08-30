@@ -9,6 +9,7 @@ use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -102,6 +103,26 @@ test('staff assigned to the visit retains full service workflow', function () {
     $this->actingAs($staffUser)->post(route('visits.start-service', $visit))->assertSessionHas('success');
     $this->actingAs($staffUser)->post(route('visits.complete', $visit))->assertSessionHas('success');
     expect($visit->fresh()->visit_status)->toBe('Completed');
+});
+
+test('staff visit page exposes workflow capabilities without administrative management', function () {
+    [$visit, $staff] = foVisitSetup('Waiting');
+    $staffUser = User::factory()->create();
+    $staffUser->assignRole(RoleName::STAFF->value);
+    $staff->update(['user_id' => $staffUser->id]);
+
+    $this->actingAs($staffUser)->get(route('visits.show', $visit))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.update', false)
+            ->where('can.delete', false)
+            ->where('can.reception', true)
+            ->where('can.service', true)
+            ->where('transitions.can_start_service', true));
+
+    $this->actingAs($staffUser)->get(route('visits.edit', $visit))->assertForbidden();
+    $this->actingAs($staffUser)->post(route('visits.letter.upload', $visit), [
+        'letter' => UploadedFile::fake()->create('surat.pdf', 512, 'application/pdf'),
+    ])->assertForbidden();
 });
 
 test('staff cannot run reception on another staff visit', function () {

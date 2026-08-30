@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Http\Requests\Visitor\StoreVisitorRequest;
 use App\Http\Requests\Visitor\UpdateVisitorRequest;
 use App\Models\Appointment;
 use App\Models\Feedback;
+use App\Models\Staff;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\VisitorManagementService;
@@ -84,29 +86,53 @@ class VisitorController extends Controller
     {
         $this->authorize('view', $visitor);
 
-        $visitor->load(['user']);
+        $staffId = $this->restrictedStaffId($request);
 
-        $appointments = Appointment::where('visitor_id', $visitor->id)
+        if ($staffId === null) {
+            $visitor->load(['user']);
+        } else {
+            $visitor->makeHidden([
+                'user_id',
+                'identification_type',
+                'identification_number',
+            ]);
+        }
+
+        $appointmentsQuery = Appointment::where('visitor_id', $visitor->id)
             ->latest('scheduled_at')
             ->limit(5)
             ->with([
                 'staff:id,name',
                 'service:id,code,name',
-            ])
-            ->get();
+            ]);
 
-        $visits = Visit::where('visitor_id', $visitor->id)
+        if ($staffId !== null) {
+            $appointmentsQuery->where('staff_id', $staffId);
+        }
+
+        $appointments = $appointmentsQuery->get();
+
+        $visitsQuery = Visit::where('visitor_id', $visitor->id)
             ->latest('created_at')
             ->limit(5)
             ->with([
                 'staff:id,name',
                 'service:id,name',
                 'feedback:id,visit_id,rating,comment,submitted_at',
-            ])
-            ->get();
+            ]);
 
-        $feedback = Feedback::whereHas('visit', function ($q) use ($visitor) {
+        if ($staffId !== null) {
+            $visitsQuery->where('staff_id', $staffId);
+        }
+
+        $visits = $visitsQuery->get();
+
+        $feedback = Feedback::whereHas('visit', function ($q) use ($staffId, $visitor) {
             $q->where('visitor_id', $visitor->id);
+
+            if ($staffId !== null) {
+                $q->where('staff_id', $staffId);
+            }
         })
             ->latest('submitted_at')
             ->limit(5)
@@ -175,5 +201,28 @@ class VisitorController extends Controller
         return redirect()
             ->route('visitors.index')
             ->with('success', 'Pengunjung berhasil dihapus.');
+    }
+
+    /**
+     * Return the linked Staff profile ID only for a Staff-only portal user.
+     * Global administrative roles remain unscoped.
+     */
+    private function restrictedStaffId(Request $request): ?string
+    {
+        $user = $request->user();
+
+        if (! $user
+            || ! $user->hasRole(RoleName::STAFF->value)
+            || $user->hasAnyRole([
+                RoleName::ADMINISTRATOR->value,
+                RoleName::FRONT_OFFICE->value,
+            ])) {
+            return null;
+        }
+
+        return Staff::query()
+            ->where('user_id', $user->id)
+            ->first(['id'])
+            ?->id;
     }
 }

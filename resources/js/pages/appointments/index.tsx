@@ -139,18 +139,24 @@ function RowActions({
     );
 }
 
-function VisitorIdentity({ visitor }: { visitor?: Appointment['visitor'] }) {
+function VisitorIdentity({ visitor, linkToVisitor }: { visitor?: Appointment['visitor']; linkToVisitor: boolean }) {
     return (
         <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary neo-sunken">
                 {initials(visitor?.name)}
             </div>
-            <Link
-                href={`/visitors/${visitor?.id}`}
-                className="block truncate text-sm font-semibold text-foreground hover:text-primary"
-            >
-                {visitor?.name ?? '-'}
-            </Link>
+            {linkToVisitor ? (
+                <Link
+                    href={`/visitors/${visitor?.id}`}
+                    className="block truncate text-sm font-semibold text-foreground hover:text-primary"
+                >
+                    {visitor?.name ?? '-'}
+                </Link>
+            ) : (
+                <span className="block truncate text-sm font-semibold text-foreground">
+                    {visitor?.name ?? '-'}
+                </span>
+            )}
         </div>
     );
 }
@@ -165,6 +171,7 @@ function formatSchedule(iso: string): { date: string; time: string } {
 }
 
 export default function AppointmentIndex({ appointments, staff, filters, can, layout_variant }: Props) {
+    const isStaffPortal = layout_variant === 'staff';
     const [search, setSearch] = useState(filters.search ?? '');
     const [statusFilter, setStatusFilter] = useState(filters.status ?? 'all');
     const [staffFilter, setStaffFilter] = useState(filters.staff_id ?? 'all');
@@ -177,7 +184,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
         const merged = {
             search,
             status: statusFilter,
-            staff_id: staffFilter,
+            staff_id: isStaffPortal ? 'all' : staffFilter,
             sort_by: filters.sort_by,
             sort_direction: filters.sort_direction,
             ...newFilters,
@@ -243,7 +250,11 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
         });
     };
 
-    const hasFilter = Boolean(filters.search || (filters.status && filters.status !== 'all') || (filters.staff_id && filters.staff_id !== 'all'));
+    const hasFilter = Boolean(
+        filters.search
+        || (filters.status && filters.status !== 'all')
+        || (!isStaffPortal && filters.staff_id && filters.staff_id !== 'all'),
+    );
 
     const sortArrow = (field: string) => {
         if (filters.sort_by !== field) return null;
@@ -263,7 +274,9 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                 Janji Temu
                             </h1>
                             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                Kelola permohonan dan jadwal pertemuan tamu Ditdaya.
+                                {isStaffPortal
+                                    ? 'Tinjau dan tindak lanjuti janji temu yang ditujukan kepada Anda.'
+                                    : 'Kelola permohonan dan jadwal pertemuan tamu Ditdaya.'}
                             </p>
                         </div>
 
@@ -309,17 +322,19 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                 </SelectContent>
                             </Select>
 
-                            <Select value={staffFilter} onValueChange={handleStaffChange}>
-                                <SelectTrigger aria-label="Filter pegawai" className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[150px] sm:flex-initial">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">Semua Pegawai</SelectItem>
-                                    {staff.map((s) => (
-                                        <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            {!isStaffPortal && (
+                                <Select value={staffFilter} onValueChange={handleStaffChange}>
+                                    <SelectTrigger aria-label="Filter pegawai" className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[150px] sm:flex-initial">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Semua Pegawai</SelectItem>
+                                        {staff.map((s) => (
+                                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
 
                             <Button
                                 type="submit"
@@ -384,7 +399,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                         <th className="px-4 py-3 font-semibold">Pengunjung</th>
                                         <th className="px-4 py-3 font-semibold">Instansi</th>
                                         <th className="px-4 py-3 font-semibold">Layanan</th>
-                                        <th className="hidden px-4 py-3 font-semibold xl:table-cell">Pegawai</th>
+                                        {!isStaffPortal && <th className="hidden px-4 py-3 font-semibold xl:table-cell">Pegawai</th>}
                                         <th
                                             className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
                                             onClick={() => handleSortChange('scheduled_at')}
@@ -410,7 +425,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                         return (
                                             <tr key={a.id} className="hover:bg-primary/[0.02]">
                                                 <td className="px-4 py-3">
-                                                    <VisitorIdentity visitor={a.visitor} />
+                                                    <VisitorIdentity visitor={a.visitor} linkToVisitor={!isStaffPortal} />
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     <span className="truncate text-sm text-muted-foreground">
@@ -423,9 +438,11 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                                         <p className="text-xs text-muted-foreground">{a.service.code}</p>
                                                     )}
                                                 </td>
-                                                <td className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
-                                                    {a.staff?.name ?? <span className="italic text-muted-foreground/70">Belum ditugaskan</span>}
-                                                </td>
+                                                {!isStaffPortal && (
+                                                    <td className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
+                                                        {a.staff?.name ?? <span className="italic text-muted-foreground/70">Belum ditugaskan</span>}
+                                                    </td>
+                                                )}
                                                 <td className="px-4 py-3 text-xs text-muted-foreground">
                                                     <p className="text-foreground">{schedule.date}</p>
                                                     <p>{schedule.time}</p>
@@ -469,7 +486,9 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                             </div>
                                             <div className="mt-2 space-y-0.5">
                                                 <p className="truncate text-sm font-medium text-foreground">{a.service?.name ?? '-'}</p>
-                                                <p className="truncate text-xs text-muted-foreground">{a.staff?.name ?? 'Belum ditugaskan'}</p>
+                                                {!isStaffPortal && (
+                                                    <p className="truncate text-xs text-muted-foreground">{a.staff?.name ?? 'Belum ditugaskan'}</p>
+                                                )}
                                                 <p className="text-xs text-muted-foreground">{schedule.date} · {schedule.time}</p>
                                             </div>
                                             <div className="mt-2">

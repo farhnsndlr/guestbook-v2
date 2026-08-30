@@ -9,13 +9,22 @@ use App\Models\User;
 
 class AppointmentPolicy
 {
+    protected function isStaffPortalUser(User $user): bool
+    {
+        return $user->hasRole(RoleName::STAFF->value)
+            && ! $user->hasAnyRole([
+                RoleName::ADMINISTRATOR->value,
+                RoleName::FRONT_OFFICE->value,
+            ]);
+    }
+
     /**
      * Staff may only access appointments assigned to their own Staff profile.
      * A Staff user without a linked Staff record is denied (never global).
      */
     protected function isStaffOwner(User $user, Appointment $appointment): bool
     {
-        if (! $user->hasRole(RoleName::STAFF->value)) {
+        if (! $this->isStaffPortalUser($user)) {
             return false;
         }
 
@@ -43,7 +52,7 @@ class AppointmentPolicy
         }
 
         // Staff are isolated to their own assigned appointments
-        if ($user->hasRole(RoleName::STAFF->value)) {
+        if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $appointment);
         }
 
@@ -72,8 +81,8 @@ class AppointmentPolicy
         }
 
         // Staff are isolated to their own assigned appointments
-        if ($user->hasRole(RoleName::STAFF->value)) {
-            return $this->isStaffOwner($user, $appointment);
+        if ($this->isStaffPortalUser($user)) {
+            return false;
         }
 
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
@@ -84,8 +93,8 @@ class AppointmentPolicy
      *
      * Registered Visitors may cancel their own Pending/Approved appointment
      * (owner-based, mirroring the previous update()-driven cancel gate). Staff
-     * remain isolated to their own assigned appointments; other roles need the
-     * review permission.
+     * use approve, reject, and reschedule instead; other roles need the review
+     * permission.
      */
     public function cancel(User $user, Appointment $appointment): bool
     {
@@ -94,8 +103,8 @@ class AppointmentPolicy
                 && in_array($appointment->status, ['Pending', 'Approved'], true);
         }
 
-        if ($user->hasRole(RoleName::STAFF->value)) {
-            return $this->isStaffOwner($user, $appointment);
+        if ($this->isStaffPortalUser($user)) {
+            return false;
         }
 
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
@@ -104,9 +113,8 @@ class AppointmentPolicy
     /**
      * Assignment-letter mutation (upload/delete) on an appointment.
      *
-     * Assignment letters belong to the administrative workflow: Administrator,
-     * Front Office, and Staff owner may manage them. Registered Visitors may
-     * only download (view) their own letter, never mutate it.
+     * Assignment letters belong to the administrative workflow. Registered
+     * Visitors and Staff may download visible letters, but never mutate them.
      */
     public function canManageLetter(User $user, Appointment $appointment): bool
     {
@@ -116,7 +124,25 @@ class AppointmentPolicy
         }
 
         // Staff are isolated to their own assigned appointments.
-        if ($user->hasRole(RoleName::STAFF->value)) {
+        if ($this->isStaffPortalUser($user)) {
+            return false;
+        }
+
+        return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+    }
+
+    /**
+     * Appointment response workflow (approve/reject).
+     *
+     * Only users holding the APPOINTMENTS_REVIEW permission may run these
+     * actions. Registered Visitors never hold it, so owner status alone does
+     * not grant workflow authorization. Staff remain isolated to their own
+     * assigned appointments.
+     */
+    public function review(User $user, Appointment $appointment): bool
+    {
+        // Staff are isolated to their own assigned appointments
+        if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $appointment);
         }
 
@@ -124,18 +150,24 @@ class AppointmentPolicy
     }
 
     /**
-     * Administrative workflow review (approve/reject/reschedule/no-show).
-     *
-     * Only users holding the APPOINTMENTS_REVIEW permission may run these
-     * actions. Registered Visitors never hold it, so owner status alone does
-     * NOT grant administrative workflow authorization. Staff remain isolated
-     * to their own assigned appointments.
+     * Determine whether the user may reschedule an appointment.
      */
-    public function review(User $user, Appointment $appointment): bool
+    public function reschedule(User $user, Appointment $appointment): bool
     {
-        // Staff are isolated to their own assigned appointments
-        if ($user->hasRole(RoleName::STAFF->value)) {
+        if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $appointment);
+        }
+
+        return $user->hasPermissionTo(PermissionName::APPOINTMENTS_RESCHEDULE->value);
+    }
+
+    /**
+     * No-show is an administrative action, not a staff reception action.
+     */
+    public function markNoShow(User $user, Appointment $appointment): bool
+    {
+        if ($this->isStaffPortalUser($user)) {
+            return false;
         }
 
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
@@ -152,8 +184,8 @@ class AppointmentPolicy
         }
 
         // Staff are isolated to their own assigned appointments
-        if ($user->hasRole(RoleName::STAFF->value)) {
-            return $this->isStaffOwner($user, $appointment);
+        if ($this->isStaffPortalUser($user)) {
+            return false;
         }
 
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);

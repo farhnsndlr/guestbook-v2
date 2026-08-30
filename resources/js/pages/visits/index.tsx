@@ -70,19 +70,25 @@ function StatusBadge({ status }: { status: string }) {
     );
 }
 
-function VisitorIdentity({ visitor }: { visitor?: Visit['visitor'] }) {
+function VisitorIdentity({ visitor, linkToVisitor }: { visitor?: Visit['visitor']; linkToVisitor: boolean }) {
     return (
         <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary neo-sunken">
                 {initials(visitor?.name)}
             </div>
             <div className="min-w-0">
-                <Link
-                    href={`/visits/${visitor?.id}`}
-                    className="block truncate text-sm font-semibold text-foreground hover:text-primary"
-                >
-                    {visitor?.name ?? '-'}
-                </Link>
+                {linkToVisitor ? (
+                    <Link
+                        href={`/visitors/${visitor?.id}`}
+                        className="block truncate text-sm font-semibold text-foreground hover:text-primary"
+                    >
+                        {visitor?.name ?? '-'}
+                    </Link>
+                ) : (
+                    <span className="block truncate text-sm font-semibold text-foreground">
+                        {visitor?.name ?? '-'}
+                    </span>
+                )}
                 <p className="truncate text-xs text-muted-foreground">{visitor?.institution_name || '—'}</p>
             </div>
         </div>
@@ -109,8 +115,6 @@ function RowActions({
     canDelete: boolean;
     onDelete: (visit: Visit) => void;
 }) {
-    const showMenu = canUpdate || canDelete;
-    if (!showMenu) return null;
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -153,6 +157,7 @@ function RowActions({
 }
 
 export default function VisitIndex({ visits, staff, filters, can, layout_variant }: Props) {
+    const isStaffPortal = layout_variant === 'staff';
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.visit_status || 'all');
     const [sourceFilter, setSourceFilter] = useState(filters.visit_source || 'all');
@@ -169,7 +174,7 @@ export default function VisitIndex({ visits, staff, filters, can, layout_variant
             search: search || undefined,
             visit_status: statusFilter !== 'all' ? statusFilter : undefined,
             visit_source: sourceFilter !== 'all' ? sourceFilter : undefined,
-            staff_id: staffFilter !== 'all' ? staffFilter : undefined,
+            staff_id: !isStaffPortal && staffFilter !== 'all' ? staffFilter : undefined,
             sort_by: sortBy !== 'created_at' ? sortBy : undefined,
             sort_direction: sortDirection !== 'desc' ? sortDirection : undefined,
             ...overrides,
@@ -198,7 +203,7 @@ export default function VisitIndex({ visits, staff, filters, can, layout_variant
         });
     };
 
-    const hasFilter = search || statusFilter !== 'all' || sourceFilter !== 'all' || staffFilter !== 'all';
+    const hasFilter = search || statusFilter !== 'all' || sourceFilter !== 'all' || (!isStaffPortal && staffFilter !== 'all');
 
     const resetFilters = () => {
         setSearch('');
@@ -228,7 +233,9 @@ export default function VisitIndex({ visits, staff, filters, can, layout_variant
                                 Kunjungan
                             </h1>
                             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                Pantau dan kelola seluruh kunjungan tamu secara langsung.
+                                {isStaffPortal
+                                    ? 'Terima dan layani kunjungan yang ditujukan kepada Anda.'
+                                    : 'Pantau dan kelola seluruh kunjungan tamu secara langsung.'}
                             </p>
                         </div>
 
@@ -281,15 +288,17 @@ export default function VisitIndex({ visits, staff, filters, can, layout_variant
                                 </SelectContent>
                             </Select>
 
-                            <Select value={staffFilter} onValueChange={(v) => { setStaffFilter(v); applyFilters({ staff_id: v !== 'all' ? v : undefined }); }}>
-                                <SelectTrigger aria-label="Filter pegawai" className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[150px] sm:flex-initial">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">Semua Pegawai</SelectItem>
-                                    {staff.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                            {!isStaffPortal && (
+                                <Select value={staffFilter} onValueChange={(v) => { setStaffFilter(v); applyFilters({ staff_id: v !== 'all' ? v : undefined }); }}>
+                                    <SelectTrigger aria-label="Filter pegawai" className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[150px] sm:flex-initial">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Semua Pegawai</SelectItem>
+                                        {staff.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            )}
 
                             <Button
                                 type="submit"
@@ -353,7 +362,7 @@ export default function VisitIndex({ visits, staff, filters, can, layout_variant
                                     <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
                                         <th className="px-4 py-3 font-semibold">Pengunjung</th>
                                         <th className="px-4 py-3 font-semibold">Layanan</th>
-                                        <th className="hidden px-4 py-3 font-semibold xl:table-cell">Pegawai</th>
+                                        {!isStaffPortal && <th className="hidden px-4 py-3 font-semibold xl:table-cell">Pegawai</th>}
                                         <th
                                             className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
                                             onClick={() => { const next = sortBy === 'created_at' && sortDirection === 'asc' ? 'desc' : 'asc'; setSortBy('created_at'); setSortDirection(next); applyFilters({ sort_by: 'created_at', sort_direction: next }); }}
@@ -368,15 +377,17 @@ export default function VisitIndex({ visits, staff, filters, can, layout_variant
                                     {visits.data.map((v) => (
                                         <tr key={v.id} className="hover:bg-primary/[0.02]">
                                             <td className="px-4 py-3">
-                                                <VisitorIdentity visitor={v.visitor} />
+                                                <VisitorIdentity visitor={v.visitor} linkToVisitor={!isStaffPortal} />
                                             </td>
                                             <td className="px-4 py-3">
                                                 <p className="truncate text-sm font-medium text-foreground">{v.service?.name ?? '-'}</p>
                                                 {v.service?.code && <p className="text-xs text-muted-foreground">{v.service.code}</p>}
                                             </td>
-                                            <td className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
-                                                {v.staff?.name ?? <span className="italic text-muted-foreground/60">Belum ditugaskan</span>}
-                                            </td>
+                                            {!isStaffPortal && (
+                                                <td className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
+                                                    {v.staff?.name ?? <span className="italic text-muted-foreground/60">Belum ditugaskan</span>}
+                                                </td>
+                                            )}
                                             <td className="px-4 py-3 text-xs text-muted-foreground">
                                                 {formatSchedule(v.created_at).date}
                                             </td>
@@ -419,7 +430,9 @@ export default function VisitIndex({ visits, staff, filters, can, layout_variant
                                             </div>
                                             <div className="mt-2 space-y-0.5">
                                                 <p className="truncate text-sm font-medium text-foreground">{v.service?.name ?? '-'}</p>
-                                                <p className="truncate text-xs text-muted-foreground">{v.staff?.name ?? 'Belum ditugaskan'}</p>
+                                                {!isStaffPortal && (
+                                                    <p className="truncate text-xs text-muted-foreground">{v.staff?.name ?? 'Belum ditugaskan'}</p>
+                                                )}
                                                 <p className="text-xs text-muted-foreground">{schedule.date} · {schedule.time}</p>
                                             </div>
                                             <div className="mt-2">

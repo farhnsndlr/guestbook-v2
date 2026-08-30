@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Http\Requests\Appointment\StoreAppointmentRequest;
 use App\Http\Requests\Appointment\UpdateAppointmentRequest;
 use App\Models\Appointment;
@@ -38,6 +39,8 @@ class AppointmentController extends Controller
         $this->authorize('viewAny', Appointment::class);
 
         $user = $request->user();
+        $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
+            && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $filters = $request->only(['search', 'status', 'staff_id', 'sort_by', 'sort_direction']);
 
         // Visitor-specific: scope to own appointments, render visitor page.
@@ -58,7 +61,7 @@ class AppointmentController extends Controller
 
         // Staff see only appointments assigned to their own Staff profile.
         // A Staff user without a linked profile matches nothing → empty list.
-        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office'])) {
+        if ($isStaffPortal) {
             $filters['staff_id'] = $user->staff?->id ?? 'none';
         }
 
@@ -66,7 +69,9 @@ class AppointmentController extends Controller
 
         return Inertia::render('appointments/index', [
             'appointments' => $appointments,
-            'staff' => Staff::active()->orderBy('name')->get(['id', 'name']),
+            'staff' => $isStaffPortal
+                ? []
+                : Staff::active()->orderBy('name')->get(['id', 'name']),
             'filters' => [
                 'search' => $filters['search'] ?? '',
                 'status' => $filters['status'] ?? '',
@@ -76,15 +81,12 @@ class AppointmentController extends Controller
             ],
             'can' => [
                 'create' => $request->user()?->can('create', Appointment::class) ?? false,
-                // update/delete are per-model policies; a class-level answer would call
-                // them without a model. Both resolve to APPOINTMENTS_REVIEW (the same
-                // permission AppointmentPolicy::update/delete check), so answer the
-                // index gate from that permission. Front Office holds create but not
-                // review → sees Lihat only.
-                'update' => $request->user()?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false,
-                'delete' => $request->user()?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false,
+                // Administrative update/delete controls stay out of the staff portal.
+                // Staff receive their per-appointment workflow capabilities on show.
+                'update' => ! $isStaffPortal && ($request->user()?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false),
+                'delete' => ! $isStaffPortal && ($request->user()?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false),
             ],
-            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $isStaffPortal ? 'staff' : 'admin',
         ]);
     }
 
@@ -189,6 +191,8 @@ class AppointmentController extends Controller
         $appointment->load(['visitor', 'staff', 'service', 'logs.actor', 'assignmentLetter']);
 
         $user = $request->user();
+        $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
+            && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $can = [
             'update' => $user?->can('update', $appointment) ?? false,
             'delete' => $user?->can('delete', $appointment) ?? false,
@@ -201,20 +205,22 @@ class AppointmentController extends Controller
         // for the current status AND the authenticated user is authorized to
         // perform it.
         //
-        // Admin review actions (approve/reject/reschedule/no-show) require the
-        // APPOINTMENTS_REVIEW permission, which only Staff/Administrator hold.
+        // Appointment workflow capabilities are derived from their dedicated
+        // policy methods so staff and administrative actions remain distinct.
         // Cancellation is additionally available to a Registered Visitor who
         // owns the appointment (AppointmentPolicy::update is owner-based for
         // Registered Visitors, so can('update') reflects that).
-        $canReview = $user?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false;
+        $canReview = $user?->can('review', $appointment) ?? false;
+        $canReschedule = $user?->can('reschedule', $appointment) ?? false;
+        $canMarkNoShow = $user?->can('markNoShow', $appointment) ?? false;
         $canMutate = $can['update'] || $can['cancel'];
 
         $transitions = [
             'can_approve' => $canReview && in_array($appointment->status, ['Pending'], true),
             'can_reject' => $canReview && in_array($appointment->status, ['Pending'], true),
             'can_cancel' => $canMutate && in_array($appointment->status, ['Pending', 'Approved'], true),
-            'can_reschedule' => $canReview && in_array($appointment->status, ['Pending'], true),
-            'can_no_show' => $canReview && $appointment->status === 'Approved',
+            'can_reschedule' => $canReschedule && in_array($appointment->status, ['Pending'], true),
+            'can_no_show' => $canMarkNoShow && $appointment->status === 'Approved',
         ];
 
         // Registered Visitors get a visitor-specific detail page
@@ -226,7 +232,7 @@ class AppointmentController extends Controller
             'appointment' => $appointment,
             'transitions' => $transitions,
             'can' => $can,
-            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $isStaffPortal ? 'staff' : 'admin',
         ]);
     }
 
@@ -352,7 +358,7 @@ class AppointmentController extends Controller
      */
     public function reschedule(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('review', $appointment);
+        $this->authorize('reschedule', $appointment);
 
         $validated = $request->validate([
             'scheduled_at' => ['required', 'date', 'after:now'],
@@ -376,7 +382,7 @@ class AppointmentController extends Controller
      */
     public function markNoShow(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('review', $appointment);
+        $this->authorize('markNoShow', $appointment);
 
         try {
             $this->workflowService->markNoShow($appointment, $request->input('remarks'), actor: $request->user());

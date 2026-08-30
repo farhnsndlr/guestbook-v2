@@ -51,7 +51,6 @@ const staffPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
     { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
-    { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 

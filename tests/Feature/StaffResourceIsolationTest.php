@@ -2,6 +2,7 @@
 
 use App\Enums\RoleName;
 use App\Models\Appointment;
+use App\Models\Feedback;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
@@ -105,6 +106,68 @@ test('staff a cannot access staff b visit', function () {
     $userA = isolationStaffUser($staffA);
 
     $this->actingAs($userA)->get(route('visits.show', $visitB))->assertForbidden();
+});
+
+test('staff a cannot access a visitor related only to staff b', function () {
+    [$staffA, , $appointmentB] = isolationSetup();
+    $userA = isolationStaffUser($staffA);
+
+    $this->actingAs($userA)
+        ->get(route('visitors.show', $appointmentB->visitor_id))
+        ->assertForbidden();
+});
+
+test('staff visitor detail exposes only history assigned to that staff', function () {
+    [$staffA, $staffB] = isolationSetup();
+    $userA = isolationStaffUser($staffA);
+    $service = $staffA->services->first();
+    $visitor = Visitor::factory()->create([
+        'identification_type' => 'NIK',
+        'identification_number' => '3273012345678901',
+    ]);
+
+    $appointmentA = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffA->id,
+        'service_id' => $service->id,
+    ]);
+    $appointmentB = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffB->id,
+        'service_id' => $service->id,
+    ]);
+    $visitA = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffA->id,
+        'service_id' => $service->id,
+    ]);
+    $visitB = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffB->id,
+        'service_id' => $service->id,
+    ]);
+    $feedbackA = Feedback::factory()->create(['visit_id' => $visitA->id]);
+    $feedbackB = Feedback::factory()->create(['visit_id' => $visitB->id]);
+
+    $response = $this->actingAs($userA)->get(route('visitors.show', $visitor));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('visitors/show')
+        ->has('appointments', 1)
+        ->where('appointments.0.id', $appointmentA->id)
+        ->has('visits', 1)
+        ->where('visits.0.id', $visitA->id)
+        ->has('feedback', 1)
+        ->where('feedback.0.id', $feedbackA->id)
+        ->missing('visitor.user_id')
+        ->missing('visitor.identification_type')
+        ->missing('visitor.identification_number'));
+
+    $props = $response->viewData('page')['props'];
+    expect(collect($props['appointments'])->pluck('id'))->not->toContain($appointmentB->id)
+        ->and(collect($props['visits'])->pluck('id'))->not->toContain($visitB->id)
+        ->and(collect($props['feedback'])->pluck('id'))->not->toContain($feedbackB->id);
 });
 
 test('staff a cannot update staff b visit', function () {
@@ -385,6 +448,8 @@ test('administrator retains global appointment and visit access', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
+    $this->actingAs($admin)->get(route('visitors.index'))->assertOk();
+    $this->actingAs($admin)->get(route('visitors.show', $appointmentB->visitor_id))->assertOk();
     $this->actingAs($admin)->get(route('appointments.show', $appointmentB))->assertOk();
     $this->actingAs($admin)->get(route('visits.show', $visitB))->assertOk();
     $this->actingAs($admin)->post(route('appointments.approve', $appointmentB))->assertSessionHas('success');
@@ -410,12 +475,13 @@ test('index can props match the capability contract per role', function () {
     [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
 
-    // Staff: create=false, update=true (service owner), delete=false.
+    // Staff uses reception/service workflow, not administrative update/delete.
     $this->actingAs($userA)->get(route('visits.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.create', false)
-            ->where('can.update', true)
-            ->where('can.delete', false));
+            ->where('can.update', false)
+            ->where('can.delete', false)
+            ->has('staff', 0));
 
     // Administrator: all.
     $admin = User::factory()->create();
@@ -428,7 +494,7 @@ test('index can props match the capability contract per role', function () {
 
 });
 
-test('staff update of own visit requires manage permission', function () {
+test('staff cannot administratively update own visit', function () {
     [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
 
@@ -443,10 +509,10 @@ test('staff update of own visit requires manage permission', function () {
     $this->actingAs($userA)->put(route('visits.update', $visitA), [
         'staff_id' => $visitA->staff_id,
         'service_id' => $visitA->service_id,
-    ])->assertSessionHas('success');
+    ])->assertForbidden();
     $this->actingAs($userA)->put(route('visits.update', $visitA), [
         'staff_id' => $visitA->staff_id,
         'service_id' => $visitA->service_id,
         'notes' => 'diubah',
-    ])->assertSessionHas('success');
+    ])->assertForbidden();
 });

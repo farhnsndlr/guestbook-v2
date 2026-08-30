@@ -247,18 +247,25 @@ function VisitStatusBadge({ status }: { status: string }) {
 function SectionCard({
     action,
     children,
+    className,
     icon: Icon,
     title,
     unreadCount,
 }: {
     action?: React.ReactNode;
     children: React.ReactNode;
+    className?: string;
     icon?: React.ComponentType<{ className?: string }>;
     title: string;
     unreadCount?: number;
 }) {
     return (
-        <section className="rounded-xl border border-border bg-card p-4 neo-raised">
+        <section
+            className={cn(
+                'rounded-xl border border-border bg-card p-4 neo-raised',
+                className,
+            )}
+        >
             <div className="mb-3 flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                     {Icon ? <Icon className="h-4 w-4 text-primary" /> : null}
@@ -488,6 +495,78 @@ function VisitCard({ visit }: { visit: Visit }) {
     );
 }
 
+const RECENT_ITEMS_PER_PAGE = 1;
+
+function DashboardCardPagination({
+    currentPage,
+    label,
+    onPageChange,
+    totalPages,
+}: {
+    currentPage: number;
+    label: string;
+    onPageChange: (page: number) => void;
+    totalPages: number;
+}) {
+    if (totalPages <= 1) {
+        return null;
+    }
+
+    const visiblePageCount = Math.min(totalPages, 3);
+    const firstVisiblePage = Math.min(
+        Math.max(currentPage - 1, 1),
+        totalPages - visiblePageCount + 1,
+    );
+    const visiblePages = Array.from(
+        { length: visiblePageCount },
+        (_, index) => firstVisiblePage + index,
+    );
+
+    return (
+        <nav
+            className="mt-auto flex shrink-0 items-center justify-center gap-1 border-t border-border/70 pt-3"
+            aria-label={label}
+        >
+            <button
+                type="button"
+                onClick={() => onPageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold text-muted-foreground transition-[color,box-shadow,opacity] duration-150 hover:text-primary hover:shadow-neo-subtle active:neo-recessed disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
+                aria-label="Halaman sebelumnya"
+            >
+                ‹
+            </button>
+
+            {visiblePages.map((page) => (
+                <button
+                    key={page}
+                    type="button"
+                    onClick={() => onPageChange(page)}
+                    aria-current={page === currentPage ? 'page' : undefined}
+                    className={cn(
+                        'flex h-7 min-w-7 items-center justify-center rounded-lg border px-1.5 text-xs font-semibold tabular-nums transition-[color,background-color,box-shadow] duration-150 active:neo-recessed',
+                        page === currentPage
+                            ? 'border-primary/20 bg-primary/10 text-primary neo-sunken'
+                            : 'border-border bg-card text-muted-foreground hover:text-primary hover:shadow-neo-subtle',
+                    )}
+                >
+                    {page}
+                </button>
+            ))}
+
+            <button
+                type="button"
+                onClick={() => onPageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold text-muted-foreground transition-[color,box-shadow,opacity] duration-150 hover:text-primary hover:shadow-neo-subtle active:neo-recessed disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
+                aria-label="Halaman berikutnya"
+            >
+                ›
+            </button>
+        </nav>
+    );
+}
+
 function RecentDashboardCards({
     appointments,
     visits,
@@ -497,9 +576,35 @@ function RecentDashboardCards({
     visits: Visit[];
     stacked?: boolean;
 }) {
+    const [appointmentPage, setAppointmentPage] = useState(1);
+    const [visitPage, setVisitPage] = useState(1);
+
+    const appointmentPageCount = Math.max(
+        1,
+        Math.ceil(appointments.length / RECENT_ITEMS_PER_PAGE),
+    );
+    const visitPageCount = Math.max(
+        1,
+        Math.ceil(visits.length / RECENT_ITEMS_PER_PAGE),
+    );
+    const activeAppointmentPage = Math.min(
+        appointmentPage,
+        appointmentPageCount,
+    );
+    const activeVisitPage = Math.min(visitPage, visitPageCount);
+    const visibleAppointments = appointments.slice(
+        (activeAppointmentPage - 1) * RECENT_ITEMS_PER_PAGE,
+        activeAppointmentPage * RECENT_ITEMS_PER_PAGE,
+    );
+    const visibleVisits = visits.slice(
+        (activeVisitPage - 1) * RECENT_ITEMS_PER_PAGE,
+        activeVisitPage * RECENT_ITEMS_PER_PAGE,
+    );
+
     return (
         <div className={cn('grid min-w-0 gap-4', !stacked && 'lg:grid-cols-2')}>
             <SectionCard
+                className="flex h-64 min-w-0 flex-col"
                 title="Janji Temu Terbaru"
                 action={
                     <Link
@@ -512,20 +617,31 @@ function RecentDashboardCards({
                 }
             >
                 {appointments.length === 0 ? (
-                    <EmptyState title="Belum Ada Janji Temu" icon={CalendarDays} />
+                    <div className="flex min-h-0 flex-1 flex-col justify-center">
+                        <EmptyState title="Belum Ada Janji Temu" icon={CalendarDays} />
+                    </div>
                 ) : (
-                    <div className="space-y-2">
-                        {appointments.map((appointment) => (
-                            <AppointmentCard
-                                key={appointment.id}
-                                apt={appointment}
-                            />
-                        ))}
+                    <div className="flex min-h-0 flex-1 flex-col">
+                        <div className="space-y-2 overflow-hidden">
+                            {visibleAppointments.map((appointment) => (
+                                <AppointmentCard
+                                    key={appointment.id}
+                                    apt={appointment}
+                                />
+                            ))}
+                        </div>
+                        <DashboardCardPagination
+                            currentPage={activeAppointmentPage}
+                            totalPages={appointmentPageCount}
+                            onPageChange={setAppointmentPage}
+                            label="Halaman janji temu terbaru"
+                        />
                     </div>
                 )}
             </SectionCard>
 
             <SectionCard
+                className="flex h-64 min-w-0 flex-col"
                 title="Kunjungan Terbaru"
                 action={
                     <Link
@@ -538,12 +654,22 @@ function RecentDashboardCards({
                 }
             >
                 {visits.length === 0 ? (
-                    <EmptyState title="Belum Ada Kunjungan" icon={ClipboardCheck} />
+                    <div className="flex min-h-0 flex-1 flex-col justify-center">
+                        <EmptyState title="Belum Ada Kunjungan" icon={ClipboardCheck} />
+                    </div>
                 ) : (
-                    <div className="space-y-2">
-                        {visits.map((visit) => (
-                            <VisitCard key={visit.id} visit={visit} />
-                        ))}
+                    <div className="flex min-h-0 flex-1 flex-col">
+                        <div className="space-y-2 overflow-hidden">
+                            {visibleVisits.map((visit) => (
+                                <VisitCard key={visit.id} visit={visit} />
+                            ))}
+                        </div>
+                        <DashboardCardPagination
+                            currentPage={activeVisitPage}
+                            totalPages={visitPageCount}
+                            onPageChange={setVisitPage}
+                            label="Halaman kunjungan terbaru"
+                        />
                     </div>
                 )}
             </SectionCard>

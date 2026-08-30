@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -75,7 +76,11 @@ test('staff own appointment retains workflow capabilities', function () {
     expect($transitions['can_approve'])->toBeTrue();
     expect($transitions['can_reject'])->toBeTrue();
     expect($transitions['can_reschedule'])->toBeTrue();
-    expect($transitions['can_cancel'])->toBeTrue();
+    expect($transitions['can_cancel'])->toBeFalse();
+    expect($transitions['can_no_show'])->toBeFalse();
+    expect($response->inertiaProps('can.update'))->toBeFalse()
+        ->and($response->inertiaProps('can.delete'))->toBeFalse()
+        ->and($response->inertiaProps('can.cancel'))->toBeFalse();
 });
 
 test('staff other appointment is denied and leaks no workflow capabilities', function () {
@@ -96,6 +101,24 @@ test('staff other appointment is denied and leaks no workflow capabilities', fun
     $userA = capabilityStaffUser($staffA);
 
     $this->actingAs($userA)->get(route('appointments.show', $appointmentB))->assertForbidden();
+});
+
+test('staff cannot use administrative appointment management on own appointment', function () {
+    [$appointment, $staff] = capabilitySetup();
+    $user = capabilityStaffUser($staff);
+
+    $this->actingAs($user)->get(route('appointments.edit', $appointment))->assertForbidden();
+    $this->actingAs($user)->put(route('appointments.update', $appointment), [
+        'staff_id' => $appointment->staff_id,
+        'service_id' => $appointment->service_id,
+        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+    ])->assertForbidden();
+    $this->actingAs($user)->post(route('appointments.letter.upload', $appointment), [
+        'letter' => UploadedFile::fake()->create('surat.pdf', 512, 'application/pdf'),
+    ])->assertForbidden();
+    $this->actingAs($user)->delete(route('appointments.destroy', $appointment))->assertForbidden();
+
+    $this->assertModelExists($appointment);
 });
 
 test('front office receives no appointment workflow capabilities', function () {
@@ -126,14 +149,15 @@ test('appointment index exposes correct update/delete capability per role', func
             ->where('can.update', true)
             ->where('can.delete', true));
 
-    // Staff with own appointment: update/delete on own resource.
+    // Staff uses workflow actions, not administrative update/delete actions.
     [$appointmentB, $staffB] = capabilitySetup();
     $userB = capabilityStaffUser($staffB);
     $this->actingAs($userB)->get(route('appointments.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.create', false)
-            ->where('can.update', true)
-            ->where('can.delete', true));
+            ->where('can.update', false)
+            ->where('can.delete', false)
+            ->has('staff', 0));
 
     // Front Office: must never derive update/delete from can.create.
     $fo = User::factory()->create();

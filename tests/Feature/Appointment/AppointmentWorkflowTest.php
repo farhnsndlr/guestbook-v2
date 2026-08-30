@@ -87,15 +87,15 @@ test('rejection without reason is blocked', function () {
     $response->assertSessionHas('error');
 });
 
-test('staff can cancel a pending appointment', function () {
+test('staff cannot cancel a pending appointment', function () {
     [$appointment, $staff] = workflowSetup();
     $user = staffUser($staff);
 
     $response = $this->actingAs($user)->post(route('appointments.cancel', $appointment));
 
-    $response->assertRedirect();
-    expect($appointment->fresh()->status)->toBe('Cancelled');
-    expect($appointment->fresh()->logs)->toHaveCount(1);
+    $response->assertForbidden();
+    expect($appointment->fresh()->status)->toBe('Pending');
+    expect($appointment->fresh()->logs)->toHaveCount(0);
 });
 
 test('staff can reschedule and appointment returns to pending', function () {
@@ -116,21 +116,22 @@ test('staff can reschedule and appointment returns to pending', function () {
     expect($appointment->logs)->toHaveCount(2);
 });
 
-test('staff can mark no show on approved appointment', function () {
+test('staff cannot mark no show on approved appointment', function () {
     [$appointment, $staff] = workflowSetup();
     $user = staffUser($staff);
     $appointment->update(['status' => 'Approved']);
 
     $response = $this->actingAs($user)->post(route('appointments.no-show', $appointment));
 
-    $response->assertRedirect();
-    expect($appointment->fresh()->status)->toBe('No Show');
-    expect($appointment->fresh()->logs)->toHaveCount(1);
+    $response->assertForbidden();
+    expect($appointment->fresh()->status)->toBe('Approved');
+    expect($appointment->fresh()->logs)->toHaveCount(0);
 });
 
 test('no show only valid from approved', function () {
-    [$appointment, $staff] = workflowSetup();
-    $user = staffUser($staff);
+    [$appointment] = workflowSetup();
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::ADMINISTRATOR->value);
 
     $response = $this->actingAs($user)->post(route('appointments.no-show', $appointment));
     $response->assertRedirect();

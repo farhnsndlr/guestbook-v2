@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Http\Requests\Visit\StoreVisitRequest;
 use App\Http\Requests\Visit\UpdateVisitRequest;
 use App\Models\Service;
@@ -36,7 +38,9 @@ class VisitController extends Controller
         // Staff see only visits assigned to their own Staff profile.
         // A Staff user without a linked profile matches nothing → empty list.
         $user = $request->user();
-        if ($user && $user->hasRole('Staff') && ! $user->hasAnyRole(['Administrator', 'Front Office'])) {
+        $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
+            && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+        if ($isStaffPortal) {
             $filters['staff_id'] = $user->staff?->id ?? 'none';
         }
 
@@ -44,7 +48,9 @@ class VisitController extends Controller
 
         return Inertia::render('visits/index', [
             'visits' => $visits,
-            'staff' => Staff::active()->orderBy('name')->get(['id', 'name']),
+            'staff' => $isStaffPortal
+                ? []
+                : Staff::active()->orderBy('name')->get(['id', 'name']),
             'filters' => [
                 'search' => $filters['search'] ?? '',
                 'visit_status' => $filters['visit_status'] ?? '',
@@ -54,18 +60,16 @@ class VisitController extends Controller
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',
             ],
             'can' => [
-                // Model-scoped capabilities (update/delete/reception) cannot be answered
-                // against the bare class, so the index derives them from the user's role.
-                // The index list is already scoped to the user's own staff_id (above), so
-                // a uniform page-level flag is correct: any listed visit passes ownership.
+                // Administrative update/delete controls stay out of the staff portal.
+                // Staff receive per-visit reception/service capabilities on show.
                 'create' => $request->user()?->can('create', Visit::class) ?? false,
-                'update' => $request->user()?->hasAnyRole(['Administrator', 'Staff']) ?? false,
+                'update' => ! $isStaffPortal && ($request->user()?->hasPermissionTo(PermissionName::VISITOR_SERVICE_MANAGE->value) ?? false),
                 'delete' => $request->user()?->hasAnyRole(['Administrator']) ?? false,
                 // reception is deliberately absent from the index: the reception
                 // capability is per-visit and only meaningful on the detail page
                 // (visits/show gates the workflow strip on can('reception')).
             ],
-            'layout_variant' => $user->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $isStaffPortal ? 'staff' : 'admin',
         ]);
     }
 
@@ -124,6 +128,9 @@ class VisitController extends Controller
         $this->authorize('view', $visit);
 
         $visit->load(['visitor', 'appointment', 'staff', 'service', 'logs.actor', 'assignmentLetter', 'feedback']);
+        $user = $request->user();
+        $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
+            && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
 
         return Inertia::render('visits/show', [
             'visit' => $visit,
@@ -137,9 +144,10 @@ class VisitController extends Controller
             'can' => [
                 'update' => $request->user()?->can('update', $visit) ?? false,
                 'reception' => $request->user()?->can('reception', $visit) ?? false,
+                'service' => $request->user()?->can('service', $visit) ?? false,
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
             ],
-            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $isStaffPortal ? 'staff' : 'admin',
         ]);
     }
 
@@ -243,7 +251,7 @@ class VisitController extends Controller
 
     public function startService(Request $request, Visit $visit): RedirectResponse
     {
-        $this->authorize('update', $visit);
+        $this->authorize('service', $visit);
         try {
             $this->workflowService->startService($visit, $request->input('remarks'), actor: $request->user());
         } catch (\InvalidArgumentException $e) {
@@ -255,7 +263,7 @@ class VisitController extends Controller
 
     public function complete(Request $request, Visit $visit): RedirectResponse
     {
-        $this->authorize('update', $visit);
+        $this->authorize('service', $visit);
         try {
             $this->workflowService->complete($visit, $request->input('remarks'), actor: $request->user());
         } catch (\InvalidArgumentException $e) {

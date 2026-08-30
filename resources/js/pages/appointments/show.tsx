@@ -177,10 +177,11 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
         });
     };
 
-    const hasWorkflowActions = can.update && (
+    const hasWorkflowActions = (
         transitions.can_approve || transitions.can_reject || transitions.can_cancel ||
         transitions.can_reschedule || transitions.can_no_show
     );
+    const isStaffPortal = layout_variant === 'staff';
 
     const schedule = formatJadwal(appointment.scheduled_at);
 
@@ -400,12 +401,16 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                     label="Nama"
                                     primary
                                     value={
-                                        <Link
-                                            href={`/visitors/${appointment.visitor.id}`}
-                                            className="text-primary hover:underline"
-                                        >
-                                            {appointment.visitor.name}
-                                        </Link>
+                                        isStaffPortal ? (
+                                            appointment.visitor.name
+                                        ) : (
+                                            <Link
+                                                href={`/visitors/${appointment.visitor.id}`}
+                                                className="text-primary hover:underline"
+                                            >
+                                                {appointment.visitor.name}
+                                            </Link>
+                                        )
                                     }
                                 />
                                 <div className="grid gap-4 sm:grid-cols-2">

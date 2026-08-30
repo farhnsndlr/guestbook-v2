@@ -42,7 +42,7 @@ type Props = {
         can_start_service: boolean;
         can_complete: boolean;
     };
-    can: { update: boolean; reception: boolean; delete: boolean };
+    can: { update: boolean; reception: boolean; service: boolean; delete: boolean };
     layout_variant: 'admin' | 'staff';
 };
 
@@ -158,6 +158,7 @@ function formatDate(iso: string | null | undefined): string {
 }
 
 export default function VisitShow({ visit, transitions, can, layout_variant }: Props) {
+    const isStaffPortal = layout_variant === 'staff';
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [letterDeleteModalOpen, setLetterDeleteModalOpen] = useState(false);
@@ -215,11 +216,11 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
     };
 
     // Reception-stage actions (verify/check-in/waiting) are gated by can.reception;
-    // service-stage actions (start-service/complete) by can.update (assigned Staff).
+    // service-stage actions (start-service/complete) are separate from administrative updates.
     const receptionKeys = new Set(['verify', 'check-in', 'waiting']);
     const hasWorkflowActions = (
         (can.reception && (transitions.can_verify || transitions.can_check_in || transitions.can_waiting)) ||
-        (can.update && (transitions.can_start_service || transitions.can_complete))
+        (can.service && (transitions.can_start_service || transitions.can_complete))
     );
 
     const orderedTransitions = [
@@ -239,7 +240,7 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
     };
 
     const allowedTransitions = orderedTransitions.filter(
-        (t) => transitionFlags[t.key] && (receptionKeys.has(t.key) ? can.reception : can.update),
+        (t) => transitionFlags[t.key] && (receptionKeys.has(t.key) ? can.reception : can.service),
     );
     const primaryKey = allowedTransitions[0]?.key;
 
@@ -344,9 +345,13 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                         label="Nama"
                                         primary
                                         value={
-                                            <Link href={`/visitors/${visit.visitor.id}`} className="text-primary hover:underline">
-                                                {visit.visitor.name}
-                                            </Link>
+                                            isStaffPortal ? (
+                                                visit.visitor.name
+                                            ) : (
+                                                <Link href={`/visitors/${visit.visitor.id}`} className="text-primary hover:underline">
+                                                    {visit.visitor.name}
+                                                </Link>
+                                            )
                                         }
                                     />
                                     <InfoItem label="Instansi" value={visit.visitor.institution_name || '—'} />

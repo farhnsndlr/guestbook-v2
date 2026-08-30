@@ -2,6 +2,8 @@
 
 use App\Enums\RoleName;
 use App\Models\Appointment;
+use App\Models\Service;
+use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -69,21 +71,13 @@ test('front office can view and create visitors', function () {
     );
 });
 
-test('staff can view visitors but cannot create', function () {
+test('staff cannot access the global visitor directory or create visitors', function () {
     $staff = User::factory()->create();
     $staff->assignRole(RoleName::STAFF->value);
 
     Visitor::factory()->create();
 
-    $listResponse = $this->actingAs($staff)->get(route('visitors.index'));
-    $listResponse->assertOk();
-    $listResponse->assertInertia(fn (Assert $page) => $page
-        ->component('visitors/index')
-        ->where('can.create', false)
-        ->where('can.update', false)
-        ->where('can.delete', false),
-    );
-
+    $this->actingAs($staff)->get(route('visitors.index'))->assertForbidden();
     $this->actingAs($staff)->get(route('visitors.create'))->assertForbidden();
 });
 
@@ -270,8 +264,10 @@ test('valid identification types are accepted', function () {
 });
 
 test('staff does not receive identity fields or the identity section', function () {
-    $staff = User::factory()->create();
-    $staff->assignRole(RoleName::STAFF->value);
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+    $staff = Staff::factory()->create(['user_id' => $user->id]);
+    $service = Service::factory()->create();
 
     $visitor = Visitor::factory()->create([
         'name' => 'Staff View',
@@ -279,25 +275,21 @@ test('staff does not receive identity fields or the identity section', function 
         'identification_number' => '3273012345678901',
     ]);
 
-    // Global read-only directory access preserved.
-    $list = $this->actingAs($staff)->get(route('visitors.index'));
-    $list->assertOk();
+    Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+    ]);
 
-    // Index does not render identity columns to Staff.
-    $list->assertInertia(fn (Assert $page) => $page
-        ->component('visitors/index')
-        ->has('visitors.data', 1)
-        ->missing('visitors.data.0.identification_type')
-        ->missing('visitors.data.0.identification_number')
-        ->where('can.viewIdentity', false));
-
-    // Detail opens, but identity section capability is withheld.
-    $detail = $this->actingAs($staff)->get(route('visitors.show', $visitor));
+    $detail = $this->actingAs($user)->get(route('visitors.show', $visitor));
     $detail->assertOk();
     $detail->assertInertia(fn (Assert $page) => $page
         ->component('visitors/show')
         ->where('can.viewIdentity', false)
-        ->where('visitor.name', 'Staff View'));
+        ->where('visitor.name', 'Staff View')
+        ->missing('visitor.user_id')
+        ->missing('visitor.identification_type')
+        ->missing('visitor.identification_number'));
 });
 
 test('administrator retains identity section and identity fields', function () {
@@ -339,7 +331,7 @@ test('front office retains identity fields in the detail payload', function () {
         ->where('visitor.identification_number', '3273012345678902'));
 });
 
-test('staff can search the global visitor directory by identity', function () {
+test('staff cannot search the global visitor directory', function () {
     $staff = User::factory()->create();
     $staff->assignRole(RoleName::STAFF->value);
 
@@ -351,11 +343,7 @@ test('staff can search the global visitor directory by identity', function () {
     ]);
 
     $response = $this->actingAs($staff)->get(route('visitors.index', ['search' => '08129999999']));
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page
-        ->component('visitors/index')
-        ->has('visitors.data', 1)
-        ->missing('visitors.data.0.identification_number'));
+    $response->assertForbidden();
 });
 
 test('invalid identification types are rejected', function () {

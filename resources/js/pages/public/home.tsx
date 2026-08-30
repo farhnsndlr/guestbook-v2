@@ -1,15 +1,8 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import type { Auth } from '@/types/auth';
 
 export default function Home() {
-    const { auth } = usePage().props as {
-        auth?: {
-            user?: {
-                id: string;
-                name: string;
-                roles: string[];
-            } | null;
-        };
-    };
+    const { auth } = usePage<{ auth?: Auth }>().props;
 
     const isAuthenticated = Boolean(auth?.user);
     const appointmentHref = isAuthenticated ? '/dashboard' : '/janji-temu';

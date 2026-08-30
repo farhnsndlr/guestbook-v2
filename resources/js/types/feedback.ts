@@ -17,7 +17,20 @@ export type FeedbackFilters = {
     sort_direction?: 'asc' | 'desc';
 };
 
+export type FeedbackRatingDistribution = {
+    1: number;
+    2: number;
+    3: number;
+    4: number;
+    5: number;
+};
+
 export type FeedbackByTeam = {
+    id?: string;
     team: string;
+    name?: string;
     count: number;
+    total_feedback?: number;
+    average_rating: number;
+    distribution?: FeedbackRatingDistribution;
 };

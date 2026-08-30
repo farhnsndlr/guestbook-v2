@@ -75,7 +75,7 @@ function dashCreateStaffUser(string $name): array
     return [$user, $staff];
 }
 
-function dashCreateTeamFeedback(Position $position, int $count): void
+function dashCreateTeamFeedback(Position $position, int $count, int $rating = 5): void
 {
     $staff = Staff::factory()->create(['position_id' => $position->id]);
     $visitor = Visitor::factory()->create();
@@ -88,7 +88,7 @@ function dashCreateTeamFeedback(Position $position, int $count): void
             'service_id' => $service->id,
         ]);
 
-        Feedback::factory()->create(['visit_id' => $visit->id]);
+        Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => $rating]);
     }
 }
 
@@ -171,6 +171,7 @@ test('primary statistics use the same scoped records as the latest sections', fu
             ->where('summary.total_appointments', 1)
             ->where('summary.waiting', 1)
             ->where('summary.completed', 1)
+            ->where('summary.rejected', 0)
             ->where('latestAppointments.0.id', $appointment->id)
             ->where('latestVisits.0.id', $completedVisit->id),
         );
@@ -197,6 +198,7 @@ test('primary statistics use the same scoped records as the latest sections', fu
             ->where('summary.total_appointments', 2)
             ->where('summary.waiting', 2)
             ->where('summary.completed', 1)
+            ->where('summary.rejected', 0)
             ->has('latestAppointments', 2)
             ->has('latestVisits', 2),
         );
@@ -212,6 +214,7 @@ test('primary statistics are zero when the scoped database is empty', function (
             ->where('summary.total_appointments', 0)
             ->where('summary.waiting', 0)
             ->where('summary.completed', 0)
+            ->where('summary.rejected', 0)
             ->has('latestAppointments', 0)
             ->has('latestVisits', 0),
         );
@@ -227,32 +230,32 @@ test('dashboard shows latest feedback', function () {
     $response->assertInertia(fn (Assert $page) => $page->has('latestFeedback', 1));
 });
 
-test('administrator receives the top five teams aggregated by feedback count', function () {
+test('administrator receives service quality evaluation aggregated with ratings and distribution', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    $positionCounts = [
-        'Jabatan Alpha' => 5,
-        'Jabatan Beta' => 5,
-        'Jabatan Gamma' => 4,
-        'Jabatan dengan Nama yang Sangat Panjang untuk Visualisasi' => 3,
-        'Jabatan Epsilon' => 2,
-        'Jabatan Zeta' => 1,
-    ];
 
-    foreach ($positionCounts as $positionName => $count) {
-        $position = Position::factory()->create(['name' => $positionName]);
-        dashCreateTeamFeedback($position, $count);
-    }
+    $posLow = Position::factory()->create(['name' => 'Tim Pelayanan Kurang']);
+    $posHigh = Position::factory()->create(['name' => 'Tim Pelayanan Unggul']);
+
+    // Tim Pelayanan Kurang has average rating 2.0 (ratings: 1, 3)
+    dashCreateTeamFeedback($posLow, 1, rating: 1);
+    dashCreateTeamFeedback($posLow, 1, rating: 3);
+
+    // Tim Pelayanan Unggul has average rating 5.0 (ratings: 5, 5, 5)
+    dashCreateTeamFeedback($posHigh, 3, rating: 5);
 
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('feedbackByTeam', [
-                ['team' => 'Jabatan Alpha', 'count' => 5],
-                ['team' => 'Jabatan Beta', 'count' => 5],
-                ['team' => 'Jabatan Gamma', 'count' => 4],
-                ['team' => 'Jabatan dengan Nama yang Sangat Panjang untuk Visualisasi', 'count' => 3],
-                ['team' => 'Jabatan Epsilon', 'count' => 2],
-            ]),
+            ->has('feedbackByTeam', 2)
+            ->where('feedbackByTeam.0.team', 'Tim Pelayanan Kurang')
+            ->where('feedbackByTeam.0.count', 2)
+            ->where('feedbackByTeam.0.average_rating', 2)
+            ->where('feedbackByTeam.0.distribution.1', 1)
+            ->where('feedbackByTeam.0.distribution.3', 1)
+            ->where('feedbackByTeam.1.team', 'Tim Pelayanan Unggul')
+            ->where('feedbackByTeam.1.count', 3)
+            ->where('feedbackByTeam.1.average_rating', 5)
+            ->where('feedbackByTeam.1.distribution.5', 3),
         );
 });
 
@@ -268,29 +271,30 @@ test('administrator feedback aggregation excludes soft deleted records', functio
         'staff_id' => $staff->id,
         'service_id' => $service->id,
     ]);
-    Feedback::factory()->create(['visit_id' => $validVisit->id]);
+    Feedback::factory()->create(['visit_id' => $validVisit->id, 'rating' => 4]);
 
     $deletedFeedbackVisit = Visit::factory()->completed()->create([
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
     ]);
-    Feedback::factory()->create(['visit_id' => $deletedFeedbackVisit->id])->delete();
+    Feedback::factory()->create(['visit_id' => $deletedFeedbackVisit->id, 'rating' => 1])->delete();
 
     $deletedVisit = Visit::factory()->completed()->create([
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
     ]);
-    Feedback::factory()->create(['visit_id' => $deletedVisit->id]);
+    Feedback::factory()->create(['visit_id' => $deletedVisit->id, 'rating' => 2]);
     $deletedVisit->delete();
 
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('feedbackByTeam', [
-                ['team' => 'Jabatan Valid', 'count' => 1],
-            ]),
+            ->has('feedbackByTeam', 1)
+            ->where('feedbackByTeam.0.team', 'Jabatan Valid')
+            ->where('feedbackByTeam.0.count', 1)
+            ->where('feedbackByTeam.0.average_rating', 4),
         );
 });
 
@@ -338,6 +342,7 @@ test('administrator receives global dashboard data', function () {
         ->where('summary.total_appointments', 2)
         ->where('summary.walk_in_today', 2)
         ->where('summary.waiting', 2)
+        ->where('summary.rejected', 0)
         ->where('summary.no_show', 2)
         ->has('latestAppointments', 2)
         ->has('latestVisits', 2)
@@ -362,6 +367,7 @@ test('front office receives global dashboard data', function () {
         ->component('dashboard/index')
         ->where('summary.total_visits', 2)
         ->where('summary.total_appointments', 2)
+        ->where('summary.rejected', 0)
         ->has('latestAppointments', 2)
         ->has('latestVisits', 2)
         ->has('latestFeedback', 2)
@@ -384,6 +390,7 @@ test('staff receives only assigned dashboard data', function () {
         ->where('summary.total_appointments', 1)
         ->where('summary.walk_in_today', 1)
         ->where('summary.waiting', 1)
+        ->where('summary.rejected', 0)
         ->where('summary.no_show', 1)
         ->where('staff_profile_linked', true)
         ->has('latestAppointments', 1)
@@ -416,6 +423,7 @@ test('staff without linked staff profile receives no dashboard records', functio
         ->where('summary.waiting', 0)
         ->where('summary.in_service', 0)
         ->where('summary.completed', 0)
+        ->where('summary.rejected', 0)
         ->where('summary.no_show', 0)
         ->where('staff_profile_linked', false)
         ->has('latestAppointments', 0)
@@ -432,6 +440,137 @@ test('dashboard shows no show count', function () {
 
     $response = $this->actingAs($admin)->get(route('dashboard'));
     $response->assertInertia(fn (Assert $page) => $page->where('summary.no_show', 1));
+});
+
+test('dashboard shows rejected appointment count correctly', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visitor, $staff, $service] = dashSetup();
+    Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Rejected',
+        'rejection_reason' => 'Staff tidak ada di tempat.',
+    ]);
+    Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Rejected',
+        'rejection_reason' => 'Jadwal bentrok.',
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('dashboard'));
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('summary.rejected', 2)
+        ->where('summary.total_appointments', 2),
+    );
+});
+
+test('operational status counts accurately reflect walk-in, in-service, and no-show database records across dates', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visitor, $staff, $service] = dashSetup();
+
+    // Walk-in created in the past
+    Visit::factory()->walkIn()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_status' => 'Waiting',
+        'created_at' => now()->subDays(5),
+    ]);
+
+    // In service visit
+    Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Appointment',
+        'visit_status' => 'In Service',
+        'created_at' => now()->subDays(2),
+    ]);
+
+    // No Show appointment scheduled in the past
+    Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'No Show',
+        'scheduled_at' => now()->subDays(3),
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('dashboard'));
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('summary.walk_in', 1)
+        ->where('summary.in_service', 1)
+        ->where('summary.no_show', 1),
+    );
+});
+
+test('staff role dashboard is strictly scoped to assigned records while administrator receives universal metrics', function () {
+    [$userA, $staffA] = dashCreateStaffUser('Staff Alpha');
+    [$userB, $staffB] = dashCreateStaffUser('Staff Beta');
+    $service = Service::factory()->create();
+    $visitor = Visitor::factory()->create();
+
+    // Staff A data: 1 rejected, 1 in-service visit, 1 walk-in
+    Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffA->id,
+        'service_id' => $service->id,
+        'status' => 'Rejected',
+    ]);
+    Visit::factory()->walkIn()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffA->id,
+        'service_id' => $service->id,
+        'visit_status' => 'In Service',
+    ]);
+
+    // Staff B data: 2 rejected, 1 in-service visit, 2 walk-in
+    Appointment::factory()->count(2)->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffB->id,
+        'service_id' => $service->id,
+        'status' => 'Rejected',
+    ]);
+    Visit::factory()->walkIn()->count(2)->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staffB->id,
+        'service_id' => $service->id,
+        'visit_status' => 'In Service',
+    ]);
+
+    // Staff A should see only Staff A data
+    $this->actingAs($userA)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.rejected', 1)
+            ->where('summary.in_service', 1)
+            ->where('summary.walk_in', 1)
+            ->where('summary.total_appointments', 1)
+            ->where('summary.total_visits', 1),
+        );
+
+    // Staff B should see only Staff B data
+    $this->actingAs($userB)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.rejected', 2)
+            ->where('summary.in_service', 2)
+            ->where('summary.walk_in', 2)
+            ->where('summary.total_appointments', 2)
+            ->where('summary.total_visits', 2),
+        );
+
+    // Administrator should see universal total (3 rejected, 3 in_service, 3 walk_in)
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    $this->actingAs($admin)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.rejected', 3)
+            ->where('summary.in_service', 3)
+            ->where('summary.walk_in', 3)
+            ->where('summary.total_appointments', 3)
+            ->where('summary.total_visits', 3),
+        );
 });
 
 test('staff can view dashboard', function () {

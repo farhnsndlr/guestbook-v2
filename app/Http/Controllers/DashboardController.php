@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Appointment;
+use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\DashboardService;
@@ -123,6 +124,10 @@ class DashboardController extends Controller
             return true;
         }
 
-        return $user->staff !== null;
+        if ($user->staff !== null) {
+            return true;
+        }
+
+        return Staff::where('email', $user->email)->exists();
     }
 }

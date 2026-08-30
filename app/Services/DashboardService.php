@@ -8,6 +8,7 @@ use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
 use App\Models\Feedback;
+use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\Carbon;
@@ -18,8 +19,8 @@ class DashboardService
 {
     /**
      * Get operational summary counts using the same role/staff scope as the
-     * latest-record sections. Primary KPI totals cover the full scoped data;
-     * the explicitly daily operational metrics remain limited to today.
+     * latest-record sections. Primary KPI totals and operational status metrics
+     * cover the full scoped data.
      *
      * @return array<string, int>
      */
@@ -32,13 +33,15 @@ class DashboardService
             ->where('visit_status', VisitStatus::WAITING->value)
             ->count();
 
+        $walkInCount = $this->visitQuery($user)
+            ->where('visit_source', VisitSource::WALK_IN->value)
+            ->count();
+
         return [
             'total_visits' => $this->visitQuery($user)->count(),
             'total_appointments' => $this->appointmentQuery($user)->count(),
-            'walk_in_today' => $this->visitQuery($user)
-                ->whereDate('created_at', today())
-                ->where('visit_source', VisitSource::WALK_IN->value)
-                ->count(),
+            'walk_in' => $walkInCount,
+            'walk_in_today' => $walkInCount,
             'waiting' => $waitingAppointments + $waitingVisits,
             'in_service' => $this->visitQuery($user)
                 ->where('visit_status', VisitStatus::IN_SERVICE->value)
@@ -46,9 +49,11 @@ class DashboardService
             'completed' => $this->visitQuery($user)
                 ->where('visit_status', VisitStatus::COMPLETED->value)
                 ->count(),
+            'rejected' => $this->appointmentQuery($user)
+                ->where('status', AppointmentStatus::REJECTED->value)
+                ->count(),
             'no_show' => $this->appointmentQuery($user)
                 ->where('status', AppointmentStatus::NO_SHOW->value)
-                ->whereDate('scheduled_at', today())
                 ->count(),
         ];
     }
@@ -199,11 +204,19 @@ class DashboardService
     }
 
     /**
-     * Top positions by feedback count for the administrator dashboard.
+     * Service quality evaluation feedback aggregated by position/team for the administrator dashboard.
      *
-     * @return array<int, array{team: string, count: int}>
+     * @return array<int, array{
+     *     id: string,
+     *     team: string,
+     *     name: string,
+     *     count: int,
+     *     total_feedback: int,
+     *     average_rating: float,
+     *     distribution: array{1: int, 2: int, 3: int, 4: int, 5: int},
+     * }>
      */
-    public function feedbackByTeam(User $user, int $limit = 5): array
+    public function feedbackByTeam(User $user, int $limit = 10): array
     {
         if (! $user->hasRole(RoleName::ADMINISTRATOR->value)) {
             return [];
@@ -216,15 +229,37 @@ class DashboardService
             ->whereNull('visits.deleted_at')
             ->whereNull('staff.deleted_at')
             ->whereNull('positions.deleted_at')
-            ->selectRaw('positions.name as team, COUNT(feedback.id) as feedback_count')
+            ->selectRaw('
+                positions.id as position_id,
+                positions.name as team,
+                COUNT(feedback.id) as feedback_count,
+                AVG(CAST(feedback.rating AS FLOAT)) as avg_rating,
+                SUM(CASE WHEN feedback.rating = 1 THEN 1 ELSE 0 END) as star_1,
+                SUM(CASE WHEN feedback.rating = 2 THEN 1 ELSE 0 END) as star_2,
+                SUM(CASE WHEN feedback.rating = 3 THEN 1 ELSE 0 END) as star_3,
+                SUM(CASE WHEN feedback.rating = 4 THEN 1 ELSE 0 END) as star_4,
+                SUM(CASE WHEN feedback.rating = 5 THEN 1 ELSE 0 END) as star_5
+            ')
             ->groupBy('positions.id', 'positions.name')
+            ->orderBy('avg_rating', 'asc')
             ->orderByDesc('feedback_count')
             ->orderBy('positions.name')
             ->limit($limit)
             ->get()
-            ->map(fn (Feedback $feedback) => [
-                'team' => (string) $feedback->getAttribute('team'),
-                'count' => (int) $feedback->getAttribute('feedback_count'),
+            ->map(fn ($row) => [
+                'id' => (string) $row->position_id,
+                'team' => (string) $row->team,
+                'name' => (string) $row->team,
+                'count' => (int) $row->feedback_count,
+                'total_feedback' => (int) $row->feedback_count,
+                'average_rating' => round((float) $row->avg_rating, 2),
+                'distribution' => [
+                    1 => (int) $row->star_1,
+                    2 => (int) $row->star_2,
+                    3 => (int) $row->star_3,
+                    4 => (int) $row->star_4,
+                    5 => (int) $row->star_5,
+                ],
             ])
             ->all();
     }
@@ -292,7 +327,12 @@ class DashboardService
             return null;
         }
 
-        return $user->staff()->value('id');
+        $staffId = $user->staff()->value('id');
+        if ($staffId !== null) {
+            return $staffId;
+        }
+
+        return Staff::where('email', $user->email)->value('id');
     }
 
     private function requiresStaffScope(User $user): bool

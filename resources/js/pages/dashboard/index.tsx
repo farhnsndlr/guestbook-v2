@@ -13,6 +13,7 @@ import {
     Star,
     UserRoundX,
     Users,
+    XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -37,10 +38,12 @@ type Props = {
     summary: {
         total_visits: number;
         total_appointments: number;
+        walk_in?: number;
         walk_in_today: number;
         waiting: number;
         in_service: number;
         completed: number;
+        rejected: number;
         no_show: number;
     };
     latestAppointments: Appointment[];
@@ -59,7 +62,7 @@ type DashboardPageProps = Props & {
 };
 
 type KpiCardProps = {
-    accent: 'blue' | 'amber' | 'green';
+    accent: 'blue' | 'amber' | 'green' | 'red';
     icon: React.ComponentType<{ className?: string }>;
     label: string;
     value: number;
@@ -77,6 +80,7 @@ const kpiCards: KpiCardProps[] = [
     { label: 'Janji Temu', value: 0, icon: CalendarDays, accent: 'blue' },
     { label: 'Menunggu', value: 0, icon: Clock3, accent: 'amber' },
     { label: 'Selesai', value: 0, icon: CheckCheck, accent: 'green' },
+    { label: 'Ditolak', value: 0, icon: XCircle, accent: 'red' },
 ];
 
 const opStatus: OpStatusProps[] = [
@@ -691,10 +695,11 @@ export default function Dashboard({
         { ...kpiCards[1], value: summary.total_appointments },
         { ...kpiCards[2], value: summary.waiting },
         { ...kpiCards[3], value: summary.completed },
+        { ...kpiCards[4], value: summary.rejected },
     ];
 
     const opMetrics = [
-        { ...opStatus[0], value: summary.walk_in_today },
+        { ...opStatus[0], value: summary.walk_in ?? summary.walk_in_today },
         { ...opStatus[1], value: summary.in_service },
         { ...opStatus[2], value: summary.no_show },
     ];
@@ -741,7 +746,7 @@ export default function Dashboard({
                 ) : (
                 <>
                 {/* KPI Cards */}
-                <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+                <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 sm:gap-3">
                     {primaryMetrics.map((metric) => (
                         <KpiCard key={metric.label} {...metric} />
                     ))}

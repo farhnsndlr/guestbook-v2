@@ -107,4 +107,4 @@ class DatabaseSeeder extends Seeder
             $farhan->update(['user_id' => $visitorUser->id]);
         }
     }
-}
+} 

@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class DashboardController extends Controller
 {
@@ -60,7 +61,7 @@ class DashboardController extends Controller
             ]);
         }
 
-        return Inertia::render('dashboard/index', [
+        $dashboardProps = [
             'summary' => $this->dashboard->summary($user),
             'latestAppointments' => $this->dashboard->latestAppointments($user),
             'latestVisits' => $this->dashboard->latestVisits($user),
@@ -73,7 +74,18 @@ class DashboardController extends Controller
             // never branches on role. Only the Staff role gets the operational
             // staff sidebar; everyone else keeps the admin one.
             'layout_variant' => $user->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
-        ]);
+        ];
+
+        if ($user->hasRole(RoleName::ADMINISTRATOR->value)) {
+            try {
+                $dashboardProps['feedbackByTeam'] = $this->dashboard->feedbackByTeam($user);
+            } catch (Throwable $exception) {
+                report($exception);
+                $dashboardProps['feedbackByTeam'] = null;
+            }
+        }
+
+        return Inertia::render('dashboard/index', $dashboardProps);
     }
 
     /**

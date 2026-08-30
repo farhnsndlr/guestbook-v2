@@ -16,3 +16,8 @@ export type FeedbackFilters = {
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';
 };
+
+export type FeedbackByTeam = {
+    team: string;
+    count: number;
+};

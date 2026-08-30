@@ -199,6 +199,37 @@ class DashboardService
     }
 
     /**
+     * Top teams by feedback count for the administrator dashboard.
+     *
+     * @return array<int, array{team: string, count: int}>
+     */
+    public function feedbackByTeam(User $user, int $limit = 5): array
+    {
+        if (! $user->hasRole(RoleName::ADMINISTRATOR->value)) {
+            return [];
+        }
+
+        return $this->feedbackQuery($user)
+            ->join('visits', 'feedback.visit_id', '=', 'visits.id')
+            ->join('staff', 'visits.staff_id', '=', 'staff.id')
+            ->join('teams', 'staff.team_id', '=', 'teams.id')
+            ->whereNull('visits.deleted_at')
+            ->whereNull('staff.deleted_at')
+            ->whereNull('teams.deleted_at')
+            ->selectRaw('teams.name as team, COUNT(feedback.id) as feedback_count')
+            ->groupBy('teams.id', 'teams.name')
+            ->orderByDesc('feedback_count')
+            ->orderBy('teams.name')
+            ->limit($limit)
+            ->get()
+            ->map(fn (Feedback $feedback) => [
+                'team' => (string) $feedback->getAttribute('team'),
+                'count' => (int) $feedback->getAttribute('feedback_count'),
+            ])
+            ->all();
+    }
+
+    /**
      * @return Builder<Appointment>
      */
     private function appointmentQuery(User $user): Builder

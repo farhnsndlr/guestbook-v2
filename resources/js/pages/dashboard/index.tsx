@@ -29,7 +29,7 @@ import { verify as verifyVisit } from '@/routes/visits';
 import { index as appointmentsIndex } from '@/routes/appointments';
 import { index as feedbackIndex, show as showFeedback } from '@/routes/feedback';
 import { create as createVisit, index as visitsIndex } from '@/routes/visits';
-import type { Appointment, Auth, Feedback, NotificationItem, Visit } from '@/types';
+import type { Appointment, Auth, Feedback, FeedbackByTeam, NotificationItem, Visit } from '@/types';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -45,6 +45,7 @@ type Props = {
     latestAppointments: Appointment[];
     latestVisits: Visit[];
     latestFeedback: Feedback[];
+    feedbackByTeam?: FeedbackByTeam[] | null;
     can: {
         create_visit: boolean;
     };
@@ -487,6 +488,7 @@ export default function Dashboard({
     latestAppointments,
     latestVisits,
     latestFeedback,
+    feedbackByTeam,
     can,
     staff_profile_linked,
     layout_variant,
@@ -568,7 +570,7 @@ export default function Dashboard({
                 </section>
 
                 {/* Meeting Calendar */}
-                <MeetingCalendar />
+                <MeetingCalendar feedbackByTeam={feedbackByTeam} />
 
                 {/* Appointments & Visits */}
                 <div className="grid gap-4 lg:grid-cols-2">

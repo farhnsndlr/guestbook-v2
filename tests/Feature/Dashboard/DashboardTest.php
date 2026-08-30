@@ -7,10 +7,12 @@ use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -71,6 +73,23 @@ function dashCreateStaffUser(string $name): array
     ]);
 
     return [$user, $staff];
+}
+
+function dashCreateTeamFeedback(Team $team, int $count): void
+{
+    $staff = Staff::factory()->create(['team_id' => $team->id]);
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create();
+
+    foreach (range(1, $count) as $index) {
+        $visit = Visit::factory()->completed()->create([
+            'visitor_id' => $visitor->id,
+            'staff_id' => $staff->id,
+            'service_id' => $service->id,
+        ]);
+
+        Feedback::factory()->create(['visit_id' => $visit->id]);
+    }
 }
 
 test('dashboard loads for authenticated users', function () {
@@ -208,6 +227,99 @@ test('dashboard shows latest feedback', function () {
     $response->assertInertia(fn (Assert $page) => $page->has('latestFeedback', 1));
 });
 
+test('administrator receives the top five teams aggregated by feedback count', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    $teamCounts = [
+        'Tim Alpha' => 5,
+        'Tim Beta' => 5,
+        'Tim Gamma' => 4,
+        'Tim Kerja dengan Nama yang Sangat Panjang untuk Visualisasi' => 3,
+        'Tim Epsilon' => 2,
+        'Tim Zeta' => 1,
+    ];
+
+    foreach ($teamCounts as $teamName => $count) {
+        $team = Team::factory()->create(['name' => $teamName]);
+        dashCreateTeamFeedback($team, $count);
+    }
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('feedbackByTeam', [
+                ['team' => 'Tim Alpha', 'count' => 5],
+                ['team' => 'Tim Beta', 'count' => 5],
+                ['team' => 'Tim Gamma', 'count' => 4],
+                ['team' => 'Tim Kerja dengan Nama yang Sangat Panjang untuk Visualisasi', 'count' => 3],
+                ['team' => 'Tim Epsilon', 'count' => 2],
+            ]),
+        );
+});
+
+test('administrator feedback aggregation excludes soft deleted records', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    $team = Team::factory()->create(['name' => 'Tim Valid']);
+    $staff = Staff::factory()->create(['team_id' => $team->id]);
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create();
+
+    $validVisit = Visit::factory()->completed()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+    ]);
+    Feedback::factory()->create(['visit_id' => $validVisit->id]);
+
+    $deletedFeedbackVisit = Visit::factory()->completed()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+    ]);
+    Feedback::factory()->create(['visit_id' => $deletedFeedbackVisit->id])->delete();
+
+    $deletedVisit = Visit::factory()->completed()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+    ]);
+    Feedback::factory()->create(['visit_id' => $deletedVisit->id]);
+    $deletedVisit->delete();
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('feedbackByTeam', [
+                ['team' => 'Tim Valid', 'count' => 1],
+            ]),
+        );
+});
+
+test('administrator receives an empty feedback aggregation when no feedback exists', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('feedbackByTeam', []));
+});
+
+test('staff does not receive or execute the feedback by team aggregation', function () {
+    [$user, $staff] = dashCreateStaffUser('Scoped Staff');
+    dashCreateStaffOperationalData($staff, 'Scoped');
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->missing('feedbackByTeam'));
+
+    $aggregationQueries = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->filter(fn (string $query) => str_contains(strtolower($query), 'feedback_count'));
+
+    expect($aggregationQueries)->toBeEmpty();
+});
+
 test('administrator receives global dashboard data', function () {
     [, $staffA] = dashCreateStaffUser('Staff A');
     [, $staffB] = dashCreateStaffUser('Staff B');
@@ -229,7 +341,8 @@ test('administrator receives global dashboard data', function () {
         ->where('summary.no_show', 2)
         ->has('latestAppointments', 2)
         ->has('latestVisits', 2)
-        ->has('latestFeedback', 2),
+        ->has('latestFeedback', 2)
+        ->has('feedbackByTeam', 2),
     );
 });
 
@@ -251,7 +364,8 @@ test('front office receives global dashboard data', function () {
         ->where('summary.total_appointments', 2)
         ->has('latestAppointments', 2)
         ->has('latestVisits', 2)
-        ->has('latestFeedback', 2),
+        ->has('latestFeedback', 2)
+        ->missing('feedbackByTeam'),
     );
 });
 
@@ -280,7 +394,8 @@ test('staff receives only assigned dashboard data', function () {
         ->where('latestVisits.0.notes', 'Visit A')
         ->has('latestFeedback', 1)
         ->where('latestFeedback.0.id', $feedbackA->id)
-        ->where('latestFeedback.0.comment', 'Feedback A'),
+        ->where('latestFeedback.0.comment', 'Feedback A')
+        ->missing('feedbackByTeam'),
     );
 });
 
@@ -305,7 +420,8 @@ test('staff without linked staff profile receives no dashboard records', functio
         ->where('staff_profile_linked', false)
         ->has('latestAppointments', 0)
         ->has('latestVisits', 0)
-        ->has('latestFeedback', 0),
+        ->has('latestFeedback', 0)
+        ->missing('feedbackByTeam'),
     );
 });
 

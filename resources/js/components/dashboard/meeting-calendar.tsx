@@ -6,20 +6,24 @@ import {
     CalendarDays,
     ChevronLeft,
     ChevronRight,
-    MessageSquare,
     Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { visitStatusConfig } from '@/lib/visit-status';
+import FeedbackByTeamChart from '@/components/dashboard/feedback-by-team-chart';
 import { Spinner } from '@/components/ui/spinner';
-import type { CalendarEvent, CalendarMonthResponse } from '@/types';
+import type { CalendarEvent, CalendarMonthResponse, FeedbackByTeam } from '@/types';
 import { cn } from '@/lib/utils';
 
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 const dayKey = (year: number, month: number, day: number): string =>
     `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+type Props = {
+    feedbackByTeam?: FeedbackByTeam[] | null;
+};
 
 function StatusPill({ event }: { event: CalendarEvent }) {
     const config = event.type === 'appointment'
@@ -124,11 +128,11 @@ function DayPanel({ dateLabel, events }: { dateLabel: string; events: CalendarEv
  *
  * Soft neo/glass styling: transparent date buttons separated by whitespace, a
  * tinted (not solid) selected state, accent event dots, and raised meeting
- * cards. Layout is compact and responsive: the calendar and reserved feedback
- * area share a desktop row and stack on smaller screens, while selected-day
- * detail remains within the calendar card. Calendar behavior is unchanged.
+ * cards. For administrators, the calendar and feedback visualization share a
+ * desktop row and stack on smaller screens. Other roles receive no feedback
+ * prop, so the calendar keeps the full row. Calendar behavior is unchanged.
  */
-export default function MeetingCalendar() {
+export default function MeetingCalendar({ feedbackByTeam }: Props) {
     const [cursor, setCursor] = useState(() => {
         const now = new Date();
         return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -222,7 +226,12 @@ export default function MeetingCalendar() {
     })();
 
     return (
-        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+        <div
+            className={cn(
+                'grid min-w-0 grid-cols-1 gap-4',
+                feedbackByTeam !== undefined && 'lg:grid-cols-2',
+            )}
+        >
         <section className="min-w-0 rounded-2xl border border-white/60 bg-card p-3 neo-raised sm:p-4 lg:p-3 xl:p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground sm:gap-2.5">
@@ -356,35 +365,9 @@ export default function MeetingCalendar() {
             )}
         </section>
 
-        <section
-            aria-labelledby="feedback-visualization-title"
-            className="flex min-w-0 flex-col rounded-2xl border border-white/60 bg-card p-3 neo-raised sm:p-4"
-        >
-            <h2
-                id="feedback-visualization-title"
-                className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground sm:gap-2.5"
-            >
-                <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-secondary text-primary neo-subtle"
-                    aria-hidden="true"
-                >
-                    <MessageSquare className="h-4 w-4" />
-                </span>
-                <span>Feedback Terbanyak per Tim Kerja</span>
-            </h2>
-
-            <div className="flex min-h-[180px] flex-1 flex-col items-center justify-center rounded-2xl bg-secondary/50 p-4 text-center neo-subtle">
-                <span
-                    className="mb-2 flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-card text-primary/60 neo-raised"
-                    aria-hidden="true"
-                >
-                    <MessageSquare className="h-4 w-4" />
-                </span>
-                <p className="max-w-xs text-xs font-medium leading-relaxed text-muted-foreground">
-                    Area visualisasi feedback akan tersedia di sini.
-                </p>
-            </div>
-        </section>
+        {feedbackByTeam !== undefined ? (
+            <FeedbackByTeamChart data={feedbackByTeam} />
+        ) : null}
         </div>
     );
 

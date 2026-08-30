@@ -156,6 +156,7 @@ export default function VisitorProfile({
                         </h2>
                         <form
                             onSubmit={handleAccountSubmit}
+                            noValidate
                             className="flex flex-col gap-5"
                         >
                             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -313,6 +314,7 @@ export default function VisitorProfile({
                         </div>
                         <form
                             onSubmit={handleProfileSubmit}
+                            noValidate
                             className="flex flex-col gap-5"
                         >
                             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -511,40 +513,51 @@ export default function VisitorProfile({
                                                 )
                                             }
                                             aria-required="true"
-                                            aria-describedby={
+                                            aria-describedby={`${
                                                 profileForm.data
                                                     .identification_type
                                                     ? 'identification_number-hint'
                                                     : 'identification_number-disabled-hint'
-                                            }
+                                            }${
+                                                profileForm.errors
+                                                    .identification_number
+                                                    ? ' identification_number-error'
+                                                    : ''
+                                            }`}
                                             className={`${inputClass(profileForm.errors.identification_number)} font-mono`}
                                         />
-                                        {profileForm.data
-                                            .identification_type ? (
-                                            <p
-                                                id="identification_number-hint"
-                                                className="pl-1 text-[11px] text-muted-foreground/50"
-                                            >
-                                                Masukkan 16 digit angka.
-                                            </p>
-                                        ) : (
-                                            <p
-                                                id="identification_number-disabled-hint"
-                                                className="pl-1 text-[11px] text-muted-foreground/50"
-                                            >
-                                                Pilih jenis identitas terlebih
-                                                dahulu.
-                                            </p>
-                                        )}
-                                        {profileForm.errors
-                                            .identification_number && (
-                                            <p className="mt-1 pl-1 text-sm font-medium text-destructive">
-                                                {
-                                                    profileForm.errors
-                                                        .identification_number
-                                                }
-                                            </p>
-                                        )}
+                                        <div className="flex min-w-0 flex-col gap-1">
+                                            {profileForm.data
+                                                .identification_type ? (
+                                                <p
+                                                    id="identification_number-hint"
+                                                    className="text-[11px] leading-tight text-muted-foreground/50"
+                                                >
+                                                    Masukkan 16 digit angka.
+                                                </p>
+                                            ) : (
+                                                <p
+                                                    id="identification_number-disabled-hint"
+                                                    className="text-[11px] leading-tight text-muted-foreground/50"
+                                                >
+                                                    Pilih jenis identitas
+                                                    terlebih dahulu.
+                                                </p>
+                                            )}
+                                            {profileForm.errors
+                                                .identification_number && (
+                                                <p
+                                                    id="identification_number-error"
+                                                    role="alert"
+                                                    className="min-w-0 text-sm leading-tight font-medium break-words text-destructive"
+                                                >
+                                                    {
+                                                        profileForm.errors
+                                                            .identification_number
+                                                    }
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
 

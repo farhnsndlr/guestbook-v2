@@ -200,12 +200,12 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
 
             {logoutModalOpen ? (
                 <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-foreground/40 p-4 sm:p-6 animate-in fade-in-0 duration-200"
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/25 p-4 backdrop-blur-md animate-in fade-in-0 duration-200 ease-out motion-reduce:animate-none sm:p-6"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="logout-modal-title"
                 >
-                    <div className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-border bg-card p-6 text-center neo-raised sm:rounded-3xl sm:p-8 animate-in fade-in-0 zoom-in-95 duration-200 ease-out">
+                    <div className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-white/50 bg-card p-6 text-center shadow-[0_24px_70px_-24px_rgba(13,28,46,0.42),0_10px_28px_-16px_rgba(13,28,46,0.24)] animate-in fade-in-0 zoom-in-[0.97] slide-in-from-bottom-2 duration-200 ease-out motion-reduce:animate-none sm:rounded-3xl sm:p-8">
                         <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card text-destructive neo-sunken sm:mb-6 sm:h-20 sm:w-20">
                             <AlertCircle className="h-8 w-8 opacity-90 sm:h-10 sm:w-10" strokeWidth={1.5} />
                         </div>
@@ -290,4 +290,3 @@ export default function AdminDashboardLayout({ children, variant = 'admin' }: Pr
         </div>
     );
 }
-

@@ -1,11 +1,18 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { AlertCircle, Lock, Mail, ShieldAlert, User } from 'lucide-react';
 import { useState } from 'react';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
-import type { Auth, Visitor } from '@/types';
-import { send } from '@/routes/verification';
 import { update as updateVisitorProfile } from '@/routes/profile/visitor';
+import { send } from '@/routes/verification';
+import type { Auth, Visitor } from '@/types';
 
 type Props = {
     mustVerifyEmail: boolean;
@@ -13,22 +20,28 @@ type Props = {
     visitorProfile?: Visitor | null;
 };
 
-const genderLabel = (gender: string | null) =>
-    gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '';
+const emptySelectValue = '__empty__';
 
 /** Mirrors Visitor::isProfileComplete — the backend remains the authority. */
 function isProfileComplete(v: Visitor | null): boolean {
     return Boolean(
         v &&
-            v.gender &&
-            v.identification_type &&
-            v.identification_number &&
-            v.institution_name,
+        v.gender &&
+        v.identification_type &&
+        v.identification_number &&
+        v.institution_name,
     );
 }
 
-export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile }: Props) {
-    const { auth, flash } = usePage<{ auth: Auth; flash?: { error?: string; success?: string } }>().props;
+export default function VisitorProfile({
+    mustVerifyEmail,
+    status,
+    visitorProfile,
+}: Props) {
+    const { auth, flash } = usePage<{
+        auth: Auth;
+        flash?: { error?: string; success?: string };
+    }>().props;
     const visitor = visitorProfile ?? null;
     const profileComplete = isProfileComplete(visitor);
 
@@ -71,57 +84,62 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
         });
     };
 
-    const inputClass = (error?: string) =>
-        `w-full bg-card text-foreground placeholder:text-muted-foreground/60 neo-sunken rounded-xl border px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${error ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`;
+    const inputClass = (error?: string, multiline = false) =>
+        `${multiline ? 'min-h-24 py-3.5' : 'h-12 py-0 data-[size=default]:h-12'} w-full min-w-0 bg-card text-foreground placeholder:text-muted-foreground/60 neo-sunken rounded-xl border px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all disabled:cursor-not-allowed disabled:bg-muted/60 disabled:opacity-60 disabled:shadow-none ${error ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`;
 
     return (
         <VisitorDashboardLayout>
             <Head title="Profil Saya" />
 
-            <div className="w-full min-w-0 max-w-4xl mx-auto flex flex-col p-4 sm:p-6 md:p-8">
+            <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col p-4 sm:p-6 md:p-8">
                 <div className="mb-6 sm:mb-8">
-                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight mb-2">
+                    <h1 className="mb-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl md:text-3xl">
                         Profil Saya
                     </h1>
-                    <p className="text-muted-foreground text-sm sm:text-base">
-                        Kelola data akun dan data diri Anda. Data diri dipakai otomatis saat mengajukan janji temu.
+                    <p className="text-sm text-muted-foreground sm:text-base">
+                        Kelola data akun dan data diri Anda. Data diri dipakai
+                        otomatis saat mengajukan janji temu.
                     </p>
                 </div>
 
                 {successMsg && (
-                    <div className="mb-6 p-4 rounded-xl bg-emerald-50 text-emerald-700 text-sm border border-emerald-200 text-center font-medium shadow-sm">
+                    <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-sm font-medium text-emerald-700 shadow-sm">
                         {successMsg}
                     </div>
                 )}
 
                 {flash?.error && (
-                    <div className="mb-6 p-4 rounded-xl bg-amber-50 text-amber-700 text-sm border border-amber-200 text-center font-medium shadow-sm">
-                        <AlertCircle className="inline w-4 h-4 mr-1.5 -mt-0.5" />
+                    <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-center text-sm font-medium text-amber-700 shadow-sm">
+                        <AlertCircle className="-mt-0.5 mr-1.5 inline h-4 w-4" />
                         {flash.error}
                     </div>
                 )}
 
                 {flash?.success && !successMsg && (
-                    <div className="mb-6 p-4 rounded-xl bg-emerald-50 text-emerald-700 text-sm border border-emerald-200 text-center font-medium shadow-sm">
+                    <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-sm font-medium text-emerald-700 shadow-sm">
                         {flash.success}
                     </div>
                 )}
 
                 {!profileComplete && (
-                    <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-amber-50 text-amber-800 text-sm border border-amber-200 shadow-sm">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 shadow-sm sm:p-5">
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div className="flex items-start gap-3">
-                                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                                 <div>
-                                    <span className="font-semibold block text-foreground mb-0.5">Profil Belum Lengkap</span>
-                                    <p className="text-amber-800/90 text-xs sm:text-sm">
-                                        Lengkapi profil Anda agar dapat menggunakan seluruh layanan pengajuan janji temu.
+                                    <span className="mb-0.5 block font-semibold text-foreground">
+                                        Profil Belum Lengkap
+                                    </span>
+                                    <p className="text-xs text-amber-800/90 sm:text-sm">
+                                        Lengkapi profil Anda agar dapat
+                                        menggunakan seluruh layanan pengajuan
+                                        janji temu.
                                     </p>
                                 </div>
                             </div>
                             <Link
                                 href="#visitor-data"
-                                className="shrink-0 inline-flex items-center justify-center h-10 px-5 bg-primary text-primary-foreground neo-raised rounded-xl text-xs font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all"
+                                className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition-all hover:bg-primary/90"
                             >
                                 Lengkapi Profil
                             </Link>
@@ -129,241 +147,449 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                     </div>
                 )}
 
-                <div className="flex flex-col gap-6 flex-1">
+                <div className="flex flex-1 flex-col gap-6">
                     {/* Account */}
-                    <div className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 border border-border">
-                        <h2 className="text-lg font-semibold text-foreground mb-5 flex items-center gap-2">
-                            <User className="w-5 h-5 text-primary" />
+                    <div className="neo-raised rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8">
+                        <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold text-foreground">
+                            <User className="h-5 w-5 text-primary" />
                             Data Akun
                         </h2>
-                        <form onSubmit={handleAccountSubmit} className="flex flex-col gap-5">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <form
+                            onSubmit={handleAccountSubmit}
+                            className="flex flex-col gap-5"
+                        >
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                                 <div className="grid gap-2">
-                                    <label htmlFor="name" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
-                                        Nama <span className="text-destructive">*</span>
+                                    <label
+                                        htmlFor="name"
+                                        className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
+                                    >
+                                        Nama{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </label>
                                     <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
                                             <User className="h-5 w-5 text-muted-foreground/50" />
                                         </div>
                                         <input
                                             id="name"
                                             type="text"
                                             value={accountForm.data.name}
-                                            onChange={(e) => { accountForm.setData('name', e.target.value); accountForm.clearErrors('name'); }}
+                                            onChange={(e) => {
+                                                accountForm.setData(
+                                                    'name',
+                                                    e.target.value,
+                                                );
+                                                accountForm.clearErrors('name');
+                                            }}
                                             required
                                             className={`${inputClass(accountForm.errors.name)} pl-11`}
                                         />
                                     </div>
                                     {accountForm.errors.name && (
-                                        <p className="text-sm font-medium text-destructive mt-1 pl-1">
-                                            {accountForm.errors.name.includes('required') ? 'Nama wajib diisi.' : accountForm.errors.name}
+                                        <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                            {accountForm.errors.name.includes(
+                                                'required',
+                                            )
+                                                ? 'Nama wajib diisi.'
+                                                : accountForm.errors.name}
                                         </p>
                                     )}
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <label htmlFor="email" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
-                                        Alamat Email <span className="text-destructive">*</span>
+                                    <label
+                                        htmlFor="email"
+                                        className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
+                                    >
+                                        Alamat Email{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </label>
                                     <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
                                             <Mail className="h-5 w-5 text-muted-foreground/50" />
                                         </div>
                                         <input
                                             id="email"
                                             type="email"
                                             value={accountForm.data.email}
-                                            onChange={(e) => { accountForm.setData('email', e.target.value); accountForm.clearErrors('email'); }}
+                                            onChange={(e) => {
+                                                accountForm.setData(
+                                                    'email',
+                                                    e.target.value,
+                                                );
+                                                accountForm.clearErrors(
+                                                    'email',
+                                                );
+                                            }}
                                             required
                                             className={`${inputClass(accountForm.errors.email)} pl-11`}
                                         />
                                     </div>
                                     {accountForm.errors.email && (
-                                        <p className="text-sm font-medium text-destructive mt-1 pl-1">
-                                            {accountForm.errors.email.includes('required') ? 'Email wajib diisi.' :
-                                             accountForm.errors.email.includes('unique') ? 'Email tersebut sudah digunakan.' :
-                                             accountForm.errors.email.includes('format') ? 'Format email tidak valid.' : accountForm.errors.email}
+                                        <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                            {accountForm.errors.email.includes(
+                                                'required',
+                                            )
+                                                ? 'Email wajib diisi.'
+                                                : accountForm.errors.email.includes(
+                                                        'unique',
+                                                    )
+                                                  ? 'Email tersebut sudah digunakan.'
+                                                  : accountForm.errors.email.includes(
+                                                          'format',
+                                                      )
+                                                    ? 'Format email tidak valid.'
+                                                    : accountForm.errors.email}
                                         </p>
                                     )}
                                 </div>
                             </div>
 
-                            {mustVerifyEmail && auth.user.email_verified_at === null && (
-                                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm">
-                                    <div className="flex items-start gap-3">
-                                        <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                                        <div>
-                                            <p className="text-amber-800 mb-1">Alamat email Anda belum diverifikasi.</p>
-                                            <Link
-                                                href={send()}
-                                                method="post"
-                                                as="button"
-                                                className="text-amber-600 font-semibold hover:text-amber-800 underline underline-offset-2 transition-colors"
-                                            >
-                                                Kirim ulang email verifikasi
-                                            </Link>
-                                            {status === 'verification-link-sent' && (
-                                                <p className="mt-2 text-emerald-600 font-medium">Tautan verifikasi baru telah dikirim.</p>
-                                            )}
+                            {mustVerifyEmail &&
+                                auth.user.email_verified_at === null && (
+                                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                                        <div className="flex items-start gap-3">
+                                            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+                                            <div>
+                                                <p className="mb-1 text-amber-800">
+                                                    Alamat email Anda belum
+                                                    diverifikasi.
+                                                </p>
+                                                <Link
+                                                    href={send()}
+                                                    method="post"
+                                                    as="button"
+                                                    className="font-semibold text-amber-600 underline underline-offset-2 transition-colors hover:text-amber-800"
+                                                >
+                                                    Kirim ulang email verifikasi
+                                                </Link>
+                                                {status ===
+                                                    'verification-link-sent' && (
+                                                    <p className="mt-2 font-medium text-emerald-600">
+                                                        Tautan verifikasi baru
+                                                        telah dikirim.
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
 
                             <div className="flex justify-end pt-2">
                                 <button
                                     type="submit"
                                     disabled={accountForm.processing}
-                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-[48px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                                 >
-                                    {accountForm.processing && <Spinner className="w-4 h-4" />}
-                                    {accountForm.processing ? 'MENYIMPAN...' : 'SIMPAN DATA AKUN'}
+                                    {accountForm.processing && (
+                                        <Spinner className="h-4 w-4" />
+                                    )}
+                                    {accountForm.processing
+                                        ? 'MENYIMPAN...'
+                                        : 'SIMPAN DATA AKUN'}
                                 </button>
                             </div>
                         </form>
                     </div>
 
                     {/* Visitor profile */}
-                    <div id="visitor-data" className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 border border-border">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 mb-5">
-                            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                                <Lock className="w-5 h-5 text-primary" />
+                    <div
+                        id="visitor-data"
+                        className="neo-raised rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8"
+                    >
+                        <div className="mb-5 flex flex-col justify-between gap-1 sm:flex-row sm:items-center sm:gap-4">
+                            <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+                                <Lock className="h-5 w-5 text-primary" />
                                 Data Diri
                             </h2>
-                            <span className="text-xs text-muted-foreground/70">Dipakai otomatis pada pengajuan janji temu</span>
+                            <span className="text-xs text-muted-foreground/70">
+                                Dipakai otomatis pada pengajuan janji temu
+                            </span>
                         </div>
-                        <form onSubmit={handleProfileSubmit} className="flex flex-col gap-5">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <form
+                            onSubmit={handleProfileSubmit}
+                            className="flex flex-col gap-5"
+                        >
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                                 <div className="grid gap-2">
-                                    <label htmlFor="gender" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
-                                        Jenis Kelamin <span className="text-destructive">*</span>
-                                    </label>
-                                    <select
-                                        id="gender"
-                                        value={profileForm.data.gender}
-                                        onChange={(e) => profileForm.setData('gender', e.target.value)}
-                                        className={inputClass(profileForm.errors.gender)}
+                                    <label
+                                        htmlFor="gender"
+                                        className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
                                     >
-                                        <option value="">Pilih jenis kelamin...</option>
-                                        <option value="L">Laki-laki</option>
-                                        <option value="P">Perempuan</option>
-                                    </select>
+                                        Jenis Kelamin{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
+                                    </label>
+                                    <Select
+                                        value={profileForm.data.gender}
+                                        onValueChange={(value) =>
+                                            profileForm.setData(
+                                                'gender',
+                                                value === emptySelectValue
+                                                    ? ''
+                                                    : value,
+                                            )
+                                        }
+                                        required
+                                    >
+                                        <SelectTrigger
+                                            id="gender"
+                                            aria-required="true"
+                                            aria-invalid={Boolean(
+                                                profileForm.errors.gender,
+                                            )}
+                                            className={inputClass(
+                                                profileForm.errors.gender,
+                                            )}
+                                        >
+                                            <SelectValue placeholder="Pilih jenis kelamin..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem
+                                                value={emptySelectValue}
+                                            >
+                                                Pilih jenis kelamin...
+                                            </SelectItem>
+                                            <SelectItem value="L">
+                                                Laki-laki
+                                            </SelectItem>
+                                            <SelectItem value="P">
+                                                Perempuan
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                     {profileForm.errors.gender && (
-                                        <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.gender}</p>
+                                        <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                            {profileForm.errors.gender}
+                                        </p>
                                     )}
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <label htmlFor="phone" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
-                                        Nomor Telepon <span className="text-destructive">*</span>
+                                    <label
+                                        htmlFor="phone"
+                                        className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
+                                    >
+                                        Nomor Telepon{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </label>
                                     <input
                                         id="phone"
                                         type="text"
                                         placeholder="Nomor telepon"
                                         value={profileForm.data.phone}
-                                        onChange={(e) => profileForm.setData('phone', e.target.value)}
-                                        className={inputClass(profileForm.errors.phone)}
-                                    />
-                                    {profileForm.errors.phone && (
-                                        <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.phone}</p>
-                                    )}
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <label htmlFor="identification_type" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
-                                        Jenis Identitas <span className="text-destructive">*</span>
-                                    </label>
-                                    <select
-                                        id="identification_type"
-                                        value={profileForm.data.identification_type}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            profileForm.setData((prev) => ({
-                                                ...prev,
-                                                identification_type: val,
-                                                identification_number: '',
-                                            }));
-                                        }}
-                                        className={inputClass(profileForm.errors.identification_type)}
-                                    >
-                                        <option value="">Pilih jenis identitas...</option>
-                                        <option value="NIK">NIK</option>
-                                        <option value="NUPTK">NUPTK</option>
-                                    </select>
-                                    {profileForm.errors.identification_type && (
-                                        <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.identification_type}</p>
-                                    )}
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <label htmlFor="identification_number" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
-                                        Nomor Identitas <span className="text-destructive">*</span>
-                                    </label>
-                                    <input
-                                        id="identification_number"
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="[0-9]*"
-                                        maxLength={16}
-                                        autoComplete="off"
-                                        placeholder="Nomor identitas"
-                                        value={profileForm.data.identification_number}
-                                        disabled={!profileForm.data.identification_type}
                                         onChange={(e) =>
                                             profileForm.setData(
-                                                'identification_number',
-                                                e.target.value.replace(/\D/g, '').slice(0, 16),
+                                                'phone',
+                                                e.target.value,
                                             )
                                         }
-                                        aria-required="true"
-                                        aria-describedby={
-                                            profileForm.data.identification_type
-                                                ? 'identification_number-hint'
-                                                : 'identification_number-disabled-hint'
-                                        }
-                                        className={`${inputClass(profileForm.errors.identification_number)} font-mono`}
+                                        className={inputClass(
+                                            profileForm.errors.phone,
+                                        )}
                                     />
-                                    {profileForm.data.identification_type ? (
-                                        <p
-                                            id="identification_number-hint"
-                                            className="text-[11px] text-muted-foreground/50 pl-1"
-                                        >
-                                            Masukkan 16 digit angka.
-                                        </p>
-                                    ) : (
-                                        <p
-                                            id="identification_number-disabled-hint"
-                                            className="text-[11px] text-muted-foreground/50 pl-1"
-                                        >
-                                            Pilih jenis identitas terlebih dahulu.
+                                    {profileForm.errors.phone && (
+                                        <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                            {profileForm.errors.phone}
                                         </p>
                                     )}
-                                    {profileForm.errors.identification_number && (
-                                        <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.identification_number}</p>
-                                    )}
+                                </div>
+
+                                <div className="grid min-w-0 grid-cols-1 gap-5 md:col-span-2 md:grid-cols-2 md:items-start">
+                                    <div className="flex min-w-0 flex-col gap-2">
+                                        <label
+                                            htmlFor="identification_type"
+                                            className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
+                                        >
+                                            Jenis Identitas{' '}
+                                            <span className="text-destructive">
+                                                *
+                                            </span>
+                                        </label>
+                                        <Select
+                                            value={
+                                                profileForm.data
+                                                    .identification_type
+                                            }
+                                            onValueChange={(value) => {
+                                                const identificationType =
+                                                    value === emptySelectValue
+                                                        ? ''
+                                                        : value;
+
+                                                profileForm.setData(
+                                                    (previousData) => ({
+                                                        ...previousData,
+                                                        identification_type:
+                                                            identificationType,
+                                                        identification_number:
+                                                            '',
+                                                    }),
+                                                );
+                                            }}
+                                            required
+                                        >
+                                            <SelectTrigger
+                                                id="identification_type"
+                                                aria-required="true"
+                                                aria-invalid={Boolean(
+                                                    profileForm.errors
+                                                        .identification_type,
+                                                )}
+                                                className={inputClass(
+                                                    profileForm.errors
+                                                        .identification_type,
+                                                )}
+                                            >
+                                                <SelectValue placeholder="Pilih jenis identitas..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem
+                                                    value={emptySelectValue}
+                                                >
+                                                    Pilih jenis identitas...
+                                                </SelectItem>
+                                                <SelectItem value="NIK">
+                                                    NIK
+                                                </SelectItem>
+                                                <SelectItem value="NUPTK">
+                                                    NUPTK
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        {profileForm.errors
+                                            .identification_type && (
+                                            <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                                {
+                                                    profileForm.errors
+                                                        .identification_type
+                                                }
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="flex min-w-0 flex-col gap-2">
+                                        <label
+                                            htmlFor="identification_number"
+                                            className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
+                                        >
+                                            Nomor Identitas{' '}
+                                            <span className="text-destructive">
+                                                *
+                                            </span>
+                                        </label>
+                                        <input
+                                            id="identification_number"
+                                            type="text"
+                                            inputMode="numeric"
+                                            pattern="[0-9]*"
+                                            maxLength={16}
+                                            autoComplete="off"
+                                            placeholder="Nomor identitas"
+                                            value={
+                                                profileForm.data
+                                                    .identification_number
+                                            }
+                                            disabled={
+                                                !profileForm.data
+                                                    .identification_type
+                                            }
+                                            onChange={(e) =>
+                                                profileForm.setData(
+                                                    'identification_number',
+                                                    e.target.value
+                                                        .replace(/\D/g, '')
+                                                        .slice(0, 16),
+                                                )
+                                            }
+                                            aria-required="true"
+                                            aria-describedby={
+                                                profileForm.data
+                                                    .identification_type
+                                                    ? 'identification_number-hint'
+                                                    : 'identification_number-disabled-hint'
+                                            }
+                                            className={`${inputClass(profileForm.errors.identification_number)} font-mono`}
+                                        />
+                                        {profileForm.data
+                                            .identification_type ? (
+                                            <p
+                                                id="identification_number-hint"
+                                                className="pl-1 text-[11px] text-muted-foreground/50"
+                                            >
+                                                Masukkan 16 digit angka.
+                                            </p>
+                                        ) : (
+                                            <p
+                                                id="identification_number-disabled-hint"
+                                                className="pl-1 text-[11px] text-muted-foreground/50"
+                                            >
+                                                Pilih jenis identitas terlebih
+                                                dahulu.
+                                            </p>
+                                        )}
+                                        {profileForm.errors
+                                            .identification_number && (
+                                            <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                                {
+                                                    profileForm.errors
+                                                        .identification_number
+                                                }
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="grid gap-2 md:col-span-2">
-                                    <label htmlFor="institution_name" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
-                                        Instansi <span className="text-destructive">*</span>
+                                    <label
+                                        htmlFor="institution_name"
+                                        className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
+                                    >
+                                        Instansi{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </label>
                                     <input
                                         id="institution_name"
                                         type="text"
                                         placeholder="Nama instansi / institusi"
-                                        value={profileForm.data.institution_name}
-                                        onChange={(e) => profileForm.setData('institution_name', e.target.value)}
-                                        className={inputClass(profileForm.errors.institution_name)}
+                                        value={
+                                            profileForm.data.institution_name
+                                        }
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'institution_name',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className={inputClass(
+                                            profileForm.errors.institution_name,
+                                        )}
                                     />
                                     {profileForm.errors.institution_name && (
-                                        <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.institution_name}</p>
+                                        <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                            {
+                                                profileForm.errors
+                                                    .institution_name
+                                            }
+                                        </p>
                                     )}
                                 </div>
 
                                 <div className="grid gap-2 md:col-span-2">
-                                    <label htmlFor="address" className="text-xs font-semibold text-muted-foreground/70 pl-1 uppercase tracking-[0.03em]">
+                                    <label
+                                        htmlFor="address"
+                                        className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
+                                    >
                                         Alamat
                                     </label>
                                     <textarea
@@ -371,11 +597,18 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                         rows={3}
                                         placeholder="Alamat lengkap"
                                         value={profileForm.data.address}
-                                        onChange={(e) => profileForm.setData('address', e.target.value)}
-                                        className={`${inputClass(profileForm.errors.address)} resize-none`}
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'address',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className={`${inputClass(profileForm.errors.address, true)} resize-none`}
                                     />
                                     {profileForm.errors.address && (
-                                        <p className="text-sm font-medium text-destructive mt-1 pl-1">{profileForm.errors.address}</p>
+                                        <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                            {profileForm.errors.address}
+                                        </p>
                                     )}
                                 </div>
                             </div>
@@ -384,10 +617,14 @@ export default function VisitorProfile({ mustVerifyEmail, status, visitorProfile
                                 <button
                                     type="submit"
                                     disabled={profileForm.processing}
-                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-[48px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                                 >
-                                    {profileForm.processing && <Spinner className="w-4 h-4" />}
-                                    {profileForm.processing ? 'MENYIMPAN...' : 'SIMPAN DATA DIRI'}
+                                    {profileForm.processing && (
+                                        <Spinner className="h-4 w-4" />
+                                    )}
+                                    {profileForm.processing
+                                        ? 'MENYIMPAN...'
+                                        : 'SIMPAN DATA DIRI'}
                                 </button>
                             </div>
                         </form>

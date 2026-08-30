@@ -903,7 +903,7 @@ test('creating a staff user requires position_id when staff_id is not provided',
 
 test('creating a staff user with position_id persists staff profile with position relation', function () {
     $admin = umAdmin();
-    $position = Position::factory()->create(['name' => 'Pranata Komputer Ahli Muda', 'code' => 'PRAKOM']);
+    $position = Position::factory()->create(['name' => 'Pranata Komputer Ahli Muda']);
 
     $response = $this->actingAs($admin)->post(route('users.store'), [
         'name' => 'Pegawai Baru',
@@ -943,8 +943,8 @@ test('creating a registered visitor does not require position_id', function () {
 
 test('updating a staff user requires position_id and updates position relation', function () {
     $admin = umAdmin();
-    $position1 = Position::factory()->create(['name' => 'Jabatan A', 'code' => 'JAB-A']);
-    $position2 = Position::factory()->create(['name' => 'Jabatan B', 'code' => 'JAB-B']);
+    $position1 = Position::factory()->create(['name' => 'Jabatan A']);
+    $position2 = Position::factory()->create(['name' => 'Jabatan B']);
 
     $user = User::factory()->create();
     $user->assignRole(RoleName::STAFF->value);

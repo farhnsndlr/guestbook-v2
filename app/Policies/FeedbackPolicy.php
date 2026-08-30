@@ -35,6 +35,10 @@ class FeedbackPolicy
 
     public function viewAny(User $user): bool
     {
+        if ($user->hasRole(RoleName::FRONT_OFFICE->value)) {
+            return false;
+        }
+
         return $user->hasPermissionTo(PermissionName::FEEDBACK_VIEW->value);
     }
 
@@ -42,6 +46,10 @@ class FeedbackPolicy
     {
         if ($user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
             return $feedback->visit?->visitor?->user_id === $user->id;
+        }
+
+        if ($user->hasRole(RoleName::FRONT_OFFICE->value)) {
+            return false;
         }
 
         // Staff are isolated to feedback for their own assigned visits
@@ -59,7 +67,9 @@ class FeedbackPolicy
 
     public function delete(User $user, Feedback $feedback): bool
     {
-        if ($this->isStaffPortalUser($user) || $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+        if ($this->isStaffPortalUser($user)
+            || $user->hasRole(RoleName::REGISTERED_VISITOR->value)
+            || $user->hasRole(RoleName::FRONT_OFFICE->value)) {
             return false;
         }
 

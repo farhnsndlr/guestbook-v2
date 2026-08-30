@@ -70,7 +70,7 @@ test('authenticated front office on home page is redirected to front office dash
     $dashboardResponse->assertOk();
     $dashboardResponse->assertInertia(fn (Assert $page) => $page
         ->component('dashboard/index')
-        ->where('layout_variant', 'admin')
+        ->where('layout_variant', 'front_office')
     );
 });
 

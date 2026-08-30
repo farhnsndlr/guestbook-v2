@@ -80,8 +80,8 @@ class AppointmentPolicy
                 && $appointment->status === 'Pending';
         }
 
-        // Staff are isolated to their own assigned appointments
-        if ($this->isStaffPortalUser($user)) {
+        // Staff and Front Office cannot perform administrative edit on appointments
+        if ($this->isStaffPortalUser($user) || $user->hasRole(RoleName::FRONT_OFFICE->value)) {
             return false;
         }
 
@@ -91,10 +91,8 @@ class AppointmentPolicy
     /**
      * Cancellation of an appointment.
      *
-     * Registered Visitors may cancel their own Pending/Approved appointment
-     * (owner-based, mirroring the previous update()-driven cancel gate). Staff
-     * use approve, reject, and reschedule instead; other roles need the review
-     * permission.
+     * Registered Visitors may cancel their own Pending/Approved appointment.
+     * Staff and Front Office do not cancel; administrative cancel requires the review permission.
      */
     public function cancel(User $user, Appointment $appointment): bool
     {
@@ -103,7 +101,7 @@ class AppointmentPolicy
                 && in_array($appointment->status, ['Pending', 'Approved'], true);
         }
 
-        if ($this->isStaffPortalUser($user)) {
+        if ($this->isStaffPortalUser($user) || $user->hasRole(RoleName::FRONT_OFFICE->value)) {
             return false;
         }
 
@@ -114,12 +112,12 @@ class AppointmentPolicy
      * Assignment-letter mutation (upload/delete) on an appointment.
      *
      * Assignment letters belong to the administrative workflow. Registered
-     * Visitors and Staff may download visible letters, but never mutate them.
+     * Visitors, Front Office, and Staff may download visible letters, but never mutate them.
      */
     public function canManageLetter(User $user, Appointment $appointment): bool
     {
-        // Registered Visitors never manage assignment letters.
-        if ($user->hasRole('Registered Visitor')) {
+        // Registered Visitors and Front Office never manage assignment letters.
+        if ($user->hasRole('Registered Visitor') || $user->hasRole(RoleName::FRONT_OFFICE->value)) {
             return false;
         }
 
@@ -134,10 +132,8 @@ class AppointmentPolicy
     /**
      * Appointment response workflow (approve/reject).
      *
-     * Only users holding the APPOINTMENTS_REVIEW permission may run these
-     * actions. Registered Visitors never hold it, so owner status alone does
-     * not grant workflow authorization. Staff remain isolated to their own
-     * assigned appointments.
+     * Decision authority rests with the assigned Staff or Administrator.
+     * Front Office does not approve or reject appointments.
      */
     public function review(User $user, Appointment $appointment): bool
     {
@@ -146,11 +142,17 @@ class AppointmentPolicy
             return $this->isStaffOwner($user, $appointment);
         }
 
+        // Front Office cannot review (approve/reject) appointments
+        if ($user->hasRole(RoleName::FRONT_OFFICE->value)) {
+            return false;
+        }
+
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
 
     /**
      * Determine whether the user may reschedule an appointment.
+     * Decision authority rests with the assigned Staff or Administrator.
      */
     public function reschedule(User $user, Appointment $appointment): bool
     {
@@ -158,11 +160,16 @@ class AppointmentPolicy
             return $this->isStaffOwner($user, $appointment);
         }
 
+        // Front Office cannot reschedule appointments
+        if ($user->hasRole(RoleName::FRONT_OFFICE->value)) {
+            return false;
+        }
+
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_RESCHEDULE->value);
     }
 
     /**
-     * No-show is an administrative action, not a staff reception action.
+     * No-show can be marked by Administrator and Front Office as an operational action.
      */
     public function markNoShow(User $user, Appointment $appointment): bool
     {
@@ -170,7 +177,9 @@ class AppointmentPolicy
             return false;
         }
 
-        return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasRole(RoleName::FRONT_OFFICE->value)
+            || $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
 
     /**
@@ -183,8 +192,8 @@ class AppointmentPolicy
                 && $appointment->status === 'Pending';
         }
 
-        // Staff are isolated to their own assigned appointments
-        if ($this->isStaffPortalUser($user)) {
+        // Staff and Front Office cannot delete appointments
+        if ($this->isStaffPortalUser($user) || $user->hasRole(RoleName::FRONT_OFFICE->value)) {
             return false;
         }
 

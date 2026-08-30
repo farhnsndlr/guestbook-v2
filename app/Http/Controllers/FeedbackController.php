@@ -67,7 +67,7 @@ class FeedbackController extends Controller
                 'sort_by' => $filters['sort_by'] ?? 'submitted_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',
             ],
-            'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
+            'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
             'can' => [
                 // Delete is a per-model policy; a class-level answer would call
                 // FeedbackPolicy::delete without a model. Answer it from the same
@@ -98,7 +98,7 @@ class FeedbackController extends Controller
             'can' => [
                 'delete' => $user?->can('delete', $feedback) ?? false,
             ],
-            'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
+            'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 

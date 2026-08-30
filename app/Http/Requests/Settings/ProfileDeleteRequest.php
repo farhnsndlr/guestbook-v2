@@ -21,4 +21,17 @@ class ProfileDeleteRequest extends FormRequest
             'password' => $this->currentPasswordRules(),
         ];
     }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'password.required' => 'Kata sandi wajib diisi untuk mengonfirmasi penghapusan akun.',
+            'password.current_password' => 'Kata sandi yang Anda masukkan salah.',
+        ];
+    }
 }

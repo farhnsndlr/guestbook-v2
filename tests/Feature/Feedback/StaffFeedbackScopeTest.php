@@ -191,15 +191,12 @@ test('feedback for appointment-derived visit is scoped to the assigned staff', f
     $this->actingAs($userA)->get(route('feedback.show', $feedbackApptB))->assertForbidden();
 });
 
-test('front office retains global feedback access', function () {
+test('front office cannot access global feedback list or detail', function () {
     [, , $feedbackA, $feedbackB] = staffScopeSetup();
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
 
-    $response = $this->actingAs($fo)->get(route('feedback.index'));
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->has('feedback.data', 2));
-
-    $this->actingAs($fo)->get(route('feedback.show', $feedbackA))->assertOk();
-    $this->actingAs($fo)->get(route('feedback.show', $feedbackB))->assertOk();
+    $this->actingAs($fo)->get(route('feedback.index'))->assertForbidden();
+    $this->actingAs($fo)->get(route('feedback.show', $feedbackA))->assertForbidden();
+    $this->actingAs($fo)->get(route('feedback.show', $feedbackB))->assertForbidden();
 });

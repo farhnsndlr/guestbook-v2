@@ -54,7 +54,7 @@ type Props = {
         create_visit: boolean;
     };
     staff_profile_linked: boolean;
-    layout_variant: 'admin' | 'staff';
+    layout_variant: 'admin' | 'staff' | 'front_office';
 };
 
 type DashboardPageProps = Props & {
@@ -786,64 +786,66 @@ export default function Dashboard({
                     </>
                 )}
 
-                {/* Feedback */}
-                <SectionCard
-                    title="Feedback Terbaru"
-                    action={
-                        <Link
-                            href={feedbackIndex().url}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                        >
-                            Lihat
-                            <ArrowRight className="h-3 w-3" />
-                        </Link>
-                    }
-                >
-                    {latestFeedback.length === 0 ? (
-                        <EmptyState title="Belum Ada Feedback" icon={MessageSquare} />
-                    ) : (
-                        <div className="space-y-2">
-                            {latestFeedback.map((feedback) => (
-                                <Link
-                                    key={feedback.id}
-                                    href={showFeedback({ feedback: feedback.id }).url}
-                                    className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"
-                                >
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <p className="truncate text-sm font-medium text-foreground">
-                                                {feedback.visit?.visitor?.name ?? '-'}
-                                            </p>
-                                            <div className="flex items-center gap-1 text-amber-400" aria-label={`Rating ${feedback.rating} dari 5`}>
-                                                <span className="flex gap-0.5" aria-hidden="true">
-                                                    {Array.from({ length: 5 }, (_, index) => (
-                                                        <Star
-                                                            key={index}
-                                                            className={cn(
-                                                                'h-2.5 w-2.5',
-                                                                index < feedback.rating ? 'fill-current' : 'text-muted-foreground/20',
-                                                            )}
-                                                        />
-                                                    ))}
-                                                </span>
-                                                <span className="text-xs text-muted-foreground">{feedback.rating}/5</span>
+                {/* Feedback (Admin and Staff only, hidden for Front Office) */}
+                {layout_variant !== 'front_office' && (
+                    <SectionCard
+                        title="Feedback Terbaru"
+                        action={
+                            <Link
+                                href={feedbackIndex().url}
+                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                            >
+                                Lihat
+                                <ArrowRight className="h-3 w-3" />
+                            </Link>
+                        }
+                    >
+                        {latestFeedback.length === 0 ? (
+                            <EmptyState title="Belum Ada Feedback" icon={MessageSquare} />
+                        ) : (
+                            <div className="space-y-2">
+                                {latestFeedback.map((feedback) => (
+                                    <Link
+                                        key={feedback.id}
+                                        href={showFeedback({ feedback: feedback.id }).url}
+                                        className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="truncate text-sm font-medium text-foreground">
+                                                    {feedback.visit?.visitor?.name ?? '-'}
+                                                </p>
+                                                <div className="flex items-center gap-1 text-amber-400" aria-label={`Rating ${feedback.rating} dari 5`}>
+                                                    <span className="flex gap-0.5" aria-hidden="true">
+                                                        {Array.from({ length: 5 }, (_, index) => (
+                                                            <Star
+                                                                key={index}
+                                                                className={cn(
+                                                                    'h-2.5 w-2.5',
+                                                                    index < feedback.rating ? 'fill-current' : 'text-muted-foreground/20',
+                                                                )}
+                                                            />
+                                                        ))}
+                                                    </span>
+                                                    <span className="text-xs text-muted-foreground">{feedback.rating}/5</span>
+                                                </div>
                                             </div>
+                                            <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                                                {feedback.comment || 'Tanpa komentar'}
+                                            </p>
                                         </div>
-                                        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                                            {feedback.comment || 'Tanpa komentar'}
-                                        </p>
-                                    </div>
-                                    <span className="shrink-0 text-xs text-muted-foreground/70">
-                                        {formatDateTime(feedback.submitted_at, {
-                                             day: 'numeric',
-                                             month: 'short',
-                                        })}
-                                    </span>
-                                </Link>
-                            ))}
-                        </div>
-                    )}
-                </SectionCard>
+                                        <span className="shrink-0 text-xs text-muted-foreground/70">
+                                            {formatDateTime(feedback.submitted_at, {
+                                                 day: 'numeric',
+                                                 month: 'short',
+                                            })}
+                                        </span>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </SectionCard>
+                )}
                 </>
                 )}
             </div>

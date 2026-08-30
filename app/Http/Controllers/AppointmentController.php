@@ -87,7 +87,7 @@ class AppointmentController extends Controller
                 'update' => ! $isStaffPortal && ($request->user()?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false),
                 'delete' => ! $isStaffPortal && ($request->user()?->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value) ?? false),
             ],
-            'layout_variant' => $isStaffPortal ? 'staff' : 'admin',
+            'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -102,7 +102,7 @@ class AppointmentController extends Controller
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
-            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -154,12 +154,10 @@ class AppointmentController extends Controller
         );
     }
 
-    /**
-     * Show the form for creating a new resource as a visitor.
-     */
     public function createVisitor(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+
         if (! $user) {
             return redirect()->route('login');
         }
@@ -168,21 +166,22 @@ class AppointmentController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $this->authorize('create', Appointment::class);
+        // Unlinked registered visitor fails with 403 (policy requirement)
+        abort_unless($user->visitor !== null, 403);
 
         $visitor = $user->visitor;
 
-        // Block incomplete profiles from reaching the appointment form
-        if (! $visitor || ! $visitor->isProfileComplete()) {
+        // Incomplete profile blocks appointment booking; redirect to profile
+        if (! $visitor->isProfileComplete()) {
             return redirect()
                 ->route('profile.edit')
-                ->with('error', 'Lengkapi data diri Anda terlebih dahulu sebelum mengajukan janji temu.');
+                ->with('error', 'Lengkapi data diri Anda terlebih dahulu sebelum membuat janji temu.');
         }
 
-        return Inertia::render('appointments/create-visitor', [
+        return Inertia::render('appointments/visitor/create', [
+            'visitor' => $visitor,
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
-            'visitor' => $visitor,
         ]);
     }
 
@@ -193,7 +192,7 @@ class AppointmentController extends Controller
     {
         $this->authorize('view', $appointment);
 
-        $appointment->load(['visitor', 'staff', 'service', 'logs.actor', 'assignmentLetter']);
+        $appointment->load(['visitor', 'service', 'staff', 'assignmentLetter', 'logs.actor']);
 
         $user = $request->user();
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
@@ -237,7 +236,7 @@ class AppointmentController extends Controller
             'appointment' => $appointment,
             'transitions' => $transitions,
             'can' => $can,
-            'layout_variant' => $isStaffPortal ? 'staff' : 'admin',
+            'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -267,7 +266,7 @@ class AppointmentController extends Controller
             'appointment' => $appointment,
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
-            'layout_variant' => $user?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 

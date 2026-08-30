@@ -51,17 +51,25 @@ test('front office officer has correct permissions and cannot manage system conf
     expect($frontOffice->can(PermissionName::VISITORS_EDIT->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::VERIFICATION_VIEW->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::VERIFICATION_VERIFY->value))->toBeTrue();
-    expect($frontOffice->can(PermissionName::VISITOR_SERVICE_MANAGE->value))->toBeFalse();
+    expect($frontOffice->can(PermissionName::VISITOR_SERVICE_MANAGE->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::VISITOR_SERVICE_CHECK_IN->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::APPOINTMENTS_VIEW->value))->toBeTrue();
-    expect($frontOffice->can(PermissionName::FEEDBACK_VIEW->value))->toBeTrue();
+    expect($frontOffice->can(PermissionName::APPOINTMENTS_CREATE->value))->toBeTrue();
+    expect($frontOffice->can(PermissionName::FEEDBACK_CREATE->value))->toBeTrue();
     expect($frontOffice->can(PermissionName::DASHBOARD_VIEW->value))->toBeTrue();
 
     // Forbidden permissions
+    expect($frontOffice->can(PermissionName::APPOINTMENTS_REVIEW->value))->toBeFalse();
+    expect($frontOffice->can(PermissionName::APPOINTMENTS_RESCHEDULE->value))->toBeFalse();
     expect($frontOffice->can(PermissionName::USERS_CREATE->value))->toBeFalse();
+    expect($frontOffice->can(PermissionName::USERS_VIEW->value))->toBeFalse();
+    expect($frontOffice->can(PermissionName::USERS_EDIT->value))->toBeFalse();
+    expect($frontOffice->can(PermissionName::USERS_DELETE->value))->toBeFalse();
     expect($frontOffice->can(PermissionName::ROLES_MANAGE->value))->toBeFalse();
     expect($frontOffice->can(PermissionName::SETTINGS_MANAGE->value))->toBeFalse();
     expect($frontOffice->can(PermissionName::MASTER_DATA_MANAGE->value))->toBeFalse();
+    expect($frontOffice->can(PermissionName::MASTER_DATA_VIEW->value))->toBeFalse();
+    expect($frontOffice->can(PermissionName::FEEDBACK_VIEW->value))->toBeFalse();
 });
 
 test('staff has correct permissions for reviewing appointments and receiving visitors', function () {

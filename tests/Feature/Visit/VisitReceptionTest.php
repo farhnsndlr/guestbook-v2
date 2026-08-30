@@ -62,18 +62,18 @@ test('front office can move a visit to waiting', function () {
     expect($visit->fresh()->visit_status)->toBe('Waiting');
 });
 
-test('front office cannot start service on a visit', function () {
+test('front office can start service on a visit', function () {
     [$visit] = foVisitSetup('Waiting');
 
-    $this->actingAs(foUser())->post(route('visits.start-service', $visit))->assertForbidden();
-    expect($visit->fresh()->visit_status)->toBe('Waiting');
+    $this->actingAs(foUser())->post(route('visits.start-service', $visit))->assertSessionHas('success');
+    expect($visit->fresh()->visit_status)->toBe('In Service');
 });
 
-test('front office cannot complete a visit', function () {
+test('front office can complete a visit', function () {
     [$visit] = foVisitSetup('In Service');
 
-    $this->actingAs(foUser())->post(route('visits.complete', $visit))->assertForbidden();
-    expect($visit->fresh()->visit_status)->toBe('In Service');
+    $this->actingAs(foUser())->post(route('visits.complete', $visit))->assertSessionHas('success');
+    expect($visit->fresh()->visit_status)->toBe('Completed');
 });
 
 test('front office cannot edit a visit', function () {

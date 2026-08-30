@@ -29,8 +29,9 @@ type Props = {
     /**
      * 'admin' → Portal Admin branding, admin nav order.
      * 'staff' → Portal Staff branding, operational-first nav order.
+     * 'front_office' → Portal Front Office branding, front office operational nav order.
      */
-    variant?: 'admin' | 'staff';
+    variant?: 'admin' | 'staff' | 'front_office';
 };
 
 type NavigationItem = {
@@ -47,6 +48,13 @@ const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
+const frontOfficePrimaryNavigation: NavigationItem[] = [
+    { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
+    { href: '/visitors', icon: Users, label: 'Pengunjung' },
+    { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
+    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
+];
+
 // Staff is an operational workspace: appointments and visits lead, the rest follow.
 const staffPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
@@ -59,10 +67,16 @@ const secondaryNavigation: NavigationItem[] = [
     { href: editProfile().url, icon: UserCircle, label: 'Profil' },
 ];
 
-const brand = (variant: 'admin' | 'staff') =>
-    variant === 'staff'
-        ? { portal: 'Portal Staff', mobileMenu: 'Menu Staff' }
-        : { portal: 'Portal Admin', mobileMenu: 'Menu Admin' };
+const brand = (variant: 'admin' | 'staff' | 'front_office') => {
+    switch (variant) {
+        case 'staff':
+            return { portal: 'Portal Staff', mobileMenu: 'Menu Staff' };
+        case 'front_office':
+            return { portal: 'Portal Front Office', mobileMenu: 'Menu Front Office' };
+        default:
+            return { portal: 'Portal Admin', mobileMenu: 'Menu Admin' };
+    }
+};
 
 export default function AdminDashboardLayout({
     children,
@@ -89,7 +103,11 @@ export default function AdminDashboardLayout({
     const { post: logoutPost, processing: logoutProcessing } = useForm();
 
     const primaryNavigation =
-        variant === 'staff' ? staffPrimaryNavigation : adminPrimaryNavigation;
+        variant === 'staff'
+            ? staffPrimaryNavigation
+            : variant === 'front_office'
+              ? frontOfficePrimaryNavigation
+              : adminPrimaryNavigation;
     const branding = brand(variant);
     const hasUnreadNotifications = (auth.notifications?.unread_count ?? 0) > 0;
 

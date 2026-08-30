@@ -9,6 +9,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import DeleteUser from '@/components/delete-user';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { update as updateVisitorProfile } from '@/routes/profile/visitor';
 import { send } from '@/routes/verification';
@@ -725,6 +726,8 @@ export default function VisitorProfile({
                             </div>
                         </form>
                     </div>
+
+                    <DeleteUser />
                 </div>
             </div>
         </VisitorDashboardLayout>

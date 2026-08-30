@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -235,6 +236,12 @@ class UserManagementController extends Controller
      */
     public function updateRole(Request $request, User $user): RedirectResponse
     {
+        abort_unless(
+            $request->user()?->hasRole(RoleName::ADMINISTRATOR->value)
+            || ($request->user()?->hasPermissionTo(PermissionName::ROLES_MANAGE->value) ?? false),
+            403
+        );
+
         $this->authorize('update', $user);
 
         $validated = $request->validate([

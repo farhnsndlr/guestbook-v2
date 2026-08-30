@@ -51,7 +51,7 @@ class VisitorController extends Controller
                 'delete' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_DELETE->value) ?? false,
                 'viewIdentity' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false,
             ],
-            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -63,7 +63,7 @@ class VisitorController extends Controller
         $this->authorize('create', Visitor::class);
 
         return Inertia::render('visitors/create', [
-            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -155,6 +155,7 @@ class VisitorController extends Controller
                 // on the directory and must not see NIK/NUPTK.
                 'viewIdentity' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false,
             ],
+            'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -167,7 +168,7 @@ class VisitorController extends Controller
 
         return Inertia::render('visitors/edit', [
             'visitor' => $visitor,
-            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 

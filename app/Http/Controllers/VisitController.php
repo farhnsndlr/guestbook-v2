@@ -69,7 +69,7 @@ class VisitController extends Controller
                 // capability is per-visit and only meaningful on the detail page
                 // (visits/show gates the workflow strip on can('reception')).
             ],
-            'layout_variant' => $isStaffPortal ? 'staff' : 'admin',
+            'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -81,7 +81,7 @@ class VisitController extends Controller
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
-            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -147,7 +147,7 @@ class VisitController extends Controller
                 'service' => $request->user()?->can('service', $visit) ?? false,
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
             ],
-            'layout_variant' => $isStaffPortal ? 'staff' : 'admin',
+            'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 
@@ -159,7 +159,7 @@ class VisitController extends Controller
             'visit' => $visit,
             'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
-            'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
+            'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 

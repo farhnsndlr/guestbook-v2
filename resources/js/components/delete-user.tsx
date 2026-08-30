@@ -1,119 +1,140 @@
-import { Form } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useForm } from '@inertiajs/react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
+    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 
 export default function DeleteUser() {
+    const [isOpen, setIsOpen] = useState(false);
     const passwordInput = useRef<HTMLInputElement>(null);
 
+    const {
+        data,
+        setData,
+        delete: destroy,
+        processing,
+        reset,
+        errors,
+        clearErrors,
+    } = useForm({
+        password: '',
+    });
+
+    const handleDeleteUser = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        destroy(ProfileController.destroy().url, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setIsOpen(false);
+                reset();
+            },
+            onError: () => {
+                passwordInput.current?.focus();
+            },
+        });
+    };
+
+    const handleOpenChange = (open: boolean) => {
+        setIsOpen(open);
+        if (!open) {
+            reset();
+            clearErrors();
+        }
+    };
+
     return (
-        <div className="rounded-xl border border-red-200/60 bg-red-50/60 p-5 neo-sunken">
-            <h2 className="text-sm font-semibold text-red-700">
-                Hapus Akun
-            </h2>
-            <p className="mt-1 text-sm text-red-600/80">
-                Hapus akun beserta seluruh datanya. Tindakan ini tidak dapat
-                dibatalkan.
-            </p>
-            <div className="mt-4">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">
-                        Please proceed with caution, this cannot be undone.
+        <section className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 neo-raised sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                    <h2 className="text-base font-semibold text-destructive">
+                        Hapus Akun
+                    </h2>
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                        Menghapus akun beserta seluruh data terkait. Tindakan ini tidak dapat dibatalkan.
                     </p>
                 </div>
 
-                <Dialog>
+                <Dialog open={isOpen} onOpenChange={handleOpenChange}>
                     <DialogTrigger asChild>
                         <Button
                             variant="destructive"
                             data-test="delete-user-button"
+                            className="shrink-0 font-semibold"
                         >
+                            <Trash2 className="mr-1.5 h-4 w-4" />
                             Hapus Akun
                         </Button>
                     </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>
-                            Yakin ingin menghapus akun Anda?
-                        </DialogTitle>
-                        <DialogDescription>
-                            Akun beserta seluruh datanya akan dihapus permanen.
-                            Masukkan password Anda untuk mengonfirmasi.
-                        </DialogDescription>
 
-                        <Form
-                            {...ProfileController.destroy.form()}
-                            options={{
-                                preserveScroll: true,
-                            }}
-                            onError={() => passwordInput.current?.focus()}
-                            resetOnSuccess
-                            className="space-y-6"
-                        >
-                            {({ resetAndClearErrors, processing, errors }) => (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label
-                                            htmlFor="password"
-                                            className="sr-only"
-                                        >
-                                            Password
-                                        </Label>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <form onSubmit={handleDeleteUser} className="space-y-4">
+                            <DialogHeader>
+                                <DialogTitle className="text-base font-semibold text-destructive flex items-center gap-2">
+                                    <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
+                                    Konfirmasi Hapus Akun
+                                </DialogTitle>
+                                <DialogDescription className="text-xs text-muted-foreground leading-relaxed pt-1">
+                                    Penghapusan akun bersifat permanen. Seluruh data yang terkait dengan akun Anda akan dihapus dan tidak dapat dipulihkan. Masukkan kata sandi akun Anda untuk mengonfirmasi.
+                                </DialogDescription>
+                            </DialogHeader>
 
-                                        <PasswordInput
-                                            id="password"
-                                            name="password"
-                                            ref={passwordInput}
-                                            placeholder="Password"
-                                            autoComplete="current-password"
-                                        />
+                            <div className="space-y-2 py-1">
+                                <Label htmlFor="delete-password" className="text-xs font-semibold text-foreground">
+                                    Kata Sandi <span className="text-destructive">*</span>
+                                </Label>
+                                <PasswordInput
+                                    id="delete-password"
+                                    name="password"
+                                    ref={passwordInput}
+                                    value={data.password}
+                                    onChange={(e) => setData('password', e.target.value)}
+                                    placeholder="Masukkan kata sandi akun"
+                                    autoComplete="current-password"
+                                    className="h-10 w-full rounded-lg border border-border bg-background text-sm"
+                                />
+                                <InputError message={errors.password} />
+                            </div>
 
-                                        <InputError message={errors.password} />
-                                    </div>
-
-                                    <DialogFooter className="gap-2">
-                                        <DialogClose asChild>
-                                            <Button
-                                                variant="secondary"
-                                                onClick={() =>
-                                                    resetAndClearErrors()
-                                                }
-                                            >
-                                                Batal
-                                            </Button>
-                                        </DialogClose>
-
-                                        <Button
-                                            variant="destructive"
-                                            disabled={processing}
-                                            asChild
-                                        >
-                                            <button
-                                                type="submit"
-                                                data-test="confirm-delete-user-button"
-                                            >
-                                                Hapus Akun
-                                            </button>
-                                        </Button>
-                                    </DialogFooter>
-                                </>
-                            )}
-                        </Form>
+                            <DialogFooter className="gap-2 pt-2 sm:justify-end">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => handleOpenChange(false)}
+                                    disabled={processing}
+                                    className="h-9 px-4 text-xs font-medium"
+                                >
+                                    Batal
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    variant="destructive"
+                                    disabled={processing}
+                                    data-test="confirm-delete-user-button"
+                                    className="h-9 px-4 text-xs font-semibold"
+                                >
+                                    {processing && <Spinner className="mr-1.5 h-3.5 w-3.5" />}
+                                    {processing ? 'Menghapus...' : 'Hapus Akun Secara Permanen'}
+                                </Button>
+                            </DialogFooter>
+                        </form>
                     </DialogContent>
                 </Dialog>
             </div>
-        </div>
+        </section>
     );
 }
+

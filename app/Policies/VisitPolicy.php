@@ -57,30 +57,35 @@ class VisitPolicy
     /**
      * Reception-stage operations (verify / check-in / waiting).
      *
-     * Front Office performs the reception workflow; the service-stage
-     * workflow (start-service / complete) stays with the assigned Staff.
+     * Front Office and Administrator perform reception globally;
+     * Staff are isolated to their own assigned visits.
      */
     public function reception(User $user, Visit $visit): bool
     {
-        // Staff service role does not run reception on other staff's visits.
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $visit);
         }
 
-        return $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_CHECK_IN->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasRole(RoleName::FRONT_OFFICE->value)
+            || $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_CHECK_IN->value);
     }
 
     public function update(User $user, Visit $visit): bool
     {
-        if ($this->isStaffPortalUser($user)) {
+        if ($this->isStaffPortalUser($user) || $user->hasRole(RoleName::FRONT_OFFICE->value)) {
             return false;
         }
 
-        return $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_MANAGE->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_MANAGE->value);
     }
 
     /**
      * Service-stage operations (start service / complete).
+     *
+     * Front Office and Administrator perform service operations globally;
+     * Staff are isolated to their own assigned visits.
      */
     public function service(User $user, Visit $visit): bool
     {
@@ -88,16 +93,19 @@ class VisitPolicy
             return $this->isStaffOwner($user, $visit);
         }
 
-        return $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_MANAGE->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasRole(RoleName::FRONT_OFFICE->value)
+            || $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_MANAGE->value);
     }
 
     public function delete(User $user, Visit $visit): bool
     {
-        // Staff never delete visits; deletion is a back-office capability only.
-        if ($this->isStaffPortalUser($user)) {
+        // Staff and Front Office never delete visits; deletion is an administrator capability only.
+        if ($this->isStaffPortalUser($user) || $user->hasRole(RoleName::FRONT_OFFICE->value)) {
             return false;
         }
 
-        return $user->hasPermissionTo(PermissionName::VISITORS_DELETE->value);
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::VISITORS_DELETE->value);
     }
 }

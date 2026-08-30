@@ -370,7 +370,7 @@ test('front office receives global dashboard data', function () {
         ->where('summary.rejected', 0)
         ->has('latestAppointments', 2)
         ->has('latestVisits', 2)
-        ->has('latestFeedback', 2)
+        ->has('latestFeedback', 0)
         ->missing('feedbackByTeam'),
     );
 });

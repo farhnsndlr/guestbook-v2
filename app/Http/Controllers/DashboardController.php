@@ -62,19 +62,24 @@ class DashboardController extends Controller
             ]);
         }
 
+        $layoutVariant = match (true) {
+            $user->hasRole(RoleName::STAFF->value) => 'staff',
+            $user->hasRole(RoleName::FRONT_OFFICE->value) => 'front_office',
+            default => 'admin',
+        };
+
         $dashboardProps = [
             'summary' => $this->dashboard->summary($user),
             'latestAppointments' => $this->dashboard->latestAppointments($user),
             'latestVisits' => $this->dashboard->latestVisits($user),
-            'latestFeedback' => $this->dashboard->latestFeedback($user),
+            'latestFeedback' => $user->hasRole(RoleName::FRONT_OFFICE->value)
+                ? collect()
+                : $this->dashboard->latestFeedback($user),
             'can' => [
                 'create_visit' => $request->user()?->can('create', Visit::class) ?? false,
             ],
             'staff_profile_linked' => $this->staffProfileLinked($user),
-            // Sidebar variant is a layout concern, chosen by the backend so React
-            // never branches on role. Only the Staff role gets the operational
-            // staff sidebar; everyone else keeps the admin one.
-            'layout_variant' => $user->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
+            'layout_variant' => $layoutVariant,
         ];
 
         if ($user->hasRole(RoleName::ADMINISTRATOR->value)) {
@@ -121,6 +126,10 @@ class DashboardController extends Controller
     private function staffProfileLinked(?User $user): bool
     {
         if (! $user || ! $user->hasRole(RoleName::STAFF->value)) {
+            return true;
+        }
+
+        if ($user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value])) {
             return true;
         }
 

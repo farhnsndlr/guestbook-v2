@@ -123,13 +123,13 @@ class DashboardService
     public function visitCapabilities(User $user, Visit $visit): array
     {
         $canReception = $user->can('reception', $visit);
-        $canUpdate = $user->can('update', $visit);
+        $canService = $user->can('service', $visit);
 
         return [
             'can_verify' => $canReception && $visit->visit_status === 'Created',
             'can_check_in' => $canReception && $visit->visit_status === 'Verified',
-            'can_start_service' => $canUpdate && $visit->visit_status === 'Waiting',
-            'can_complete' => $canUpdate && $visit->visit_status === 'In Service',
+            'can_start_service' => $canService && $visit->visit_status === 'Waiting',
+            'can_complete' => $canService && $visit->visit_status === 'In Service',
         ];
     }
 

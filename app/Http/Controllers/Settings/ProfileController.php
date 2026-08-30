@@ -35,7 +35,7 @@ class ProfileController extends Controller
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
-            'layout_variant' => $user->hasRole(RoleName::STAFF->value) ? 'staff' : 'admin',
+            'layout_variant' => $user->hasRole(RoleName::STAFF->value) ? 'staff' : ($user->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
 

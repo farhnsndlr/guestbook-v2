@@ -1,14 +1,13 @@
-import { Form, Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
+import { Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useEmailValidation } from '@/hooks/use-email-validation';
-import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Spinner } from '@/components/ui/spinner';
+import { useEmailValidation } from '@/hooks/use-email-validation';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
-import { Check } from 'lucide-react';
 
 type Props = {
     status?: string;
@@ -16,18 +15,23 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, clearErrors } = useForm({
         email: '',
         password: '',
         remember: false,
     });
 
     const [emailFocused, setEmailFocused] = useState(false);
-    const { emailError, isEmailValid, setEmailTouched } = useEmailValidation(data.email, errors.email);
+    const { emailError, setEmailTouched } = useEmailValidation(data.email, errors.email);
     const [passwordFocused, setPasswordFocused] = useState(false);
 
     // Form validity for disabled button state
-    const isFormValid = isEmailValid && data.password !== '';
+    const isFormValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()) && data.password !== '';
+
+    const updateCredential = (field: 'email' | 'password', value: string) => {
+        setData(field, value);
+        clearErrors('email', 'password');
+    };
 
     // Translate common backend errors to Indonesian while avoiding sensitive detail exposure
     const translatedErrors = useMemo(() => {
@@ -68,7 +72,7 @@ export default function Login({ status, canResetPassword }: Props) {
         }
 
         return result;
-    }, [errors]);
+    }, [emailError, errors]);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -107,9 +111,12 @@ export default function Login({ status, canResetPassword }: Props) {
                                 tabIndex={1}
                                 autoComplete="email"
                                 value={data.email}
-                                onChange={(e) => setData('email', e.target.value)}
+                                onChange={(e) => updateCredential('email', e.target.value)}
                                 onFocus={() => setEmailFocused(true)}
-                                onBlur={() => { setEmailFocused(false); setEmailTouched(); }}
+                                onBlur={() => {
+                                    setEmailFocused(false);
+                                    setEmailTouched();
+                                }}
                                 className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${emailError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={emailError ? 'true' : 'false'}
                                 aria-describedby={emailError ? 'email-error' : undefined}
@@ -141,7 +148,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 tabIndex={2}
                                 autoComplete="current-password"
                                 value={data.password}
-                                onChange={(e) => setData('password', e.target.value)}
+                                onChange={(e) => updateCredential('password', e.target.value)}
                                 onFocus={() => setPasswordFocused(true)}
                                 onBlur={() => setPasswordFocused(false)}
                                 className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-ring transition-all ${translatedErrors.password ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}

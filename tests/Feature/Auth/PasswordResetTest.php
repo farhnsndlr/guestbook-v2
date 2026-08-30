@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -49,7 +50,12 @@ test('password can be reset with valid token', function () {
     $this->post(route('password.email'), ['email' => $user->email]);
 
     Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
-        $response = $this->post(route('password.update'), [
+        $resetUrl = route('password.reset', [
+            'token' => $notification->token,
+            'email' => $user->email,
+        ]);
+
+        $response = $this->from($resetUrl)->post(route('password.update'), [
             'token' => $notification->token,
             'email' => $user->email,
             'password' => 'password',
@@ -58,7 +64,8 @@ test('password can be reset with valid token', function () {
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('login'));
+            ->assertSessionHas('status', trans(Password::PASSWORD_RESET))
+            ->assertRedirect($resetUrl);
 
         return true;
     });

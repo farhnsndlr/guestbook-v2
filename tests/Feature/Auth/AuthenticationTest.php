@@ -189,7 +189,7 @@ test('registered visitor login redirects to dashboard and receives visitor dashb
     $response->assertInertia(fn ($page) => $page->component('dashboard/visitor'));
 });
 
-test('registered visitor login keeps visitor appointment intended url', function () {
+test('registered visitor login redirects to visitor dashboard instead of janji-temu', function () {
     $user = User::factory()->create();
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);
     Visitor::factory()->create(['user_id' => $user->id]);
@@ -205,8 +205,8 @@ test('registered visitor login keeps visitor appointment intended url', function
     ]);
 
     $this->assertAuthenticatedAs($user);
-    $response->assertRedirect(url('/janji-temu'));
-    $this->get('/janji-temu')->assertOk();
+    $response->assertRedirect('/dashboard');
+    $this->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page->component('dashboard/visitor'));
 });
 
 test('intended url survives authentication', function () {

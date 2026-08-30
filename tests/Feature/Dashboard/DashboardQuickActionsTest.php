@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Carbon\Carbon;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -242,7 +243,7 @@ test('staff can reschedule own pending appointment through existing endpoint', f
         'status' => 'Pending',
     ]);
 
-    $newSchedule = now()->addDays(5)->format('Y-m-d\TH:i');
+    $newSchedule = now()->next(Carbon::TUESDAY)->setTime(10, 0)->format('Y-m-d\TH:i');
 
     $this->actingAs($user)
         ->post(route('appointments.reschedule', $appointment), ['scheduled_at' => $newSchedule])
@@ -273,7 +274,7 @@ test('staff cannot reschedule appointment belonging to another staff', function 
     ]);
 
     $this->actingAs($user)
-        ->post(route('appointments.reschedule', $appointment), ['scheduled_at' => now()->addDays(5)->format('Y-m-d\TH:i')])
+        ->post(route('appointments.reschedule', $appointment), ['scheduled_at' => now()->next(Carbon::TUESDAY)->setTime(10, 0)->format('Y-m-d\TH:i')])
         ->assertForbidden();
 
     expect($appointment->fresh()->scheduled_at->format('Y-m-d\TH:i'))->toBe($appointment->scheduled_at->format('Y-m-d\TH:i'));
@@ -330,7 +331,7 @@ test('reschedule marks related notification read and updates unread count', func
     ]);
 
     $this->actingAs($user)
-        ->post(route('appointments.reschedule', $appointment), ['scheduled_at' => now()->addDays(5)->format('Y-m-d\TH:i')])
+        ->post(route('appointments.reschedule', $appointment), ['scheduled_at' => now()->next(Carbon::TUESDAY)->setTime(10, 0)->format('Y-m-d\TH:i')])
         ->assertRedirect();
 
     expect($notification->fresh()->read_at)->not->toBeNull()

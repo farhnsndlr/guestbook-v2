@@ -33,11 +33,13 @@ function mockSocialiteUser(
     Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 }
 
-test('google redirect route initiates OAuth redirect', function () {
+test('google redirect route initiates OAuth redirect with correct redirect uri', function () {
     $response = $this->get(route('auth.google'));
 
     $response->assertRedirect();
-    expect($response->headers->get('Location'))->toContain('accounts.google.com');
+    $location = (string) $response->headers->get('Location');
+    expect($location)->toContain('accounts.google.com')
+        ->and($location)->toContain('redirect_uri='.urlencode(config('services.google.redirect')));
 });
 
 test('existing social account can authenticate successfully', function () {

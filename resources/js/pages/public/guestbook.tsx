@@ -395,22 +395,28 @@ export default function GuestbookCreate({
                                         Nama Lengkap <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
                                             mergedErrors.nama_lengkap
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="nama_lengkap"
                                         name="nama_lengkap"
                                         type="text"
+                                        placeholder="Masukkan nama lengkap"
                                         value={data.nama_lengkap}
+                                        aria-invalid={Boolean(mergedErrors.nama_lengkap)}
+                                        aria-describedby={mergedErrors.nama_lengkap ? 'nama_lengkap-error' : undefined}
                                         onChange={(e) => {
                                             clearFieldError('nama_lengkap');
                                             setData('nama_lengkap', e.target.value);
                                         }}
                                     />
                                     {mergedErrors.nama_lengkap && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.nama_lengkap}</span>
+                                        <span id="nama_lengkap-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.nama_lengkap}
+                                        </span>
                                     )}
                                 </div>
 
@@ -420,14 +426,16 @@ export default function GuestbookCreate({
                                         Jenis Kelamin <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <select
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 ${
                                             mergedErrors.jenis_kelamin
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="jenis_kelamin"
                                         name="jenis_kelamin"
                                         value={data.jenis_kelamin}
+                                        aria-invalid={Boolean(mergedErrors.jenis_kelamin)}
+                                        aria-describedby={mergedErrors.jenis_kelamin ? 'jenis_kelamin-error' : undefined}
                                         onChange={(e) => {
                                             clearFieldError('jenis_kelamin');
                                             setData('jenis_kelamin', e.target.value);
@@ -438,7 +446,10 @@ export default function GuestbookCreate({
                                         <option value="P">Perempuan</option>
                                     </select>
                                     {mergedErrors.jenis_kelamin && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.jenis_kelamin}</span>
+                                        <span id="jenis_kelamin-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.jenis_kelamin}
+                                        </span>
                                     )}
                                 </div>
 
@@ -448,22 +459,28 @@ export default function GuestbookCreate({
                                         Alamat Tempat Tinggal <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <textarea
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg p-3 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
                                             mergedErrors.alamat
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="alamat"
                                         name="alamat"
                                         rows={2}
+                                        placeholder="Masukkan alamat tempat tinggal..."
                                         value={data.alamat}
+                                        aria-invalid={Boolean(mergedErrors.alamat)}
+                                        aria-describedby={mergedErrors.alamat ? 'alamat-error' : undefined}
                                         onChange={(e) => {
                                             clearFieldError('alamat');
                                             setData('alamat', e.target.value);
                                         }}
                                     />
                                     {mergedErrors.alamat && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.alamat}</span>
+                                        <span id="alamat-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.alamat}
+                                        </span>
                                     )}
                                 </div>
 
@@ -473,25 +490,36 @@ export default function GuestbookCreate({
                                         Jenis Identitas <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <select
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 ${
                                             mergedErrors.jenis_identitas
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="jenis_identitas"
                                         name="jenis_identitas"
                                         value={data.jenis_identitas}
+                                        aria-invalid={Boolean(mergedErrors.jenis_identitas)}
+                                        aria-describedby={mergedErrors.jenis_identitas ? 'jenis_identitas-error' : undefined}
                                         onChange={(e) => {
+                                            const val = e.target.value;
                                             clearFieldError('jenis_identitas');
-                                            setData('jenis_identitas', e.target.value);
+                                            clearFieldError('nomor_identitas');
+                                            setData((prev) => ({
+                                                ...prev,
+                                                jenis_identitas: val,
+                                                nomor_identitas: '',
+                                            }));
                                         }}
                                     >
-                                        <option disabled value="">Pilih Jenis Identitas</option>
+                                        <option value="">Pilih Jenis Identitas</option>
                                         <option value="NIK">NIK</option>
                                         <option value="NUPTK">NUPTK</option>
                                     </select>
                                     {mergedErrors.jenis_identitas && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.jenis_identitas}</span>
+                                        <span id="jenis_identitas-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.jenis_identitas}
+                                        </span>
                                     )}
                                 </div>
 
@@ -514,9 +542,9 @@ export default function GuestbookCreate({
                                         ) : null}
                                     </div>
                                     <input
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] font-mono ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] font-mono placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 disabled:cursor-not-allowed disabled:bg-[#e4e7eb]/60 disabled:opacity-60 disabled:shadow-none disabled:placeholder:text-[#404751]/40 ${
                                             mergedErrors.nomor_identitas
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="nomor_identitas"
@@ -524,8 +552,13 @@ export default function GuestbookCreate({
                                         type="text"
                                         inputMode="numeric"
                                         autoComplete="off"
-                                        placeholder="Masukkan 16 digit angka"
+                                        placeholder={
+                                            data.jenis_identitas
+                                                ? 'Masukkan 16 digit angka'
+                                                : 'Pilih jenis identitas terlebih dahulu'
+                                        }
                                         value={data.nomor_identitas}
+                                        disabled={!data.jenis_identitas}
                                         aria-invalid={Boolean(mergedErrors.nomor_identitas)}
                                         aria-describedby={mergedErrors.nomor_identitas ? 'nomor_identitas-error' : undefined}
                                         onChange={(e) => {
@@ -548,14 +581,10 @@ export default function GuestbookCreate({
                                             }
                                         }}
                                     />
-                                    {mergedErrors.nomor_identitas ? (
+                                    {mergedErrors.nomor_identitas && (
                                         <span id="nomor_identitas-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
                                             <span className="material-symbols-outlined !text-sm">error</span>
                                             {mergedErrors.nomor_identitas}
-                                        </span>
-                                    ) : (
-                                        <span className="text-[11px] text-[#404751]/70 mt-1">
-                                            Harus terdiri dari 16 digit angka sesuai KTP/NUPTK.
                                         </span>
                                     )}
                                 </div>
@@ -566,22 +595,28 @@ export default function GuestbookCreate({
                                         Alamat Email
                                     </label>
                                     <input
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
                                             mergedErrors.email
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="email"
                                         name="email"
                                         type="email"
+                                        placeholder="nama@email.com"
                                         value={data.email}
+                                        aria-invalid={Boolean(mergedErrors.email)}
+                                        aria-describedby={mergedErrors.email ? 'email-error' : undefined}
                                         onChange={(e) => {
                                             clearFieldError('email');
                                             setData('email', e.target.value);
                                         }}
                                     />
                                     {mergedErrors.email && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.email}</span>
+                                        <span id="email-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.email}
+                                        </span>
                                     )}
                                 </div>
                             </div>
@@ -600,22 +635,28 @@ export default function GuestbookCreate({
                                         Nama Instansi <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
                                             mergedErrors.instansi
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="instansi"
                                         name="instansi"
                                         type="text"
+                                        placeholder="Masukkan nama instansi/organisasi"
                                         value={data.instansi}
+                                        aria-invalid={Boolean(mergedErrors.instansi)}
+                                        aria-describedby={mergedErrors.instansi ? 'instansi-error' : undefined}
                                         onChange={(e) => {
                                             clearFieldError('instansi');
                                             setData('instansi', e.target.value);
                                         }}
                                     />
                                     {mergedErrors.instansi && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.instansi}</span>
+                                        <span id="instansi-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.instansi}
+                                        </span>
                                     )}
                                 </div>
 
@@ -625,22 +666,28 @@ export default function GuestbookCreate({
                                         Jabatan <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
                                             mergedErrors.jabatan
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="jabatan"
                                         name="jabatan"
                                         type="text"
+                                        placeholder="Masukkan jabatan/posisi"
                                         value={data.jabatan}
+                                        aria-invalid={Boolean(mergedErrors.jabatan)}
+                                        aria-describedby={mergedErrors.jabatan ? 'jabatan-error' : undefined}
                                         onChange={(e) => {
                                             clearFieldError('jabatan');
                                             setData('jabatan', e.target.value);
                                         }}
                                     />
                                     {mergedErrors.jabatan && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.jabatan}</span>
+                                        <span id="jabatan-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.jabatan}
+                                        </span>
                                     )}
                                 </div>
 
@@ -650,9 +697,9 @@ export default function GuestbookCreate({
                                         Nomor Telepon <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] font-mono ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] font-mono placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
                                             mergedErrors.telepon
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="telepon"
@@ -702,14 +749,16 @@ export default function GuestbookCreate({
                                         Layanan <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <select
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 ${
                                             mergedErrors.layanan_id
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="layanan"
                                         name="layanan_id"
                                         value={data.layanan_id}
+                                        aria-invalid={Boolean(mergedErrors.layanan_id)}
+                                        aria-describedby={mergedErrors.layanan_id ? 'layanan_id-error' : undefined}
                                         onChange={handleServiceChange}
                                     >
                                         <option value="">-- Pilih Layanan --</option>
@@ -720,7 +769,10 @@ export default function GuestbookCreate({
                                         ))}
                                     </select>
                                     {mergedErrors.layanan_id && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.layanan_id}</span>
+                                        <span id="layanan_id-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.layanan_id}
+                                        </span>
                                     )}
                                 </div>
 
@@ -730,15 +782,17 @@ export default function GuestbookCreate({
                                         Berkeinginan Bertemu <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <select
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 disabled:cursor-not-allowed disabled:bg-[#e4e7eb]/60 disabled:opacity-60 disabled:shadow-none disabled:placeholder:text-[#404751]/40 ${
                                             mergedErrors.pegawai_id
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="pegawai"
                                         name="pegawai_id"
                                         disabled={!data.layanan_id}
                                         value={data.pegawai_id}
+                                        aria-invalid={Boolean(mergedErrors.pegawai_id)}
+                                        aria-describedby={mergedErrors.pegawai_id ? 'pegawai_id-error' : undefined}
                                         onChange={(e) => {
                                             clearFieldError('pegawai_id');
                                             setData('pegawai_id', e.target.value);
@@ -749,7 +803,7 @@ export default function GuestbookCreate({
                                                 ? filteredStaff.length > 0
                                                     ? '-- Pilih Pegawai --'
                                                     : '-- Tidak ada pegawai untuk layanan ini --'
-                                                : '-- Pilih Layanan Terlebih Dahulu --'}
+                                                : 'Pilih layanan terlebih dahulu'}
                                         </option>
                                         {filteredStaff.map((st) => (
                                             <option key={st.id} value={st.id}>
@@ -758,7 +812,10 @@ export default function GuestbookCreate({
                                         ))}
                                     </select>
                                     {mergedErrors.pegawai_id && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.pegawai_id}</span>
+                                        <span id="pegawai_id-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.pegawai_id}
+                                        </span>
                                     )}
                                 </div>
 
@@ -768,10 +825,12 @@ export default function GuestbookCreate({
                                         Tanggal Pertemuan <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] cursor-default opacity-85"
+                                        className="w-full h-11 bg-[#e4e7eb]/70 shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] border border-black/5 rounded-lg px-4 text-[14px] text-[#0d1c2e] cursor-not-allowed select-none focus:outline-none"
                                         id={dateInputId}
                                         name="tanggal_pertemuan"
                                         readOnly
+                                        tabIndex={-1}
+                                        aria-readonly="true"
                                         type="text"
                                         value={todayFormatted}
                                     />
@@ -783,14 +842,16 @@ export default function GuestbookCreate({
                                         Waktu Pertemuan <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
-                                        className="bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] border-none rounded-lg focus:ring-2 focus:ring-[#00609b]/20 focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] font-medium cursor-default opacity-90"
+                                        className="w-full h-11 bg-[#e4e7eb]/70 shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] border border-black/5 rounded-lg px-4 text-[14px] font-medium text-[#0d1c2e] cursor-not-allowed select-none focus:outline-none"
                                         id={timeInputId}
                                         name="waktu_pertemuan"
                                         readOnly
+                                        tabIndex={-1}
+                                        aria-readonly="true"
                                         type="text"
                                         value={currentTime}
                                     />
-                                    <span className="text-[11px] text-[#404751] mt-1">
+                                    <span className="text-[11px] text-[#404751]/80 mt-1">
                                         Waktu real-time kedatangan (Layanan dibuka s.d. 16:00 WIB)
                                     </span>
                                 </div>
@@ -858,7 +919,7 @@ export default function GuestbookCreate({
                                     <div className="mt-2.5 rounded-lg border border-[#d5e3fc] bg-[#f0f4fd] p-3 text-xs text-[#00609b] flex items-start gap-2">
                                         <span className="material-symbols-outlined text-base shrink-0 mt-0.5">info</span>
                                         <span className="leading-relaxed">
-                                            Jika tidak memiliki surat tugas, silakan mendatangi <strong>Front Desk</strong> di lantai utama gedung.
+                                             Jika tidak memiliki surat tugas, silakan mendatangi <strong>Front Desk</strong> di lantai utama gedung.
                                         </span>
                                     </div>
                                 </div>
@@ -868,9 +929,9 @@ export default function GuestbookCreate({
                                         Catatan Tambahan
                                     </label>
                                     <textarea
-                                        className={`bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg focus:outline-none transition-all duration-200 w-full py-3 px-4 text-[14px] text-[#0d1c2e] ${
+                                        className={`w-full bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg p-3 sm:p-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
                                             mergedErrors.catatan
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30'
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
                                                 : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
                                         }`}
                                         id="catatan"
@@ -878,13 +939,18 @@ export default function GuestbookCreate({
                                         placeholder="Tambahkan catatan jika perlu..."
                                         rows={4}
                                         value={data.catatan}
+                                        aria-invalid={Boolean(mergedErrors.catatan)}
+                                        aria-describedby={mergedErrors.catatan ? 'catatan-error' : undefined}
                                         onChange={(e) => {
                                             clearFieldError('catatan');
                                             setData('catatan', e.target.value);
                                         }}
                                     />
                                     {mergedErrors.catatan && (
-                                        <span className="text-xs text-[#ba1a1a] mt-1.5">{mergedErrors.catatan}</span>
+                                        <span id="catatan-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.catatan}
+                                        </span>
                                     )}
                                 </div>
                             </div>

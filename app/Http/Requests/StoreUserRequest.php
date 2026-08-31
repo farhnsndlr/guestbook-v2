@@ -72,6 +72,9 @@ class StoreUserRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak sesuai.',
+            'password.min' => 'Kata sandi minimal :min karakter.',
             'position_id.required' => 'Jabatan wajib dipilih.',
             'position_id.required_if' => 'Jabatan wajib dipilih untuk akun Pegawai.',
             'position_id.exists' => 'Jabatan yang dipilih tidak valid.',

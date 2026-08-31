@@ -52,7 +52,10 @@ export default function ResetPassword({
         }
 
         if (errors.password) {
-            if (errors.password.includes('required')) {
+            if (
+                errors.password.includes('required') ||
+                errors.password.includes('validation.required')
+            ) {
                 result.password = 'Kata sandi baru wajib diisi.';
             } else if (
                 errors.password.includes('confirmation') ||
@@ -60,8 +63,13 @@ export default function ResetPassword({
             ) {
                 result.password_confirmation =
                     'Konfirmasi kata sandi tidak sesuai.';
-            } else if (errors.password.includes('least')) {
-                result.password = 'Kata sandi baru belum memenuhi persyaratan.';
+            } else if (
+                errors.password.includes('least') ||
+                errors.password.includes('validation.min') ||
+                errors.password.includes('min.string') ||
+                errors.password.toLowerCase().includes('minimal')
+            ) {
+                result.password = 'Kata sandi minimal 8 karakter.';
             } else {
                 result.password = errors.password;
             }

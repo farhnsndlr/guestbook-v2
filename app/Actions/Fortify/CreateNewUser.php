@@ -40,6 +40,7 @@ class CreateNewUser implements CreatesNewUsers
                 'phone.max' => 'Nomor telepon maksimal 20 karakter.',
                 'password.required' => 'Kata sandi wajib diisi.',
                 'password.confirmed' => 'Konfirmasi kata sandi tidak sesuai.',
+                'password.min' => 'Kata sandi minimal :min karakter.',
             ],
             [
                 'name' => 'nama lengkap',

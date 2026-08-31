@@ -19,9 +19,20 @@ class ResetUserPassword implements ResetsUserPasswords
      */
     public function reset(User $user, array $input): void
     {
-        Validator::make($input, [
-            'password' => $this->passwordRules(),
-        ])->validate();
+        Validator::make(
+            $input,
+            [
+                'password' => $this->passwordRules(),
+            ],
+            [
+                'password.required' => 'Kata sandi baru wajib diisi.',
+                'password.confirmed' => 'Konfirmasi kata sandi tidak sesuai.',
+                'password.min' => 'Kata sandi minimal :min karakter.',
+            ],
+            [
+                'password' => 'kata sandi',
+            ]
+        )->validate();
 
         $user->forceFill([
             'password' => $input['password'],

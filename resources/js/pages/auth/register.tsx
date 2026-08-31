@@ -51,16 +51,30 @@ const allRequirementsMet = data.password.length >= 8;
         }
 
         if (errors.password) {
-            if (errors.password.includes('required')) result.password = 'Kata sandi wajib diisi.';
-            else if (errors.password.includes('match') || errors.password.includes('confirmation')) result.password = 'Konfirmasi kata sandi tidak sesuai.';
-            else if (errors.password.includes('least')) result.password = 'Kata sandi belum memenuhi persyaratan.';
-            else result.password = errors.password;
+            if (errors.password.includes('required') || errors.password.includes('validation.required')) {
+                result.password = 'Kata sandi wajib diisi.';
+            } else if (errors.password.includes('match') || errors.password.includes('confirmation')) {
+                result.password = 'Konfirmasi kata sandi tidak sesuai.';
+            } else if (
+                errors.password.includes('least') ||
+                errors.password.includes('validation.min') ||
+                errors.password.includes('min.string') ||
+                errors.password.toLowerCase().includes('minimal')
+            ) {
+                result.password = 'Kata sandi minimal 8 karakter.';
+            } else {
+                result.password = errors.password;
+            }
         }
 
         if (errors.password_confirmation) {
-            if (errors.password_confirmation.includes('required')) result.password_confirmation = 'Konfirmasi kata sandi wajib diisi.';
-            else if (errors.password_confirmation.includes('match')) result.password_confirmation = 'Konfirmasi kata sandi tidak sesuai.';
-            else result.password_confirmation = errors.password_confirmation;
+            if (errors.password_confirmation.includes('required') || errors.password_confirmation.includes('validation.required')) {
+                result.password_confirmation = 'Konfirmasi kata sandi wajib diisi.';
+            } else if (errors.password_confirmation.includes('match') || errors.password_confirmation.includes('confirmation')) {
+                result.password_confirmation = 'Konfirmasi kata sandi tidak sesuai.';
+            } else {
+                result.password_confirmation = errors.password_confirmation;
+            }
         }
 
         if (Object.keys(errors).length > 0 && Object.keys(result).length === 0) {

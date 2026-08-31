@@ -33,7 +33,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
 
-    Route::resource('users', UserManagementController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+    Route::resource('users', UserManagementController::class);
     Route::post('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role');
 
     Route::resource('teams', TeamController::class);

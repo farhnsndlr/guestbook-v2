@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     Building2,
@@ -8,6 +8,7 @@ import {
     Mail,
     Phone,
     Shield,
+    Trash2,
     UserCog,
     UserPen,
     Users,
@@ -26,6 +27,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { User } from '@/types';
+import { toast } from 'sonner';
 
 type StaffOption = {
     id: string;
@@ -42,14 +44,14 @@ type Props = {
             name: string;
             email?: string;
             phone?: string | null;
-            position?: { id: string; code: string; name: string } | null;
+            position?: { id: string; name: string; code?: string } | null;
         } | null;
         visitor?: { id: string; name: string; phone?: string | null } | null;
     };
     current_role: string;
     staffOptions: StaffOption[];
     roleOptions: string[];
-    can: { manage: boolean; visitor_edit: boolean };
+    can: { manage: boolean; visitor_edit: boolean; delete?: boolean; update?: boolean };
     layout_variant: 'admin' | 'staff';
 };
 
@@ -68,11 +70,16 @@ export default function UserShow({
     can,
     layout_variant,
 }: Props) {
+    const { auth } = usePage<{ auth: { user?: { id: number; name: string; email: string } } }>().props;
+    const currentUserId = auth?.user?.id;
+
     const [role, setRole] = useState<string>(
         current_role === 'Staff' || current_role === 'Front Office' ? current_role : '',
     );
     const [staffId, setStaffId] = useState<string>(user.staff?.id ?? '');
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const isAdmin = current_role === 'Administrator';
     const isStaffTarget = role === 'Staff';
@@ -90,6 +97,22 @@ export default function UserShow({
             onSuccess: () => {
                 setConfirmOpen(false);
                 clearErrors();
+            },
+        });
+    };
+
+    const handleConfirmDelete = () => {
+        setIsDeleting(true);
+        router.delete(`/users/${user.id}`, {
+            onSuccess: () => {
+                setDeleteModalOpen(false);
+                toast.success('Pengguna berhasil dihapus.');
+            },
+            onError: () => {
+                toast.error('Gagal menghapus pengguna.');
+            },
+            onFinish: () => {
+                setIsDeleting(false);
             },
         });
     };
@@ -143,6 +166,17 @@ export default function UserShow({
                                     <UserCog className="h-4 w-4" />
                                     Profil Pengunjung
                                 </Link>
+                            )}
+                            {can.delete && user.id !== currentUserId && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setDeleteModalOpen(true)}
+                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 text-xs font-medium text-destructive neo-raised active:neo-recessed hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Hapus
+                                </Button>
                             )}
                         </div>
                     </div>
@@ -289,6 +323,25 @@ export default function UserShow({
                     confirmText={confirmLabel}
                     onConfirm={submit}
                     loading={processing}
+                />
+
+                <ConfirmationDialog
+                    open={deleteModalOpen}
+                    onOpenChange={setDeleteModalOpen}
+                    title="Hapus Pengguna?"
+                    description={
+                        <>
+                            Apakah Anda yakin ingin menghapus akun <strong>{user.name}</strong> ({user.email})?
+                            <span className="mt-2 block text-xs text-muted-foreground">
+                                Tindakan ini tidak dapat dibatalkan.
+                            </span>
+                        </>
+                    }
+                    confirmText="Hapus"
+                    cancelText="Batal"
+                    variant="destructive"
+                    loading={isDeleting}
+                    onConfirm={handleConfirmDelete}
                 />
             </div>
         </AdminDashboardLayout>

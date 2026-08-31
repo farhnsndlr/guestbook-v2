@@ -44,6 +44,10 @@ class UserPolicy
      */
     public function delete(User $user, User $model): bool
     {
+        if ($user->id === $model->id) {
+            return false;
+        }
+
         return $user->hasPermissionTo(PermissionName::USERS_DELETE->value);
     }
 }

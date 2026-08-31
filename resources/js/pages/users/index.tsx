@@ -1,6 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { Search, SearchX, UserCog, Plus, Eye, UserPen } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Search, SearchX, UserCog, Plus, Eye, UserPen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import {
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { PaginatedData, User } from '@/types';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 type UserRow = User & {
     current_role: string;
@@ -24,13 +26,13 @@ type UserRow = User & {
         position_id?: string | null;
         team?: {
             id: string;
-            code: string;
+            code?: string;
             name: string;
         } | null;
         position?: {
             id: string;
-            code: string;
             name: string;
+            code?: string;
         } | null;
     } | null;
     visitor?: { id: string; name: string } | null;
@@ -40,7 +42,7 @@ type Props = {
     users: PaginatedData<UserRow>;
     filters: { search?: string; role?: string; status?: string };
     roleOptions: string[];
-    can: { manage: boolean };
+    can: { manage?: boolean; create?: boolean; update?: boolean; delete?: boolean };
     layout_variant: 'admin' | 'staff';
 };
 
@@ -52,9 +54,40 @@ const roleLabels: Record<string, string> = {
 };
 
 export default function UserIndex({ users, filters, roleOptions, can, layout_variant }: Props) {
+    const { auth } = usePage<{ auth: { user?: { id: number; name: string; email: string } } }>().props;
+    const currentUserId = auth?.user?.id;
+
     const [search, setSearch] = useState(filters.search || '');
     const [roleFilter, setRoleFilter] = useState(filters.role || 'all');
     const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
+
+    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const handleDeleteClick = (user: UserRow) => {
+        setSelectedUser(user);
+        setDeleteModalOpen(true);
+    };
+
+    const handleConfirmDelete = () => {
+        if (!selectedUser) return;
+        setIsDeleting(true);
+        router.delete(`/users/${selectedUser.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setDeleteModalOpen(false);
+                setSelectedUser(null);
+                toast.success('Pengguna berhasil dihapus.');
+            },
+            onError: () => {
+                toast.error('Gagal menghapus pengguna.');
+            },
+            onFinish: () => {
+                setIsDeleting(false);
+            },
+        });
+    };
 
     const applyFilters = () => {
         router.get('/users', {
@@ -233,6 +266,17 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                                                     <UserPen className="h-3.5 w-3.5" />
                                                     Ubah
                                                 </Link>
+                                                {can.delete && user.id !== currentUserId && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        onClick={() => handleDeleteClick(user)}
+                                                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 text-xs font-medium text-destructive neo-raised active:neo-recessed hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                        Hapus
+                                                    </Button>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>
@@ -269,7 +313,7 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                                 </span>
                             </div>
 
-                            <div className="mt-4 flex gap-2.5">
+                            <div className="mt-4 flex flex-wrap gap-2.5">
                                 <Link
                                     href={`/users/${user.id}`}
                                     className="flex-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
@@ -284,6 +328,17 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                                     <UserPen className="h-3.5 w-3.5" />
                                     Ubah
                                 </Link>
+                                {can.delete && user.id !== currentUserId && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => handleDeleteClick(user)}
+                                        className="flex-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/5 px-3 text-xs font-medium text-destructive neo-raised active:neo-recessed hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                        Hapus
+                                    </Button>
+                                )}
                             </div>
                         </div>
                     ))}
@@ -323,6 +378,27 @@ export default function UserIndex({ users, filters, roleOptions, can, layout_var
                         total={users.total}
                     />
                 </div>
+
+                <ConfirmationDialog
+                    open={deleteModalOpen}
+                    onOpenChange={setDeleteModalOpen}
+                    title="Hapus Pengguna?"
+                    description={
+                        selectedUser ? (
+                            <>
+                                Apakah Anda yakin ingin menghapus akun <strong>{selectedUser.name}</strong> ({selectedUser.email})?
+                                <span className="mt-2 block text-xs text-muted-foreground">
+                                    Tindakan ini tidak dapat dibatalkan.
+                                </span>
+                            </>
+                        ) : undefined
+                    }
+                    confirmText="Hapus"
+                    cancelText="Batal"
+                    variant="destructive"
+                    loading={isDeleting}
+                    onConfirm={handleConfirmDelete}
+                />
             </div>
         </AdminDashboardLayout>
     );

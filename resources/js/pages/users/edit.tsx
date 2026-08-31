@@ -35,7 +35,7 @@ type Props = {
             name: string;
             email?: string;
             phone?: string | null;
-            position?: { id: string; code: string; name: string } | null;
+            position?: { id: string; name: string; code?: string } | null;
         } | null;
         visitor?: {
             id: string;

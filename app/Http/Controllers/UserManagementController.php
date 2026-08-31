@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\UserEnrollmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -34,7 +35,7 @@ class UserManagementController extends Controller
 
         $query = User::query()->with([
             'staff:id,user_id,name,email,position_id',
-            'staff.position:id,code,name',
+            'staff.position:id,name',
             'visitor:id,user_id,name',
         ]);
 
@@ -73,6 +74,9 @@ class UserManagementController extends Controller
             ],
             'roleOptions' => RoleName::values(),
             'can' => [
+                'create' => $request->user()?->can('create', User::class) ?? false,
+                'update' => $request->user()?->can('update', User::class) ?? false,
+                'delete' => $request->user()?->can('delete', User::class) ?? false,
                 'manage' => $request->user()?->can('update', User::class) ?? false,
             ],
             'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
@@ -94,7 +98,7 @@ class UserManagementController extends Controller
 
         return Inertia::render('users/create', [
             'staffOptions' => $staffOptions,
-            'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'positions' => Position::active()->orderBy('name')->get(['id', 'name']),
             'roleOptions' => RoleName::values(),
             'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
@@ -136,7 +140,7 @@ class UserManagementController extends Controller
 
         $user->load([
             'staff:id,user_id,name,email,position_id,phone',
-            'staff.position:id,code,name',
+            'staff.position:id,name',
             'visitor:id,user_id,name',
         ]);
 
@@ -151,6 +155,8 @@ class UserManagementController extends Controller
             'staffOptions' => $staffOptions,
             'roleOptions' => RoleName::values(),
             'can' => [
+                'update' => $request->user()?->can('update', $user) ?? false,
+                'delete' => $request->user()?->can('delete', $user) ?? false,
                 'manage' => $request->user()?->can('update', $user) ?? false,
                 'visitor_edit' => $request->user()?->can('update', $user->visitor) ?? false,
             ],
@@ -167,7 +173,7 @@ class UserManagementController extends Controller
 
         $user->load([
             'staff:id,user_id,name,email,phone,position_id',
-            'staff.position:id,code,name',
+            'staff.position:id,name',
             'visitor:id,user_id,name,phone,email,address,institution_name,gender',
         ]);
 
@@ -181,7 +187,7 @@ class UserManagementController extends Controller
             'user' => $user,
             'current_role' => $this->resolveRole($user),
             'staffOptions' => $staffOptions,
-            'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'positions' => Position::active()->orderBy('name')->get(['id', 'name']),
             'roleOptions' => RoleName::values(),
             'layout_variant' => $request->user()?->hasRole('Staff') ? 'staff' : 'admin',
         ]);
@@ -285,6 +291,37 @@ class UserManagementController extends Controller
         $this->enrollment->enrollAsOperational($user, $role);
 
         return redirect()->back()->with('success', 'Peran pengguna berhasil diubah.');
+    }
+
+    /**
+     * Administrator-only user account deletion.
+     */
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('delete', $user);
+
+        if ($request->user()?->id === $user->id) {
+            return redirect()->back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        if ($user->hasRole(RoleName::ADMINISTRATOR->value) && User::role(RoleName::ADMINISTRATOR->value)->count() <= 1) {
+            return redirect()->back()->with('error', 'Tidak dapat menghapus Administrator terakhir.');
+        }
+
+        DB::transaction(function () use ($user) {
+            if ($user->staff) {
+                $user->staff->update(['user_id' => null]);
+            }
+
+            if ($user->visitor) {
+                $user->visitor->update(['user_id' => null]);
+            }
+
+            $user->syncRoles([]);
+            $user->delete();
+        });
+
+        return redirect()->route('users.index')->with('success', 'Pengguna berhasil dihapus.');
     }
 
     /**

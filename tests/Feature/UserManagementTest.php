@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Position;
 use App\Models\Staff;
@@ -987,4 +988,148 @@ test('inertia shared props include managePositions capability for administrator'
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.can.managePositions', false)
         );
+});
+
+// ── Delete user & Protection ──
+
+test('administrator can open user edit form with positions and staff relations without 500 error', function () {
+    $admin = umAdmin();
+    $position = Position::factory()->create(['name' => 'Pranata Humas']);
+    $staff = Staff::factory()->create(['position_id' => $position->id, 'is_active' => true]);
+    $staffUser = User::factory()->create();
+    $staffUser->assignRole(RoleName::STAFF->value);
+    $staff->update(['user_id' => $staffUser->id]);
+
+    $this->actingAs($admin)->get(route('users.edit', $staffUser))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('users/edit')
+            ->has('positions')
+            ->has('staffOptions')
+            ->where('user.id', $staffUser->id)
+        );
+});
+
+test('administrator can delete an operational user', function () {
+    $admin = umAdmin();
+    $target = umOperationalUser();
+
+    $this->actingAs($admin)->delete(route('users.destroy', $target))
+        ->assertRedirect(route('users.index'))
+        ->assertSessionHas('success', 'Pengguna berhasil dihapus.');
+
+    expect(User::find($target->id))->toBeNull();
+});
+
+test('administrator deleting a staff user keeps staff master data and detaches user_id', function () {
+    $admin = umAdmin();
+    $staff = umFreeStaff();
+    $staffUser = User::factory()->create();
+    $staffUser->assignRole(RoleName::STAFF->value);
+    $staff->update(['user_id' => $staffUser->id]);
+
+    $staffCount = Staff::count();
+
+    $this->actingAs($admin)->delete(route('users.destroy', $staffUser))
+        ->assertRedirect(route('users.index'))
+        ->assertSessionHas('success', 'Pengguna berhasil dihapus.');
+
+    expect(User::find($staffUser->id))->toBeNull();
+    expect(Staff::count())->toBe($staffCount);
+    expect($staff->fresh()->user_id)->toBeNull();
+});
+
+test('administrator deleting a visitor user keeps visitor master data and detaches user_id', function () {
+    $admin = umAdmin();
+    $visitorUser = umVisitorUser();
+    $visitor = $visitorUser->visitor;
+
+    $visitorCount = Visitor::count();
+
+    $this->actingAs($admin)->delete(route('users.destroy', $visitorUser))
+        ->assertRedirect(route('users.index'))
+        ->assertSessionHas('success', 'Pengguna berhasil dihapus.');
+
+    expect(User::find($visitorUser->id))->toBeNull();
+    expect(Visitor::count())->toBe($visitorCount);
+    expect($visitor->fresh()->user_id)->toBeNull();
+});
+
+test('administrator cannot delete own account', function () {
+    $admin = umAdmin();
+
+    $this->actingAs($admin)->delete(route('users.destroy', $admin))
+        ->assertRedirect()
+        ->assertSessionHas('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+
+    expect(User::find($admin->id))->not->toBeNull();
+});
+
+test('administrator cannot delete the last administrator', function () {
+    $admin = umAdmin();
+    // Only $admin exists as Administrator
+    $otherAdmin = User::factory()->create();
+    $otherAdmin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    // Now there are 2 administrators. Delete one:
+    $this->actingAs($admin)->delete(route('users.destroy', $otherAdmin))
+        ->assertRedirect(route('users.index'))
+        ->assertSessionHas('success', 'Pengguna berhasil dihapus.');
+
+    expect(User::find($otherAdmin->id))->toBeNull();
+
+    // Now only $admin is the sole Administrator. Creating another user and acting as that user cannot delete the last admin if count <= 1:
+    $targetOnlyAdmin = User::factory()->create();
+    $targetOnlyAdmin->assignRole(RoleName::ADMINISTRATOR->value);
+    // Delete the first admin so targetOnlyAdmin is the only one
+    $admin->delete();
+
+    $otherUser = User::factory()->create();
+    $otherUser->givePermissionTo(PermissionName::USERS_DELETE->value);
+
+    $this->actingAs($otherUser)->delete(route('users.destroy', $targetOnlyAdmin))
+        ->assertRedirect()
+        ->assertSessionHas('error', 'Tidak dapat menghapus Administrator terakhir.');
+
+    expect(User::find($targetOnlyAdmin->id))->not->toBeNull();
+});
+
+test('staff cannot delete users', function () {
+    $staff = umStaffUser();
+    $target = umOperationalUser();
+
+    $this->actingAs($staff)->delete(route('users.destroy', $target))
+        ->assertForbidden();
+
+    expect(User::find($target->id))->not->toBeNull();
+});
+
+test('front office cannot delete users', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    $target = umOperationalUser();
+
+    $this->actingAs($fo)->delete(route('users.destroy', $target))
+        ->assertForbidden();
+
+    expect(User::find($target->id))->not->toBeNull();
+});
+
+test('registered visitor cannot delete users', function () {
+    $rv = umOperationalUser();
+    $target = umOperationalUser();
+
+    $this->actingAs($rv)->delete(route('users.destroy', $target))
+        ->assertForbidden();
+
+    expect(User::find($target->id))->not->toBeNull();
+});
+
+test('unauthenticated user cannot delete users', function () {
+    $target = umOperationalUser();
+
+    $this->delete(route('users.destroy', $target))
+        ->assertRedirect(route('login'));
+
+    expect(User::find($target->id))->not->toBeNull();
 });

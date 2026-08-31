@@ -67,6 +67,7 @@ test('registered visitor can create their own appointment', function () {
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    Storage::fake('assignment-letters');
 
     $response = $this->actingAs($user)->post(route('appointments.store'), [
         'visitor_id' => $visitor->id,
@@ -74,11 +75,42 @@ test('registered visitor can create their own appointment', function () {
         'service_id' => $service->id,
         'scheduled_at' => validAppointmentDate(),
         'purpose' => 'Audiensi pimpinan',
+        'description' => 'Membahas rencana kerja sama.',
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('appointments.index'));
     $response->assertSessionHas('success');
+
+    $appointment = Appointment::sole();
+    expect($appointment->visitor_id)->toBe($visitor->id)
+        ->and($appointment->staff_id)->toBe($staff->id)
+        ->and($appointment->service_id)->toBe($service->id)
+        ->and($appointment->purpose)->toBe('Audiensi pimpinan')
+        ->and($appointment->description)->toBe('Membahas rencana kerja sama.')
+        ->and($appointment->status)->toBe('Pending')
+        ->and($appointment->assignmentLetter)->not->toBeNull();
+
+    Storage::disk('assignment-letters')->assertExists($appointment->assignmentLetter->file_path);
+});
+
+test('registered visitor can load the appointment creation page', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create(['user_id' => $user->id]);
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $this->actingAs($user)
+        ->get(route('appointments.visitor.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('appointments/visitor/create')
+            ->where('visitor.id', $visitor->id)
+            ->where('services.0.id', $service->id)
+            ->where('staff.0.id', $staff->id)
+        );
 });
 
 test('scheduled date must be in the future', function () {
@@ -324,7 +356,7 @@ test('registered visitor can update their own pending appointment', function () 
         'status' => 'Pending',
     ]);
 
-    $newSchedule = now()->addDays(4)->format('Y-m-d\TH:i');
+    $newSchedule = validAppointmentDate();
     $response = $this->actingAs($user)->put(route('appointments.update', $appointment), [
         'staff_id' => $staff->id,
         'service_id' => $service->id,
@@ -620,7 +652,7 @@ test('existing appointment edit does not require re-uploading a letter', functio
     $this->actingAs($admin)->put(route('appointments.update', $appointment), [
         'staff_id' => $newStaff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(4)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
     ])->assertRedirect(route('appointments.index'));
 
     expect($appointment->fresh()->staff_id)->toBe($newStaff->id);

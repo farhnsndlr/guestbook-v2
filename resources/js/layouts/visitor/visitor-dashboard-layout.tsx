@@ -108,6 +108,19 @@ export default function VisitorDashboardLayout({ children }: Props) {
         </>
     );
 
+    const SidebarBranding = () => (
+        <div className="p-6 shrink-0">
+            <Link href="/" className="flex items-center gap-3">
+                <div className="w-10 h-10 neo-raised rounded-full flex items-center justify-center p-1.5 bg-card shrink-0">
+                    <img alt="Logo" className="w-full h-full object-contain rounded-full" src="/logo-kemdiktisaintek.webp" />
+                </div>
+                <span className="font-bold text-primary tracking-tight leading-tight text-sm">
+                    Direktorat<br />Sumber Daya
+                </span>
+            </Link>
+        </div>
+    );
+
     return (
         <div className="min-h-svh bg-card text-foreground font-sans flex relative overflow-x-hidden w-full">
             {/* Abstract Background Shapes */}
@@ -117,16 +130,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
             {/* Desktop Sidebar */}
             <aside className="hidden md:flex flex-col w-64 fixed h-full z-20 bg-card border-r border-border neo-raised">
-                <div className="p-6 shrink-0">
-                    <Link href="/" className="flex items-center gap-3">
-                        <div className="w-10 h-10 neo-raised rounded-full flex items-center justify-center p-1.5 bg-card shrink-0">
-                            <img alt="Logo" className="w-full h-full object-contain rounded-full" src="/logo-kemdiktisaintek.webp" />
-                        </div>
-                        <span className="font-bold text-primary tracking-tight leading-tight text-sm">
-                            Direktorat<br />Sumber Daya
-                        </span>
-                    </Link>
-                </div>
+                <SidebarBranding />
 
                 <div className="px-4 py-2 mt-2 flex-1 overflow-y-auto flex flex-col">
                     <div className="px-4 py-3 neo-sunken rounded-xl border border-border flex flex-col mb-4 bg-card">
@@ -235,6 +239,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
+                        <SidebarBranding />
                         <div className="p-4 flex-1 overflow-y-auto">
                             <div className="px-4 py-3 neo-sunken rounded-xl border border-border flex flex-col mb-4 bg-card">
                                 <span className="text-sm font-semibold text-foreground truncate">{auth.user?.name}</span>

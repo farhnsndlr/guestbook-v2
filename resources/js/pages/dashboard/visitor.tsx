@@ -1,7 +1,16 @@
 import { Head, Link } from '@inertiajs/react';
-import { CalendarPlus, Calendar, ChevronRight, User as UserIcon } from 'lucide-react';
+import {
+    CalendarPlus,
+    Calendar,
+    ChevronRight,
+    User as UserIcon,
+} from 'lucide-react';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
-import { show as showAppointment } from '@/routes/appointments';
+import {
+    index as appointmentsIndex,
+    show as showAppointment,
+} from '@/routes/appointments';
+import { create as createVisitorAppointment } from '@/routes/appointments/visitor';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import type { Appointment } from '@/types';
 
@@ -14,8 +23,16 @@ export default function VisitorDashboard({ auth, latestAppointments }: Props) {
     // Next upcoming (future, non-terminal) appointment from the own-data list.
     const now = Date.now();
     const upcoming = latestAppointments
-        .filter((a) => new Date(a.scheduled_at).getTime() >= now && ['Pending', 'Approved'].includes(a.status))
-        .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())[0];
+        .filter(
+            (a) =>
+                new Date(a.scheduled_at).getTime() >= now &&
+                ['Pending', 'Approved'].includes(a.status),
+        )
+        .sort(
+            (a, b) =>
+                new Date(a.scheduled_at).getTime() -
+                new Date(b.scheduled_at).getTime(),
+        )[0];
 
     const formatDate = (iso: string) => {
         const d = new Date(iso);
@@ -31,9 +48,9 @@ export default function VisitorDashboard({ auth, latestAppointments }: Props) {
         <VisitorDashboardLayout>
             <Head title="Beranda" />
 
-            <div className="w-full max-w-4xl mx-auto min-w-0 p-3 sm:p-6 md:p-8">
+            <div className="mx-auto w-full max-w-4xl min-w-0 p-3 sm:p-6 md:p-8">
                 <div className="mb-8">
-                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight mb-2">
+                    <h1 className="mb-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl md:text-3xl">
                         Selamat Datang, {auth.user?.name}
                     </h1>
                     <p className="text-muted-foreground">
@@ -42,59 +59,83 @@ export default function VisitorDashboard({ auth, latestAppointments }: Props) {
                 </div>
 
                 {/* Quick Actions */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-10">
+                <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
                     <Link
-                        href="/janji-temu"
-                        className="bg-card neo-raised rounded-2xl p-5 border border-border flex flex-col items-center justify-center text-center gap-3 hover:shadow-neo-subtle active:neo-recessed transition-all group"
+                        href={createVisitorAppointment().url}
+                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed group flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card p-5 text-center transition-all"
                     >
-                        <div className="w-12 h-12 neo-sunken rounded-full flex items-center justify-center text-primary">
-                            <CalendarPlus className="w-6 h-6" />
+                        <div className="neo-sunken flex h-12 w-12 items-center justify-center rounded-full text-primary">
+                            <CalendarPlus className="h-6 w-6" />
                         </div>
-                        <span className="font-semibold text-foreground group-hover:text-primary transition-colors">Ajukan Janji Temu</span>
+                        <span className="font-semibold text-foreground transition-colors group-hover:text-primary">
+                            Ajukan Janji Temu
+                        </span>
                     </Link>
 
                     <Link
-                        href="/appointments"
-                        className="bg-card neo-raised rounded-2xl p-5 border border-border flex flex-col items-center justify-center text-center gap-3 hover:shadow-neo-subtle active:neo-recessed transition-all group"
+                        href={appointmentsIndex().url}
+                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed group flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card p-5 text-center transition-all"
                     >
-                        <div className="w-12 h-12 neo-sunken rounded-full flex items-center justify-center text-primary">
-                            <Calendar className="w-6 h-6" />
+                        <div className="neo-sunken flex h-12 w-12 items-center justify-center rounded-full text-primary">
+                            <Calendar className="h-6 w-6" />
                         </div>
-                        <span className="font-semibold text-foreground group-hover:text-primary transition-colors">Janji Temu Saya</span>
+                        <span className="font-semibold text-foreground transition-colors group-hover:text-primary">
+                            Janji Temu Saya
+                        </span>
                     </Link>
 
                     <Link
                         href="/settings/profile"
-                        className="bg-card neo-raised rounded-2xl p-5 border border-border flex flex-col items-center justify-center text-center gap-3 hover:shadow-neo-subtle active:neo-recessed transition-all group sm:col-span-2 md:col-span-1"
+                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed group flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card p-5 text-center transition-all sm:col-span-2 md:col-span-1"
                     >
-                        <div className="w-12 h-12 neo-sunken rounded-full flex items-center justify-center text-primary">
-                            <UserIcon className="w-6 h-6" />
+                        <div className="neo-sunken flex h-12 w-12 items-center justify-center rounded-full text-primary">
+                            <UserIcon className="h-6 w-6" />
                         </div>
-                        <span className="font-semibold text-foreground group-hover:text-primary transition-colors">Profil Saya</span>
+                        <span className="font-semibold text-foreground transition-colors group-hover:text-primary">
+                            Profil Saya
+                        </span>
                     </Link>
                 </div>
 
                 {/* Upcoming Appointment */}
                 {upcoming && (
                     <div className="mb-6">
-                        <div className="flex items-center justify-between mb-3">
-                            <h2 className="text-lg font-bold text-foreground">Janji Temu Berikutnya</h2>
-                            <Link href={showAppointment({ appointment: upcoming.id }).url} className="text-sm font-semibold text-primary hover:text-primary/80">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h2 className="text-lg font-bold text-foreground">
+                                Janji Temu Berikutnya
+                            </h2>
+                            <Link
+                                href={
+                                    showAppointment({
+                                        appointment: upcoming.id,
+                                    }).url
+                                }
+                                className="text-sm font-semibold text-primary hover:text-primary/80"
+                            >
                                 Lihat Janji Temu
                             </Link>
                         </div>
-                        <div className="bg-card neo-raised rounded-2xl p-5 border border-border">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="neo-raised rounded-2xl border border-border bg-card p-5">
+                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                 <div className="min-w-0">
-                                    <h3 className="font-bold text-foreground text-base truncate">{upcoming.service?.name ?? '-'}</h3>
-                                    <p className="text-sm text-muted-foreground mt-1">
-                                        {formatDate(upcoming.scheduled_at)} · {upcoming.staff?.name ?? '-'}
+                                    <h3 className="truncate text-base font-bold text-foreground">
+                                        {upcoming.service?.name ?? '-'}
+                                    </h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {formatDate(upcoming.scheduled_at)} ·{' '}
+                                        {upcoming.staff?.name ?? '-'}
                                     </p>
                                 </div>
-                                <div className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/50 border border-white self-start sm:self-auto">
-                                    <span className={`w-1.5 h-1.5 rounded-full ${appointmentStatusConfig(upcoming.status).dotColor}`} />
+                                <div className="flex shrink-0 items-center gap-1.5 self-start rounded-full border border-white bg-white/50 px-2.5 py-1 sm:self-auto">
+                                    <span
+                                        className={`h-1.5 w-1.5 rounded-full ${appointmentStatusConfig(upcoming.status).dotColor}`}
+                                    />
                                     <span className="text-[11px] font-medium text-muted-foreground">
-                                        {appointmentStatusConfig(upcoming.status).label}
+                                        {
+                                            appointmentStatusConfig(
+                                                upcoming.status,
+                                            ).label
+                                        }
                                     </span>
                                 </div>
                             </div>
@@ -104,54 +145,77 @@ export default function VisitorDashboard({ auth, latestAppointments }: Props) {
 
                 {/* Appointment Summary */}
                 <div>
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-lg font-bold text-foreground">Janji Temu Terbaru</h2>
-                        <Link href="/appointments" className="text-sm font-semibold text-primary hover:text-primary/80">
+                    <div className="mb-4 flex items-center justify-between">
+                        <h2 className="text-lg font-bold text-foreground">
+                            Janji Temu Terbaru
+                        </h2>
+                        <Link
+                            href={appointmentsIndex().url}
+                            className="text-sm font-semibold text-primary hover:text-primary/80"
+                        >
                             Lihat Semua
                         </Link>
                     </div>
 
-                    <div className="bg-card neo-raised rounded-2xl p-6 border border-border">
+                    <div className="neo-raised rounded-2xl border border-border bg-card p-6">
                         {latestAppointments.length > 0 ? (
                             <div className="flex flex-col gap-3">
                                 {latestAppointments.map((apt) => (
                                     <Link
                                         key={apt.id}
-                                        href={showAppointment({ appointment: apt.id }).url}
-                                        className="flex items-center justify-between bg-card neo-sunken rounded-xl border border-border p-4 hover:border-primary/20 transition-all group"
+                                        href={
+                                            showAppointment({
+                                                appointment: apt.id,
+                                            }).url
+                                        }
+                                        className="neo-sunken group flex items-center justify-between rounded-xl border border-border bg-card p-4 transition-all hover:border-primary/20"
                                     >
                                         <div className="min-w-0 flex-1 pr-4">
-                                            <h4 className="font-semibold text-foreground text-sm truncate mb-1">
+                                            <h4 className="mb-1 truncate text-sm font-semibold text-foreground">
                                                 {apt.service?.name ?? '-'}
                                             </h4>
-                                            <p className="text-xs text-muted-foreground truncate">
-                                                {formatDate(apt.scheduled_at)} · {apt.staff?.name ?? '-'}
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                {formatDate(apt.scheduled_at)} ·{' '}
+                                                {apt.staff?.name ?? '-'}
                                             </p>
                                         </div>
-                                        <div className="shrink-0 flex items-center gap-2">
-                                            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/50 border border-white">
-                                                <span className={`w-1.5 h-1.5 rounded-full ${appointmentStatusConfig(apt.status).dotColor}`} />
+                                        <div className="flex shrink-0 items-center gap-2">
+                                            <div className="hidden items-center gap-1.5 rounded-full border border-white bg-white/50 px-2.5 py-1 sm:flex">
+                                                <span
+                                                    className={`h-1.5 w-1.5 rounded-full ${appointmentStatusConfig(apt.status).dotColor}`}
+                                                />
                                                 <span className="text-[11px] font-medium text-muted-foreground">
-                                                    {appointmentStatusConfig(apt.status).label}
+                                                    {
+                                                        appointmentStatusConfig(
+                                                            apt.status,
+                                                        ).label
+                                                    }
                                                 </span>
                                             </div>
-                                            <div className="w-6 h-6 rounded-full neo-raised flex items-center justify-center text-muted-foreground/70 group-hover:text-primary">
-                                                <ChevronRight className="w-4 h-4" />
+                                            <div className="neo-raised flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/70 group-hover:text-primary">
+                                                <ChevronRight className="h-4 w-4" />
                                             </div>
                                         </div>
                                     </Link>
                                 ))}
                             </div>
                         ) : (
-                            <div className="flex flex-col items-center text-center py-8 sm:py-10">
-                                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-card neo-sunken flex items-center justify-center border border-border text-muted-foreground/40 mb-4">
-                                    <CalendarPlus className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />
+                            <div className="flex flex-col items-center py-8 text-center sm:py-10">
+                                <div className="neo-sunken mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/40 sm:h-20 sm:w-20">
+                                    <CalendarPlus
+                                        className="h-8 w-8 sm:h-10 sm:w-10"
+                                        strokeWidth={1.5}
+                                    />
                                 </div>
-                                <h3 className="text-lg font-bold text-foreground mb-1">Belum Ada Janji Temu</h3>
-                                <p className="text-sm text-muted-foreground mb-6">Anda belum memiliki pengajuan janji temu.</p>
+                                <h3 className="mb-1 text-lg font-bold text-foreground">
+                                    Belum Ada Janji Temu
+                                </h3>
+                                <p className="mb-6 text-sm text-muted-foreground">
+                                    Anda belum memiliki pengajuan janji temu.
+                                </p>
                                 <Link
-                                    href="/janji-temu"
-                                    className="inline-flex items-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase hover:bg-primary/90"
+                                    href={createVisitorAppointment().url}
+                                    className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-[52px] items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90"
                                 >
                                     Ajukan Janji Temu
                                 </Link>

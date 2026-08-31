@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\NotificationController;
@@ -16,6 +17,10 @@ use App\Http\Controllers\VisitorController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'public/home')->name('home');
+
+// Google OAuth Routes
+Route::get('auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 
 // Public Guestbook Routes
 Route::get('guestbook', [GuestbookController::class, 'create'])->name('guestbook.create');

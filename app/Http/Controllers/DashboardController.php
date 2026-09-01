@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AppointmentStatus;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Appointment;
@@ -54,11 +55,19 @@ class DashboardController extends Controller
             $latestAppointments = Appointment::where('visitor_id', $visitor->id)
                 ->with(['service', 'staff'])
                 ->latest('scheduled_at')
-                ->take(3)
+                ->take(5)
+                ->get();
+
+            $completedAppointmentsWithoutFeedback = Appointment::where('visitor_id', $visitor->id)
+                ->where('status', AppointmentStatus::COMPLETED->value)
+                ->whereDoesntHave('feedback')
+                ->with(['service', 'staff'])
+                ->latest('completed_at')
                 ->get();
 
             return Inertia::render('dashboard/visitor', [
                 'latestAppointments' => $latestAppointments,
+                'completedAppointmentsWithoutFeedback' => $completedAppointmentsWithoutFeedback,
             ]);
         }
 
@@ -70,6 +79,7 @@ class DashboardController extends Controller
 
         $dashboardProps = [
             'summary' => $this->dashboard->summary($user),
+            'activeAppointments' => $this->dashboard->activeAppointments($user),
             'latestAppointments' => $this->dashboard->latestAppointments($user),
             'latestVisits' => $this->dashboard->latestVisits($user),
             'latestFeedback' => $user->hasRole(RoleName::FRONT_OFFICE->value)

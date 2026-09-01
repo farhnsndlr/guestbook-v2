@@ -1,12 +1,14 @@
-import type { Visit } from '@/types';
+import type { Appointment, Visit } from '@/types';
 
 export type Feedback = {
     id: string;
-    visit_id: string;
+    visit_id?: string | null;
+    appointment_id?: string | null;
     rating: number;
     comment: string | null;
     submitted_at: string;
     visit?: Visit;
+    appointment?: Appointment;
     created_at: string;
     updated_at: string;
 };

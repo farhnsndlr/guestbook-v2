@@ -169,6 +169,42 @@ class AppointmentPolicy
     }
 
     /**
+     * Start the appointment meeting.
+     * Decision authority rests with the assigned Staff or Administrator.
+     */
+    public function start(User $user, Appointment $appointment): bool
+    {
+        if ($this->isStaffPortalUser($user)) {
+            return $this->isStaffOwner($user, $appointment);
+        }
+
+        if ($user->hasRole(RoleName::FRONT_OFFICE->value) || $user->hasRole('Registered Visitor')) {
+            return false;
+        }
+
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+    }
+
+    /**
+     * Complete the appointment meeting.
+     * Decision authority rests with the assigned Staff or Administrator.
+     */
+    public function complete(User $user, Appointment $appointment): bool
+    {
+        if ($this->isStaffPortalUser($user)) {
+            return $this->isStaffOwner($user, $appointment);
+        }
+
+        if ($user->hasRole(RoleName::FRONT_OFFICE->value) || $user->hasRole('Registered Visitor')) {
+            return false;
+        }
+
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+    }
+
+    /**
      * No-show can be marked by Administrator and Front Office as an operational action.
      */
     public function markNoShow(User $user, Appointment $appointment): bool

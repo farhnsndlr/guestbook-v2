@@ -9,15 +9,6 @@ const MONTH_NAMES = [
 
 const WEEKDAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
-// Presets for official meeting hours
-const TIME_SLOTS = [
-    { label: 'Pagi', slots: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30'] },
-    { label: 'Siang & Sore', slots: ['13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00'] },
-];
-
-const HOURS = Array.from({ length: 11 }, (_, i) => String(i + 8).padStart(2, '0')); // 08:00 - 18:00
-const MINUTES = ['00', '15', '30', '45'];
-
 function formatDateIndo(dateStr: string): string {
     if (!dateStr) return '';
     const [yearStr, monthStr, dayStr] = dateStr.split('-');
@@ -413,209 +404,40 @@ export function TimePicker({
     error,
     label = 'Waktu Pertemuan',
     required = true,
-    placeholder = 'Pilih jam...',
+    placeholder = 'HH:MM (misal: 09:42)',
     className,
     inputClassName,
 }: TimePickerProps) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [selectedHour, setSelectedHour] = useState<string>(value ? value.split(':')[0] || '09' : '09');
-    const [selectedMinute, setSelectedMinute] = useState<string>(value ? value.split(':')[1] || '00' : '00');
-    const containerRef = useRef<HTMLDivElement>(null);
-
-    // Sync state when value changes externally
-    useEffect(() => {
-        if (value && value.includes(':')) {
-            const [h, m] = value.split(':');
-            setSelectedHour(h || '09');
-            setSelectedMinute(m || '00');
-        }
-    }, [value]);
-
-    // Close on outside click or Escape
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setIsOpen(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('touchstart', handleClickOutside);
-        document.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('touchstart', handleClickOutside);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [isOpen]);
-
-    const handleSelectSlot = (slot: string) => {
-        onChange(slot);
-        setIsOpen(false);
-    };
-
-    const handleApplyCustomTime = () => {
-        const timeStr = `${selectedHour}:${selectedMinute}`;
-        onChange(timeStr);
-        setIsOpen(false);
-    };
-
     return (
-        <div ref={containerRef} className={cn('relative flex flex-col gap-1.5', className)}>
+        <div className={cn('relative flex flex-col gap-1.5', className)}>
             {label && (
                 <label htmlFor={id} className="pl-1 text-xs font-semibold text-muted-foreground/70">
                     {label} {required && <span className="text-destructive">*</span>}
                 </label>
             )}
 
-            {/* Trigger Button */}
-            <button
-                type="button"
-                id={id}
-                disabled={disabled}
-                onClick={() => setIsOpen((prev) => !prev)}
-                aria-haspopup="dialog"
-                aria-expanded={isOpen}
-                aria-invalid={Boolean(error)}
-                className={cn(
-                    'flex h-11 w-full items-center justify-between gap-2.5 rounded-xl border bg-card px-4 py-2 text-left text-sm transition-all focus:outline-none focus:ring-2 focus:ring-ring',
-                    'neo-sunken',
-                    error
-                        ? 'border-destructive/60 focus:ring-destructive/20'
-                        : 'border-border hover:border-primary/40 focus:border-primary',
-                    disabled && 'cursor-not-allowed opacity-50',
-                    inputClassName,
-                )}
-            >
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <Clock className={cn('h-4 w-4 shrink-0', value ? 'text-primary' : 'text-muted-foreground/60')} />
-                    <span className={cn('truncate font-mono', !value && 'font-sans text-muted-foreground/60 font-normal')}>
-                        {value ? `${value} WIB` : placeholder}
-                    </span>
-                </div>
-                {value && !disabled && (
-                    <span
-                        role="button"
-                        tabIndex={0}
-                        aria-label="Hapus waktu"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onChange('');
-                        }}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                                e.stopPropagation();
-                                onChange('');
-                            }
-                        }}
-                        className="rounded-md p-0.5 text-muted-foreground/50 hover:bg-secondary hover:text-foreground"
-                    >
-                        <X className="h-3.5 w-3.5" />
-                    </span>
-                )}
-            </button>
-
-            {/* Time Popover */}
-            {isOpen && (
-                <div
-                    role="dialog"
-                    aria-label="Pilih Jam Pertemuan"
-                    className="absolute right-0 sm:left-0 top-[calc(100%+6px)] z-50 w-[290px] sm:w-[310px] rounded-2xl border border-border/80 bg-card p-4 shadow-xl neo-raised animate-in fade-in zoom-in-95 duration-150"
-                >
-                    <div className="mb-2.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/70">
-                            Pilihan Jam Layanan
-                        </span>
-                    </div>
-
-                    {/* Preset Slots */}
-                    <div className="space-y-2.5">
-                        {TIME_SLOTS.map((group) => (
-                            <div key={group.label}>
-                                <span className="mb-1 block text-[10px] font-semibold text-muted-foreground/60">
-                                    {group.label}
-                                </span>
-                                <div className="grid grid-cols-4 gap-1.5">
-                                    {group.slots.map((slot) => {
-                                        const isSelected = value === slot;
-                                        return (
-                                            <button
-                                                key={slot}
-                                                type="button"
-                                                onClick={() => handleSelectSlot(slot)}
-                                                className={cn(
-                                                    'rounded-lg py-1.5 text-center font-mono text-xs font-medium transition-all active:scale-95',
-                                                    isSelected
-                                                        ? 'bg-primary text-primary-foreground font-bold shadow-xs'
-                                                        : 'border border-border/70 bg-secondary/50 text-foreground hover:bg-secondary hover:border-primary/30',
-                                                )}
-                                            >
-                                                {slot}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Custom Time Selector */}
-                    <div className="mt-3.5 border-t border-border/60 pt-3">
-                        <span className="mb-2 block text-[10px] font-semibold text-muted-foreground/60">
-                            Pilih Jam Kustom
-                        </span>
-                        <div className="flex items-center gap-2">
-                            <div className="flex-1">
-                                <label htmlFor="hour-select" className="sr-only">Jam</label>
-                                <select
-                                    id="hour-select"
-                                    value={selectedHour}
-                                    onChange={(e) => setSelectedHour(e.target.value)}
-                                    className="w-full rounded-lg border border-border bg-secondary/60 px-2.5 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                                >
-                                    {HOURS.map((h) => (
-                                        <option key={h} value={h}>
-                                            {h}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <span className="font-bold text-muted-foreground">:</span>
-                            <div className="flex-1">
-                                <label htmlFor="minute-select" className="sr-only">Menit</label>
-                                <select
-                                    id="minute-select"
-                                    value={selectedMinute}
-                                    onChange={(e) => setSelectedMinute(e.target.value)}
-                                    className="w-full rounded-lg border border-border bg-secondary/60 px-2.5 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                                >
-                                    {MINUTES.map((m) => (
-                                        <option key={m} value={m}>
-                                            {m}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleApplyCustomTime}
-                                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 active:scale-95"
-                            >
-                                Terapkan
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <div className="relative flex items-center">
+                <Clock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
+                <input
+                    type="time"
+                    id={id}
+                    name={id}
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                    disabled={disabled}
+                    aria-invalid={Boolean(error)}
+                    placeholder={placeholder}
+                    className={cn(
+                        'flex h-11 w-full rounded-xl border bg-card pl-10 pr-4 py-2 font-mono text-sm text-foreground transition-all focus:outline-none focus:ring-2 focus:ring-ring',
+                        'neo-sunken',
+                        error
+                            ? 'border-destructive/60 focus:ring-destructive/20'
+                            : 'border-border hover:border-primary/40 focus:border-primary',
+                        disabled && 'cursor-not-allowed opacity-50',
+                        inputClassName,
+                    )}
+                />
+            </div>
 
             {error && <p className="mt-1 pl-1 text-sm font-medium text-destructive">{error}</p>}
         </div>

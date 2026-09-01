@@ -230,6 +230,8 @@ class AppointmentController extends Controller
         $canReview = $user?->can('review', $appointment) ?? false;
         $canReschedule = $user?->can('reschedule', $appointment) ?? false;
         $canMarkNoShow = $user?->can('markNoShow', $appointment) ?? false;
+        $canStart = $user?->can('start', $appointment) ?? false;
+        $canComplete = $user?->can('complete', $appointment) ?? false;
         $canMutate = $can['update'] || $can['cancel'];
 
         $transitions = [
@@ -238,6 +240,8 @@ class AppointmentController extends Controller
             'can_cancel' => $canMutate && in_array($appointment->status, ['Pending', 'Approved'], true),
             'can_reschedule' => $canReschedule && in_array($appointment->status, ['Pending'], true),
             'can_no_show' => $canMarkNoShow && $appointment->status === 'Approved',
+            'can_start' => $canStart && $appointment->status === 'Approved',
+            'can_complete' => $canComplete && $appointment->status === 'In Progress',
         ];
 
         // Registered Visitors get a visitor-specific detail page
@@ -408,6 +412,40 @@ class AppointmentController extends Controller
         }
 
         return redirect()->back()->with('success', 'Janji temu ditandai sebagai No Show.');
+    }
+
+    /**
+     * Start the appointment meeting (In Progress).
+     */
+    public function start(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('start', $appointment);
+
+        try {
+            $this->workflowService->start($appointment, $request->input('remarks'), actor: $request->user());
+            $this->notificationService->markRelatedRead($request->user(), route('appointments.show', $appointment));
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Pertemuan janji temu telah dimulai.');
+    }
+
+    /**
+     * Complete the appointment meeting.
+     */
+    public function complete(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('complete', $appointment);
+
+        try {
+            $this->workflowService->complete($appointment, $request->input('remarks'), actor: $request->user());
+            $this->notificationService->markRelatedRead($request->user(), route('appointments.show', $appointment));
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Pertemuan janji temu telah selesai. Feedback telah diaktifkan untuk pengunjung.');
     }
 
     /**

@@ -94,6 +94,8 @@ export default function VisitorAppointmentsIndex({
                             <option value="">Semua Status</option>
                             <option value="Pending">Menunggu Verifikasi</option>
                             <option value="Approved">Disetujui</option>
+                            <option value="In Progress">Sedang Berlangsung</option>
+                            <option value="Completed">Selesai</option>
                             <option value="Rejected">Ditolak</option>
                             <option value="Cancelled">Dibatalkan</option>
                             <option value="No Show">Tidak Hadir</option>

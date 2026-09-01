@@ -3,6 +3,8 @@ import {
     CalendarPlus,
     Calendar,
     ChevronRight,
+    MessageSquare,
+    Star,
     User as UserIcon,
 } from 'lucide-react';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
@@ -17,16 +19,17 @@ import type { Appointment } from '@/types';
 type Props = {
     auth: any;
     latestAppointments: Appointment[];
+    completedAppointmentsWithoutFeedback?: Appointment[];
 };
 
-export default function VisitorDashboard({ auth, latestAppointments }: Props) {
+export default function VisitorDashboard({ auth, latestAppointments, completedAppointmentsWithoutFeedback }: Props) {
     // Next upcoming (future, non-terminal) appointment from the own-data list.
     const now = Date.now();
     const upcoming = latestAppointments
         .filter(
             (a) =>
                 new Date(a.scheduled_at).getTime() >= now &&
-                ['Pending', 'Approved'].includes(a.status),
+                ['Pending', 'Approved', 'In Progress'].includes(a.status),
         )
         .sort(
             (a, b) =>
@@ -57,6 +60,42 @@ export default function VisitorDashboard({ auth, latestAppointments }: Props) {
                         Kelola kunjungan dan janji temu Anda melalui portal ini.
                     </p>
                 </div>
+
+                {/* Completed Appointments Feedback Prompt */}
+                {completedAppointmentsWithoutFeedback && completedAppointmentsWithoutFeedback.length > 0 && (
+                    <div className="mb-8 space-y-4">
+                        {completedAppointmentsWithoutFeedback.map((apt) => (
+                            <div
+                                key={apt.id}
+                                className="neo-raised flex flex-col items-start justify-between gap-4 rounded-2xl border-2 border-emerald-500/30 bg-card p-5 sm:flex-row sm:items-center"
+                            >
+                                <div className="flex items-start gap-3.5">
+                                    <div className="neo-sunken flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                                        <MessageSquare className="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-base font-bold text-foreground">
+                                            Janji Temu Anda Telah Selesai
+                                        </h3>
+                                        <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                            Terima kasih telah menggunakan layanan {apt.service?.name ?? 'Ditdaya'}. Bagaimana pengalaman Anda?
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground/80">
+                                            Petugas: <strong className="font-semibold text-foreground">{apt.staff?.name ?? '-'}</strong> · {formatDate(apt.scheduled_at)}
+                                        </p>
+                                    </div>
+                                </div>
+                                <Link
+                                    href={apt.feedback_token ? `/feedback/${apt.feedback_token}` : `/feedback`}
+                                    className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-xs font-bold tracking-wide text-white uppercase transition-all duration-200 hover:bg-emerald-700 sm:text-sm"
+                                >
+                                    <Star className="h-4 w-4 fill-current" />
+                                    Berikan Feedback
+                                </Link>
+                            </div>
+                        ))}
+                    </div>
+                )}
 
                 {/* Quick Actions */}
                 <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">

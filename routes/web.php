@@ -53,6 +53,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('visits', VisitController::class);
     Route::resource('feedback', FeedbackController::class)->only(['index', 'show', 'destroy']);
     Route::post('visits/{visit}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
+    Route::post('appointments/{appointment}/feedback', [FeedbackController::class, 'storeAppointment'])->name('feedback.appointment.store');
 
     Route::prefix('visits/{visit}')->name('visits.')->group(function () {
         Route::get('letter', [VisitController::class, 'downloadLetter'])->name('letter.download');
@@ -71,6 +72,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('cancel', [AppointmentController::class, 'cancel'])->name('cancel');
         Route::post('reschedule', [AppointmentController::class, 'reschedule'])->name('reschedule');
         Route::post('no-show', [AppointmentController::class, 'markNoShow'])->name('no-show');
+        Route::post('start', [AppointmentController::class, 'start'])->name('start');
+        Route::post('complete', [AppointmentController::class, 'complete'])->name('complete');
         Route::get('letter', [AppointmentController::class, 'downloadLetter'])->name('letter.download');
         Route::post('letter', [AppointmentController::class, 'uploadLetter'])->name('letter.upload');
         Route::delete('letter', [AppointmentController::class, 'deleteLetter'])->name('letter.delete');

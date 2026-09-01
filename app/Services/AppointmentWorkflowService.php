@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendAppointmentFeedbackReminderJob;
 use App\Models\Appointment;
 use App\Models\AppointmentLog;
 use Illuminate\Support\Facades\DB;
@@ -16,11 +17,53 @@ class AppointmentWorkflowService
     protected array $validTransitions = [
         'Pending' => ['Approved', 'Rejected', 'Rescheduled', 'Cancelled'],
         'Rescheduled' => ['Pending'], // rescheduling sets back to Pending then re-approves
-        'Approved' => ['Cancelled', 'No Show'],
+        'Approved' => ['In Progress', 'Cancelled', 'No Show'],
+        'In Progress' => ['Completed', 'Cancelled'],
+        'Completed' => [], // terminal
         'Rejected' => [], // terminal
         'Cancelled' => [], // terminal
         'No Show' => [], // terminal
     ];
+
+    /**
+     * Start the appointment meeting (In Progress).
+     */
+    public function start(Appointment $appointment, ?string $remarks = null, mixed $actor = null): void
+    {
+        $this->guardTransition($appointment, 'In Progress');
+
+        DB::transaction(function () use ($appointment, $remarks, $actor) {
+            $previous = $appointment->status;
+            $appointment->update([
+                'status' => 'In Progress',
+                'started_at' => now(),
+            ]);
+
+            $this->log($appointment, $previous, 'In Progress', $remarks, $actor);
+        });
+    }
+
+    /**
+     * Complete the appointment meeting.
+     */
+    public function complete(Appointment $appointment, ?string $remarks = null, mixed $actor = null): void
+    {
+        $this->guardTransition($appointment, 'Completed');
+
+        DB::transaction(function () use ($appointment, $remarks, $actor) {
+            $previous = $appointment->status;
+            $appointment->update([
+                'status' => 'Completed',
+                'completed_at' => now(),
+            ]);
+            $appointment->ensureFeedbackToken();
+
+            $this->log($appointment, $previous, 'Completed', $remarks, $actor);
+        });
+
+        // Dispatch delayed feedback reminder job (1 hour delay)
+        SendAppointmentFeedbackReminderJob::dispatch($appointment)->delay(now()->addHour());
+    }
 
     /**
      * Approve a pending appointment.

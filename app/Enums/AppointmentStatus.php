@@ -6,6 +6,8 @@ enum AppointmentStatus: string
 {
     case PENDING = 'Pending';
     case APPROVED = 'Approved';
+    case IN_PROGRESS = 'In Progress';
+    case COMPLETED = 'Completed';
     case REJECTED = 'Rejected';
     case RESCHEDULED = 'Rescheduled';
     case CANCELLED = 'Cancelled';

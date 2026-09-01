@@ -33,6 +33,20 @@ class DashboardService
             ->where('visit_status', VisitStatus::WAITING->value)
             ->count();
 
+        $inProgressAppointments = $this->appointmentQuery($user)
+            ->where('status', AppointmentStatus::IN_PROGRESS->value)
+            ->count();
+        $inServiceVisits = $this->visitQuery($user)
+            ->where('visit_status', VisitStatus::IN_SERVICE->value)
+            ->count();
+
+        $completedAppointments = $this->appointmentQuery($user)
+            ->where('status', AppointmentStatus::COMPLETED->value)
+            ->count();
+        $completedVisits = $this->visitQuery($user)
+            ->where('visit_status', VisitStatus::COMPLETED->value)
+            ->count();
+
         $walkInCount = $this->visitQuery($user)
             ->where('visit_source', VisitSource::WALK_IN->value)
             ->count();
@@ -43,12 +57,8 @@ class DashboardService
             'walk_in' => $walkInCount,
             'walk_in_today' => $walkInCount,
             'waiting' => $waitingAppointments + $waitingVisits,
-            'in_service' => $this->visitQuery($user)
-                ->where('visit_status', VisitStatus::IN_SERVICE->value)
-                ->count(),
-            'completed' => $this->visitQuery($user)
-                ->where('visit_status', VisitStatus::COMPLETED->value)
-                ->count(),
+            'in_service' => $inServiceVisits + $inProgressAppointments,
+            'completed' => $completedVisits + $completedAppointments,
             'rejected' => $this->appointmentQuery($user)
                 ->where('status', AppointmentStatus::REJECTED->value)
                 ->count(),
@@ -56,6 +66,56 @@ class DashboardService
                 ->where('status', AppointmentStatus::NO_SHOW->value)
                 ->count(),
         ];
+    }
+
+    /**
+     * Active appointments that are approved or in progress and ready to be served.
+     * Prioritizes In Progress and Approved appointments whose scheduled time has arrived or is scheduled today/past.
+     *
+     * @return Collection<int, Appointment>
+     */
+    public function activeAppointments(User $user): Collection
+    {
+        $timezone = config('app.timezone') ?: 'Asia/Jakarta';
+        $now = Carbon::now($timezone);
+
+        return $this->appointmentQuery($user)
+            ->whereIn('status', [AppointmentStatus::APPROVED->value, AppointmentStatus::IN_PROGRESS->value])
+            ->with(['visitor:id,name,phone,institution_name', 'staff:id,name', 'service:id,code,name'])
+            ->get()
+            ->map(function (Appointment $appointment) use ($user, $now, $timezone) {
+                $appointment->setAttribute('capabilities', $this->appointmentCapabilities($user, $appointment));
+
+                $scheduledTime = Carbon::parse($appointment->scheduled_at, $timezone);
+                $isReady = $appointment->status === AppointmentStatus::APPROVED->value && $scheduledTime->lte($now);
+                $isInProgress = $appointment->status === AppointmentStatus::IN_PROGRESS->value;
+
+                $appointment->setAttribute('is_ready', $isReady);
+                $appointment->setAttribute('is_in_progress', $isInProgress);
+                $appointment->setAttribute('status_display', match (true) {
+                    $isInProgress => 'Sedang Berlangsung',
+                    $isReady => 'Siap Dilayani',
+                    default => 'Disetujui',
+                });
+
+                $priority = match (true) {
+                    $isInProgress => 1,
+                    $isReady => 2,
+                    default => 3,
+                };
+                $appointment->setAttribute('_priority', $priority);
+                $appointment->setAttribute('_scheduled_timestamp', $scheduledTime->timestamp);
+
+                return $appointment;
+            })
+            ->sort(function ($a, $b) {
+                if ($a->_priority !== $b->_priority) {
+                    return $a->_priority <=> $b->_priority;
+                }
+
+                return $a->_scheduled_timestamp <=> $b->_scheduled_timestamp;
+            })
+            ->values();
     }
 
     /**
@@ -106,11 +166,16 @@ class DashboardService
     public function appointmentCapabilities(User $user, Appointment $appointment): array
     {
         $canReview = $user->can('review', $appointment);
+        $canStart = $user->can('start', $appointment);
+        $canComplete = $user->can('complete', $appointment);
+        $canReschedule = $user->can('reschedule', $appointment);
 
         return [
-            'can_approve' => $canReview && $appointment->status === 'Pending',
-            'can_reject' => $canReview && $appointment->status === 'Pending',
-            'can_reschedule' => $canReview && $appointment->status === 'Pending',
+            'can_approve' => $canReview && $appointment->status === AppointmentStatus::PENDING->value,
+            'can_reject' => $canReview && $appointment->status === AppointmentStatus::PENDING->value,
+            'can_reschedule' => $canReschedule && $appointment->status === AppointmentStatus::PENDING->value,
+            'can_start' => $canStart && $appointment->status === AppointmentStatus::APPROVED->value,
+            'can_complete' => $canComplete && $appointment->status === AppointmentStatus::IN_PROGRESS->value,
         ];
     }
 
@@ -134,7 +199,7 @@ class DashboardService
     }
 
     /**
-     * Calendar events for one month: active appointments (Pending/Approved/
+     * Calendar events for one month: active appointments (Pending/Approved/In Progress/
      * Rescheduled) keyed by scheduled_at, and non-terminal visits (all but
      * Completed/Cancelled/No Show) keyed by created_at — the visit's planned
      * date. Scoped exactly like the operational dashboard. Two queries total,
@@ -149,7 +214,7 @@ class DashboardService
         $to = $month->copy()->endOfMonth();
 
         $appointments = $this->appointmentQuery($user)
-            ->whereIn('status', ['Pending', 'Approved', 'Rescheduled'])
+            ->whereIn('status', ['Pending', 'Approved', 'In Progress', 'Rescheduled'])
             ->whereBetween('scheduled_at', [$from, $to])
             ->with(['visitor:id,name', 'service:id,name'])
             ->orderBy('scheduled_at')
@@ -197,7 +262,7 @@ class DashboardService
     public function latestFeedback(User $user): Collection
     {
         return $this->feedbackQuery($user)
-            ->with(['visit.visitor:id,name'])
+            ->with(['visit.visitor:id,name', 'appointment.visitor:id,name'])
             ->orderByDesc('submitted_at')
             ->limit(10)
             ->get();
@@ -311,7 +376,10 @@ class DashboardService
         $staffId = $this->staffScopeId($user);
 
         if ($staffId !== null) {
-            $query->whereHas('visit', fn (Builder $visitQuery) => $visitQuery->where('staff_id', $staffId));
+            $query->where(function (Builder $q) use ($staffId) {
+                $q->whereHas('visit', fn (Builder $visitQuery) => $visitQuery->where('staff_id', $staffId))
+                    ->orWhereHas('appointment', fn (Builder $apptQuery) => $apptQuery->where('staff_id', $staffId));
+            });
         }
 
         if ($this->requiresStaffScope($user) && $staffId === null) {

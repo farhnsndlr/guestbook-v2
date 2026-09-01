@@ -25,7 +25,8 @@ class NotificationMail extends Mailable
 
     public function build(): static
     {
-        return $this->view('emails.notification')
+        return $this->subject($this->title)
+            ->view('emails.notification')
             ->with([
                 'title' => $this->title,
                 'body' => $this->message,

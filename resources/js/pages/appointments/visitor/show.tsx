@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, FileText, AlertCircle, CheckCircle, XCircle, Clock, Calendar, Pencil } from 'lucide-react';
+import { ArrowLeft, FileText, AlertCircle, CheckCircle, XCircle, Clock, Calendar, Pencil, MessageSquare, Star } from 'lucide-react';
 import { useState } from 'react';
 import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
@@ -13,6 +13,7 @@ type Props = {
             file_name: string;
             file_size: number;
         } | null;
+        feedback?: { id: string } | null;
     };
     transitions: {
         can_approve: boolean;
@@ -31,6 +32,8 @@ type Props = {
 const statusLabel: Record<string, string> = {
     Pending: 'Menunggu Verifikasi',
     Approved: 'Disetujui',
+    'In Progress': 'Sedang Berlangsung',
+    Completed: 'Selesai',
     Rejected: 'Ditolak',
     Cancelled: 'Dibatalkan',
     'No Show': 'Tidak Hadir',
@@ -39,6 +42,8 @@ const statusLabel: Record<string, string> = {
 const statusDot: Record<string, string> = {
     Pending: 'bg-amber-400',
     Approved: 'bg-green-500',
+    'In Progress': 'bg-blue-500',
+    Completed: 'bg-emerald-500',
     Rejected: 'bg-red-400',
     Cancelled: 'bg-gray-400',
     'No Show': 'bg-red-500',
@@ -47,6 +52,8 @@ const statusDot: Record<string, string> = {
 const statusBg: Record<string, string> = {
     Pending: 'bg-amber-50 border-amber-200',
     Approved: 'bg-green-50 border-green-200',
+    'In Progress': 'bg-blue-50 border-blue-200',
+    Completed: 'bg-emerald-50 border-emerald-200',
 };
 
 export default function VisitorAppointmentShow({ appointment, transitions, can }: Props) {
@@ -258,6 +265,30 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                                     </div>
                                 )}
                             </div>
+
+                            {/* Feedback prompt for completed appointments */}
+                            {status === 'Completed' && !appointment.feedback && (
+                                <div className="mt-6 rounded-xl border border-emerald-300 bg-emerald-50/50 p-4 neo-raised">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                                                <MessageSquare className="h-5 w-5" />
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-bold text-foreground">Pertemuan Telah Selesai</p>
+                                                <p className="text-xs text-muted-foreground">Bagikan pengalaman pelayanan Anda untuk membantu kami meningkatkan kualitas.</p>
+                                            </div>
+                                        </div>
+                                        <Link
+                                            href={appointment.feedback_token ? `/feedback/${appointment.feedback_token}` : `/feedback`}
+                                            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:neo-recessed sm:text-sm"
+                                        >
+                                            <Star className="h-4 w-4 fill-current" />
+                                            Berikan Feedback
+                                        </Link>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Actions — only the actions the backend allows for this status */}
                             {(canEdit || canCancel) && (

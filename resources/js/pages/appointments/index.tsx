@@ -35,7 +35,7 @@ import type { Appointment, AppointmentFilters, PaginatedData, Staff as StaffType
 import { cn } from '@/lib/utils';
 
 // Live filter statuses. Rescheduled is historical/transient, never a live filter.
-const APPOINTMENT_STATUS_KEYS = ['Pending', 'Approved', 'Rejected', 'Cancelled', 'No Show'] as const;
+const APPOINTMENT_STATUS_KEYS = ['Pending', 'Approved', 'In Progress', 'Completed', 'Rejected', 'Cancelled', 'No Show'] as const;
 
 type Props = {
     appointments: PaginatedData<Appointment>;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Http\Requests\Feedback\StoreFeedbackRequest;
+use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\Visit;
 use App\Services\FeedbackManagementService;
@@ -32,17 +33,29 @@ class FeedbackController extends Controller
             abort_unless($user->visitor !== null, 403);
 
             $feedback = Feedback::query()
-                ->with(['visit.visitor:id,name', 'visit.staff:id,name', 'visit.service:id,name'])
-                ->whereHas('visit', fn ($q) => $q->where('visitor_id', $user->visitor->id))
+                ->with([
+                    'visit.visitor:id,name',
+                    'visit.staff:id,name',
+                    'visit.service:id,name',
+                    'appointment.visitor:id,name',
+                    'appointment.staff:id,name',
+                    'appointment.service:id,name',
+                ])
+                ->where(function ($q) use ($user) {
+                    $q->whereHas('visit', fn ($vq) => $vq->where('visitor_id', $user->visitor->id))
+                        ->orWhereHas('appointment', fn ($aq) => $aq->where('visitor_id', $user->visitor->id));
+                })
                 ->orderBy('submitted_at', 'desc')
                 ->paginate(10)
                 ->withQueryString();
 
             $eligibleVisits = $this->feedbackService->eligibleVisits($user->visitor);
+            $eligibleAppointments = $this->feedbackService->eligibleAppointments($user->visitor);
 
             return Inertia::render('feedback/visitor/index', [
                 'feedback' => $feedback,
                 'eligibleVisits' => $eligibleVisits,
+                'eligibleAppointments' => $eligibleAppointments,
                 'filters' => [
                     'search' => $filters['search'] ?? '',
                     'sort_by' => $filters['sort_by'] ?? 'submitted_at',
@@ -83,7 +96,14 @@ class FeedbackController extends Controller
     {
         $this->authorize('view', $feedback);
 
-        $feedback->load(['visit.visitor', 'visit.staff', 'visit.service']);
+        $feedback->load([
+            'visit.visitor',
+            'visit.staff',
+            'visit.service',
+            'appointment.visitor',
+            'appointment.staff',
+            'appointment.service',
+        ]);
 
         $user = $request->user();
         $page = ($user && $user->hasRole(RoleName::REGISTERED_VISITOR->value))
@@ -110,6 +130,25 @@ class FeedbackController extends Controller
         try {
             $this->feedbackService->submit(
                 $visit,
+                (int) $request->validated('rating'),
+                $request->validated('comment'),
+                $request->user(),
+            );
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Feedback berhasil dikirim. Terima kasih!');
+    }
+
+    /**
+     * Submit feedback for a specific appointment.
+     */
+    public function storeAppointment(StoreFeedbackRequest $request, Appointment $appointment): RedirectResponse
+    {
+        try {
+            $this->feedbackService->submitAppointment(
+                $appointment,
                 (int) $request->validated('rating'),
                 $request->validated('comment'),
                 $request->user(),

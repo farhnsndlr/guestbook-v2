@@ -23,25 +23,32 @@ export type Appointment = {
     staff_id: string;
     service_id: string;
     scheduled_at: string;
+    started_at?: string | null;
+    completed_at?: string | null;
     purpose: string | null;
     description: string | null;
-    status: 'Pending' | 'Approved' | 'Rejected' | 'Rescheduled' | 'Cancelled' | 'No Show';
+    status: 'Pending' | 'Approved' | 'In Progress' | 'Completed' | 'Rejected' | 'Rescheduled' | 'Cancelled' | 'No Show';
     rejection_reason: string | null;
     rescheduled_to: string | null;
+    feedback_token?: string | null;
     visitor?: Visitor;
     staff?: Staff;
     service?: Service;
     assignment_letter?: AssignmentLetter | null;
     logs?: AppointmentLog[];
     /**
-     * Backend-computed quick-action flags for the dashboard (approve/reject a
-     * Pending appointment). Absent on list/detail pages.
+     * Backend-computed quick-action flags for the dashboard (approve/reject/start/complete).
      */
     capabilities?: {
-        can_approve: boolean;
-        can_reject: boolean;
-        can_reschedule: boolean;
+        can_approve?: boolean;
+        can_reject?: boolean;
+        can_reschedule?: boolean;
+        can_start?: boolean;
+        can_complete?: boolean;
     };
+    is_ready?: boolean;
+    is_in_progress?: boolean;
+    status_display?: string;
     created_at: string;
     updated_at: string;
 };

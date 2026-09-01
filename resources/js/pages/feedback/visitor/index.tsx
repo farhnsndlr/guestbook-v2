@@ -18,9 +18,21 @@ type EligibleVisit = {
     staff?: { id: string; name: string } | null;
 };
 
+type EligibleAppointment = {
+    id: string;
+    service_id: string;
+    staff_id: string;
+    completed_at: string;
+    scheduled_at?: string;
+    status: string;
+    service?: { id: string; name: string } | null;
+    staff?: { id: string; name: string } | null;
+};
+
 type Props = {
     feedback: PaginatedData<Feedback>;
     eligibleVisits: EligibleVisit[];
+    eligibleAppointments?: EligibleAppointment[];
     filters: { search?: string; sort_by?: string; sort_direction?: string };
 };
 
@@ -32,9 +44,9 @@ const ratingLabels: Record<number, string> = {
     5: 'Sangat Puas',
 };
 
-export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props) {
+export default function VisitorFeedbackIndex({ feedback, eligibleVisits, eligibleAppointments = [] }: Props) {
     // ── State ──
-    const [formVisit, setFormVisit] = useState<EligibleVisit | null>(null);
+    const [formItem, setFormItem] = useState<{ type: 'visit' | 'appointment'; data: EligibleVisit | EligibleAppointment } | null>(null);
     const [formOpen, setFormOpen] = useState(false);
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [successOpen, setSuccessOpen] = useState(false);
@@ -78,8 +90,10 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
 
     // ── Form Handlers ──
 
-    const openForm = (visit: EligibleVisit) => {
-        setFormVisit(visit);
+    // ── Form Handlers ──
+
+    const openForm = (type: 'visit' | 'appointment', item: EligibleVisit | EligibleAppointment) => {
+        setFormItem({ type, data: item });
         setRating(0);
         setHoverRating(0);
         setComment('');
@@ -98,7 +112,7 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
     const closeForm = () => {
         if (processing) return;
         setFormOpen(false);
-        setFormVisit(null);
+        setFormItem(null);
     };
 
     const goToConfirm = () => {
@@ -111,19 +125,26 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
     };
 
     const handleSubmit = () => {
-        if (!formVisit) return;
+        if (!formItem) return;
         setConfirmOpen(false);
         setFormData('rating', String(rating));
         setFormData('comment', comment);
-        post(`/visits/${formVisit.id}/feedback`, {
+
+        const endpoint = formItem.type === 'appointment'
+            ? `/appointments/${formItem.data.id}/feedback`
+            : `/visits/${formItem.data.id}/feedback`;
+
+        post(endpoint, {
             preserveScroll: true,
             onSuccess: () => {
                 setFormOpen(false);
-                setFormVisit(null);
+                setFormItem(null);
                 setSuccessOpen(true);
             },
         });
     };
+
+    const totalEligible = eligibleVisits.length + eligibleAppointments.length;
 
     return (
         <VisitorDashboardLayout>
@@ -135,7 +156,7 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                         Feedback Pengunjung
                     </h1>
                     <p className="text-muted-foreground">
-                        Berikan penilaian dan saran Anda setelah kunjungan selesai.
+                        Berikan penilaian dan saran Anda setelah kunjungan atau janji temu selesai.
                     </p>
                 </div>
 
@@ -154,38 +175,49 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                                 </div>
                                 <h3 className="text-base font-bold text-foreground mb-1">Belum Ada Feedback</h3>
                                 <p className="text-sm text-muted-foreground max-w-sm">
-                                    Anda belum memberikan feedback untuk kunjungan yang telah selesai.
+                                    Anda belum memberikan feedback untuk layanan yang telah selesai.
                                 </p>
                             </div>
                         ) : (
                             <div className="grid gap-3">
-                                {feedback.data.map((fb) => (
-                                    <Link
-                                        key={fb.id}
-                                        href={show({ feedback: fb.id }).url}
-                                        className="block bg-card neo-sunken rounded-xl border border-border p-4 sm:p-5 hover:border-primary/20 hover:shadow-neo-subtle transition-all group"
-                                    >
-                                        <div className="flex items-start justify-between gap-4">
-                                            <div className="flex-1 min-w-0">
-                                                {renderStars(fb.rating)}
-                                                <h4 className="font-semibold text-foreground text-sm sm:text-base mt-2 mb-1">
-                                                    {fb.visit?.service?.name ?? '-'}
-                                                </h4>
-                                                <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-xs text-muted-foreground/70">
-                                                    <span className="flex items-center gap-1"><User className="w-3 h-3" />{fb.visit?.staff?.name ?? '-'}</span>
-                                                    <span className="hidden sm:inline text-muted-foreground/30">·</span>
-                                                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDate(fb.submitted_at)}</span>
+                                {feedback.data.map((fb) => {
+                                    const serviceName = fb.visit?.service?.name ?? fb.appointment?.service?.name ?? '-';
+                                    const staffName = fb.visit?.staff?.name ?? fb.appointment?.staff?.name ?? '-';
+                                    const isAppt = !!fb.appointment_id;
+
+                                    return (
+                                        <Link
+                                            key={fb.id}
+                                            href={show({ feedback: fb.id }).url}
+                                            className="block bg-card neo-sunken rounded-xl border border-border p-4 sm:p-5 hover:border-primary/20 hover:shadow-neo-subtle transition-all group"
+                                        >
+                                            <div className="flex items-start justify-between gap-4">
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center gap-2">
+                                                        {renderStars(fb.rating)}
+                                                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                                            {isAppt ? 'Janji Temu' : 'Kunjungan Langsung'}
+                                                        </span>
+                                                    </div>
+                                                    <h4 className="font-semibold text-foreground text-sm sm:text-base mt-2 mb-1">
+                                                        {serviceName}
+                                                    </h4>
+                                                    <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-xs text-muted-foreground/70">
+                                                        <span className="flex items-center gap-1"><User className="w-3 h-3" />{staffName}</span>
+                                                        <span className="hidden sm:inline text-muted-foreground/30">·</span>
+                                                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDate(fb.submitted_at)}</span>
+                                                    </div>
+                                                    {fb.comment && (
+                                                        <p className="text-xs text-muted-foreground/60 mt-1.5 line-clamp-2">{fb.comment}</p>
+                                                    )}
                                                 </div>
-                                                {fb.comment && (
-                                                    <p className="text-xs text-muted-foreground/60 mt-1.5 line-clamp-2">{fb.comment}</p>
-                                                )}
+                                                <div className="shrink-0 flex items-center text-muted-foreground/30 group-hover:text-primary transition-colors pt-1">
+                                                    <ChevronRight className="w-4 h-4" />
+                                                </div>
                                             </div>
-                                            <div className="shrink-0 flex items-center text-muted-foreground/30 group-hover:text-primary transition-colors pt-1">
-                                                <ChevronRight className="w-4 h-4" />
-                                            </div>
-                                        </div>
-                                    </Link>
-                                ))}
+                                        </Link>
+                                    );
+                                })}
                             </div>
                         )}
 
@@ -213,28 +245,63 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                     <div className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-border">
                         <div className="mb-5">
                             <h2 className="text-lg font-bold text-foreground mb-1">Berikan Feedback</h2>
-                            <p className="text-sm text-muted-foreground">Bagikan pengalaman Anda setelah kunjungan selesai.</p>
+                            <p className="text-sm text-muted-foreground">Bagikan pengalaman Anda setelah kunjungan atau janji temu selesai.</p>
                         </div>
 
-                        {eligibleVisits.length === 0 ? (
+                        {totalEligible === 0 ? (
                             <div className="flex flex-col items-center text-center py-6">
                                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-card neo-sunken flex items-center justify-center border border-border text-muted-foreground/40 mb-3">
                                     <CheckCircle className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
                                 </div>
-                                <h3 className="text-base font-bold text-foreground mb-1">Semua Kunjungan Sudah Dinilai</h3>
+                                <h3 className="text-base font-bold text-foreground mb-1">Semua Layanan Sudah Dinilai</h3>
                                 <p className="text-sm text-muted-foreground max-w-sm">
-                                    Belum ada kunjungan selesai yang menunggu feedback.
+                                    Belum ada kunjungan atau janji temu selesai yang menunggu feedback.
                                 </p>
                             </div>
                         ) : (
                             <div className="grid gap-3">
+                                {eligibleAppointments.map((appt) => (
+                                    <div
+                                        key={`appt-${appt.id}`}
+                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card neo-sunken rounded-xl border border-emerald-300/60 p-4 sm:p-5"
+                                    >
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 uppercase">
+                                                    Janji Temu Selesai
+                                                </span>
+                                            </div>
+                                            <h4 className="font-semibold text-foreground text-sm sm:text-base mt-1 mb-1">
+                                                {appt.service?.name ?? '-'}
+                                            </h4>
+                                            <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-xs text-muted-foreground/70">
+                                                <span className="flex items-center gap-1"><User className="w-3 h-3" />{appt.staff?.name ?? '-'}</span>
+                                                <span className="hidden sm:inline text-muted-foreground/30">·</span>
+                                                <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDate(appt.completed_at)} · {formatTime(appt.completed_at)}</span>
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => openForm('appointment', appt)}
+                                            className="shrink-0 inline-flex items-center justify-center h-10 px-5 bg-emerald-600 text-white neo-raised rounded-xl text-xs font-semibold hover:bg-emerald-700 hover:shadow-neo-subtle active:neo-recessed transition-all"
+                                        >
+                                            Berikan Feedback
+                                        </button>
+                                    </div>
+                                ))}
+
                                 {eligibleVisits.map((visit) => (
                                     <div
-                                        key={visit.id}
+                                        key={`visit-${visit.id}`}
                                         className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card neo-sunken rounded-xl border border-border p-4 sm:p-5"
                                     >
                                         <div className="flex-1 min-w-0">
-                                            <h4 className="font-semibold text-foreground text-sm sm:text-base mb-1">
+                                            <div className="flex items-center gap-2">
+                                                <span className="rounded-md bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800 uppercase">
+                                                    Kunjungan Langsung
+                                                </span>
+                                            </div>
+                                            <h4 className="font-semibold text-foreground text-sm sm:text-base mt-1 mb-1">
                                                 {visit.service?.name ?? '-'}
                                             </h4>
                                             <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-xs text-muted-foreground/70">
@@ -245,7 +312,7 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
                                         </div>
                                         <button
                                             type="button"
-                                            onClick={() => openForm(visit)}
+                                            onClick={() => openForm('visit', visit)}
                                             className="shrink-0 inline-flex items-center justify-center h-10 px-5 bg-primary text-primary-foreground neo-raised rounded-xl text-xs font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all"
                                         >
                                             Berikan Feedback
@@ -262,15 +329,16 @@ export default function VisitorFeedbackIndex({ feedback, eligibleVisits }: Props
             <VisitorConfirmModal
                 open={formOpen}
                 onClose={closeForm}
-                title="Bagaimana Pengalaman Kunjungan Anda?"
+                title="Bagaimana Pengalaman Layanan Anda?"
                 description="Berikan penilaian untuk membantu kami meningkatkan kualitas layanan."
             >
-                {/* Visit context */}
-                {formVisit && (
+                {/* Item context */}
+                {formItem && (
                     <div className="w-full space-y-2 text-sm text-muted-foreground mb-6 text-left bg-card neo-sunken rounded-xl border border-border p-4">
-                        <div className="flex justify-between"><span className="text-muted-foreground/70">Layanan</span><span className="font-medium text-foreground">{formVisit.service?.name ?? '-'}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground/70">Pegawai</span><span className="font-medium text-foreground">{formVisit.staff?.name ?? '-'}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground/70">Tanggal</span><span className="font-medium text-foreground">{formVisit.completed_at ? formatDate(formVisit.completed_at) : '-'}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground/70">Tipe</span><span className="font-medium text-foreground">{formItem.type === 'appointment' ? 'Janji Temu' : 'Kunjungan Langsung'}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground/70">Layanan</span><span className="font-medium text-foreground">{formItem.data.service?.name ?? '-'}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground/70">Pegawai</span><span className="font-medium text-foreground">{formItem.data.staff?.name ?? '-'}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground/70">Tanggal Selesai</span><span className="font-medium text-foreground">{formItem.data.completed_at ? formatDate(formItem.data.completed_at) : '-'}</span></div>
                     </div>
                 )}
 

@@ -11,9 +11,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property string $id
@@ -23,11 +25,15 @@ use Illuminate\Support\Carbon;
  * @property Carbon $scheduled_at
  * @property string|null $purpose
  * @property string|null $description
+ * @property Carbon|null $started_at
+ * @property Carbon|null $completed_at
  * @property string $status
  * @property string|null $rejection_reason
  * @property Carbon|null $rescheduled_to
  * @property Carbon|null $visitor_reminder_sent_at
  * @property Carbon|null $staff_reminder_sent_at
+ * @property Carbon|null $feedback_reminder_sent_at
+ * @property string|null $feedback_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -36,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property-read Service $service
  * @property-read Collection<int, AppointmentLog> $logs
  * @property-read AssignmentLetter|null $assignmentLetter
+ * @property-read Feedback|null $feedback
  */
 class Appointment extends Model
 {
@@ -59,6 +66,8 @@ class Appointment extends Model
         'staff_id',
         'service_id',
         'scheduled_at',
+        'started_at',
+        'completed_at',
         'purpose',
         'description',
         'status',
@@ -66,6 +75,8 @@ class Appointment extends Model
         'rescheduled_to',
         'visitor_reminder_sent_at',
         'staff_reminder_sent_at',
+        'feedback_reminder_sent_at',
+        'feedback_token',
     ];
 
     /**
@@ -77,10 +88,26 @@ class Appointment extends Model
     {
         return [
             'scheduled_at' => 'datetime',
+            'started_at' => 'datetime',
+            'completed_at' => 'datetime',
             'rescheduled_to' => 'datetime',
             'visitor_reminder_sent_at' => 'datetime',
             'staff_reminder_sent_at' => 'datetime',
+            'feedback_reminder_sent_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Ensure a feedback token exists on the appointment.
+     */
+    public function ensureFeedbackToken(): string
+    {
+        if (empty($this->feedback_token)) {
+            $this->feedback_token = Str::random(32);
+            $this->saveQuietly();
+        }
+
+        return $this->feedback_token;
     }
 
     /**
@@ -105,6 +132,14 @@ class Appointment extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class, 'service_id', 'id');
+    }
+
+    /**
+     * Get the feedback for this appointment.
+     */
+    public function feedback(): HasOne
+    {
+        return $this->hasOne(Feedback::class, 'appointment_id', 'id');
     }
 
     /**

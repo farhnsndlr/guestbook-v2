@@ -3,16 +3,18 @@ import {
     ArrowLeft,
     Building2,
     CalendarDays,
+    CheckCircle,
+    Download,
     FileText,
     History,
+    MoreVertical,
     Pencil,
     Phone,
+    Play,
     Trash2,
     Upload,
-    Download,
     User,
     XCircle,
-MoreVertical,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -41,6 +43,8 @@ type Props = {
         can_cancel: boolean;
         can_reschedule: boolean;
         can_no_show: boolean;
+        can_start?: boolean;
+        can_complete?: boolean;
     };
     can: { update: boolean; delete: boolean };
     layout_variant: 'admin' | 'staff';
@@ -102,6 +106,10 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
 
     const [approveModalOpen, setApproveModalOpen] = useState(false);
     const [isApproving, setIsApproving] = useState(false);
+    const [startModalOpen, setStartModalOpen] = useState(false);
+    const [isStarting, setIsStarting] = useState(false);
+    const [completeModalOpen, setCompleteModalOpen] = useState(false);
+    const [isCompleting, setIsCompleting] = useState(false);
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
     const [isCancelling, setIsCancelling] = useState(false);
     const [noShowModalOpen, setNoShowModalOpen] = useState(false);
@@ -117,6 +125,24 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
             onSuccess: () => { setApproveModalOpen(false); toast.success('Janji temu disetujui.'); },
             onError: () => toast.error('Gagal menyetujui janji temu.'),
             onFinish: () => setIsApproving(false),
+        });
+    };
+
+    const handleStart = () => {
+        setIsStarting(true);
+        router.post(`/appointments/${appointment.id}/start`, {}, {
+            onSuccess: () => { setStartModalOpen(false); toast.success('Pertemuan janji temu telah dimulai.'); },
+            onError: () => toast.error('Gagal memulai pertemuan janji temu.'),
+            onFinish: () => setIsStarting(false),
+        });
+    };
+
+    const handleComplete = () => {
+        setIsCompleting(true);
+        router.post(`/appointments/${appointment.id}/complete`, {}, {
+            onSuccess: () => { setCompleteModalOpen(false); toast.success('Pertemuan janji temu telah selesai. Feedback telah diaktifkan untuk pengunjung.'); },
+            onError: () => toast.error('Gagal menyelesaikan pertemuan janji temu.'),
+            onFinish: () => setIsCompleting(false),
         });
     };
 
@@ -180,7 +206,8 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
 
     const hasWorkflowActions = (
         transitions.can_approve || transitions.can_reject || transitions.can_cancel ||
-        transitions.can_reschedule || transitions.can_no_show
+        transitions.can_reschedule || transitions.can_no_show || transitions.can_start ||
+        transitions.can_complete
     );
     const isStaffPortal = layout_variant === 'staff';
 
@@ -269,6 +296,18 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                             {transitions.can_approve && (
                                 <button type="button" onClick={() => setApproveModalOpen(true)} className={btnPrimary}>
                                     Setujui
+                                </button>
+                            )}
+                            {transitions.can_start && (
+                                <button type="button" onClick={() => setStartModalOpen(true)} className={btnPrimary}>
+                                    <Play className="h-4 w-4 mr-1 fill-current" />
+                                    Mulai Pertemuan
+                                </button>
+                            )}
+                            {transitions.can_complete && (
+                                <button type="button" onClick={() => setCompleteModalOpen(true)} className={cn(btnPrimary, 'bg-emerald-600 hover:bg-emerald-700')}>
+                                    <CheckCircle className="h-4 w-4 mr-1" />
+                                    Selesaikan Pertemuan
                                 </button>
                             )}
                             {transitions.can_reschedule && (
@@ -372,13 +411,21 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                             <InfoItem
                                 label="Jadwal"
                                 value={
-                                    <>
-                                        <span className="block">{schedule.date}</span>
-                                        <span className="text-xs font-normal text-muted-foreground">{schedule.time}</span>
-                                    </>
+                                    <span>
+                                        {schedule.date}
+                                        {schedule.time && (
+                                            <span className="block text-xs text-muted-foreground">{schedule.time}</span>
+                                        )}
+                                    </span>
                                 }
                             />
                             <InfoItem label="Tujuan" value={appointment.purpose || '—'} />
+                            {appointment.started_at && (
+                                <InfoItem label="Waktu Mulai" value={formatLogDate(appointment.started_at)} />
+                            )}
+                            {appointment.completed_at && (
+                                <InfoItem label="Waktu Selesai" value={formatLogDate(appointment.completed_at)} />
+                            )}
                             <div className="sm:col-span-2">
                                 <InfoItem label="Keterangan" value={appointment.description || '—'} />
                             </div>
@@ -567,6 +614,26 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                 confirmText={isApproving ? 'Memproses...' : 'Setujui'}
                 loading={isApproving}
                 onConfirm={handleApprove}
+            />
+
+            <ConfirmationDialog
+                open={startModalOpen}
+                onOpenChange={setStartModalOpen}
+                title="Mulai Pertemuan Janji Temu?"
+                description={`Apakah Anda yakin ingin memulai pertemuan sekarang?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nStatus akan berubah menjadi Sedang Berlangsung.`}
+                confirmText={isStarting ? 'Memproses...' : 'Mulai Pertemuan'}
+                loading={isStarting}
+                onConfirm={handleStart}
+            />
+
+            <ConfirmationDialog
+                open={completeModalOpen}
+                onOpenChange={setCompleteModalOpen}
+                title="Selesaikan Pertemuan?"
+                description="Pastikan proses pelayanan atau pertemuan dengan pengunjung telah selesai. Pengunjung akan dapat memberikan feedback atas layanan yang diberikan."
+                confirmText={isCompleting ? 'Memproses...' : 'Ya, Selesaikan'}
+                loading={isCompleting}
+                onConfirm={handleComplete}
             />
 
             <ConfirmationDialog

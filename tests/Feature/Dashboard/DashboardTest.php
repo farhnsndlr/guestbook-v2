@@ -597,3 +597,76 @@ test('registered visitor with incomplete profile is redirected to complete profi
     $this->actingAs($rv)->get(route('dashboard'))
         ->assertRedirect(route('profile.edit'));
 });
+
+test('active appointments appear on staff dashboard when scheduled time arrives or in progress', function () {
+    [$user, $staff] = dashCreateStaffUser('Dr. Staff');
+    $service = Service::factory()->create();
+    $visitor = Visitor::factory()->create(['name' => 'Farhan Sultan Nadir']);
+    $staff->services()->attach($service->id);
+
+    // Appointment 1: Approved, scheduled for today past time (ready)
+    $readyAppt = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Approved',
+        'scheduled_at' => now()->subMinutes(15),
+    ]);
+
+    // Appointment 2: In Progress
+    $inProgressAppt = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'In Progress',
+        'scheduled_at' => now()->subHours(1),
+        'started_at' => now()->subMinutes(20),
+    ]);
+
+    // Appointment 3: Pending (should not be in activeAppointments)
+    Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Pending',
+        'scheduled_at' => now(),
+    ]);
+
+    $response = $this->actingAs($user)->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('activeAppointments', 2)
+        ->where('activeAppointments.0.id', $inProgressAppt->id) // In Progress prioritized
+        ->where('activeAppointments.0.status', 'In Progress')
+        ->where('activeAppointments.0.capabilities.can_complete', true)
+        ->where('activeAppointments.1.id', $readyAppt->id)
+        ->where('activeAppointments.1.status', 'Approved')
+        ->where('activeAppointments.1.is_ready', true)
+        ->where('activeAppointments.1.capabilities.can_start', true),
+    );
+});
+
+test('visitor dashboard shows completed appointments without feedback for feedback submission', function () {
+    $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $rv->id]);
+    $staff = Staff::factory()->create();
+    $service = Service::factory()->create();
+
+    $completedAppt = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Completed',
+        'completed_at' => now()->subMinutes(10),
+    ]);
+
+    $response = $this->actingAs($rv)->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('dashboard/visitor')
+        ->has('completedAppointmentsWithoutFeedback', 1)
+        ->where('completedAppointmentsWithoutFeedback.0.id', $completedAppt->id),
+    );
+});

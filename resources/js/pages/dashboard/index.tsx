@@ -5,10 +5,12 @@ import {
     Bell,
     CalendarDays,
     CheckCheck,
+    CheckCircle,
     CircleDot,
     ClipboardCheck,
     Clock3,
     MessageSquare,
+    Play,
     Plus,
     Star,
     UserRoundX,
@@ -26,7 +28,7 @@ import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { approve as approveAppointment, reject as rejectAppointment, reschedule as rescheduleAppointment } from '@/routes/appointments';
+import { approve as approveAppointment, reject as rejectAppointment, reschedule as rescheduleAppointment, show as showAppointment } from '@/routes/appointments';
 import { verify as verifyVisit } from '@/routes/visits';
 import { index as appointmentsIndex } from '@/routes/appointments';
 import { index as feedbackIndex, show as showFeedback } from '@/routes/feedback';
@@ -46,6 +48,7 @@ type Props = {
         rejected: number;
         no_show: number;
     };
+    activeAppointments?: Appointment[];
     latestAppointments: Appointment[];
     latestVisits: Visit[];
     latestFeedback: Feedback[];
@@ -306,18 +309,162 @@ const quickBtnPrimary = `${quickBtnBase} bg-primary text-primary-foreground neo-
 const quickBtnNeutral = `${quickBtnBase} border border-border bg-card text-foreground neo-raised hover:text-primary`;
 const quickBtnSoftRed = `${quickBtnBase} border border-red-100 bg-red-50 text-red-600 neo-raised hover:bg-red-100`;
 
+function ActiveAppointmentCard({ apt }: { apt: Appointment }) {
+    const [processing, setProcessing] = useState<string | null>(null);
+    const [completeOpen, setCompleteOpen] = useState(false);
+
+    const runStart = () => {
+        if (processing) {
+            return;
+        }
+        setProcessing('start');
+        router.post(`/appointments/${apt.id}/start`, {}, {
+            preserveScroll: true,
+            onSuccess: () => toast.success('Pertemuan janji temu telah dimulai.'),
+            onError: () => toast.error('Gagal memulai pertemuan janji temu.'),
+            onFinish: () => setProcessing(null),
+        });
+    };
+
+    const runComplete = () => {
+        if (processing) {
+            return;
+        }
+        setProcessing('complete');
+        setCompleteOpen(false);
+        router.post(`/appointments/${apt.id}/complete`, {}, {
+            preserveScroll: true,
+            onSuccess: () => toast.success('Pertemuan janji temu telah selesai. Feedback telah diaktifkan untuk pengunjung.'),
+            onError: () => toast.error('Gagal menyelesaikan pertemuan janji temu.'),
+            onFinish: () => setProcessing(null),
+        });
+    };
+
+    const caps = apt.capabilities;
+    const isInProgress = apt.status === 'In Progress';
+    const isReady = apt.is_ready;
+
+    return (
+        <div className="rounded-xl border border-border bg-card p-3.5 neo-raised transition-[box-shadow,transform] duration-150 ease-out hover:shadow-neo-subtle">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-bold text-foreground">
+                            {apt.visitor?.name ?? '-'}
+                        </p>
+                        {apt.visitor?.institution_name && (
+                            <span className="truncate rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                {apt.visitor.institution_name}
+                            </span>
+                        )}
+                    </div>
+                    <p className="truncate text-xs font-medium text-muted-foreground">
+                        {apt.service?.name ?? '-'}
+                    </p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Clock3 className="h-3.5 w-3.5 text-primary" />
+                        <span><strong className="font-semibold text-foreground">Jadwal:</strong> {formatShortDate(apt.scheduled_at)} WIB</span>
+                    </div>
+                </div>
+
+                <div className="flex flex-col items-start gap-2.5 sm:items-end">
+                    <div className="flex items-center gap-2">
+                        {isInProgress ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                                <span className="h-2 w-2 animate-pulse rounded-full bg-blue-500" />
+                                Sedang Berlangsung
+                            </span>
+                        ) : isReady ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                Siap Dilayani
+                            </span>
+                        ) : (
+                            <StatusBadge status={apt.status} />
+                        )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        {caps?.can_start ? (
+                            <button
+                                type="button"
+                                onClick={runStart}
+                                disabled={processing !== null}
+                                className={cn(quickBtnPrimary, 'h-8 px-3 text-xs')}
+                            >
+                                <Play className="mr-1 h-3 w-3 fill-current" />
+                                Mulai Pertemuan
+                            </button>
+                        ) : null}
+
+                        {caps?.can_complete ? (
+                            <button
+                                type="button"
+                                onClick={() => setCompleteOpen(true)}
+                                disabled={processing !== null}
+                                className={cn(quickBtnPrimary, 'h-8 bg-emerald-600 px-3 text-xs hover:bg-emerald-700')}
+                            >
+                                <CheckCircle className="mr-1 h-3 w-3" />
+                                Selesaikan Pertemuan
+                            </button>
+                        ) : null}
+
+                        <Link
+                            href={showAppointment({ appointment: apt.id }).url}
+                            className={cn(quickBtnNeutral, 'h-8 px-3 text-xs')}
+                        >
+                            Detail
+                        </Link>
+                    </div>
+                </div>
+            </div>
+
+            <ConfirmationDialog
+                open={completeOpen}
+                onOpenChange={setCompleteOpen}
+                title="Selesaikan Pertemuan?"
+                description="Pastikan proses pelayanan atau pertemuan dengan pengunjung telah selesai."
+                confirmText={processing === 'complete' ? 'Menyelesaikan...' : 'Ya, Selesaikan'}
+                loading={processing === 'complete'}
+                onConfirm={runComplete}
+            />
+        </div>
+    );
+}
+
 function AppointmentCard({ apt }: { apt: Appointment }) {
     const [processing, setProcessing] = useState<string | null>(null);
-    const [confirmOpen, setConfirmOpen] = useState<'approve' | 'reject' | null>(null);
+    const [confirmOpen, setConfirmOpen] = useState<'approve' | 'reject' | 'complete' | null>(null);
     const [rescheduleOpen, setRescheduleOpen] = useState(false);
     const [scheduledAt, setScheduledAt] = useState(() => apt.scheduled_at.slice(0, 16));
 
-    const runAction = (action: 'approve' | 'reject') => {
+    const runAction = (action: 'approve' | 'reject' | 'start' | 'complete') => {
         if (processing) {
             return;
         }
         setProcessing(action);
         setConfirmOpen(null);
+
+        if (action === 'start') {
+            router.post(`/appointments/${apt.id}/start`, {}, {
+                preserveScroll: true,
+                onSuccess: () => toast.success('Pertemuan janji temu telah dimulai.'),
+                onError: () => toast.error('Gagal memulai pertemuan janji temu.'),
+                onFinish: () => setProcessing(null),
+            });
+            return;
+        }
+
+        if (action === 'complete') {
+            router.post(`/appointments/${apt.id}/complete`, {}, {
+                preserveScroll: true,
+                onSuccess: () => toast.success('Pertemuan janji temu telah selesai. Feedback telah diaktifkan untuk pengunjung.'),
+                onError: () => toast.error('Gagal menyelesaikan pertemuan janji temu.'),
+                onFinish: () => setProcessing(null),
+            });
+            return;
+        }
+
         const post = action === 'approve' ? approveAppointment : rejectAppointment;
         router.post(post({ appointment: apt.id }).url, action === 'reject' ? { reason: 'Ditolak dari dashboard.' } : {}, {
             preserveScroll: true,
@@ -357,7 +504,7 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
                     <span className="text-xs text-muted-foreground/70">{formatShortDate(apt.scheduled_at)}</span>
                 </div>
             </div>
-            {caps?.can_approve || caps?.can_reject || caps?.can_reschedule ? (
+            {caps?.can_approve || caps?.can_reject || caps?.can_reschedule || caps?.can_start || caps?.can_complete ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
                     {caps.can_approve ? (
                         <button
@@ -367,6 +514,28 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
                             className={quickBtnPrimary}
                         >
                             Setujui
+                        </button>
+                    ) : null}
+                    {caps.can_start ? (
+                        <button
+                            type="button"
+                            onClick={() => runAction('start')}
+                            disabled={processing !== null}
+                            className={quickBtnPrimary}
+                        >
+                            <Play className="mr-1 h-3 w-3 fill-current" />
+                            Mulai Pertemuan
+                        </button>
+                    ) : null}
+                    {caps.can_complete ? (
+                        <button
+                            type="button"
+                            onClick={() => setConfirmOpen('complete')}
+                            disabled={processing !== null}
+                            className={cn(quickBtnPrimary, 'bg-emerald-600 hover:bg-emerald-700')}
+                        >
+                            <CheckCircle className="mr-1 h-3 w-3" />
+                            Selesaikan
                         </button>
                     ) : null}
                     {caps.can_reschedule ? (
@@ -411,6 +580,16 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
                 variant="destructive"
                 loading={processing === 'reject'}
                 onConfirm={() => runAction('reject')}
+            />
+
+            <ConfirmationDialog
+                open={confirmOpen === 'complete'}
+                onOpenChange={(open) => !open && setConfirmOpen(null)}
+                title="Selesaikan Pertemuan?"
+                description="Pastikan proses pelayanan atau pertemuan dengan pengunjung telah selesai."
+                confirmText={processing === 'complete' ? 'Menyelesaikan...' : 'Ya, Selesaikan'}
+                loading={processing === 'complete'}
+                onConfirm={() => runAction('complete')}
             />
 
             <ConfirmationDialog
@@ -677,6 +856,7 @@ function RecentDashboardCards({
 
 export default function Dashboard({
     summary,
+    activeAppointments,
     latestAppointments,
     latestVisits,
     latestFeedback,
@@ -764,6 +944,25 @@ export default function Dashboard({
 
                 {/* Notifications */}
                 <NotificationCard items={notificationItems} unreadCount={notificationCount} />
+
+                {/* Janji Temu Aktif Section */}
+                {activeAppointments && activeAppointments.length > 0 && (
+                    <SectionCard
+                        title="Janji Temu Aktif"
+                        icon={Clock3}
+                        action={
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                                {activeAppointments.length} Aktif
+                            </span>
+                        }
+                    >
+                        <div className="space-y-3">
+                            {activeAppointments.map((apt) => (
+                                <ActiveAppointmentCard key={apt.id} apt={apt} />
+                            ))}
+                        </div>
+                    </SectionCard>
+                )}
 
                 {layout_variant === 'staff' ? (
                     <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">

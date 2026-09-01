@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\User;
 use App\Models\Visit;
@@ -14,14 +15,24 @@ class FeedbackManagementService
 {
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Feedback::query()->with(['visit.visitor:id,name', 'visit.staff:id,name', 'visit.service:id,name']);
+        $query = Feedback::query()->with([
+            'visit.visitor:id,name',
+            'visit.staff:id,name',
+            'visit.service:id,name',
+            'appointment.visitor:id,name',
+            'appointment.staff:id,name',
+            'appointment.service:id,name',
+        ]);
 
-        // Staff are scoped to feedback for visits assigned to their own Staff profile.
+        // Staff are scoped to feedback for visits and appointments assigned to their own Staff profile.
         if (isset($filters['staff_id'])) {
             if ($filters['staff_id'] === 'none') {
                 $query->whereRaw('1 = 0');
             } else {
-                $query->whereHas('visit', fn ($q) => $q->where('staff_id', $filters['staff_id']));
+                $query->where(function ($q) use ($filters) {
+                    $q->whereHas('visit', fn ($vq) => $vq->where('staff_id', $filters['staff_id']))
+                        ->orWhereHas('appointment', fn ($aq) => $aq->where('staff_id', $filters['staff_id']));
+                });
             }
         }
 
@@ -67,6 +78,39 @@ class FeedbackManagementService
     }
 
     /**
+     * Submit feedback for an appointment.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function submitAppointment(Appointment $appointment, int $rating, ?string $comment, mixed $user = null): Feedback
+    {
+        if ($appointment->status !== 'Completed') {
+            throw new \InvalidArgumentException('Feedback hanya dapat diberikan untuk janji temu yang telah selesai.');
+        }
+
+        if ($appointment->feedback()->exists()) {
+            throw new \InvalidArgumentException('Feedback sudah pernah diberikan untuk janji temu ini.');
+        }
+
+        // Registered Visitors can only submit feedback on their own appointments
+        if ($user && $user instanceof User && $user->hasRole('Registered Visitor')) {
+            if (! $appointment->visitor || $appointment->visitor->user_id !== $user->id) {
+                throw new \InvalidArgumentException('Anda hanya dapat memberikan feedback untuk janji temu Anda sendiri.');
+            }
+        }
+
+        return DB::transaction(function () use ($appointment, $rating, $comment) {
+            return Feedback::create([
+                'appointment_id' => $appointment->id,
+                'visit_id' => null,
+                'rating' => $rating,
+                'comment' => $comment ? trim($comment) : null,
+                'submitted_at' => now(),
+            ]);
+        });
+    }
+
+    /**
      * Submit public feedback for a visit (unauthenticated walk-in visitor).
      *
      * @throws \InvalidArgumentException
@@ -88,6 +132,18 @@ class FeedbackManagementService
         return Visit::where('feedback_token', trim($token))->first();
     }
 
+    /**
+     * Find an appointment by its unique feedback token.
+     */
+    public function findAppointmentByToken(string $token): ?Appointment
+    {
+        if (trim($token) === '') {
+            return null;
+        }
+
+        return Appointment::where('feedback_token', trim($token))->first();
+    }
+
     public function delete(Feedback $feedback): bool
     {
         return DB::transaction(fn () => (bool) $feedback->delete());
@@ -105,5 +161,19 @@ class FeedbackManagementService
             ->with(['service:id,name', 'staff:id,name'])
             ->latest('completed_at')
             ->get(['id', 'service_id', 'staff_id', 'completed_at', 'visit_status']);
+    }
+
+    /**
+     * Get completed appointments belonging to a visitor that do not yet have feedback.
+     */
+    public function eligibleAppointments(Visitor $visitor): Collection
+    {
+        return Appointment::query()
+            ->where('visitor_id', $visitor->id)
+            ->where('status', 'Completed')
+            ->whereDoesntHave('feedback')
+            ->with(['service:id,name', 'staff:id,name'])
+            ->latest('completed_at')
+            ->get(['id', 'service_id', 'staff_id', 'completed_at', 'status']);
     }
 }

@@ -98,67 +98,20 @@ test('registered visitor cannot access user management', function () {
     $this->actingAs($rv)->post(route('users.role', $target), ['role' => 'Front Office'])->assertForbidden();
 });
 
-// ── Staff enrollment ──
+// ── Role updates ──
 
-test('registered visitor can be enrolled as staff with a staff profile', function () {
+test('registered visitor can be assigned staff role', function () {
     $admin = umAdmin();
     $target = umOperationalUser();
-    $staff = umFreeStaff();
 
     $this->actingAs($admin)->post(route('users.role', $target), [
         'role' => 'Staff',
-        'staff_id' => $staff->id,
     ])->assertRedirect();
 
     expect($target->fresh()->hasRole(RoleName::STAFF->value))->toBeTrue();
-    expect($staff->fresh()->user_id)->toBe($target->id);
 });
 
-test('staff enrollment without a staff profile is rejected', function () {
-    $admin = umAdmin();
-    $target = umOperationalUser();
-
-    $this->actingAs($admin)->post(route('users.role', $target), [
-        'role' => 'Staff',
-    ])->assertSessionHasErrors('staff_id');
-
-    expect($target->fresh()->hasRole(RoleName::STAFF->value))->toBeFalse();
-});
-
-test('staff profile already linked to another account is rejected', function () {
-    $admin = umAdmin();
-    $target = umOperationalUser();
-
-    $other = User::factory()->create();
-    $other->assignRole(RoleName::STAFF->value);
-    $staff = Staff::factory()->create(['is_active' => true, 'user_id' => $other->id]);
-
-    $this->actingAs($admin)->post(route('users.role', $target), [
-        'role' => 'Staff',
-        'staff_id' => $staff->id,
-    ])->assertSessionHasErrors('staff_id');
-
-    // Target remains a Registered Visitor; profile still owned by $other.
-    expect($target->fresh()->hasRole(RoleName::STAFF->value))->toBeFalse();
-    expect($staff->fresh()->user_id)->toBe($other->id);
-});
-
-test('staff enrollment is transactional: role not left changed on failure', function () {
-    $admin = umAdmin();
-    $target = umOperationalUser();
-
-    // staff_id that does not exist → exception → rollback
-    $this->actingAs($admin)->post(route('users.role', $target), [
-        'role' => 'Staff',
-        'staff_id' => 'does-not-exist',
-    ])->assertSessionHasErrors('staff_id');
-
-    expect($target->fresh()->hasRole(RoleName::STAFF->value))->toBeFalse();
-});
-
-// ── Front Office enrollment ──
-
-test('registered visitor can be enrolled as front office without a staff profile', function () {
+test('registered visitor can be assigned front office role', function () {
     $admin = umAdmin();
     $target = umOperationalUser();
 
@@ -167,30 +120,23 @@ test('registered visitor can be enrolled as front office without a staff profile
     ])->assertRedirect();
 
     expect($target->fresh()->hasRole(RoleName::FRONT_OFFICE->value))->toBeTrue();
-    expect($target->fresh()->staff)->toBeNull();
-    expect(Staff::count())->toBe(0);
 });
 
-test('changing staff to front office detaches the staff profile link', function () {
+test('staff role can be changed to registered visitor', function () {
     $admin = umAdmin();
-    $staff = umFreeStaff();
     $user = User::factory()->create();
     $user->assignRole(RoleName::STAFF->value);
-    $staff->update(['user_id' => $user->id]);
 
     $this->actingAs($admin)->post(route('users.role', $user), [
-        'role' => 'Front Office',
+        'role' => 'Registered Visitor',
     ])->assertRedirect();
 
-    expect($user->fresh()->hasRole(RoleName::FRONT_OFFICE->value))->toBeTrue();
-    // Profile kept as master data, link detached.
-    expect($staff->fresh()->user_id)->toBeNull();
-    expect(Staff::count())->toBe(1);
+    expect($user->fresh()->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
 });
 
 // ── Role safety ──
 
-test('administrator role cannot be changed via enrollment', function () {
+test('administrator role cannot be changed via role update', function () {
     $admin = umAdmin();
     $target = User::factory()->create();
     $target->assignRole(RoleName::ADMINISTRATOR->value);
@@ -211,53 +157,6 @@ test('invalid roles are rejected', function () {
     ])->assertSessionHasErrors('role');
 
     expect($target->fresh()->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
-});
-
-// ── Integrity: unique staff.user_id at the database boundary ──
-
-test('database rejects linking the same staff profile to two users', function () {
-    $admin = umAdmin();
-    $userA = User::factory()->create();
-    $userB = User::factory()->create();
-    $staff = umFreeStaff();
-
-    $this->actingAs($admin)->post(route('users.role', $userA), [
-        'role' => 'Staff',
-        'staff_id' => $staff->id,
-    ])->assertRedirect();
-
-    $this->actingAs($admin)->post(route('users.role', $userB), [
-        'role' => 'Staff',
-        'staff_id' => $staff->id,
-    ])->assertSessionHasErrors('staff_id');
-
-    expect($staff->fresh()->user_id)->toBe($userA->id);
-    expect($userB->fresh()->hasRole(RoleName::STAFF->value))->toBeFalse();
-});
-
-test('a detached staff profile can be re-enrolled to another user', function () {
-    $admin = umAdmin();
-    $staff = umFreeStaff();
-    $userA = User::factory()->create();
-    $userB = User::factory()->create();
-
-    // Enroll user A, then move to Front Office (detaches), then enroll user B.
-    $this->actingAs($admin)->post(route('users.role', $userA), [
-        'role' => 'Staff',
-        'staff_id' => $staff->id,
-    ])->assertRedirect();
-
-    $this->actingAs($admin)->post(route('users.role', $userA), [
-        'role' => 'Front Office',
-    ])->assertRedirect();
-
-    $this->actingAs($admin)->post(route('users.role', $userB), [
-        'role' => 'Staff',
-        'staff_id' => $staff->id,
-    ])->assertRedirect();
-
-    expect($staff->fresh()->user_id)->toBe($userB->id);
-    expect($userA->fresh()->hasRole(RoleName::FRONT_OFFICE->value))->toBeTrue();
 });
 
 // ── Admin user edit (account data, role, staff link, password) ──

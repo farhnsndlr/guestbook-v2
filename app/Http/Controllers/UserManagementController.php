@@ -139,21 +139,12 @@ class UserManagementController extends Controller
         $this->authorize('view', $user);
 
         $user->load([
-            'staff:id,user_id,name,email,position_id,phone',
-            'staff.position:id,name',
-            'staff.services:id,code,name',
             'visitor:id,user_id,name',
         ]);
-
-        $staffOptions = Staff::query()
-            ->with('position:id,name')
-            ->orderBy('name')
-            ->get(['id', 'user_id', 'name', 'email', 'position_id']);
 
         return Inertia::render('users/show', [
             'user' => $user,
             'current_role' => $this->resolveRole($user),
-            'staffOptions' => $staffOptions,
             'roleOptions' => RoleName::values(),
             'can' => [
                 'update' => $request->user()?->can('update', $user) ?? false,
@@ -237,9 +228,9 @@ class UserManagementController extends Controller
     }
 
     /**
-     * Enroll/change a user's operational role (Staff or Front Office).
+     * Change a user's operational role (Staff, Front Office, or Registered Visitor).
      * Administrator is protected: it cannot be assigned via this endpoint and
-     * the last Administrator cannot be removed.
+     * an Administrator user's role cannot be changed directly here.
      */
     public function updateRole(Request $request, User $user): RedirectResponse
     {
@@ -257,39 +248,18 @@ class UserManagementController extends Controller
                 RoleName::FRONT_OFFICE->value,
                 RoleName::REGISTERED_VISITOR->value,
             ])],
-            'staff_id' => ['nullable', 'string', 'exists:staff,id'],
         ]);
 
         $role = $validated['role'];
 
-        // Prevent removing the last Administrator.
+        // Prevent removing an Administrator role.
         if ($user->hasRole(RoleName::ADMINISTRATOR->value)) {
             throw ValidationException::withMessages([
                 'role' => 'Role Administrator tidak dapat diubah.',
             ]);
         }
 
-        // Staff enrollment requires a Staff profile link.
-        if ($role === RoleName::STAFF->value) {
-            $staffId = $validated['staff_id'] ?? null;
-
-            if (! $staffId) {
-                throw ValidationException::withMessages([
-                    'staff_id' => 'Pilih profil pegawai untuk pendaftaran sebagai staff.',
-                ]);
-            }
-
-            try {
-                $this->enrollment->enrollAsStaff($user, $staffId);
-            } catch (\InvalidArgumentException $e) {
-                throw ValidationException::withMessages(['staff_id' => $e->getMessage()]);
-            }
-
-            return redirect()->back()->with('success', 'Pengguna terdaftar sebagai Staff.');
-        }
-
-        // Front Office / Registered Visitor: no Staff profile required.
-        $this->enrollment->enrollAsOperational($user, $role);
+        $user->syncRoles([$role]);
 
         return redirect()->back()->with('success', 'Peran pengguna berhasil diubah.');
     }

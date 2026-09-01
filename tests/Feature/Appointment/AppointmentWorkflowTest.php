@@ -1,17 +1,16 @@
 <?php
 
 use App\Enums\RoleName;
-use App\Jobs\SendAppointmentFeedbackReminderJob;
 use App\Mail\NotificationMail;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Services\AppointmentWorkflowService;
 use App\Services\RbacService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
@@ -257,10 +256,41 @@ test('staff cannot reschedule appointment to Friday, Saturday, or Sunday', funct
     expect($appointment->fresh()->status)->toBe('Pending');
 });
 
-test('staff can start an approved appointment', function () {
+test('staff cannot start an approved appointment if scheduled time has not arrived', function () {
     [$appointment, $staff] = workflowSetup();
     $user = staffUser($staff);
-    $appointment->update(['status' => 'Approved']);
+
+    // Case 1: Tomorrow
+    $appointment->update([
+        'status' => 'Approved',
+        'scheduled_at' => now()->addDay(),
+    ]);
+
+    $response = $this->actingAs($user)->post(route('appointments.start', $appointment));
+    $response->assertRedirect();
+    $response->assertSessionHas('error', 'Pertemuan belum dapat dimulai sebelum waktu jadwal tiba.');
+    expect($appointment->fresh()->status)->toBe('Approved');
+    expect($appointment->fresh()->started_at)->toBeNull();
+
+    // Case 2: Today but later hour
+    $appointment->update([
+        'scheduled_at' => now()->addHours(2),
+    ]);
+
+    $response = $this->actingAs($user)->post(route('appointments.start', $appointment));
+    $response->assertRedirect();
+    $response->assertSessionHas('error', 'Pertemuan belum dapat dimulai sebelum waktu jadwal tiba.');
+    expect($appointment->fresh()->status)->toBe('Approved');
+    expect($appointment->fresh()->started_at)->toBeNull();
+});
+
+test('staff can start an approved appointment when scheduled time arrives or has passed', function () {
+    [$appointment, $staff] = workflowSetup();
+    $user = staffUser($staff);
+    $appointment->update([
+        'status' => 'Approved',
+        'scheduled_at' => now()->subMinutes(10),
+    ]);
 
     $response = $this->actingAs($user)->post(route('appointments.start', $appointment));
 
@@ -274,9 +304,12 @@ test('staff can start an approved appointment', function () {
     expect($appointment->logs->first()->new_status)->toBe('In Progress');
 });
 
-test('administrator can start an approved appointment', function () {
+test('administrator can start an approved appointment when scheduled time arrives or has passed', function () {
     [$appointment] = workflowSetup();
-    $appointment->update(['status' => 'Approved']);
+    $appointment->update([
+        'status' => 'Approved',
+        'scheduled_at' => now()->subMinutes(5),
+    ]);
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
 
     $response = $this->actingAs($admin)->post(route('appointments.start', $appointment));
@@ -285,9 +318,25 @@ test('administrator can start an approved appointment', function () {
     expect($appointment->fresh()->status)->toBe('In Progress');
 });
 
+test('administrator cannot start an approved appointment if scheduled time has not arrived', function () {
+    [$appointment] = workflowSetup();
+    $appointment->update([
+        'status' => 'Approved',
+        'scheduled_at' => now()->addHours(3),
+    ]);
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $response = $this->actingAs($admin)->post(route('appointments.start', $appointment));
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error', 'Pertemuan belum dapat dimulai sebelum waktu jadwal tiba.');
+    expect($appointment->fresh()->status)->toBe('Approved');
+});
+
 test('staff cannot start a pending or rejected appointment', function () {
     [$appointment, $staff] = workflowSetup();
     $user = staffUser($staff);
+    $appointment->update(['scheduled_at' => now()->subMinutes(10)]);
 
     $response = $this->actingAs($user)->post(route('appointments.start', $appointment));
     $response->assertRedirect()->assertSessionHas('error');
@@ -298,8 +347,8 @@ test('staff cannot start a pending or rejected appointment', function () {
     $response->assertRedirect()->assertSessionHas('error');
 });
 
-test('staff can complete an in-progress appointment', function () {
-    Queue::fake();
+test('staff can complete an in-progress appointment and instant feedback email is sent', function () {
+    Mail::fake();
 
     [$appointment, $staff] = workflowSetup();
     $user = staffUser($staff);
@@ -314,11 +363,14 @@ test('staff can complete an in-progress appointment', function () {
     expect($appointment->status)->toBe('Completed');
     expect($appointment->completed_at)->not->toBeNull();
     expect($appointment->feedback_token)->not->toBeNull();
+    expect($appointment->feedback_email_sent_at)->not->toBeNull();
     expect($appointment->logs)->toHaveCount(1);
     expect($appointment->logs->first()->new_status)->toBe('Completed');
 
-    Queue::assertPushed(SendAppointmentFeedbackReminderJob::class, function ($job) use ($appointment) {
-        return $job->appointment->id === $appointment->id && $job->delay !== null;
+    Mail::assertSent(NotificationMail::class, function ($mail) use ($appointment) {
+        return $mail->hasTo($appointment->visitor->email)
+            && str_contains($mail->title, 'Bagaimana Pengalaman Anda')
+            && str_contains($mail->url, $appointment->feedback_token);
     });
 });
 
@@ -368,32 +420,33 @@ test('unassigned staff cannot start or complete another staff appointment', func
         ->assertForbidden();
 });
 
-test('appointment feedback reminder job sends email and prevents duplicate execution', function () {
+test('feedback email is sent at most once and prevents duplicate execution', function () {
     Mail::fake();
 
     [$appointment] = workflowSetup();
+    $token = Str::random(32);
     $appointment->update([
         'status' => 'Completed',
         'completed_at' => now(),
-        'feedback_token' => Str::random(32),
+        'feedback_token' => $token,
+        'feedback_email_sent_at' => null,
     ]);
 
-    $job = new SendAppointmentFeedbackReminderJob($appointment);
-    $job->handle();
+    $workflowService = app(AppointmentWorkflowService::class);
+    $workflowService->sendFeedbackEmail($appointment);
 
-    Mail::assertSent(NotificationMail::class, function ($mail) use ($appointment) {
+    Mail::assertSent(NotificationMail::class, function ($mail) use ($appointment, $token) {
         return $mail->hasTo($appointment->visitor->email)
             && str_contains($mail->title, 'Bagaimana Pengalaman Anda')
-            && str_contains($mail->url, $appointment->feedback_token);
+            && str_contains($mail->url, $token);
     });
 
     $appointment->refresh();
-    expect($appointment->feedback_reminder_sent_at)->not->toBeNull();
+    expect($appointment->feedback_email_sent_at)->not->toBeNull();
 
-    // Second execution should do nothing due to atomic lock and sent_at check
+    // Second execution should do nothing due to feedback_email_sent_at check
     Mail::fake();
-    $job2 = new SendAppointmentFeedbackReminderJob($appointment);
-    $job2->handle();
+    $workflowService->sendFeedbackEmail($appointment);
 
     Mail::assertNothingSent();
 });

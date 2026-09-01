@@ -629,9 +629,9 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
             <ConfirmationDialog
                 open={completeModalOpen}
                 onOpenChange={setCompleteModalOpen}
-                title="Selesaikan Pertemuan?"
-                description="Pastikan proses pelayanan atau pertemuan dengan pengunjung telah selesai. Pengunjung akan dapat memberikan feedback atas layanan yang diberikan."
-                confirmText={isCompleting ? 'Memproses...' : 'Ya, Selesaikan'}
+                title="Akhiri Pertemuan?"
+                description="Apakah Anda yakin ingin mengakhiri pertemuan ini? Pengunjung akan menerima email untuk memberikan feedback setelah pertemuan selesai."
+                confirmText={isCompleting ? 'Memproses...' : 'Ya, Akhiri Pertemuan'}
                 loading={isCompleting}
                 onConfirm={handleComplete}
             />

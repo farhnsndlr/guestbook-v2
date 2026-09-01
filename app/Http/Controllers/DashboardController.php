@@ -79,7 +79,6 @@ class DashboardController extends Controller
 
         $dashboardProps = [
             'summary' => $this->dashboard->summary($user),
-            'activeAppointments' => $this->dashboard->activeAppointments($user),
             'latestAppointments' => $this->dashboard->latestAppointments($user),
             'latestVisits' => $this->dashboard->latestVisits($user),
             'latestFeedback' => $user->hasRole(RoleName::FRONT_OFFICE->value)

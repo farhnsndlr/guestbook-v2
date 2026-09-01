@@ -69,56 +69,6 @@ class DashboardService
     }
 
     /**
-     * Active appointments that are approved or in progress and ready to be served.
-     * Prioritizes In Progress and Approved appointments whose scheduled time has arrived or is scheduled today/past.
-     *
-     * @return Collection<int, Appointment>
-     */
-    public function activeAppointments(User $user): Collection
-    {
-        $timezone = config('app.timezone') ?: 'Asia/Jakarta';
-        $now = Carbon::now($timezone);
-
-        return $this->appointmentQuery($user)
-            ->whereIn('status', [AppointmentStatus::APPROVED->value, AppointmentStatus::IN_PROGRESS->value])
-            ->with(['visitor:id,name,phone,institution_name', 'staff:id,name', 'service:id,code,name'])
-            ->get()
-            ->map(function (Appointment $appointment) use ($user, $now, $timezone) {
-                $appointment->setAttribute('capabilities', $this->appointmentCapabilities($user, $appointment));
-
-                $scheduledTime = Carbon::parse($appointment->scheduled_at, $timezone);
-                $isReady = $appointment->status === AppointmentStatus::APPROVED->value && $scheduledTime->lte($now);
-                $isInProgress = $appointment->status === AppointmentStatus::IN_PROGRESS->value;
-
-                $appointment->setAttribute('is_ready', $isReady);
-                $appointment->setAttribute('is_in_progress', $isInProgress);
-                $appointment->setAttribute('status_display', match (true) {
-                    $isInProgress => 'Sedang Berlangsung',
-                    $isReady => 'Siap Dilayani',
-                    default => 'Disetujui',
-                });
-
-                $priority = match (true) {
-                    $isInProgress => 1,
-                    $isReady => 2,
-                    default => 3,
-                };
-                $appointment->setAttribute('_priority', $priority);
-                $appointment->setAttribute('_scheduled_timestamp', $scheduledTime->timestamp);
-
-                return $appointment;
-            })
-            ->sort(function ($a, $b) {
-                if ($a->_priority !== $b->_priority) {
-                    return $a->_priority <=> $b->_priority;
-                }
-
-                return $a->_scheduled_timestamp <=> $b->_scheduled_timestamp;
-            })
-            ->values();
-    }
-
-    /**
      * Latest 10 appointments across all statuses.
      *
      * @return Collection<int, Appointment>
@@ -126,7 +76,7 @@ class DashboardService
     public function latestAppointments(User $user): Collection
     {
         return $this->appointmentQuery($user)
-            ->with(['visitor:id,name', 'staff:id,name', 'service:id,code,name'])
+            ->with(['visitor:id,name,institution_name', 'staff:id,name', 'service:id,code,name'])
             ->orderByDesc('created_at')
             ->limit(10)
             ->get()
@@ -170,11 +120,16 @@ class DashboardService
         $canComplete = $user->can('complete', $appointment);
         $canReschedule = $user->can('reschedule', $appointment);
 
+        $timezone = config('app.timezone') ?: 'Asia/Jakarta';
+        $scheduledTime = Carbon::parse($appointment->scheduled_at, $timezone);
+        $now = Carbon::now($timezone);
+        $timeArrived = $scheduledTime->lte($now);
+
         return [
             'can_approve' => $canReview && $appointment->status === AppointmentStatus::PENDING->value,
             'can_reject' => $canReview && $appointment->status === AppointmentStatus::PENDING->value,
             'can_reschedule' => $canReschedule && $appointment->status === AppointmentStatus::PENDING->value,
-            'can_start' => $canStart && $appointment->status === AppointmentStatus::APPROVED->value,
+            'can_start' => $canStart && $appointment->status === AppointmentStatus::APPROVED->value && $timeArrived,
             'can_complete' => $canComplete && $appointment->status === AppointmentStatus::IN_PROGRESS->value,
         ];
     }

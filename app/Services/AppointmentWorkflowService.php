@@ -2,10 +2,14 @@
 
 namespace App\Services;
 
-use App\Jobs\SendAppointmentFeedbackReminderJob;
+use App\Enums\AppointmentStatus;
+use App\Mail\NotificationMail;
 use App\Models\Appointment;
 use App\Models\AppointmentLog;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class AppointmentWorkflowService
 {
@@ -32,6 +36,16 @@ class AppointmentWorkflowService
     {
         $this->guardTransition($appointment, 'In Progress');
 
+        $timezone = config('app.timezone') ?: 'Asia/Jakarta';
+        $scheduledTime = Carbon::parse($appointment->scheduled_at, $timezone);
+        $currentTime = Carbon::now($timezone);
+
+        if ($scheduledTime->isFuture()) {
+            throw new \InvalidArgumentException(
+                'Pertemuan belum dapat dimulai sebelum waktu jadwal tiba.'
+            );
+        }
+
         DB::transaction(function () use ($appointment, $remarks, $actor) {
             $previous = $appointment->status;
             $appointment->update([
@@ -44,7 +58,7 @@ class AppointmentWorkflowService
     }
 
     /**
-     * Complete the appointment meeting.
+     * Complete the appointment meeting and immediately send feedback email.
      */
     public function complete(Appointment $appointment, ?string $remarks = null, mixed $actor = null): void
     {
@@ -61,8 +75,76 @@ class AppointmentWorkflowService
             $this->log($appointment, $previous, 'Completed', $remarks, $actor);
         });
 
-        // Dispatch delayed feedback reminder job (1 hour delay)
-        SendAppointmentFeedbackReminderJob::dispatch($appointment)->delay(now()->addHour());
+        // Immediately send feedback email to visitor
+        $this->sendFeedbackEmail($appointment);
+    }
+
+    /**
+     * Send instant feedback email to the visitor after the appointment is completed.
+     * Guaranteed to send at most once using feedback_email_sent_at and database locking.
+     */
+    public function sendFeedbackEmail(Appointment $appointment): void
+    {
+        DB::transaction(function () use ($appointment) {
+            /** @var Appointment|null $lockedAppointment */
+            $lockedAppointment = Appointment::where('id', $appointment->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedAppointment) {
+                return;
+            }
+
+            if ($lockedAppointment->feedback_email_sent_at !== null) {
+                return;
+            }
+
+            if ($lockedAppointment->status !== AppointmentStatus::COMPLETED->value) {
+                return;
+            }
+
+            $visitor = $lockedAppointment->visitor;
+            $visitorEmail = $visitor?->user?->email ?? $visitor?->email;
+
+            if (empty($visitorEmail)) {
+                $lockedAppointment->update(['feedback_email_sent_at' => now()]);
+
+                return;
+            }
+
+            $token = $lockedAppointment->ensureFeedbackToken();
+            $visitorName = $visitor?->name ?? 'Pengunjung';
+            $serviceName = $lockedAppointment->service?->name ?? '-';
+            $staffName = $lockedAppointment->staff?->name ?? 'Petugas Layanan';
+            $completedAt = $lockedAppointment->completed_at ?? now();
+            $completedAtFormatted = $completedAt->setTimezone(config('app.timezone') ?: 'Asia/Jakarta')->translatedFormat('l, d F Y · H:i').' WIB';
+
+            $url = route('public.feedback.show', $token);
+
+            $title = 'Bagaimana Pengalaman Anda di Portal Layanan Ditdaya?';
+            $message = "Halo {$visitorName},\n\nPertemuan Anda dengan {$staffName} untuk {$serviceName} telah selesai.\n\nTerima kasih telah menggunakan layanan Direktorat Sumber Daya.\n\nKami ingin mengetahui pengalaman Anda selama menggunakan layanan kami. Feedback Anda sangat berharga untuk membantu kami meningkatkan kualitas pelayanan.";
+
+            $details = [
+                'Pengunjung' => $visitorName,
+                'Layanan' => $serviceName,
+                'Pegawai' => $staffName,
+                'Waktu Selesai' => $completedAtFormatted,
+            ];
+
+            try {
+                Mail::to($visitorEmail)->send(new NotificationMail(
+                    title: $title,
+                    message: $message,
+                    url: $url,
+                    buttonText: 'Berikan Feedback',
+                    details: $details,
+                ));
+            } catch (\Throwable $e) {
+                Log::error("Failed to send appointment feedback email for appointment {$lockedAppointment->id}: {$e->getMessage()}");
+            }
+
+            $lockedAppointment->update(['feedback_email_sent_at' => now()]);
+        });
     }
 
     /**

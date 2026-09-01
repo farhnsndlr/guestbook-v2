@@ -15,6 +15,7 @@ use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
 use App\Services\NotificationService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -234,13 +235,17 @@ class AppointmentController extends Controller
         $canComplete = $user?->can('complete', $appointment) ?? false;
         $canMutate = $can['update'] || $can['cancel'];
 
+        $timezone = config('app.timezone') ?: 'Asia/Jakarta';
+        $scheduledTime = Carbon::parse($appointment->scheduled_at, $timezone);
+        $timeArrived = $scheduledTime->lte(Carbon::now($timezone));
+
         $transitions = [
             'can_approve' => $canReview && in_array($appointment->status, ['Pending'], true),
             'can_reject' => $canReview && in_array($appointment->status, ['Pending'], true),
             'can_cancel' => $canMutate && in_array($appointment->status, ['Pending', 'Approved'], true),
             'can_reschedule' => $canReschedule && in_array($appointment->status, ['Pending'], true),
             'can_no_show' => $canMarkNoShow && $appointment->status === 'Approved',
-            'can_start' => $canStart && $appointment->status === 'Approved',
+            'can_start' => $canStart && $appointment->status === 'Approved' && $timeArrived,
             'can_complete' => $canComplete && $appointment->status === 'In Progress',
         ];
 

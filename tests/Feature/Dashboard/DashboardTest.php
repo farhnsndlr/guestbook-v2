@@ -598,13 +598,13 @@ test('registered visitor with incomplete profile is redirected to complete profi
         ->assertRedirect(route('profile.edit'));
 });
 
-test('active appointments appear on staff dashboard when scheduled time arrives or in progress', function () {
+test('staff dashboard latestAppointments exposes lifecycle capabilities respecting scheduled time', function () {
     [$user, $staff] = dashCreateStaffUser('Dr. Staff');
     $service = Service::factory()->create();
     $visitor = Visitor::factory()->create(['name' => 'Farhan Sultan Nadir']);
     $staff->services()->attach($service->id);
 
-    // Appointment 1: Approved, scheduled for today past time (ready)
+    // Appointment 1: Approved, scheduled for past time (can_start: true)
     $readyAppt = Appointment::factory()->create([
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
@@ -613,7 +613,16 @@ test('active appointments appear on staff dashboard when scheduled time arrives 
         'scheduled_at' => now()->subMinutes(15),
     ]);
 
-    // Appointment 2: In Progress
+    // Appointment 2: Approved, scheduled for tomorrow (can_start: false)
+    $futureAppt = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Approved',
+        'scheduled_at' => now()->addDay(),
+    ]);
+
+    // Appointment 3: In Progress (can_complete: true)
     $inProgressAppt = Appointment::factory()->create([
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
@@ -623,27 +632,21 @@ test('active appointments appear on staff dashboard when scheduled time arrives 
         'started_at' => now()->subMinutes(20),
     ]);
 
-    // Appointment 3: Pending (should not be in activeAppointments)
-    Appointment::factory()->create([
-        'visitor_id' => $visitor->id,
-        'staff_id' => $staff->id,
-        'service_id' => $service->id,
-        'status' => 'Pending',
-        'scheduled_at' => now(),
-    ]);
-
     $response = $this->actingAs($user)->get(route('dashboard'));
 
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
-        ->has('activeAppointments', 2)
-        ->where('activeAppointments.0.id', $inProgressAppt->id) // In Progress prioritized
-        ->where('activeAppointments.0.status', 'In Progress')
-        ->where('activeAppointments.0.capabilities.can_complete', true)
-        ->where('activeAppointments.1.id', $readyAppt->id)
-        ->where('activeAppointments.1.status', 'Approved')
-        ->where('activeAppointments.1.is_ready', true)
-        ->where('activeAppointments.1.capabilities.can_start', true),
+        ->missing('activeAppointments')
+        ->has('latestAppointments', 3)
+        ->where('latestAppointments', function ($appointments) use ($readyAppt, $futureAppt, $inProgressAppt) {
+            $ready = collect($appointments)->firstWhere('id', $readyAppt->id);
+            $future = collect($appointments)->firstWhere('id', $futureAppt->id);
+            $inProg = collect($appointments)->firstWhere('id', $inProgressAppt->id);
+
+            return $ready['capabilities']['can_start'] === true
+                && $future['capabilities']['can_start'] === false
+                && $inProg['capabilities']['can_complete'] === true;
+        }),
     );
 });
 

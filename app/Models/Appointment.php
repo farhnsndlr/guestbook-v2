@@ -32,7 +32,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $rescheduled_to
  * @property Carbon|null $visitor_reminder_sent_at
  * @property Carbon|null $staff_reminder_sent_at
- * @property Carbon|null $feedback_reminder_sent_at
+ * @property Carbon|null $feedback_email_sent_at
  * @property string|null $feedback_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -75,7 +75,7 @@ class Appointment extends Model
         'rescheduled_to',
         'visitor_reminder_sent_at',
         'staff_reminder_sent_at',
-        'feedback_reminder_sent_at',
+        'feedback_email_sent_at',
         'feedback_token',
     ];
 
@@ -93,7 +93,7 @@ class Appointment extends Model
             'rescheduled_to' => 'datetime',
             'visitor_reminder_sent_at' => 'datetime',
             'staff_reminder_sent_at' => 'datetime',
-            'feedback_reminder_sent_at' => 'datetime',
+            'feedback_email_sent_at' => 'datetime',
         ];
     }
 

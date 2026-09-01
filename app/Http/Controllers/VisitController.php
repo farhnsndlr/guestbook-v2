@@ -100,7 +100,11 @@ class VisitController extends Controller
                 $this->letterService->upload($visit, $request->file('letter'));
             });
 
-            $this->notifyAssignedStaff($visit);
+            if ($visit->visit_source === 'Walk-in') {
+                $this->notificationService->notifyNewWalkInVisit($visit);
+            } else {
+                $this->notifyAssignedStaff($visit);
+            }
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }

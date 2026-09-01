@@ -139,7 +139,7 @@ test('staff must be active to receive appointment', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
@@ -624,7 +624,7 @@ test('appointment creation attaches the assignment letter', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ])->assertRedirect(route('appointments.index'));
 
@@ -672,7 +672,7 @@ test('upload failure rolls back the created appointment', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ])->assertSessionHas('error');
 
@@ -690,7 +690,7 @@ test('appointment creation with a valid letter stores the file', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ])->assertRedirect(route('appointments.index'));
 

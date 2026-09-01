@@ -58,7 +58,7 @@ class UpdateVisitorProfileRequest extends FormRequest
                 'max:255',
             ],
             'address' => [
-                'nullable',
+                'required',
                 'string',
                 'max:1000',
             ],
@@ -84,7 +84,25 @@ class UpdateVisitorProfileRequest extends FormRequest
             'identification_number.unique' => 'Nomor identitas ini sudah terdaftar.',
             'institution_name.required' => 'Nama instansi wajib diisi.',
             'institution_name.max' => 'Nama instansi tidak boleh lebih dari 255 karakter.',
-            'address.max' => 'Alamat tidak boleh lebih dari 1000 karakter.',
+            'address.required' => 'Alamat tinggal wajib diisi.',
+            'address.max' => 'Alamat tinggal tidak boleh lebih dari 1000 karakter.',
+        ];
+    }
+
+    /**
+     * Get custom attributes for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'gender' => 'jenis kelamin',
+            'phone' => 'nomor telepon',
+            'identification_type' => 'jenis identitas',
+            'identification_number' => 'nomor identitas',
+            'institution_name' => 'nama instansi',
+            'address' => 'alamat tinggal',
         ];
     }
 }

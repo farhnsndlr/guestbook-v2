@@ -49,6 +49,14 @@ class StoreStaffRequest extends FormRequest
             'is_active' => [
                 'boolean',
             ],
+            'services' => [
+                'nullable',
+                'array',
+            ],
+            'services.*' => [
+                'string',
+                'exists:services,id',
+            ],
         ];
     }
 

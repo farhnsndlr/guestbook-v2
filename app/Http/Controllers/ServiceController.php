@@ -60,7 +60,7 @@ class ServiceController extends Controller
 
         return redirect()
             ->route('services.index')
-            ->with('success', 'Service created successfully.');
+            ->with('success', 'Layanan berhasil ditambahkan.');
     }
 
     /**
@@ -69,6 +69,8 @@ class ServiceController extends Controller
     public function show(Request $request, Service $service): Response
     {
         $this->authorize('view', $service);
+
+        $service->load(['staff.position']);
 
         return Inertia::render('services/show', [
             'service' => $service,
@@ -100,7 +102,7 @@ class ServiceController extends Controller
 
         return redirect()
             ->route('services.index')
-            ->with('success', 'Service updated successfully.');
+            ->with('success', 'Layanan berhasil diperbarui.');
     }
 
     /**
@@ -114,6 +116,6 @@ class ServiceController extends Controller
 
         return redirect()
             ->route('services.index')
-            ->with('success', 'Service deleted successfully.');
+            ->with('success', 'Layanan berhasil dihapus.');
     }
 }

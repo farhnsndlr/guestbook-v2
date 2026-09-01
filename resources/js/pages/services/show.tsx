@@ -3,30 +3,33 @@ import {
     ArrowLeft,
     Calendar,
     CheckCircle2,
-    ClipboardList,
     Clock,
     Hash,
+    Layers,
     Pencil,
+    Shield,
     Trash2,
+    UserCheck,
+    Users,
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, Service } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { Position, Service, Staff } from '@/types';
+
+type StaffWithPosition = Staff & {
+    position?: Position | null;
+};
+
+type ServiceWithStaff = Service & {
+    staff?: StaffWithPosition[];
+};
 
 type Props = {
-    service: Service;
+    service: ServiceWithStaff;
     can: {
         update: boolean;
         delete: boolean;
@@ -34,21 +37,6 @@ type Props = {
 };
 
 export default function ServiceShow({ service, can }: Props) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        {
-            title: 'Dashboard',
-            href: '/dashboard',
-        },
-        {
-            title: 'Services',
-            href: '/services',
-        },
-        {
-            title: service.name,
-            href: `/services/${service.id}`,
-        },
-    ];
-
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -56,184 +44,261 @@ export default function ServiceShow({ service, can }: Props) {
         setIsDeleting(true);
         router.delete(`/services/${service.id}`, {
             onSuccess: () => {
-                toast.success('Service deleted successfully.');
+                toast.success('Layanan berhasil dihapus.');
             },
             onError: () => {
-                toast.error('Failed to delete service.');
+                toast.error('Gagal menghapus layanan.');
                 setIsDeleting(false);
             },
         });
     };
 
-    return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`${service.name} - Service Details`} />
+    const formatDate = (dateString?: string | null) => {
+        if (!dateString) {
+            return '—';
+        }
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+        return new Date(dateString).toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    };
+
+    const assignedStaff = service.staff || [];
+
+    return (
+        <AdminDashboardLayout variant="admin">
+            <Head title={`${service.name} - Detail Layanan`} />
+
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-4">
-                        <Button variant="outline" size="icon" asChild>
-                            <Link href="/services">
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                            <Link
+                                href="/services"
+                                aria-label="Kembali ke Manajemen Layanan"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                            >
                                 <ArrowLeft className="h-4 w-4" />
-                                <span className="sr-only">Back</span>
                             </Link>
-                        </Button>
-                        <div>
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                {service.name}
-                            </h1>
-                            <p className="text-sm text-muted-foreground font-mono">
-                                Code: {service.code}
-                            </p>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h1 className="break-words text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                        {service.name}
+                                    </h1>
+                                    {service.is_active ? (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-emerald-700 neo-sunken">
+                                            <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                                            Aktif
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground neo-sunken">
+                                            <XCircle className="h-3 w-3" />
+                                            Nonaktif
+                                        </span>
+                                    )}
+                                </div>
+                                <p className="mt-0.5 font-mono text-xs text-muted-foreground sm:text-sm">
+                                    Kode: {service.code}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            {can.update && (
+                                <Link
+                                    href={`/services/${service.id}/edit`}
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                    Ubah Data
+                                </Link>
+                            )}
+                            {can.delete && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setDeleteModalOpen(true)}
+                                    className="h-10 rounded-xl border border-destructive/30 bg-destructive/5 px-4 text-xs font-semibold text-destructive neo-raised active:neo-recessed hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Hapus
+                                </Button>
+                            )}
                         </div>
                     </div>
+                </section>
 
-                    <div className="flex items-center gap-2">
-                        {can.update && (
-                            <Button variant="outline" asChild className="gap-2">
-                                <Link href={`/services/${service.id}/edit`}>
-                                    <Pencil className="h-4 w-4" />
-                                    Edit
-                                </Link>
-                            </Button>
-                        )}
-                        {can.delete && (
-                            <Button
-                                variant="destructive"
-                                onClick={() => setDeleteModalOpen(true)}
-                                className="gap-2"
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                Delete
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                <div className="grid gap-5 lg:grid-cols-3">
+                    {/* Left 2 Cols: Service Information & Staff */}
+                    <div className="flex flex-col gap-5 lg:col-span-2">
+                        {/* Service Information */}
+                        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <Layers className="h-4 w-4 text-primary" />
+                                Informasi Layanan
+                            </h2>
 
-                {/* Details Grid */}
-                <div className="grid gap-6 md:grid-cols-3">
-                    <Card className="md:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <ClipboardList className="h-5 w-5 text-primary" />
-                                Service Overview
-                            </CardTitle>
-                            <CardDescription>
-                                Key operational and descriptive details for this
-                                service.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-1">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">
-                                        Service Code
-                                    </span>
-                                    <p className="font-mono text-base font-semibold text-foreground">
+                                <div className="rounded-xl border border-border bg-card p-4 neo-sunken">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Kode Layanan
+                                    </p>
+                                    <p className="mt-1 font-mono text-base font-bold text-primary">
                                         {service.code}
                                     </p>
                                 </div>
 
-                                <div className="space-y-1">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">
-                                        Operational Status
-                                    </span>
-                                    <div>
+                                <div className="rounded-xl border border-border bg-card p-4 neo-sunken">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Status Layanan
+                                    </p>
+                                    <p className="mt-1 text-sm font-semibold text-foreground flex items-center gap-1.5">
                                         {service.is_active ? (
-                                            <Badge
-                                                variant="default"
-                                                className="gap-1 bg-emerald-600 text-white"
-                                            >
-                                                <CheckCircle2 className="h-3 w-3" />
-                                                Active
-                                            </Badge>
+                                            <>
+                                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                                Tersedia untuk Pengunjung
+                                            </>
                                         ) : (
-                                            <Badge
-                                                variant="secondary"
-                                                className="gap-1 text-muted-foreground"
-                                            >
-                                                <XCircle className="h-3 w-3" />
-                                                Inactive
-                                            </Badge>
+                                            <>
+                                                <XCircle className="h-4 w-4 text-muted-foreground" />
+                                                Dinonaktifkan
+                                            </>
                                         )}
-                                    </div>
+                                    </p>
+                                </div>
+
+                                <div className="sm:col-span-2 rounded-xl border border-border bg-card p-4 neo-sunken">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Nama Layanan
+                                    </p>
+                                    <p className="mt-1 text-base font-semibold text-foreground">
+                                        {service.name}
+                                    </p>
+                                </div>
+
+                                <div className="sm:col-span-2 rounded-xl border border-border bg-card p-4 neo-sunken">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Deskripsi Layanan
+                                    </p>
+                                    <p className="mt-1 text-sm text-foreground/90 whitespace-pre-wrap">
+                                        {service.description || 'Tidak ada deskripsi tambahan untuk layanan ini.'}
+                                    </p>
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* Pegawai yang Menangani Layanan */}
+                        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                                <div>
+                                    <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                        <Users className="h-4 w-4 text-primary" />
+                                        Pegawai yang Menangani ({assignedStaff.length})
+                                    </h2>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">
+                                        Daftar pegawai yang memiliki kompetensi / tanggung jawab menangani jenis layanan ini.
+                                    </p>
                                 </div>
                             </div>
 
-                            <div className="space-y-1 border-t pt-4">
-                                <span className="text-xs font-medium uppercase text-muted-foreground">
-                                    Full Service Name
-                                </span>
-                                <p className="text-base font-medium text-foreground">
-                                    {service.name}
-                                </p>
-                            </div>
-
-                            <div className="space-y-1 border-t pt-4">
-                                <span className="text-xs font-medium uppercase text-muted-foreground">
-                                    Description & Scope
-                                </span>
-                                <p className="text-sm leading-relaxed text-muted-foreground">
-                                    {service.description ||
-                                        'No description provided for this service.'}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Metadata Card */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base font-semibold">
-                                System Metadata
-                            </CardTitle>
-                            <CardDescription>
-                                Audit and tracking identifiers
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4 text-sm">
-                            <div className="flex items-start gap-3">
-                                <Hash className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                <div className="space-y-0.5 overflow-hidden">
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                        UUID Key
+                            {assignedStaff.length === 0 ? (
+                                <div className="rounded-xl border border-border bg-card p-6 text-center neo-sunken">
+                                    <Users className="mx-auto h-8 w-8 text-muted-foreground/60" />
+                                    <p className="mt-2 text-sm font-medium text-foreground">
+                                        Belum Ada Pegawai Ditugaskan
                                     </p>
-                                    <p className="font-mono text-xs text-foreground truncate">
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        Pegawai dapat dihubungkan ke layanan ini melalui menu Master Pegawai.
+                                    </p>
+                                    <Link
+                                        href="/staff"
+                                        className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                                    >
+                                        Buka Master Pegawai &rarr;
+                                    </Link>
+                                </div>
+                            ) : (
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {assignedStaff.map((staffMember) => (
+                                        <div
+                                            key={staffMember.id}
+                                            className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-3.5 neo-sunken"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <Link
+                                                    href={`/staff/${staffMember.id}`}
+                                                    className="font-semibold text-sm text-foreground hover:text-primary hover:underline transition-colors block truncate"
+                                                >
+                                                    {staffMember.name}
+                                                </Link>
+                                                <p className="text-xs text-muted-foreground truncate mt-0.5">
+                                                    {staffMember.position?.name ?? '—'}
+                                                </p>
+                                                {staffMember.email && (
+                                                    <p className="text-[11px] font-mono text-muted-foreground/80 truncate mt-0.5">
+                                                        {staffMember.email}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <Link
+                                                href={`/staff/${staffMember.id}`}
+                                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                                                title="Lihat Pegawai"
+                                            >
+                                                <UserCheck className="h-4 w-4" />
+                                            </Link>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    </div>
+
+                    {/* Right Col: Metadata */}
+                    <div className="flex flex-col gap-5">
+                        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <Shield className="h-4 w-4 text-primary" />
+                                Metadata Sistem
+                            </h2>
+
+                            <div className="space-y-3.5">
+                                <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        <Hash className="h-3.5 w-3.5 text-primary" />
+                                        ID Layanan
+                                    </p>
+                                    <p className="mt-1 font-mono text-xs text-foreground break-all">
                                         {service.id}
                                     </p>
                                 </div>
-                            </div>
 
-                            <div className="flex items-start gap-3 border-t pt-3">
-                                <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                <div className="space-y-0.5">
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                        Created At
+                                <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        <Calendar className="h-3.5 w-3.5 text-primary" />
+                                        Dibuat Pada
                                     </p>
-                                    <p className="text-xs text-foreground">
-                                        {new Date(
-                                            service.created_at,
-                                        ).toLocaleString()}
+                                    <p className="mt-1 text-xs font-medium text-foreground">
+                                        {formatDate(service.created_at)}
+                                    </p>
+                                </div>
+
+                                <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        <Clock className="h-3.5 w-3.5 text-primary" />
+                                        Terakhir Diperbarui
+                                    </p>
+                                    <p className="mt-1 text-xs font-medium text-foreground">
+                                        {formatDate(service.updated_at)}
                                     </p>
                                 </div>
                             </div>
-
-                            <div className="flex items-start gap-3 border-t pt-3">
-                                <Clock className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
-                                <div className="space-y-0.5">
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                        Last Updated
-                                    </p>
-                                    <p className="text-xs text-foreground">
-                                        {new Date(
-                                            service.updated_at,
-                                        ).toLocaleString()}
-                                    </p>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
+                        </section>
+                    </div>
                 </div>
             </div>
 
@@ -241,13 +306,13 @@ export default function ServiceShow({ service, can }: Props) {
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Delete Service"
-                description={`Are you sure you want to delete "${service.name}" (${service.code})? This will soft-delete the record.`}
-                confirmText="Delete"
+                title="Hapus Layanan?"
+                description={`Apakah Anda yakin ingin menghapus layanan "${service.name}" (${service.code})? Data layanan ini akan dinonaktifkan/dihapus dari daftar master.`}
+                confirmText="Hapus Layanan"
                 variant="destructive"
                 loading={isDeleting}
                 onConfirm={handleConfirmDelete}
             />
-        </AppLayout>
+        </AdminDashboardLayout>
     );
 }

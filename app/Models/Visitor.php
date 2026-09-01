@@ -98,10 +98,11 @@ class Visitor extends Model
      */
     public function isProfileComplete(): bool
     {
-        return $this->gender
+        return (bool) ($this->gender
             && $this->identification_type
             && $this->identification_number
-            && $this->institution_name;
+            && $this->institution_name
+            && $this->address);
     }
 
     /**

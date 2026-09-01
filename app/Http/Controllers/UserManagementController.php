@@ -141,6 +141,7 @@ class UserManagementController extends Controller
         $user->load([
             'staff:id,user_id,name,email,position_id,phone',
             'staff.position:id,name',
+            'staff.services:id,code,name',
             'visitor:id,user_id,name',
         ]);
 

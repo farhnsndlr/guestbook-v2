@@ -5,6 +5,7 @@ import {
     CheckCircle2,
     Eye,
     Hash,
+    Layers,
     Mail,
     Phone,
     Shield,
@@ -45,6 +46,7 @@ type Props = {
             email?: string;
             phone?: string | null;
             position?: { id: string; name: string; code?: string } | null;
+            services?: Array<{ id: string; name: string; code: string }>;
         } | null;
         visitor?: { id: string; name: string; phone?: string | null } | null;
     };
@@ -202,25 +204,53 @@ export default function UserShow({
                         </div>
 
                         {user.staff ? (
-                            <div className="grid gap-3.5 sm:grid-cols-2">
-                                <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
-                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Jabatan
-                                    </p>
-                                    <p className="text-sm font-medium text-foreground mt-1 flex items-center gap-1.5">
-                                        <Shield className="h-4 w-4 text-primary shrink-0" />
-                                        {user.staff.position?.name ?? '—'}
-                                    </p>
+                            <div className="space-y-4">
+                                <div className="grid gap-3.5 sm:grid-cols-2">
+                                    <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Jabatan
+                                        </p>
+                                        <p className="text-sm font-medium text-foreground mt-1 flex items-center gap-1.5">
+                                            <Shield className="h-4 w-4 text-primary shrink-0" />
+                                            {user.staff.position?.name ?? '—'}
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Nomor Telepon
+                                        </p>
+                                        <p className="text-sm font-mono font-medium text-foreground mt-1 flex items-center gap-1.5">
+                                            <Phone className="h-4 w-4 text-primary shrink-0" />
+                                            {user.staff.phone ?? '—'}
+                                        </p>
+                                    </div>
                                 </div>
 
                                 <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
-                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Nomor Telepon
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 mb-2">
+                                        <Layers className="h-3.5 w-3.5 text-primary" />
+                                        Layanan yang Ditangani (dari Profil Pegawai)
                                     </p>
-                                    <p className="text-sm font-mono font-medium text-foreground mt-1 flex items-center gap-1.5">
-                                        <Phone className="h-4 w-4 text-primary shrink-0" />
-                                        {user.staff.phone ?? '—'}
-                                    </p>
+                                    {user.staff.services && user.staff.services.length > 0 ? (
+                                        <div className="flex flex-wrap gap-2">
+                                            {user.staff.services.map((svc) => (
+                                                <span
+                                                    key={svc.id}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground neo-raised"
+                                                >
+                                                    <span className="font-mono font-bold text-primary text-[10px]">
+                                                        {svc.code}
+                                                    </span>
+                                                    <span>{svc.name}</span>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground italic">
+                                            Belum ada layanan yang ditugaskan ke pegawai ini. Pengaturan layanan dikelola pada master data pegawai.
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         ) : (

@@ -8,6 +8,7 @@ use App\Http\Requests\Public\StorePublicGuestbookRequest;
 use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
+use App\Services\NotificationService;
 use App\Services\PublicGuestbookService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -17,6 +18,7 @@ class GuestbookController extends Controller
 {
     public function __construct(
         protected PublicGuestbookService $guestbookService,
+        protected NotificationService $notificationService,
     ) {}
 
     /**
@@ -53,10 +55,12 @@ class GuestbookController extends Controller
     public function store(StorePublicGuestbookRequest $request): RedirectResponse
     {
         try {
-            $this->guestbookService->registerWalkIn(
+            $visit = $this->guestbookService->registerWalkIn(
                 $request->validated(),
                 $request->file('surat_tugas'),
             );
+
+            $this->notificationService->notifyNewWalkInVisit($visit);
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }

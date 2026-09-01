@@ -24,6 +24,7 @@ test('registered visitor can complete their profile', function () {
         'identification_type' => null,
         'identification_number' => null,
         'institution_name' => null,
+        'address' => null,
     ]);
 
     expect($visitor->isProfileComplete())->toBeFalse();
@@ -42,6 +43,32 @@ test('registered visitor can complete their profile', function () {
     $visitor->refresh();
     expect($visitor->isProfileComplete())->toBeTrue();
     expect($visitor->institution_name)->toBe('Universitas Gunadarma');
+    expect($visitor->address)->toBe('Depok');
+});
+
+test('registered visitor profile rejects missing address', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create([
+        'user_id' => $user->id,
+        'address' => null,
+    ]);
+
+    $response = $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'gender' => 'L',
+        'phone' => '081234567890',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273011234560001',
+        'institution_name' => 'Universitas Gunadarma',
+        'address' => '',
+    ]);
+
+    $response->assertSessionHasErrors([
+        'address' => 'Alamat tinggal wajib diisi.',
+    ]);
+
+    $visitor->refresh();
+    expect($visitor->isProfileComplete())->toBeFalse();
 });
 
 test('complete profile allows dashboard access', function () {
@@ -61,10 +88,31 @@ test('incomplete profile redirects from dashboard', function () {
         'identification_type' => null,
         'identification_number' => null,
         'institution_name' => null,
+        'address' => null,
     ]);
 
     $this->actingAs($user)->get(route('dashboard'))
-        ->assertRedirect(route('profile.edit'));
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHas('error', 'Lengkapi data diri Anda terlebih dahulu.');
+});
+
+test('incomplete profile missing only address redirects from dashboard', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create([
+        'user_id' => $user->id,
+        'gender' => 'L',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273011234560001',
+        'institution_name' => 'Universitas Gunadarma',
+        'address' => null,
+    ]);
+
+    expect($visitor->isProfileComplete())->toBeFalse();
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHas('error', 'Lengkapi data diri Anda terlebih dahulu.');
 });
 
 test('incomplete profile cannot create appointment', function () {
@@ -76,6 +124,7 @@ test('incomplete profile cannot create appointment', function () {
         'identification_type' => null,
         'identification_number' => null,
         'institution_name' => null,
+        'address' => null,
     ]);
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
@@ -84,7 +133,7 @@ test('incomplete profile cannot create appointment', function () {
     $response = $this->actingAs($user)->post(route('appointments.store'), [
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
     ]);
 
     $response->assertSessionHasErrors('visitor_id');
@@ -99,6 +148,7 @@ test('incomplete profile cannot access appointment form', function () {
         'identification_type' => null,
         'identification_number' => null,
         'institution_name' => null,
+        'address' => null,
     ]);
 
     $this->actingAs($user)->get(route('appointments.visitor.create'))
@@ -121,7 +171,7 @@ test('arbitrary visitor_id cannot be injected for registered visitor', function 
         'visitor_id' => $otherVisitor->id, // attempt injection
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
@@ -145,6 +195,7 @@ test('registered visitor profile accepts NIK', function () {
         'identification_type' => 'NIK',
         'identification_number' => '3273011234560002',
         'institution_name' => 'Universitas Indonesia',
+        'address' => 'Jl. Salemba Raya No. 4, Jakarta Pusat',
     ])->assertRedirect(route('profile.edit'));
 });
 
@@ -159,6 +210,7 @@ test('registered visitor profile accepts NUPTK', function () {
         'identification_type' => 'NUPTK',
         'identification_number' => '0123456789012345',
         'institution_name' => 'SMA Negeri 1 Depok',
+        'address' => 'Jl. Margonda No. 1, Depok',
     ])->assertRedirect(route('profile.edit'));
 });
 
@@ -174,6 +226,7 @@ test('registered visitor profile rejects KTP, NIDN, and Paspor', function () {
             'identification_type' => $type,
             'identification_number' => 'ID-'.uniqid(),
             'institution_name' => 'Instansi',
+            'address' => 'Alamat Lengkap',
         ])->assertSessionHasErrors('identification_type');
     }
 });
@@ -184,6 +237,7 @@ test('profile update ignores arbitrary visitor_id and only modifies own visitor'
     $visitor = Visitor::factory()->create([
         'user_id' => $user->id,
         'institution_name' => 'Asal Instansi',
+        'address' => 'Alamat Asal',
     ]);
 
     // Another visitor the attacker should not be able to modify
@@ -196,12 +250,14 @@ test('profile update ignores arbitrary visitor_id and only modifies own visitor'
         'identification_type' => 'NIK',
         'identification_number' => '3273011234560004',
         'institution_name' => 'Instansi Baru',
+        'address' => 'Alamat Baru',
     ])->assertRedirect(route('profile.edit'));
 
     $visitor->refresh();
     $otherVisitor->refresh();
 
     expect($visitor->institution_name)->toBe('Instansi Baru');
+    expect($visitor->address)->toBe('Alamat Baru');
     expect($otherVisitor->institution_name)->toBe('Instansi Lain');
 });
 
@@ -215,6 +271,7 @@ test('non-visitor roles cannot update visitor profile', function () {
         'identification_type' => 'NIK',
         'identification_number' => '3273011234560003',
         'institution_name' => 'Instansi',
+        'address' => 'Alamat',
     ])->assertForbidden();
 });
 
@@ -234,7 +291,7 @@ test('unlinked registered visitor is denied everywhere, never global', function 
         'visitor_id' => $otherVisitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(3),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0),
     ]);
     $this->actingAs($rv)->get(route('appointments.show', $appointment))->assertForbidden();
 
@@ -257,7 +314,7 @@ test('unlinked registered visitor is denied everywhere, never global', function 
         'visitor_id' => $otherVisitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
     ])->assertForbidden();
 
     // Appointment index is denied (never the global list).

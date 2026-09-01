@@ -538,19 +538,7 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
                 {/* Feedback */}
                 {visit.visit_status === 'Completed' && (
                     <section className="rounded-xl border border-border bg-card p-5 neo-raised">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-                            <SectionTitle icon={MessageSquare}>Feedback Pengunjung</SectionTitle>
-                            {!isStaffPortal && feedbackQr && !(visit as any).feedback && (
-                                <Button
-                                    type="button"
-                                    onClick={() => setQrModalOpen(true)}
-                                    className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed"
-                                >
-                                    <QrCode className="h-4 w-4" />
-                                    Tampilkan QR Feedback
-                                </Button>
-                            )}
-                        </div>
+                        <SectionTitle icon={MessageSquare}>Feedback Pengunjung</SectionTitle>
 
                         {(visit as any).feedback ? (
                             <div className="space-y-3">

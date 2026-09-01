@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, UserPen } from 'lucide-react';
+import { ArrowLeft, ClipboardList, UserPen } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -15,21 +15,42 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import type { Position, Staff } from '@/types';
+import type { Position, Service, Staff } from '@/types';
 
-type Props = {
-    staff: Staff;
-    positions: Position[];
+type StaffWithServices = Staff & {
+    services?: Service[];
 };
 
-export default function StaffEdit({ staff, positions = [] }: Props) {
+type Props = {
+    staff: StaffWithServices;
+    positions: Position[];
+    services?: Service[];
+};
+
+export default function StaffEdit({
+    staff,
+    positions = [],
+    services = [],
+}: Props) {
     const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
         position_id: staff.position_id || '',
         name: staff.name,
         email: staff.email,
         phone: staff.phone || '',
         is_active: staff.is_active,
+        services: (staff.services?.map((s) => s.id) ?? []) as string[],
     });
+
+    const handleServiceToggle = (serviceId: string, checked: boolean) => {
+        if (checked) {
+            setData('services', [...data.services, serviceId]);
+        } else {
+            setData(
+                'services',
+                data.services.filter((id) => id !== serviceId),
+            );
+        }
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -224,6 +245,65 @@ export default function StaffEdit({ staff, positions = [] }: Props) {
                                 </div>
                             </div>
                         </div>
+                    </section>
+
+                    {/* Layanan yang Ditangani */}
+                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                        <div className="mb-4">
+                            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <ClipboardList className="h-4 w-4 text-primary" />
+                                Layanan yang Ditangani
+                            </h2>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                Pilih satu atau beberapa layanan yang menjadi tanggung jawab pegawai ini.
+                            </p>
+                        </div>
+
+                        {services.length === 0 ? (
+                            <div className="rounded-xl border border-border bg-card p-4 text-center neo-sunken">
+                                <p className="text-xs text-muted-foreground">
+                                    Belum ada master data layanan aktif. Tambahkan layanan pada menu Manajemen Layanan.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                {services.map((svc) => {
+                                    const isChecked = data.services.includes(svc.id);
+                                    return (
+                                        <label
+                                            key={svc.id}
+                                            htmlFor={`service-${svc.id}`}
+                                            className={`flex items-start gap-3 rounded-xl border p-3.5 transition-colors cursor-pointer ${
+                                                isChecked
+                                                    ? 'border-primary/40 bg-primary/5 neo-sunken'
+                                                    : 'border-border bg-card neo-raised hover:bg-muted/10'
+                                            }`}
+                                        >
+                                            <Checkbox
+                                                id={`service-${svc.id}`}
+                                                checked={isChecked}
+                                                onCheckedChange={(checked) =>
+                                                    handleServiceToggle(
+                                                        svc.id,
+                                                        Boolean(checked),
+                                                    )
+                                                }
+                                                className="mt-0.5"
+                                            />
+                                            <div className="space-y-0.5 leading-none">
+                                                <p className="text-sm font-semibold text-foreground">
+                                                    {svc.name}
+                                                </p>
+                                                <p className="font-mono text-xs text-muted-foreground">
+                                                    {svc.code}
+                                                </p>
+                                            </div>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        <InputError message={errors.services} />
                     </section>
 
                     {/* Submit Actions */}

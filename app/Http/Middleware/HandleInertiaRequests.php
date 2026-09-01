@@ -4,7 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Enums\RoleName;
 use App\Models\Position;
+use App\Models\Service;
 use App\Models\ServiceHour;
+use App\Models\Staff;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -59,7 +61,9 @@ class HandleInertiaRequests extends Middleware
                     // Guarded so a database without seeded permissions (e.g. test
                     // environments) degrades to "cannot manage" instead of throwing.
                     'manageUsers' => $this->canManageUsers($user),
+                    'manageStaff' => $this->canManageStaff($user),
                     'managePositions' => $this->canManagePositions($user),
+                    'manageServices' => $this->canManageServices($user),
                     'manageServiceHours' => $this->canManageServiceHours($user),
                 ],
                 'notifications' => $this->notificationData($user),
@@ -90,6 +94,22 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Whether the authenticated user may manage staff master data.
+     */
+    private function canManageStaff(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->hasRole(RoleName::ADMINISTRATOR->value) || $user->can('viewAny', Staff::class);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
      * Whether the authenticated user may manage positions (Administrator only).
      */
     private function canManagePositions(?User $user): bool
@@ -100,6 +120,22 @@ class HandleInertiaRequests extends Middleware
 
         try {
             return $user->hasRole(RoleName::ADMINISTRATOR->value) || $user->can('viewAny', Position::class);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether the authenticated user may manage services (Administrator only).
+     */
+    private function canManageServices(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->hasRole(RoleName::ADMINISTRATOR->value) || $user->can('viewAny', Service::class);
         } catch (\Throwable) {
             return false;
         }

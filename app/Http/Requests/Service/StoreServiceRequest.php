@@ -47,4 +47,19 @@ class StoreServiceRequest extends FormRequest
             ],
         ];
     }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'code.required' => 'Kode layanan wajib diisi.',
+            'code.unique' => 'Kode layanan sudah digunakan.',
+            'name.required' => 'Nama layanan wajib diisi.',
+            'name.unique' => 'Nama layanan sudah digunakan.',
+        ];
+    }
 }

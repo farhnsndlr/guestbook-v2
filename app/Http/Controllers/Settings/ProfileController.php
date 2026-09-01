@@ -69,8 +69,7 @@ class ProfileController extends Controller
 
         $visitor->update($request->validated());
 
-        return to_route('profile.edit')
-            ->with('success', 'Profil berhasil diperbarui.');
+        return to_route('profile.edit');
     }
 
     /**

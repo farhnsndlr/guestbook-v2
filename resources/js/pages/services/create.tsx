@@ -1,36 +1,14 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, ClipboardList } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Layers } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-    {
-        title: 'Services',
-        href: '/services',
-    },
-    {
-        title: 'Create',
-        href: '/services/create',
-    },
-];
+import { Textarea } from '@/components/ui/textarea';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 
 export default function ServiceCreate() {
     const { data, setData, post, processing, errors } = useForm({
@@ -45,157 +23,169 @@ export default function ServiceCreate() {
 
         post('/services', {
             onSuccess: () => {
-                toast.success('Service created successfully.');
+                toast.success('Layanan berhasil ditambahkan.');
             },
             onError: () => {
-                toast.error('Please check the form for errors.');
+                toast.error('Periksa kembali formulir yang diisi.');
             },
         });
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Create Service - Master Data" />
+        <AdminDashboardLayout variant="admin">
+            <Head title="Tambah Layanan Baru" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" asChild>
-                        <Link href="/services">
+            <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
+                {/* Header */}
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <div className="flex items-center gap-3.5">
+                        <Link
+                            href="/services"
+                            aria-label="Kembali ke Manajemen Layanan"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                        >
                             <ArrowLeft className="h-4 w-4" />
-                            <span className="sr-only">Back</span>
                         </Link>
-                    </Button>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Create Service
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Add a new visitor service type to the system.
-                        </p>
+                        <div className="min-w-0 flex-1">
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                Tambah Layanan Baru
+                            </h1>
+                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                Tambahkan data master jenis layanan publik Direktorat Sumber Daya.
+                            </p>
+                        </div>
                     </div>
-                </div>
+                </section>
 
-                <div className="max-w-2xl">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <ClipboardList className="h-5 w-5 text-primary" />
-                                Service Information
-                            </CardTitle>
-                            <CardDescription>
-                                Enter the unique code and name for the visitor
-                                service.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                {/* Code Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="code">
-                                        Service Code{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="code"
-                                        type="text"
-                                        placeholder="e.g. KONSULTASI"
-                                        value={data.code}
-                                        onChange={(e) =>
-                                            setData('code', e.target.value)
-                                        }
-                                        required
-                                        className="font-mono uppercase"
-                                    />
-                                    <InputError message={errors.code} />
-                                </div>
+                <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <Layers className="h-4 w-4 text-primary" />
+                            Informasi Layanan
+                        </h2>
 
-                                {/* Name Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="name">
-                                        Service Name{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        type="text"
-                                        placeholder="e.g. Konsultasi"
-                                        value={data.name}
-                                        onChange={(e) =>
-                                            setData('name', e.target.value)
-                                        }
-                                        required
-                                    />
-                                    <InputError message={errors.name} />
-                                </div>
+                        <div className="flex flex-col gap-4">
+                            {/* Kode Layanan */}
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="code"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                >
+                                    Kode Layanan <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id="code"
+                                    type="text"
+                                    placeholder="Contoh: BEASISWA, UJI-KOMPETENSI, PAK"
+                                    value={data.code}
+                                    onChange={(e) =>
+                                        setData('code', e.target.value.toUpperCase())
+                                    }
+                                    required
+                                    className="font-mono uppercase"
+                                    aria-invalid={Boolean(errors.code)}
+                                />
+                                <p className="text-[11px] text-muted-foreground">
+                                    Gunakan format huruf kapital singkat dan unik sebagai identifikasi sistem.
+                                </p>
+                                <InputError message={errors.code} />
+                            </div>
 
-                                {/* Description Field */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="description">
-                                        Description{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            (Optional)
-                                        </span>
-                                    </Label>
-                                    <textarea
-                                        id="description"
-                                        rows={3}
-                                        className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-                                        placeholder="Brief description of the service type..."
-                                        value={data.description}
-                                        onChange={(e) =>
-                                            setData(
-                                                'description',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError message={errors.description} />
-                                </div>
+                            {/* Nama Layanan */}
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="name"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                >
+                                    Nama Layanan <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id="name"
+                                    type="text"
+                                    placeholder="Contoh: Layanan Beasiswa"
+                                    value={data.name}
+                                    onChange={(e) => setData('name', e.target.value)}
+                                    required
+                                    aria-invalid={Boolean(errors.name)}
+                                />
+                                <InputError message={errors.name} />
+                            </div>
 
-                                {/* Active Status */}
-                                <div className="flex items-center space-x-2 pt-2">
+                            {/* Deskripsi Layanan */}
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="description"
+                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                >
+                                    Deskripsi Layanan <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                </Label>
+                                <Textarea
+                                    id="description"
+                                    rows={3}
+                                    placeholder="Jelaskan cakupan layanan publik ini secara singkat..."
+                                    value={data.description}
+                                    onChange={(e) =>
+                                        setData('description', e.target.value)
+                                    }
+                                    className="resize-none text-sm"
+                                    aria-invalid={Boolean(errors.description)}
+                                />
+                                <InputError message={errors.description} />
+                            </div>
+
+                            {/* Status Aktif */}
+                            <div className="pt-2">
+                                <label
+                                    htmlFor="is_active"
+                                    className={`flex items-start gap-3 rounded-xl border p-4 transition-colors cursor-pointer ${
+                                        data.is_active
+                                            ? 'border-primary/40 bg-primary/5 neo-sunken'
+                                            : 'border-border bg-card neo-raised'
+                                    }`}
+                                >
                                     <Checkbox
                                         id="is_active"
                                         checked={data.is_active}
                                         onCheckedChange={(checked) =>
                                             setData('is_active', Boolean(checked))
                                         }
+                                        className="mt-0.5"
                                     />
-                                    <Label
-                                        htmlFor="is_active"
-                                        className="text-sm font-medium leading-none cursor-pointer"
-                                    >
-                                        Active status (available for visitor
-                                        selection)
-                                    </Label>
-                                </div>
+                                    <div className="space-y-0.5 leading-none">
+                                        <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                            Status Layanan Aktif
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            Layanan aktif dapat dipilih oleh pengunjung pada form Janji Temu dan Kunjungan Langsung.
+                                        </p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
 
-                                {/* Actions */}
-                                <div className="flex items-center justify-end gap-3 pt-4 border-t">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        asChild
-                                    >
-                                        <Link href="/services">Cancel</Link>
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={processing}
-                                    >
-                                        {processing && <Spinner />}
-                                        Save Service
-                                    </Button>
-                                </div>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-        </AppLayout>
+                        {/* Actions */}
+                        <div className="mt-6 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                asChild
+                                className="h-11 rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-foreground"
+                            >
+                                <Link href="/services">Batal</Link>
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90"
+                            >
+                                {processing && <Spinner className="mr-2 h-4 w-4" />}
+                                Simpan Layanan
+                            </Button>
+                        </div>
+                    </section>
+                </form>
+            </main>
+        </AdminDashboardLayout>
     );
 }

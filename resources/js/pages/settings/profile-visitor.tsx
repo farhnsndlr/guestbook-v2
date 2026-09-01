@@ -1,6 +1,12 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { AlertCircle, Lock, Mail, ShieldAlert, User } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { AlertCircle, CheckCircle2, Lock, Mail, ShieldAlert, User } from 'lucide-react';
 import { useState } from 'react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     Select,
     SelectContent,
@@ -30,7 +36,8 @@ function isProfileComplete(v: Visitor | null): boolean {
         v.gender &&
         v.identification_type &&
         v.identification_number &&
-        v.institution_name,
+        v.institution_name &&
+        v.address,
     );
 }
 
@@ -64,6 +71,7 @@ export default function VisitorProfile({
     });
 
     const [successMsg, setSuccessMsg] = useState('');
+    const [showSuccessModal, setShowSuccessModal] = useState(false);
 
     const handleAccountSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -77,7 +85,6 @@ export default function VisitorProfile({
 
     const handleProfileSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        setSuccessMsg('');
 
         const idNum = profileForm.data.identification_number;
         if (!profileForm.data.gender) {
@@ -112,11 +119,19 @@ export default function VisitorProfile({
             profileForm.setError('institution_name', 'Nama instansi wajib diisi.');
             return;
         }
+        if (!profileForm.data.address.trim()) {
+            profileForm.setError('address', 'Alamat tinggal wajib diisi.');
+            return;
+        }
 
         profileForm.patch(updateVisitorProfile().url, {
             preserveScroll: true,
-            onSuccess: () => setSuccessMsg('Profil berhasil diperbarui.'),
-            onError: () => setSuccessMsg(''),
+            onSuccess: () => {
+                setShowSuccessModal(true);
+            },
+            onError: () => {
+                setShowSuccessModal(false);
+            },
         });
     };
 
@@ -687,23 +702,46 @@ export default function VisitorProfile({
                                         htmlFor="address"
                                         className="pl-1 text-xs font-semibold tracking-[0.03em] text-muted-foreground/70 uppercase"
                                     >
-                                        Alamat
+                                        Alamat Tinggal{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </label>
                                     <textarea
                                         id="address"
                                         rows={3}
-                                        placeholder="Alamat lengkap"
+                                        placeholder="Alamat lengkap tempat tinggal"
                                         value={profileForm.data.address}
-                                        onChange={(e) =>
+                                        onChange={(e) => {
+                                            const val = e.target.value;
                                             profileForm.setData(
                                                 'address',
-                                                e.target.value,
-                                            )
+                                                val,
+                                            );
+                                            if (val.trim()) {
+                                                profileForm.clearErrors(
+                                                    'address',
+                                                );
+                                            }
+                                        }}
+                                        required
+                                        aria-required="true"
+                                        aria-invalid={Boolean(
+                                            profileForm.errors.address,
+                                        )}
+                                        aria-describedby={
+                                            profileForm.errors.address
+                                                ? 'address-error'
+                                                : undefined
                                         }
                                         className={`${inputClass(profileForm.errors.address, true)} resize-none`}
                                     />
                                     {profileForm.errors.address && (
-                                        <p className="mt-1 pl-1 text-sm font-medium text-destructive">
+                                        <p
+                                            id="address-error"
+                                            role="alert"
+                                            className="mt-1 pl-1 text-sm font-medium text-destructive"
+                                        >
                                             {profileForm.errors.address}
                                         </p>
                                     )}
@@ -730,6 +768,40 @@ export default function VisitorProfile({
                     <DeleteUser />
                 </div>
             </div>
+
+            <Dialog
+                open={showSuccessModal}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        router.visit('/dashboard');
+                    }
+                }}
+            >
+                <DialogContent
+                    onPointerDownOutside={(e) => e.preventDefault()}
+                    onEscapeKeyDown={(e) => e.preventDefault()}
+                    className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-md flex-col items-center gap-0 overflow-y-auto rounded-2xl bg-card p-5 text-center outline-none sm:rounded-3xl sm:p-8 [&>button]:hidden"
+                >
+                    <div className="neo-sunken mb-4 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 sm:mb-6 sm:h-20 sm:w-20">
+                        <CheckCircle2 className="h-7 w-7 sm:h-10 sm:w-10" />
+                    </div>
+                    <DialogTitle className="mb-2 text-xl font-bold tracking-tight text-foreground sm:mb-3 sm:text-2xl">
+                        Profil Berhasil Dilengkapi
+                    </DialogTitle>
+                    <DialogDescription className="mb-6 text-sm leading-relaxed text-muted-foreground">
+                        Data profil Anda telah berhasil dilengkapi. Anda sekarang dapat menggunakan layanan Portal Layanan Ditdaya.
+                    </DialogDescription>
+                    <div className="mt-2 flex w-full">
+                        <button
+                            type="button"
+                            onClick={() => router.visit('/dashboard')}
+                            className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 focus:ring-2 focus:ring-ring focus:outline-none sm:h-[52px]"
+                        >
+                            Ke Dashboard
+                        </button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </VisitorDashboardLayout>
     );
 }

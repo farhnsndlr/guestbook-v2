@@ -5,6 +5,7 @@ use App\Mail\NotificationMail;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
+use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
@@ -56,7 +57,7 @@ test('appointment baru membuat notifikasi untuk staff yang tepat', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'purpose' => 'Konsultasi program',
         'letter' => assignmentLetter(),
     ])->assertRedirect();
@@ -89,7 +90,7 @@ test('visit baru membuat notifikasi untuk staff yang tepat', function () {
     $notification = DatabaseNotification::where('notifiable_id', $targetUser->id)->first();
     expect($notification)->not->toBeNull()
         ->and($notification->type)->toBe('visit.created')
-        ->and($notification->data['title'])->toBe('Kunjungan Baru')
+        ->and($notification->data['title'])->toBe('Kunjungan Baru untuk Anda')
         ->and($notification->data['url'])->toContain('/visits/');
 });
 
@@ -109,7 +110,7 @@ test('staff A tidak menerima notifikasi staff B', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
@@ -130,7 +131,7 @@ test('notifikasi baru memiliki read_at null', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
@@ -259,7 +260,7 @@ test('satu event tidak membuat duplicate notifikasi', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
@@ -282,7 +283,7 @@ test('satu event mengirim tepat satu email ke staff yang ditugaskan', function (
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
@@ -311,7 +312,7 @@ test('email appointment hanya untuk staff yang ditugaskan, bukan staff lain', fu
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
@@ -342,7 +343,7 @@ test('email visit hanya untuk staff yang ditugaskan', function () {
 
     Mail::assertSent(NotificationMail::class, 1);
     Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($targetUser->email));
-    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->subject === 'Kunjungan Baru');
+    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->subject === 'Kunjungan Baru untuk Anda');
 });
 
 test('staff tanpa user account tidak menggagalkan pembuatan appointment', function () {
@@ -360,7 +361,7 @@ test('staff tanpa user account tidak menggagalkan pembuatan appointment', functi
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
@@ -388,7 +389,7 @@ test('kegagalan email tidak menghasilkan HTTP 500 saat appointment dibuat', func
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => assignmentLetter(),
     ]);
 
@@ -412,7 +413,7 @@ test('notifikasi database dan email menggunakan penerima yang sama', function ()
         'visitor_id' => $visitor->id,
         'staff_id' => $targetStaff->id,
         'service_id' => $targetStaff->services->first()->id,
-        'scheduled_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
@@ -435,4 +436,189 @@ test('email tidak berisi data sensitif', function () {
     );
 
     expect($ownNames)->toBe(['title', 'message', 'url']);
+});
+
+// ── Walk-in Visit Notification Tests ──
+
+test('kunjungan langsung baru membuat notifikasi in-app untuk Front Office', function () {
+    $fo1 = User::factory()->create();
+    $fo1->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $fo2 = User::factory()->create();
+    $fo2->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = assignableStaff($service);
+    $visitor = Visitor::factory()->create(['name' => 'Budi Santoso']);
+
+    $this->actingAs($fo1)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    $visit = Visit::latest('id')->first();
+
+    foreach ([$fo1, $fo2] as $fo) {
+        $notif = DatabaseNotification::where('notifiable_id', $fo->id)
+            ->where('data->url', route('visits.show', $visit))
+            ->first();
+
+        expect($notif)->not->toBeNull()
+            ->and($notif->type)->toBe('visit.created')
+            ->and($notif->data['title'])->toBe('Kunjungan Langsung Baru')
+            ->and($notif->data['message'])->toBe('Budi Santoso telah membuat kunjungan langsung.')
+            ->and($notif->data['url'])->toBe(route('visits.show', $visit));
+    }
+});
+
+test('kunjungan langsung publik membuat notifikasi in-app untuk Front Office dan Pegawai Tujuan serta email', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetUser = staffAccount('Pegawai Dituju');
+    $service = Service::factory()->create(['is_active' => true]);
+    $targetStaff = assignableStaff($service);
+    $targetStaff->update(['user_id' => $targetUser->id]);
+
+    // Freeze time during business hours so public guestbook is open
+    $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
+
+    $this->post(route('guestbook.store'), [
+        'nama_lengkap' => 'Citra Lestari',
+        'jenis_kelamin' => 'P',
+        'alamat' => 'Jl. Kebon Jeruk No. 5',
+        'jenis_identitas' => 'NIK',
+        'nomor_identitas' => '3201123456780001',
+        'telepon' => '081987654321',
+        'email' => 'citra@example.com',
+        'instansi' => 'PT Harapan Bangsa',
+        'jabatan' => 'Manajer',
+        'layanan_id' => $service->id,
+        'pegawai_id' => $targetStaff->id,
+        'catatan' => 'Konsultasi perizinan',
+    ])->assertRedirect(route('guestbook.create'));
+
+    $visit = Visit::latest('id')->first();
+
+    // 1. Notifikasi Front Office
+    $foNotif = DatabaseNotification::where('notifiable_id', $fo->id)->first();
+    expect($foNotif)->not->toBeNull()
+        ->and($foNotif->data['title'])->toBe('Kunjungan Langsung Baru')
+        ->and($foNotif->data['message'])->toBe('Citra Lestari telah membuat kunjungan langsung.')
+        ->and($foNotif->data['url'])->toBe(route('visits.show', $visit));
+
+    // 2. Notifikasi Pegawai Tujuan
+    $staffNotif = DatabaseNotification::where('notifiable_id', $targetUser->id)->first();
+    expect($staffNotif)->not->toBeNull()
+        ->and($staffNotif->data['title'])->toBe('Kunjungan Baru untuk Anda')
+        ->and($staffNotif->data['message'])->toBe('Citra Lestari telah membuat kunjungan langsung dan menunggu proses pelayanan.')
+        ->and($staffNotif->data['url'])->toBe(route('visits.show', $visit));
+
+    // 3. Email Pegawai Tujuan
+    Mail::assertSent(NotificationMail::class, 1);
+    Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) use ($targetUser, $visit) {
+        return $mail->hasTo($targetUser->email)
+            && $mail->subject === 'Kunjungan Baru untuk Anda'
+            && $mail->url === route('visits.show', $visit);
+    });
+
+    $this->travelBack();
+});
+
+test('tidak ada email pegawai yang dikirim jika kunjungan tidak memiliki pegawai tujuan atau pegawai tanpa akun user', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    // Target staff without linked user account
+    $service = Service::factory()->create(['is_active' => true]);
+    $targetStaff = assignableStaff($service);
+    $visitor = Visitor::factory()->create();
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    Mail::assertNothingSent();
+});
+
+test('user yang tidak berkepentingan tidak menerima notifikasi kunjungan langsung', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetUser = staffAccount('Staff Dituju');
+    $service = Service::factory()->create(['is_active' => true]);
+    $targetStaff = assignableStaff($service);
+    $targetStaff->update(['user_id' => $targetUser->id]);
+
+    $unrelatedStaff = staffAccount('Staff Lain');
+    $unrelatedStaffModel = assignableStaff($service);
+    $unrelatedStaffModel->update(['user_id' => $unrelatedStaff->id]);
+
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $rv = User::factory()->create();
+    $rv->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+    $visitor = Visitor::factory()->create(['name' => 'Dewi Sartika']);
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    // Unrelated staff, admin, and RV must NOT receive the target notification
+    expect(DatabaseNotification::where('notifiable_id', $unrelatedStaff->id)->count())->toBe(0)
+        ->and(DatabaseNotification::where('notifiable_id', $admin->id)->count())->toBe(0)
+        ->and(DatabaseNotification::where('notifiable_id', $rv->id)->count())->toBe(0);
+
+    Mail::assertNotSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($unrelatedStaff->email));
+    Mail::assertNotSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($admin->email));
+    Mail::assertNotSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($rv->email));
+});
+
+test('link notifikasi kunjungan langsung mengarah ke kunjungan yang benar dan dapat dibuka', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = assignableStaff($service);
+    $visitor = Visitor::factory()->create(['name' => 'Eko Prasetyo']);
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    $visit = Visit::latest('id')->first();
+    $notif = DatabaseNotification::where('notifiable_id', $fo->id)->first();
+
+    expect($notif)->not->toBeNull()
+        ->and($notif->data['url'])->toBe(route('visits.show', $visit));
+
+    // Following read URL redirects to the visit detail page
+    $this->actingAs($fo)
+        ->post(route('notifications.read', $notif))
+        ->assertRedirect(route('visits.show', $visit));
+
+    expect($notif->fresh()->read_at)->not->toBeNull();
 });

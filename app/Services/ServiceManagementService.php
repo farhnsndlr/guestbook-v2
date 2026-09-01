@@ -20,7 +20,7 @@ class ServiceManagementService
      */
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Service::query();
+        $query = Service::query()->withCount('staff');
 
         if (! empty($filters['search'])) {
             $query->search($filters['search']);

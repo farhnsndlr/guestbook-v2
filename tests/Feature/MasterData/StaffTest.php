@@ -2,6 +2,7 @@
 
 use App\Enums\RoleName;
 use App\Models\Position;
+use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use App\Services\RbacService;
@@ -247,4 +248,104 @@ test('non-admin users cannot create, update, or delete staff', function () {
         // Cannot delete
         $this->actingAs($user)->delete(route('staff.destroy', $staff))->assertForbidden();
     }
+});
+
+test('administrator can create staff with multiple assigned services', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $position = Position::factory()->create();
+    $service1 = Service::factory()->create(['is_active' => true]);
+    $service2 = Service::factory()->create(['is_active' => true]);
+
+    $response = $this->actingAs($admin)->post(route('staff.store'), [
+        'position_id' => $position->id,
+        'name' => 'Staff Multi Layanan',
+        'email' => 'multi@kemdiktisaintek.go.id',
+        'is_active' => true,
+        'services' => [$service1->id, $service2->id],
+    ]);
+
+    $response->assertRedirect(route('staff.index'));
+    $response->assertSessionHas('success');
+
+    $staff = Staff::where('email', 'multi@kemdiktisaintek.go.id')->firstOrFail();
+    expect($staff->services)->toHaveCount(2);
+    expect($staff->services->pluck('id')->all())->toContain($service1->id, $service2->id);
+});
+
+test('administrator can update staff services via edit form', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $position = Position::factory()->create();
+    $service1 = Service::factory()->create(['is_active' => true]);
+    $service2 = Service::factory()->create(['is_active' => true]);
+    $service3 = Service::factory()->create(['is_active' => true]);
+
+    $staff = Staff::factory()->create([
+        'position_id' => $position->id,
+        'name' => 'Staff Sync Test',
+    ]);
+    $staff->services()->attach([$service1->id]);
+
+    expect($staff->fresh()->services)->toHaveCount(1);
+
+    $response = $this->actingAs($admin)->put(route('staff.update', $staff), [
+        'position_id' => $position->id,
+        'name' => 'Staff Sync Test Updated',
+        'email' => $staff->email,
+        'is_active' => true,
+        'services' => [$service2->id, $service3->id],
+    ]);
+
+    $response->assertRedirect(route('staff.index'));
+    $response->assertSessionHas('success');
+
+    $freshStaff = $staff->fresh();
+    expect($freshStaff->services)->toHaveCount(2);
+    expect($freshStaff->services->pluck('id')->all())->toContain($service2->id, $service3->id);
+    expect($freshStaff->services->pluck('id')->all())->not->toContain($service1->id);
+});
+
+test('staff master data can exist independently without a user account', function () {
+    $position = Position::factory()->create();
+    $staff = Staff::factory()->create([
+        'position_id' => $position->id,
+        'user_id' => null,
+    ]);
+
+    expect($staff->user_id)->toBeNull();
+    expect($staff->user)->toBeNull();
+
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $response = $this->actingAs($admin)->get(route('staff.show', $staff));
+    $response->assertOk();
+});
+
+test('deleting a user account decouples and preserves the staff master record', function () {
+    $position = Position::factory()->create();
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::STAFF->value);
+
+    $staff = Staff::factory()->create([
+        'position_id' => $position->id,
+        'user_id' => $user->id,
+    ]);
+
+    expect($staff->user_id)->toBe($user->id);
+
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $this->actingAs($admin)->delete(route('users.destroy', $user));
+
+    $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    $this->assertDatabaseHas('staff', ['id' => $staff->id]);
+
+    $freshStaff = Staff::find($staff->id);
+    expect($freshStaff)->not->toBeNull();
+    expect($freshStaff->user_id)->toBeNull();
 });

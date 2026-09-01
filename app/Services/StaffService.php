@@ -21,7 +21,7 @@ class StaffService
      */
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Staff::query()->with(['position:id,name']);
+        $query = Staff::query()->with(['position:id,name', 'services:id,name,code']);
 
         if (! empty($filters['search'])) {
             $query->search($filters['search']);
@@ -61,18 +61,25 @@ class StaffService
      *     email: string,
      *     phone?: string|null,
      *     is_active?: bool,
+     *     services?: array<int, string>,
      * }  $data
      */
     public function create(array $data): Staff
     {
         return DB::transaction(function () use ($data) {
-            return Staff::create([
+            $staff = Staff::create([
                 'position_id' => $data['position_id'],
                 'name' => trim($data['name']),
                 'email' => trim($data['email']),
                 'phone' => isset($data['phone']) ? trim($data['phone']) : null,
                 'is_active' => $data['is_active'] ?? true,
             ]);
+
+            if (! empty($data['services'])) {
+                $staff->services()->sync($data['services']);
+            }
+
+            return $staff;
         });
     }
 
@@ -85,6 +92,7 @@ class StaffService
      *     email?: string,
      *     phone?: string|null,
      *     is_active?: bool,
+     *     services?: array<int, string>,
      * }  $data
      */
     public function update(Staff $staff, array $data): Staff
@@ -101,6 +109,10 @@ class StaffService
                     : $staff->phone,
                 'is_active' => $data['is_active'] ?? $staff->is_active,
             ]);
+
+            if (array_key_exists('services', $data)) {
+                $staff->services()->sync($data['services'] ?? []);
+            }
 
             return $staff->fresh();
         });

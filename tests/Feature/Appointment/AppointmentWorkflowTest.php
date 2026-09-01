@@ -103,7 +103,7 @@ test('staff can reschedule and appointment returns to pending', function () {
     [$appointment, $staff] = workflowSetup();
     $user = staffUser($staff);
 
-    $newDate = now()->addDays(10)->format('Y-m-d\TH:i');
+    $newDate = now()->next(Carbon::WEDNESDAY)->addWeek()->setTime(10, 0)->format('Y-m-d\TH:i');
 
     $response = $this->actingAs($user)->post(route('appointments.reschedule', $appointment), [
         'scheduled_at' => $newDate,

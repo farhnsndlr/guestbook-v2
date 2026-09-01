@@ -5,6 +5,7 @@ import {
     CalendarDays,
     ClipboardCheck,
     Clock,
+    Layers,
     LayoutDashboard,
     LogOut,
     Menu,
@@ -91,7 +92,9 @@ export default function AdminDashboardLayout({
             };
             can?: {
                 manageUsers?: boolean;
+                manageStaff?: boolean;
                 managePositions?: boolean;
+                manageServices?: boolean;
                 manageServiceHours?: boolean;
             };
             notifications?: {
@@ -217,11 +220,25 @@ export default function AdminDashboardLayout({
                             label="Manajemen Pengguna"
                         />
                     )}
+                    {auth.can?.manageStaff && (
+                        <NavLink
+                            href="/staff"
+                            icon={Users}
+                            label="Master Pegawai"
+                        />
+                    )}
                     {auth.can?.managePositions && (
                         <NavLink
                             href="/positions"
                             icon={Briefcase}
                             label="Kelola Jabatan"
+                        />
+                    )}
+                    {auth.can?.manageServices && (
+                        <NavLink
+                            href="/services"
+                            icon={Layers}
+                            label="Manajemen Layanan"
                         />
                     )}
                     {auth.can?.manageServiceHours && (

@@ -1,29 +1,21 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     CheckCircle2,
-    ClipboardList,
     Eye,
-    FolderPlus,
-    MoreHorizontal,
+    Layers,
     Pencil,
     Plus,
     Search,
+    SearchX,
     Trash2,
+    Users,
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -32,31 +24,20 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem, PaginatedData, Service, ServiceFilters } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { PaginatedData, Service, ServiceFilters } from '@/types';
+
+type ServiceWithCount = Service & {
+    staff_count?: number;
+};
 
 type Props = {
-    services: PaginatedData<Service>;
+    services: PaginatedData<ServiceWithCount>;
     filters: ServiceFilters;
     can: {
         create: boolean;
     };
 };
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-    {
-        title: 'Master Data',
-        href: '#',
-    },
-    {
-        title: 'Services',
-        href: '/services',
-    },
-];
 
 export default function ServiceIndex({ services, filters, can }: Props) {
     const [search, setSearch] = useState(filters.search || '');
@@ -96,12 +77,10 @@ export default function ServiceIndex({ services, filters, can }: Props) {
         applyFilters({ is_active: val !== 'all' ? val : undefined });
     };
 
-    const handleSortChange = (field: string) => {
-        const nextDirection =
-            sortBy === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortBy(field);
-        setSortDirection(nextDirection);
-        applyFilters({ sort_by: field, sort_direction: nextDirection });
+    const resetFilters = () => {
+        setSearch('');
+        setStatusFilter('all');
+        router.get('/services', {}, { preserveState: true, replace: true });
     };
 
     const handleDeleteClick = (service: Service) => {
@@ -119,10 +98,10 @@ export default function ServiceIndex({ services, filters, can }: Props) {
             onSuccess: () => {
                 setDeleteModalOpen(false);
                 setSelectedService(null);
-                toast.success('Service deleted successfully.');
+                toast.success('Layanan berhasil dihapus.');
             },
             onError: () => {
-                toast.error('Failed to delete service.');
+                toast.error('Gagal menghapus layanan.');
             },
             onFinish: () => {
                 setIsDeleting(false);
@@ -130,303 +109,330 @@ export default function ServiceIndex({ services, filters, can }: Props) {
         });
     };
 
+    const hasFilter = Boolean(
+        filters.search || (filters.is_active && filters.is_active !== 'all'),
+    );
+
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Services - Master Data" />
+        <AdminDashboardLayout variant="admin">
+            <Head title="Manajemen Layanan" />
 
-            <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Services
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Manage visitor service types provided by the
-                            organization.
-                        </p>
-                    </div>
-
-                    {can.create && (
-                        <Button asChild className="gap-2">
-                            <Link href="/services/create">
-                                <Plus className="h-4 w-4" />
-                                Add Service
-                            </Link>
-                        </Button>
-                    )}
-                </div>
-
-                {/* Filters & Search */}
-                <Card>
-                    <CardContent className="p-4">
-                        <form
-                            onSubmit={handleSearchSubmit}
-                            className="flex flex-col gap-3 sm:flex-row sm:items-center"
-                        >
-                            <div className="relative flex-1">
-                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                    type="search"
-                                    placeholder="Search by code, name, or description..."
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    className="pl-9"
-                                />
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                <Select
-                                    value={statusFilter}
-                                    onValueChange={handleStatusChange}
-                                >
-                                    <SelectTrigger className="w-[140px]">
-                                        <SelectValue placeholder="Status" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">
-                                            All Status
-                                        </SelectItem>
-                                        <SelectItem value="1">
-                                            Active
-                                        </SelectItem>
-                                        <SelectItem value="0">
-                                            Inactive
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-
-                                <Button type="submit" variant="secondary">
-                                    Search
-                                </Button>
-                            </div>
-                        </form>
-                    </CardContent>
-                </Card>
-
-                {/* Table or Empty State */}
-                {services.data.length === 0 ? (
-                    <Card className="flex flex-col items-center justify-center p-12 text-center">
-                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                            <ClipboardList className="h-8 w-8 text-muted-foreground" />
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                Manajemen Layanan
+                            </h1>
+                            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                                Kelola master data layanan publik Ditdaya dan penugasan pegawai penanggung jawab.
+                            </p>
                         </div>
-                        <h3 className="mt-4 text-lg font-semibold">
-                            No services found
-                        </h3>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {search || statusFilter !== 'all'
-                                ? 'No records match your search criteria. Try clearing the filter.'
-                                : 'Get started by creating your first visitor service type.'}
-                        </p>
+
                         {can.create && (
-                            <Button asChild className="mt-6 gap-2">
-                                <Link href="/services/create">
-                                    <FolderPlus className="h-4 w-4" />
-                                    Add Service
-                                </Link>
-                            </Button>
+                            <Link
+                                href="/services/create"
+                                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                            >
+                                <Plus className="h-4 w-4" />
+                                Tambah Layanan
+                            </Link>
                         )}
-                    </Card>
-                ) : (
-                    <Card>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
-                                <thead className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                                    <tr>
-                                        <th
-                                            scope="col"
-                                            className="cursor-pointer px-6 py-3.5 hover:text-foreground"
-                                            onClick={() =>
-                                                handleSortChange('code')
-                                            }
-                                        >
-                                            <div className="flex items-center gap-1">
-                                                Code
-                                                {sortBy === 'code' && (
-                                                    <span>
-                                                        {sortDirection === 'asc'
-                                                            ? '↑'
-                                                            : '↓'}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="cursor-pointer px-6 py-3.5 hover:text-foreground"
-                                            onClick={() =>
-                                                handleSortChange('name')
-                                            }
-                                        >
-                                            <div className="flex items-center gap-1">
-                                                Name
-                                                {sortBy === 'name' && (
-                                                    <span>
-                                                        {sortDirection === 'asc'
-                                                            ? '↑'
-                                                            : '↓'}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="hidden px-6 py-3.5 md:table-cell"
-                                        >
-                                            Description
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="cursor-pointer px-6 py-3.5 hover:text-foreground"
-                                            onClick={() =>
-                                                handleSortChange('is_active')
-                                            }
-                                        >
-                                            <div className="flex items-center gap-1">
-                                                Status
-                                                {sortBy === 'is_active' && (
-                                                    <span>
-                                                        {sortDirection === 'asc'
-                                                            ? '↑'
-                                                            : '↓'}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="px-6 py-3.5 text-right"
-                                        >
-                                            Actions
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {services.data.map((svc) => (
-                                        <tr
-                                            key={svc.id}
-                                            className="transition-colors hover:bg-muted/40"
-                                        >
-                                            <td className="px-6 py-4 font-mono font-medium text-foreground">
-                                                {svc.code}
-                                            </td>
-                                            <td className="px-6 py-4 font-medium text-foreground">
-                                                <Link
-                                                    href={`/services/${svc.id}`}
-                                                    className="hover:underline"
-                                                >
-                                                    {svc.name}
-                                                </Link>
-                                            </td>
-                                            <td className="hidden max-w-xs truncate px-6 py-4 text-muted-foreground md:table-cell">
-                                                {svc.description || '-'}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                {svc.is_active ? (
-                                                    <Badge
-                                                        variant="default"
-                                                        className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700"
-                                                    >
-                                                        <CheckCircle2 className="h-3 w-3" />
-                                                        Active
-                                                    </Badge>
-                                                ) : (
-                                                    <Badge
-                                                        variant="secondary"
-                                                        className="gap-1 text-muted-foreground"
-                                                    >
-                                                        <XCircle className="h-3 w-3" />
-                                                        Inactive
-                                                    </Badge>
-                                                )}
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger
-                                                        asChild
-                                                    >
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="h-8 w-8"
-                                                        >
-                                                            <MoreHorizontal className="h-4 w-4" />
-                                                            <span className="sr-only">
-                                                                Actions
-                                                            </span>
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem
-                                                            asChild
-                                                        >
-                                                            <Link
-                                                                href={`/services/${svc.id}`}
-                                                                className="gap-2"
-                                                            >
-                                                                <Eye className="h-4 w-4" />
-                                                                View Details
-                                                            </Link>
-                                                        </DropdownMenuItem>
-                                                        {can.create && (
-                                                            <>
-                                                                <DropdownMenuItem
-                                                                    asChild
-                                                                >
-                                                                    <Link
-                                                                        href={`/services/${svc.id}/edit`}
-                                                                        className="gap-2"
-                                                                    >
-                                                                        <Pencil className="h-4 w-4" />
-                                                                        Edit
-                                                                    </Link>
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem
-                                                                    onClick={() =>
-                                                                        handleDeleteClick(
-                                                                            svc,
-                                                                        )
-                                                                    }
-                                                                    className="gap-2 text-destructive focus:text-destructive"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                    Delete
-                                                                </DropdownMenuItem>
-                                                            </>
-                                                        )}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                    </div>
+                </section>
 
-                        {/* Pagination */}
-                        <div className="border-t px-6">
-                            <Pagination
-                                links={services.links}
-                                from={services.from}
-                                to={services.to}
-                                total={services.total}
+                {/* Search & Filter Toolbar */}
+                <section className="rounded-2xl border border-border bg-card p-4 neo-sunken">
+                    <form
+                        onSubmit={handleSearchSubmit}
+                        className="flex flex-col gap-3 sm:flex-row sm:items-center"
+                    >
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                                type="search"
+                                aria-label="Cari layanan"
+                                placeholder="Cari berdasarkan nama, kode, atau deskripsi layanan..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="h-11 rounded-xl border border-border bg-card pl-10 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-primary/20"
                             />
                         </div>
-                    </Card>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <Select
+                                value={statusFilter}
+                                onValueChange={handleStatusChange}
+                            >
+                                <SelectTrigger
+                                    aria-label="Filter status"
+                                    className="h-11 w-full min-w-[150px] flex-1 rounded-xl border border-border bg-card text-sm sm:w-[170px] sm:flex-initial"
+                                >
+                                    <SelectValue placeholder="Semua Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        Semua Status
+                                    </SelectItem>
+                                    <SelectItem value="1">Aktif</SelectItem>
+                                    <SelectItem value="0">Nonaktif</SelectItem>
+                                </SelectContent>
+                            </Select>
+
+                            <Button
+                                type="submit"
+                                className="h-11 flex-1 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground neo-raised active:neo-recessed sm:flex-none hover:bg-primary/90"
+                            >
+                                Cari
+                            </Button>
+
+                            {hasFilter && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={resetFilters}
+                                    className="h-11 rounded-xl px-4 text-sm text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                                >
+                                    Reset
+                                </Button>
+                            )}
+                        </div>
+                    </form>
+                </section>
+
+                {/* Desktop Table */}
+                <section className="hidden rounded-2xl border border-border bg-card neo-raised lg:block overflow-hidden">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead>
+                                <tr className="border-b border-border bg-muted/30 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground/80">
+                                    <th className="px-5 py-4">Kode</th>
+                                    <th className="px-5 py-4">Nama Layanan</th>
+                                    <th className="px-5 py-4">Deskripsi</th>
+                                    <th className="px-5 py-4">Pegawai</th>
+                                    <th className="px-5 py-4">Status</th>
+                                    <th className="px-5 py-4 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border/50">
+                                {services.data.map((svc) => (
+                                    <tr
+                                        key={svc.id}
+                                        className="transition-colors hover:bg-muted/20"
+                                    >
+                                        <td className="px-5 py-4 font-mono font-bold text-xs text-primary">
+                                            {svc.code}
+                                        </td>
+                                        <td className="px-5 py-4">
+                                            <Link
+                                                href={`/services/${svc.id}`}
+                                                className="font-semibold text-foreground hover:text-primary hover:underline transition-colors"
+                                            >
+                                                {svc.name}
+                                            </Link>
+                                        </td>
+                                        <td className="px-5 py-4 text-xs text-muted-foreground max-w-xs truncate">
+                                            {svc.description || '—'}
+                                        </td>
+                                        <td className="px-5 py-4">
+                                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground neo-sunken">
+                                                <Users className="h-3.5 w-3.5 text-muted-foreground" />
+                                                {svc.staff_count ?? 0} Pegawai
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-4">
+                                            {svc.is_active ? (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700 neo-sunken">
+                                                    <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                                                    Aktif
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground neo-sunken">
+                                                    <XCircle className="h-3 w-3 text-muted-foreground" />
+                                                    Nonaktif
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="px-5 py-4 text-right">
+                                            <div className="flex items-center justify-end gap-2">
+                                                <Link
+                                                    href={`/services/${svc.id}`}
+                                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                                                >
+                                                    <Eye className="h-3.5 w-3.5" />
+                                                    Lihat
+                                                </Link>
+                                                {can.create && (
+                                                    <>
+                                                        <Link
+                                                            href={`/services/${svc.id}/edit`}
+                                                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                                        >
+                                                            <Pencil className="h-3.5 w-3.5" />
+                                                            Ubah
+                                                        </Link>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleDeleteClick(
+                                                                    svc,
+                                                                )
+                                                            }
+                                                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-destructive/20 bg-destructive/10 px-3 text-xs font-medium text-destructive hover:bg-destructive/20 transition-colors"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                            Hapus
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                {/* Mobile / Tablet cards */}
+                <section className="flex flex-col gap-3.5 lg:hidden">
+                    {services.data.map((svc) => (
+                        <div
+                            key={svc.id}
+                            className="rounded-2xl border border-border bg-card p-4 sm:p-5 neo-raised"
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0 flex-1">
+                                    <span className="font-mono text-xs font-bold text-primary">
+                                        {svc.code}
+                                    </span>
+                                    <p className="break-words font-semibold text-foreground mt-0.5">
+                                        {svc.name}
+                                    </p>
+                                    {svc.description && (
+                                        <p className="break-words text-xs text-muted-foreground mt-1 line-clamp-2">
+                                            {svc.description}
+                                        </p>
+                                    )}
+                                    <div className="mt-2.5 flex items-center gap-2">
+                                        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-xs text-muted-foreground neo-sunken">
+                                            <Users className="h-3 w-3" />
+                                            {svc.staff_count ?? 0} Pegawai
+                                        </span>
+                                    </div>
+                                </div>
+                                <div>
+                                    {svc.is_active ? (
+                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-emerald-700 neo-sunken">
+                                            <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                                            Aktif
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground neo-sunken">
+                                            <XCircle className="h-3 w-3" />
+                                            Nonaktif
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="mt-4 flex gap-2.5">
+                                <Link
+                                    href={`/services/${svc.id}`}
+                                    className="flex-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                                >
+                                    <Eye className="h-3.5 w-3.5" />
+                                    Lihat
+                                </Link>
+                                {can.create && (
+                                    <>
+                                        <Link
+                                            href={`/services/${svc.id}/edit`}
+                                            className="flex-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" />
+                                            Ubah
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleDeleteClick(svc)
+                                            }
+                                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 text-xs font-medium text-destructive hover:bg-destructive/20 transition-colors"
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </section>
+
+                {/* Empty state */}
+                {services.data.length === 0 && (
+                    <section className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-14 text-center neo-sunken">
+                        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground neo-raised">
+                            {hasFilter ? (
+                                <SearchX className="h-6 w-6" />
+                            ) : (
+                                <Layers className="h-6 w-6" />
+                            )}
+                        </div>
+                        <h3 className="text-base font-semibold text-foreground">
+                            {hasFilter
+                                ? 'Layanan Tidak Ditemukan'
+                                : 'Belum Ada Data Layanan'}
+                        </h3>
+                        <p className="mt-1 text-xs text-muted-foreground max-w-sm">
+                            {hasFilter
+                                ? 'Tidak ditemukan data layanan yang cocok dengan kriteria pencarian Anda.'
+                                : 'Mulai dengan menambahkan data layanan publik baru ke dalam sistem Ditdaya.'}
+                        </p>
+                        {hasFilter ? (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="mt-4 inline-flex h-10 items-center justify-center rounded-xl border border-border bg-card px-5 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                            >
+                                Reset Filter
+                            </button>
+                        ) : (
+                            can.create && (
+                                <Link
+                                    href="/services/create"
+                                    className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                    Tambah Layanan Baru
+                                </Link>
+                            )
+                        )}
+                    </section>
                 )}
+
+                <div className="mt-2">
+                    <Pagination
+                        links={services.links}
+                        from={services.from}
+                        to={services.to}
+                        total={services.total}
+                    />
+                </div>
             </div>
 
             {/* Confirmation Dialog */}
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Delete Service"
-                description={`Are you sure you want to delete "${selectedService?.name}" (${selectedService?.code})? This will soft-delete the record.`}
-                confirmText="Delete"
+                title="Hapus Layanan?"
+                description={`Apakah Anda yakin ingin menghapus layanan "${selectedService?.name}" (${selectedService?.code})? Data layanan ini akan dinonaktifkan/dihapus dari daftar.`}
+                confirmText="Hapus Layanan"
                 variant="destructive"
                 loading={isDeleting}
                 onConfirm={handleConfirmDelete}
             />
-        </AppLayout>
+        </AdminDashboardLayout>
     );
 }

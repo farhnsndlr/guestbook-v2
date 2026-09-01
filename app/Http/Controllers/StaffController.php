@@ -56,7 +56,7 @@ class StaffController extends Controller
         $this->authorize('create', Staff::class);
 
         return Inertia::render('staff/create', [
-            'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'positions' => Position::active()->orderBy('name')->get(['id', 'name']),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }
@@ -103,7 +103,7 @@ class StaffController extends Controller
 
         return Inertia::render('staff/edit', [
             'staff' => $staff,
-            'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'positions' => Position::active()->orderBy('name')->get(['id', 'name']),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }

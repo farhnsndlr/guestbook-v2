@@ -201,177 +201,184 @@ export default function ServiceIndex({ services, filters, can }: Props) {
                     </form>
                 </section>
 
-                {/* Desktop Table */}
-                <section className="hidden rounded-2xl border border-border bg-card neo-raised lg:block overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead>
-                                <tr className="border-b border-border bg-muted/30 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground/80">
-                                    <th className="px-5 py-4">Kode</th>
-                                    <th className="px-5 py-4">Nama Layanan</th>
-                                    <th className="px-5 py-4">Deskripsi</th>
-                                    <th className="px-5 py-4">Pegawai</th>
-                                    <th className="px-5 py-4">Status</th>
-                                    <th className="px-5 py-4 text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border/50">
-                                {services.data.map((svc) => (
-                                    <tr
-                                        key={svc.id}
-                                        className="transition-colors hover:bg-muted/20"
-                                    >
-                                        <td className="px-5 py-4 font-mono font-bold text-xs text-primary">
-                                            {svc.code}
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <Link
-                                                href={`/services/${svc.id}`}
-                                                className="font-semibold text-foreground hover:text-primary hover:underline transition-colors"
+                {/* Table & Cards or Empty State */}
+                {services.data.length > 0 ? (
+                    <>
+                        {/* Desktop Table */}
+                        <section className="hidden rounded-2xl border border-border bg-card neo-raised lg:block overflow-hidden">
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead>
+                                        <tr className="border-b border-border bg-muted/30 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground/80">
+                                            <th className="w-[28%] px-5 py-3.5">Nama Layanan</th>
+                                            <th className="px-5 py-3.5">Deskripsi</th>
+                                            <th className="w-[140px] px-5 py-3.5">Pegawai</th>
+                                            <th className="w-[110px] px-5 py-3.5">Status</th>
+                                            <th className="w-[180px] px-5 py-3.5 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-border/50">
+                                        {services.data.map((svc) => (
+                                            <tr
+                                                key={svc.id}
+                                                className="transition-colors hover:bg-muted/20"
                                             >
+                                                <td className="px-5 py-3.5 align-middle">
+                                                    <Link
+                                                        href={`/services/${svc.id}`}
+                                                        className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-2"
+                                                    >
+                                                        {svc.name}
+                                                    </Link>
+                                                </td>
+                                                <td className="px-5 py-3.5 align-middle">
+                                                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                                                        {svc.description || '—'}
+                                                    </p>
+                                                </td>
+                                                <td className="px-5 py-3.5 align-middle">
+                                                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground neo-sunken">
+                                                        <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                                        <span>{svc.staff_count ?? 0} Pegawai</span>
+                                                    </span>
+                                                </td>
+                                                <td className="px-5 py-3.5 align-middle">
+                                                    {svc.is_active ? (
+                                                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700 neo-sunken">
+                                                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                                                            Aktif
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground neo-sunken">
+                                                            <XCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                                            Nonaktif
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-5 py-3.5 align-middle text-right">
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        <Link
+                                                            href={`/services/${svc.id}`}
+                                                            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                                                        >
+                                                            <Eye className="h-3.5 w-3.5 shrink-0" />
+                                                            Lihat
+                                                        </Link>
+                                                        {can.create && (
+                                                            <>
+                                                                <Link
+                                                                    href={`/services/${svc.id}/edit`}
+                                                                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                                                >
+                                                                    <Pencil className="h-3.5 w-3.5 shrink-0" />
+                                                                    Ubah
+                                                                </Link>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        handleDeleteClick(
+                                                                            svc,
+                                                                        )
+                                                                    }
+                                                                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-destructive/20 bg-destructive/10 px-2.5 text-xs font-medium text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                                                >
+                                                                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                                                                    Hapus
+                                                                </button>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        {/* Mobile / Tablet cards */}
+                        <section className="flex flex-col gap-3.5 lg:hidden">
+                            {services.data.map((svc) => (
+                                <div
+                                    key={svc.id}
+                                    className="rounded-2xl border border-border bg-card p-4 sm:p-5 neo-raised"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="break-words font-semibold text-foreground">
                                                 {svc.name}
-                                            </Link>
-                                        </td>
-                                        <td className="px-5 py-4 text-xs text-muted-foreground max-w-xs truncate">
-                                            {svc.description || '—'}
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground neo-sunken">
-                                                <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                                                {svc.staff_count ?? 0} Pegawai
-                                            </span>
-                                        </td>
-                                        <td className="px-5 py-4">
+                                            </p>
+                                            {svc.description && (
+                                                <p className="break-words text-xs text-muted-foreground mt-1 line-clamp-2">
+                                                    {svc.description}
+                                                </p>
+                                            )}
+                                            <div className="mt-2.5 flex items-center gap-2">
+                                                <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground neo-sunken">
+                                                    <Users className="h-3.5 w-3.5 shrink-0" />
+                                                    {svc.staff_count ?? 0} Pegawai
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div>
                                             {svc.is_active ? (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700 neo-sunken">
-                                                    <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-emerald-700 neo-sunken">
+                                                    <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0" />
                                                     Aktif
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground neo-sunken">
-                                                    <XCircle className="h-3 w-3 text-muted-foreground" />
+                                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground neo-sunken">
+                                                    <XCircle className="h-3 w-3 shrink-0" />
                                                     Nonaktif
                                                 </span>
                                             )}
-                                        </td>
-                                        <td className="px-5 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Link
-                                                    href={`/services/${svc.id}`}
-                                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
-                                                >
-                                                    <Eye className="h-3.5 w-3.5" />
-                                                    Lihat
-                                                </Link>
-                                                {can.create && (
-                                                    <>
-                                                        <Link
-                                                            href={`/services/${svc.id}/edit`}
-                                                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
-                                                        >
-                                                            <Pencil className="h-3.5 w-3.5" />
-                                                            Ubah
-                                                        </Link>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handleDeleteClick(
-                                                                    svc,
-                                                                )
-                                                            }
-                                                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-destructive/20 bg-destructive/10 px-3 text-xs font-medium text-destructive hover:bg-destructive/20 transition-colors"
-                                                        >
-                                                            <Trash2 className="h-3.5 w-3.5" />
-                                                            Hapus
-                                                        </button>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+                                        </div>
+                                    </div>
 
-                {/* Mobile / Tablet cards */}
-                <section className="flex flex-col gap-3.5 lg:hidden">
-                    {services.data.map((svc) => (
-                        <div
-                            key={svc.id}
-                            className="rounded-2xl border border-border bg-card p-4 sm:p-5 neo-raised"
-                        >
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0 flex-1">
-                                    <span className="font-mono text-xs font-bold text-primary">
-                                        {svc.code}
-                                    </span>
-                                    <p className="break-words font-semibold text-foreground mt-0.5">
-                                        {svc.name}
-                                    </p>
-                                    {svc.description && (
-                                        <p className="break-words text-xs text-muted-foreground mt-1 line-clamp-2">
-                                            {svc.description}
-                                        </p>
-                                    )}
-                                    <div className="mt-2.5 flex items-center gap-2">
-                                        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-xs text-muted-foreground neo-sunken">
-                                            <Users className="h-3 w-3" />
-                                            {svc.staff_count ?? 0} Pegawai
-                                        </span>
+                                    <div className="mt-4 flex gap-2">
+                                        <Link
+                                            href={`/services/${svc.id}`}
+                                            className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                                        >
+                                            <Eye className="h-3.5 w-3.5 shrink-0" />
+                                            Lihat
+                                        </Link>
+                                        {can.create && (
+                                            <>
+                                                <Link
+                                                    href={`/services/${svc.id}/edit`}
+                                                    className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                                >
+                                                    <Pencil className="h-3.5 w-3.5 shrink-0" />
+                                                    Ubah
+                                                </Link>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleDeleteClick(svc)
+                                                    }
+                                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 text-xs font-medium text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                                                </button>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
-                                <div>
-                                    {svc.is_active ? (
-                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-emerald-700 neo-sunken">
-                                            <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                                            Aktif
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground neo-sunken">
-                                            <XCircle className="h-3 w-3" />
-                                            Nonaktif
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
+                            ))}
+                        </section>
 
-                            <div className="mt-4 flex gap-2.5">
-                                <Link
-                                    href={`/services/${svc.id}`}
-                                    className="flex-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
-                                >
-                                    <Eye className="h-3.5 w-3.5" />
-                                    Lihat
-                                </Link>
-                                {can.create && (
-                                    <>
-                                        <Link
-                                            href={`/services/${svc.id}/edit`}
-                                            className="flex-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
-                                        >
-                                            <Pencil className="h-3.5 w-3.5" />
-                                            Ubah
-                                        </Link>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                handleDeleteClick(svc)
-                                            }
-                                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 text-xs font-medium text-destructive hover:bg-destructive/20 transition-colors"
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                        </button>
-                                    </>
-                                )}
-                            </div>
+                        <div className="mt-2">
+                            <Pagination
+                                links={services.links}
+                                from={services.from}
+                                to={services.to}
+                                total={services.total}
+                            />
                         </div>
-                    ))}
-                </section>
-
-                {/* Empty state */}
-                {services.data.length === 0 && (
+                    </>
+                ) : (
+                    /* Empty state */
                     <section className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-14 text-center neo-sunken">
                         <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground neo-raised">
                             {hasFilter ? (
@@ -411,15 +418,6 @@ export default function ServiceIndex({ services, filters, can }: Props) {
                         )}
                     </section>
                 )}
-
-                <div className="mt-2">
-                    <Pagination
-                        links={services.links}
-                        from={services.from}
-                        to={services.to}
-                        total={services.total}
-                    />
-                </div>
             </div>
 
             {/* Confirmation Dialog */}

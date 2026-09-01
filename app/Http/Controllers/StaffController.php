@@ -33,7 +33,7 @@ class StaffController extends Controller
         $staff = $this->staffService->list($filters, 10);
 
         return Inertia::render('staff/index', [
-            'positions' => Position::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'positions' => Position::active()->orderBy('name')->get(['id', 'name']),
             'staff' => $staff,
             'filters' => [
                 'search' => $filters['search'] ?? '',

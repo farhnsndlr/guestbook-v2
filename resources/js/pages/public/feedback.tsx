@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, Clock, MessageSquare, Send, Star } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, Clock, MessageSquare, Send, Star } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import { onRatingKey } from '@/lib/rating';
@@ -133,6 +133,15 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                                 <p className="mt-2 max-w-sm text-xs text-[#4a5568] sm:text-sm">
                                     Feedback hanya dapat diberikan setelah sesi kunjungan diselesaikan oleh petugas layanan kami. Silakan coba kembali setelah layanan selesai.
                                 </p>
+                                <div className="mt-6 flex w-full justify-center">
+                                    <Link
+                                        href="/"
+                                        className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/80 bg-[#e0e5ec] px-5 py-2.5 text-xs font-semibold text-[#2d3748] shadow-[4px_4px_8px_#b8bec7,-4px_-4px_8px_#ffffff] transition-all hover:text-primary hover:shadow-[6px_6px_12px_#b8bec7,-6px_-6px_12px_#ffffff] active:shadow-[inset_2px_2px_4px_#b8bec7,inset_-2px_-2px_4px_#ffffff] sm:text-sm"
+                                    >
+                                        <ArrowLeft className="h-4 w-4" />
+                                        <span>Kembali ke Beranda</span>
+                                    </Link>
+                                </div>
                             </div>
                         ) : isSuccess ? (
                             /* State 2: Already Submitted / Success State */
@@ -173,6 +182,16 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                                         )}
                                     </div>
                                 )}
+
+                                <div className="mt-8 flex w-full justify-center">
+                                    <Link
+                                        href="/"
+                                        className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/80 bg-[#e0e5ec] px-6 py-3 text-xs font-semibold text-[#2d3748] shadow-[4px_4px_8px_#b8bec7,-4px_-4px_8px_#ffffff] transition-all hover:text-primary hover:shadow-[6px_6px_12px_#b8bec7,-6px_-6px_12px_#ffffff] active:shadow-[inset_2px_2px_4px_#b8bec7,inset_-2px_-2px_4px_#ffffff] sm:text-sm"
+                                    >
+                                        <ArrowLeft className="h-4 w-4" />
+                                        <span>Kembali ke Beranda</span>
+                                    </Link>
+                                </div>
                             </div>
                         ) : (
                             /* State 3: Ready for Submission */

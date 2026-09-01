@@ -13,8 +13,7 @@ createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
-            case name === 'public/home':
-            case name === 'public/guestbook':
+            case name.startsWith('public/'):
             case name === 'dashboard/index':
             case name === 'dashboard/visitor':
             case name.startsWith('visitors/'):

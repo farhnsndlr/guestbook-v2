@@ -66,6 +66,28 @@ class FeedbackManagementService
         });
     }
 
+    /**
+     * Submit public feedback for a visit (unauthenticated walk-in visitor).
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function submitPublic(Visit $visit, int $rating, ?string $comment): Feedback
+    {
+        return $this->submit($visit, $rating, $comment, null);
+    }
+
+    /**
+     * Find a visit by its unique feedback token.
+     */
+    public function findByToken(string $token): ?Visit
+    {
+        if (trim($token) === '') {
+            return null;
+        }
+
+        return Visit::where('feedback_token', trim($token))->first();
+    }
+
     public function delete(Feedback $feedback): bool
     {
         return DB::transaction(fn () => (bool) $feedback->delete());

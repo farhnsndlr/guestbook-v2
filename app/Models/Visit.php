@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property string $id
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $visitor_position
  * @property string|null $institution_type
  * @property string|null $notes
+ * @property string|null $feedback_token
  * @property Carbon|null $arrived_at
  * @property Carbon|null $completed_at
  * @property Carbon|null $created_at
@@ -57,9 +59,29 @@ class Visit extends Model
         'visitor_position',
         'institution_type',
         'notes',
+        'feedback_token',
         'arrived_at',
         'completed_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Visit $visit) {
+            if (empty($visit->feedback_token)) {
+                $visit->feedback_token = Str::random(32);
+            }
+        });
+    }
+
+    public function ensureFeedbackToken(): string
+    {
+        if (empty($this->feedback_token)) {
+            $this->feedback_token = Str::random(32);
+            $this->saveQuietly();
+        }
+
+        return $this->feedback_token;
+    }
 
     protected function casts(): array
     {

@@ -5,6 +5,7 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
+use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
@@ -193,4 +194,270 @@ test('registered visitor cannot upload or delete another visitors letter', funct
 
     $this->actingAs($rv)->delete(route('appointments.letter.delete', $appointment))
         ->assertForbidden();
+});
+
+// ── Visit Assignment Letter Tests ──
+
+test('front office can download visit assignment letter', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    Storage::disk('assignment-letters')->put('surat-kunjungan.pdf', 'konten-pdf-surat');
+    $visit->assignmentLetter()->create([
+        'file_path' => 'surat-kunjungan.pdf',
+        'file_name' => 'surat-kunjungan.pdf',
+        'file_size' => 1024,
+    ]);
+
+    $response = $this->actingAs($fo)->get(route('visits.letter.download', $visit));
+
+    $response->assertOk();
+    expect($response->headers->get('content-disposition'))->toContain('surat-kunjungan.pdf');
+});
+
+test('administrator can download visit assignment letter', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    Storage::disk('assignment-letters')->put('surat-admin.pdf', 'konten-admin');
+    $visit->assignmentLetter()->create([
+        'file_path' => 'surat-admin.pdf',
+        'file_name' => 'surat-admin.pdf',
+        'file_size' => 512,
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('visits.letter.download', $visit));
+
+    $response->assertOk();
+});
+
+test('assigned staff can download visit assignment letter', function () {
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $staffUser = User::factory()->create();
+    $staffUser->assignRole(RoleName::STAFF->value);
+    $staff->update(['user_id' => $staffUser->id]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    Storage::disk('assignment-letters')->put('surat-staff.pdf', 'konten-staff');
+    $visit->assignmentLetter()->create([
+        'file_path' => 'surat-staff.pdf',
+        'file_name' => 'surat-staff.pdf',
+        'file_size' => 512,
+    ]);
+
+    $response = $this->actingAs($staffUser)->get(route('visits.letter.download', $visit));
+
+    $response->assertOk();
+});
+
+test('unassigned staff cannot download visit assignment letter', function () {
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $otherStaff = Staff::factory()->create(['is_active' => true]);
+    $otherStaffUser = User::factory()->create();
+    $otherStaffUser->assignRole(RoleName::STAFF->value);
+    $otherStaff->update(['user_id' => $otherStaffUser->id]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    Storage::disk('assignment-letters')->put('surat-rahasia.pdf', 'konten-rahasia');
+    $visit->assignmentLetter()->create([
+        'file_path' => 'surat-rahasia.pdf',
+        'file_name' => 'surat-rahasia.pdf',
+        'file_size' => 512,
+    ]);
+
+    $this->actingAs($otherStaffUser)->get(route('visits.letter.download', $visit))->assertForbidden();
+});
+
+test('unauthenticated user cannot download visit assignment letter', function () {
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    $this->get(route('visits.letter.download', $visit))->assertRedirect(route('login'));
+});
+
+test('download visit letter returns error redirect if letter does not exist', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    $response = $this->actingAs($fo)->get(route('visits.letter.download', $visit));
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error', 'Surat tugas tidak ditemukan.');
+});
+
+test('download visit letter returns error redirect if physical file missing from storage', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    $visit->assignmentLetter()->create([
+        'file_path' => 'file-hilang.pdf',
+        'file_name' => 'file-hilang.pdf',
+        'file_size' => 512,
+    ]);
+
+    $response = $this->actingAs($fo)->get(route('visits.letter.download', $visit));
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error', 'File surat tugas tidak ditemukan.');
+});
+
+test('registered visitor cannot download visit assignment letter', function () {
+    $rv = User::factory()->create();
+    $rv->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    Storage::disk('assignment-letters')->put('surat-visit.pdf', 'konten');
+    $visit->assignmentLetter()->create([
+        'file_path' => 'surat-visit.pdf',
+        'file_name' => 'surat-visit.pdf',
+        'file_size' => 512,
+    ]);
+
+    $this->actingAs($rv)->get(route('visits.letter.download', $visit))->assertForbidden();
+});
+
+test('authorized user can upload a PDF assignment letter to a visit', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    $pdf = UploadedFile::fake()->create('surat-visit-upload.pdf', 512, 'application/pdf');
+
+    $response = $this->actingAs($admin)->post(route('visits.letter.upload', $visit), [
+        'letter' => $pdf,
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHas('success');
+
+    $visit->refresh();
+    expect($visit->assignmentLetter)->not->toBeNull();
+    expect($visit->assignmentLetter->file_name)->toBe('surat-visit-upload.pdf');
+    Storage::disk('assignment-letters')->assertExists($visit->assignmentLetter->file_path);
+});
+
+test('authorized user can delete a visit assignment letter', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    $pdf = UploadedFile::fake()->create('surat-visit-hapus.pdf', 256, 'application/pdf');
+    $this->actingAs($admin)->post(route('visits.letter.upload', $visit), [
+        'letter' => $pdf,
+    ]);
+
+    $filePath = $visit->fresh()->assignmentLetter->file_path;
+
+    $response = $this->actingAs($admin)->delete(route('visits.letter.delete', $visit));
+
+    $response->assertRedirect();
+    $response->assertSessionHas('success');
+
+    $visit->refresh();
+    expect($visit->assignmentLetter)->toBeNull();
+    Storage::disk('assignment-letters')->assertMissing($filePath);
 });

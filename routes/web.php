@@ -7,6 +7,7 @@ use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\Public\GuestbookController;
+use App\Http\Controllers\Public\PublicFeedbackController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceHourController;
 use App\Http\Controllers\StaffController;
@@ -25,6 +26,10 @@ Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->n
 // Public Guestbook Routes
 Route::get('guestbook', [GuestbookController::class, 'create'])->name('guestbook.create');
 Route::post('guestbook', [GuestbookController::class, 'store'])->name('guestbook.store');
+
+// Public Feedback Routes (Walk-in QR feedback)
+Route::get('feedback/{token}', [PublicFeedbackController::class, 'show'])->name('public.feedback.show');
+Route::post('feedback/{token}', [PublicFeedbackController::class, 'store'])->name('public.feedback.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -50,6 +55,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('visits/{visit}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
 
     Route::prefix('visits/{visit}')->name('visits.')->group(function () {
+        Route::get('letter', [VisitController::class, 'downloadLetter'])->name('letter.download');
         Route::post('letter', [VisitController::class, 'uploadLetter'])->name('letter.upload');
         Route::delete('letter', [VisitController::class, 'deleteLetter'])->name('letter.delete');
         Route::post('verify', [VisitController::class, 'verify'])->name('verify');

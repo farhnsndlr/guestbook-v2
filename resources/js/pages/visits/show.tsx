@@ -1,22 +1,33 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Check,
+    Copy,
     Download,
+    ExternalLink,
     FileText,
     History,
     MessageSquare,
+    MoreVertical,
     Pencil,
     Phone,
+    QrCode,
     Star,
     Trash2,
     Upload,
     User,
-MoreVertical,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -35,6 +46,7 @@ import { cn } from '@/lib/utils';
 
 type Props = {
     visit: Visit;
+    feedbackQr?: { url: string; svg: string } | null;
     transitions: {
         can_verify: boolean;
         can_check_in: boolean;
@@ -157,12 +169,23 @@ function formatDate(iso: string | null | undefined): string {
     );
 }
 
-export default function VisitShow({ visit, transitions, can, layout_variant }: Props) {
+export default function VisitShow({ visit, feedbackQr, transitions, can, layout_variant }: Props) {
     const isStaffPortal = layout_variant === 'staff';
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [letterDeleteModalOpen, setLetterDeleteModalOpen] = useState(false);
     const [isLetterDeleting, setIsLetterDeleting] = useState(false);
+    const [qrModalOpen, setQrModalOpen] = useState(false);
+    const [copied, setCopied] = useState(false);
+
+    const handleCopyUrl = () => {
+        if (feedbackQr?.url) {
+            navigator.clipboard.writeText(feedbackQr.url);
+            setCopied(true);
+            toast.success('Tautan feedback disalin ke clipboard.');
+            setTimeout(() => setCopied(false), 2500);
+        }
+    };
 
     // Workflow dialogs
     const [verifyOpen, setVerifyOpen] = useState(false);
@@ -515,7 +538,20 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                 {/* Feedback */}
                 {visit.visit_status === 'Completed' && (
                     <section className="rounded-xl border border-border bg-card p-5 neo-raised">
-                        <SectionTitle icon={MessageSquare}>Feedback</SectionTitle>
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+                            <SectionTitle icon={MessageSquare}>Feedback Pengunjung</SectionTitle>
+                            {!isStaffPortal && feedbackQr && !(visit as any).feedback && (
+                                <Button
+                                    type="button"
+                                    onClick={() => setQrModalOpen(true)}
+                                    className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed"
+                                >
+                                    <QrCode className="h-4 w-4" />
+                                    Tampilkan QR Feedback
+                                </Button>
+                            )}
+                        </div>
+
                         {(visit as any).feedback ? (
                             <div className="space-y-3">
                                 <span className="flex items-center gap-1" aria-label={`Rating ${((visit as any).feedback.rating)} dari 5`}>
@@ -541,8 +577,29 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                                     Dikirim: {formatDate(((visit as any).feedback.submitted_at))}
                                 </p>
                             </div>
+                        ) : !isStaffPortal ? (
+                            <div className="space-y-4">
+                                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 neo-sunken">
+                                    <div className="space-y-1">
+                                        <h4 className="text-sm font-semibold text-foreground">Feedback Pengunjung Melalui QR Code</h4>
+                                        <p className="text-xs text-muted-foreground">
+                                            Tunjukkan QR Code kepada pengunjung agar mereka dapat memberikan penilaian dan masukan layanan melalui smartphone mereka.
+                                        </p>
+                                    </div>
+                                    {feedbackQr && (
+                                        <Button
+                                            type="button"
+                                            onClick={() => setQrModalOpen(true)}
+                                            className="shrink-0 inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed"
+                                        >
+                                            <QrCode className="h-4 w-4" />
+                                            Tampilkan QR Feedback
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
                         ) : (
-                            <FeedbackForm visitId={visit.id} />
+                            <p className="text-xs text-muted-foreground italic">Belum ada feedback yang diberikan untuk kunjungan ini.</p>
                         )}
                     </section>
                 )}
@@ -686,6 +743,79 @@ export default function VisitShow({ visit, transitions, can, layout_variant }: P
                     />
                 </div>
             </ConfirmationDialog>
+
+            {/* QR Code Feedback Modal */}
+            {feedbackQr && (
+                <Dialog open={qrModalOpen} onOpenChange={setQrModalOpen}>
+                    <DialogContent className="max-w-md bg-card border-border neo-raised rounded-2xl p-6 sm:p-8">
+                        <DialogHeader className="text-center">
+                            <DialogTitle className="text-lg font-bold text-foreground">
+                                QR Code Feedback Pengunjung
+                            </DialogTitle>
+                            <DialogDescription className="text-xs text-muted-foreground mt-1">
+                                Silakan tunjukkan QR Code berikut kepada pengunjung untuk dipindai setelah menerima layanan.
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="my-4 flex flex-col items-center">
+                            {/* QR Code Container */}
+                            <div
+                                className="flex items-center justify-center p-4 bg-white rounded-2xl border border-border shadow-sm w-fit [&>svg]:w-56 [&>svg]:h-56 [&>svg]:max-w-full"
+                                dangerouslySetInnerHTML={{ __html: feedbackQr.svg }}
+                            />
+
+                            {/* Instruction */}
+                            <p className="mt-4 text-center text-xs font-medium text-foreground max-w-xs leading-relaxed">
+                                Silakan pindai QR Code berikut untuk memberikan penilaian dan masukan mengenai layanan yang Anda terima.
+                            </p>
+
+                            {/* Alternative URL */}
+                            <div className="mt-4 w-full space-y-1.5 text-left">
+                                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Tautan Alternatif Feedback
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        readOnly
+                                        value={feedbackQr.url}
+                                        className="h-9 text-xs rounded-xl bg-card border border-border text-muted-foreground truncate"
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleCopyUrl}
+                                        className="h-9 shrink-0 gap-1.5 rounded-xl border-border neo-raised hover:text-primary active:neo-recessed text-xs"
+                                    >
+                                        {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                                        {copied ? 'Tersalin' : 'Salin'}
+                                    </Button>
+                                    <a
+                                        href={feedbackQr.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card neo-raised text-muted-foreground hover:text-primary active:neo-recessed"
+                                        aria-label="Buka tautan feedback di tab baru"
+                                    >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-2 flex justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setQrModalOpen(false)}
+                                className="w-full sm:w-auto rounded-xl px-5 border-border neo-raised hover:text-primary active:neo-recessed text-xs"
+                            >
+                                Tutup
+                            </Button>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            )}
         </AdminDashboardLayout>
     );
 }

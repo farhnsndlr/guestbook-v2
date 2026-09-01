@@ -12,13 +12,16 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
 use App\Services\NotificationService;
+use App\Services\QrCodeService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class VisitController extends Controller
 {
@@ -27,6 +30,7 @@ class VisitController extends Controller
         protected AssignmentLetterService $letterService,
         protected VisitWorkflowService $workflowService,
         protected NotificationService $notificationService,
+        protected QrCodeService $qrCodeService,
     ) {}
 
     public function index(Request $request): Response
@@ -144,8 +148,19 @@ class VisitController extends Controller
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
 
+        $feedbackQr = null;
+        if ($visit->visit_status === 'Completed' && $visit->feedback === null && ! $isStaffPortal) {
+            $token = $visit->ensureFeedbackToken();
+            $feedbackUrl = url('/feedback/'.$token);
+            $feedbackQr = [
+                'url' => $feedbackUrl,
+                'svg' => $this->qrCodeService->generateSvg($feedbackUrl, 280, 1),
+            ];
+        }
+
         return Inertia::render('visits/show', [
             'visit' => $visit,
+            'feedbackQr' => $feedbackQr,
             'transitions' => [
                 'can_verify' => $visit->visit_status === 'Created',
                 'can_check_in' => $visit->visit_status === 'Verified',
@@ -222,6 +237,26 @@ class VisitController extends Controller
         $this->letterService->delete($letter);
 
         return redirect()->back()->with('success', 'Surat tugas berhasil dihapus.');
+    }
+
+    public function downloadLetter(Request $request, Visit $visit): BinaryFileResponse|RedirectResponse
+    {
+        $this->authorize('view', $visit);
+
+        $letter = $visit->assignmentLetter;
+        if (! $letter) {
+            return redirect()->back()->with('error', 'Surat tugas tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('assignment-letters');
+        if (! $disk->exists($letter->file_path)) {
+            return redirect()->back()->with('error', 'File surat tugas tidak ditemukan.');
+        }
+
+        return response()->download(
+            $disk->path($letter->file_path),
+            $letter->file_name
+        );
     }
 
     public function verify(Request $request, Visit $visit): RedirectResponse

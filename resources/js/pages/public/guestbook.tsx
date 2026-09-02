@@ -896,7 +896,7 @@ export default function GuestbookCreate({
                                         <span className="text-[12px] text-[#404751]">
                                             {data.surat_tugas
                                                 ? `${(data.surat_tugas.size / 1024 / 1024).toFixed(2)} MB - Klik untuk mengganti`
-                                                : 'PDF, maksimal 10 MB'}
+                                                : 'Format PDF, maksimal 10 MB.'}
                                         </span>
                                         <input
                                             ref={fileInputRef}
@@ -915,13 +915,6 @@ export default function GuestbookCreate({
                                         </span>
                                     )}
 
-                                    {/* Direction banner */}
-                                    <div className="mt-2.5 rounded-lg border border-[#d5e3fc] bg-[#f0f4fd] p-3 text-xs text-[#00609b] flex items-start gap-2">
-                                        <span className="material-symbols-outlined text-base shrink-0 mt-0.5">info</span>
-                                        <span className="leading-relaxed">
-                                             Jika tidak memiliki surat tugas, silakan mendatangi <strong>Front Desk</strong> di lantai utama gedung.
-                                        </span>
-                                    </div>
                                 </div>
 
                                 <div className="flex flex-col mt-4">

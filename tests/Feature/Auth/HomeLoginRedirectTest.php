@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
@@ -10,6 +11,21 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     $rbacService = app(RbacService::class);
     $rbacService->syncRolesAndPermissions();
+});
+
+test('home page shares existing walk-in service status for modal priority', function () {
+    ServiceHour::query()->delete();
+
+    $response = $this->get(route('home'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('public/home')
+        ->where('isClosed', true)
+        ->where('closedReason', fn (string $reason) => str_contains($reason, 'tidak beroperasi'))
+        ->has('closedMessage')
+        ->where('scheduleSummary', 'Layanan saat ini tidak aktif')
+    );
 });
 
 test('unauthenticated user visiting home page has no auth user and janji-temu redirects to login', function () {

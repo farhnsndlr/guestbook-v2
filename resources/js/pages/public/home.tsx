@@ -1,11 +1,38 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import type { Auth } from '@/types/auth';
 
-export default function Home() {
+type Props = {
+    isClosed: boolean;
+    closedReason?: string | null;
+    closedMessage?: string | null;
+    scheduleSummary: string;
+};
+
+export default function Home({ isClosed, closedReason, closedMessage, scheduleSummary }: Props) {
     const { auth } = usePage<{ auth?: Auth }>().props;
+    const [isClosedModalOpen, setIsClosedModalOpen] = useState(false);
+    const [isRequirementModalOpen, setIsRequirementModalOpen] = useState(false);
 
     const isAuthenticated = Boolean(auth?.user);
     const appointmentHref = isAuthenticated ? '/dashboard' : '/janji-temu';
+
+    const handleStartVisit = () => {
+        if (isClosed) {
+            setIsClosedModalOpen(true);
+            return;
+        }
+
+        setIsRequirementModalOpen(true);
+    };
 
     return (
         <div className="min-h-screen lg:h-screen lg:max-h-screen w-full flex flex-col justify-between relative bg-[#f0f2f5] text-[#0d1c2e] p-4 sm:p-6 md:p-8 lg:p-10 box-border overflow-y-auto lg:overflow-hidden select-none font-sans">
@@ -72,13 +99,13 @@ export default function Home() {
                                 Bagi pengunjung tanpa janji temu <br />atau kunjungan langsung ke lokasi.
                             </p>
                         </div>
-                        <Link
-                            href="/guestbook"
-                            prefetch
+                        <button
+                            type="button"
+                            onClick={handleStartVisit}
                             className="w-full inline-block text-center py-3 sm:py-3.5 lg:py-4 px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-[11px] sm:text-[12px] leading-[16px] tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase"
                         >
                             Isi Buku Tamu
-                        </Link>
+                        </button>
                     </div>
 
                     {/* Card 2: Janji Temu */}
@@ -159,6 +186,63 @@ export default function Home() {
                         © 2026 Direktorat Sumber Daya - Kementerian Pendidikan Tinggi, Sains, dan Teknologi                    </p>
                 </footer>
             </main>
+
+            <Dialog open={isRequirementModalOpen} onOpenChange={setIsRequirementModalOpen}>
+                <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
+                    <DialogHeader className="space-y-2 text-center sm:text-center">
+                        <DialogTitle className="text-[20px] font-bold text-[#00609b]">Persyaratan Kunjungan</DialogTitle>
+                        <DialogDescription className="text-[14px] leading-relaxed text-[#404751]">
+                            Kunjungan langsung memerlukan surat tugas. Pastikan Anda telah memiliki dan mempersiapkan dokumen surat tugas sebelum melanjutkan pendaftaran.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <p className="text-center text-[13px] leading-relaxed text-[#404751]/80">
+                        Jika Anda tidak memiliki surat tugas, silakan mendatangi Front Desk di lantai utama gedung untuk mendapatkan informasi lebih lanjut.
+                    </p>
+                    <DialogFooter className="mt-3 w-full gap-3 sm:flex-row">
+                        <button
+                            type="button"
+                            onClick={() => setIsRequirementModalOpen(false)}
+                            className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] transition-all duration-200"
+                        >
+                            Kembali
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => router.visit('/guestbook')}
+                            className="flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white shadow-[2px_2px_5px_#045282] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner"
+                        >
+                            Saya Memiliki Surat Tugas
+                        </button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isClosedModalOpen} onOpenChange={setIsClosedModalOpen}>
+                <DialogContent className="bg-[#f8f9ff] rounded-2xl border border-white/60 p-6 sm:p-8 max-w-[420px] text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
+                    <div className="flex flex-col items-center text-center">
+                        <div className="size-12 rounded-full bg-[#f0f2f5] border border-white/70 shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff] p-2 flex items-center justify-center mb-4 text-[#ba1a1a]">
+                            <span className="material-symbols-outlined text-2xl">event_busy</span>
+                        </div>
+                        <DialogHeader className="flex flex-col items-center text-center space-y-2">
+                            <DialogTitle className="text-[20px] font-bold text-[#00609b]">Layanan Kunjungan Ditutup</DialogTitle>
+                            <DialogDescription className="text-[14px] text-[#404751] leading-relaxed">{closedReason}</DialogDescription>
+                        </DialogHeader>
+                        <div className="w-full bg-[#f0f2f5] border border-white/80 shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] rounded-xl p-3.5 mt-4 text-left">
+                            <span className="text-[11px] font-semibold text-[#00609b] uppercase tracking-wider block mb-1.5">Jadwal Layanan</span>
+                            <p className="text-center text-[13px] font-semibold text-[#067ac1]">{scheduleSummary}</p>
+                        </div>
+                        <p className="text-[12px] text-[#404751]/80 mt-4 leading-relaxed">{closedMessage}</p>
+                        <DialogFooter className="mt-6 w-full flex flex-row justify-center gap-3">
+                            <button type="button" onClick={() => setIsClosedModalOpen(false)} className="flex-1 bg-[#f8f9ff] text-[#00609b] rounded-lg border border-white/70 shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] py-2.5 px-4 font-semibold text-[14px]">
+                                Kembali
+                            </button>
+                            <button type="button" onClick={() => router.visit('/janji-temu')} className="flex-1 bg-[#067ac1] text-white rounded-lg shadow-[2px_2px_5px_#045282] py-2.5 px-4 font-semibold text-[14px] hover:bg-[#00609b] active:shadow-inner">
+                                Ajukan Janji Temu
+                            </button>
+                        </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

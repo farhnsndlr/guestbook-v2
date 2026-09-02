@@ -15,9 +15,20 @@ use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\VisitorController;
+use App\Models\ServiceHour;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::inertia('/', 'public/home')->name('home');
+Route::get('/', function () {
+    $check = ServiceHour::checkIsOpen(now()->setTimezone('Asia/Jakarta'));
+
+    return Inertia::render('public/home', [
+        'isClosed' => ! $check['is_open'],
+        'closedReason' => $check['reason'],
+        'closedMessage' => $check['message'],
+        'scheduleSummary' => ServiceHour::getActiveScheduleSummary(),
+    ]);
+})->name('home');
 
 // Google OAuth Routes
 Route::get('auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');

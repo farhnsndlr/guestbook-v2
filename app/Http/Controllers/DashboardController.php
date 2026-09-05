@@ -89,6 +89,7 @@ class DashboardController extends Controller
             'summary' => $this->dashboard->summary($user, $activeDate),
             'latestAppointments' => $this->dashboard->latestAppointments($user, $activeDate),
             'latestVisits' => $this->dashboard->latestVisits($user, $activeDate),
+            'queue' => $this->dashboard->queue($user, $activeDate),
             'activeDate' => $activeDate->toDateString(),
             'latestFeedback' => $user->hasRole(RoleName::FRONT_OFFICE->value)
                 ? collect()

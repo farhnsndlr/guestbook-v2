@@ -109,6 +109,41 @@ class DashboardService
     }
 
     /**
+     * @return array{total: int, items: array<int, array{queue_number: int, visitor_name: string, service_name: string, staff_name: string|null, status: string}>}
+     */
+    public function queue(User $user, Carbon $activeDate): array
+    {
+        $query = $this->visitQuery($user)
+            ->whereNotNull('queue_type')
+            ->whereNotNull('queue_number')
+            ->whereNotNull('queue_date')
+            ->whereDate('queue_date', $activeDate->toDateString());
+
+        return [
+            'total' => (clone $query)->count(),
+            'items' => $query
+                ->with(['visitor:id,name', 'service:id,name', 'staff:id,name'])
+                ->orderByRaw('CASE WHEN visit_status = ? THEN 0 ELSE 1 END', [VisitStatus::IN_SERVICE->value])
+                ->orderByRaw("CASE WHEN visit_status = ? AND queue_type = 'appointment' THEN 0 WHEN visit_status = ? THEN 1 ELSE 2 END", [VisitStatus::WAITING->value, VisitStatus::WAITING->value])
+                ->orderBy('arrived_at')
+                ->orderBy('queue_number')
+                ->limit(5)
+                ->get()
+                ->map(fn (Visit $visit) => [
+                    'queue_number' => $visit->queue_number,
+                    'queue_code' => ($visit->queue_type === 'appointment' ? 'B-' : 'A-').str_pad((string) $visit->queue_number, 2, '0', STR_PAD_LEFT),
+                    'source' => $visit->visit_source,
+                    'priority' => $visit->queue_type === 'appointment',
+                    'visitor_name' => $visit->visitor->name,
+                    'service_name' => $visit->service->name,
+                    'staff_name' => $visit->staff?->name,
+                    'status' => $visit->visit_status,
+                ])
+                ->all(),
+        ];
+    }
+
+    /**
      * Quick-action flags for an appointment, derived from the existing review
      * policy plus the current workflow status. Backend-computed; the dashboard
      * only renders what this returns, and the workflow endpoint re-enforces it.

@@ -18,6 +18,7 @@ class PublicGuestbookService
     public function __construct(
         protected AssignmentLetterService $letterService,
         protected StaffAttendanceService $staffAttendanceService,
+        protected VisitQueueService $visitQueueService,
     ) {}
 
     /**
@@ -56,7 +57,7 @@ class PublicGuestbookService
             }
         }
 
-        return DB::transaction(function () use ($data, $letter) {
+        return DB::transaction(function () use ($data, $letter, $currentTime) {
             // Find existing visitor by identification_number or create new
             $visitor = Visitor::where('identification_number', trim($data['nomor_identitas']))->first();
 
@@ -83,7 +84,7 @@ class PublicGuestbookService
             }
 
             // Create walk-in visit
-            $visit = Visit::create([
+            $visit = $this->visitQueueService->create([
                 'visitor_id' => $visitor->id,
                 'appointment_id' => null,
                 'staff_id' => $data['pegawai_id'] ?? null,
@@ -93,7 +94,7 @@ class PublicGuestbookService
                 'institution_name' => trim($data['instansi']),
                 'visitor_position' => trim($data['jabatan']),
                 'notes' => isset($data['catatan']) ? trim($data['catatan']) : null,
-            ]);
+            ], $currentTime);
 
             // Create initial visit log
             VisitLog::create([

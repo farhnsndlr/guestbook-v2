@@ -24,6 +24,9 @@ use Illuminate\Support\Str;
  * @property string $service_id
  * @property string $visit_source
  * @property string $visit_status
+ * @property Carbon|null $queue_date
+ * @property string|null $queue_type
+ * @property int|null $queue_number
  * @property string|null $institution_name
  * @property string|null $visitor_position
  * @property string|null $institution_type
@@ -55,6 +58,9 @@ class Visit extends Model
         'service_id',
         'visit_source',
         'visit_status',
+        'queue_date',
+        'queue_type',
+        'queue_number',
         'institution_name',
         'visitor_position',
         'institution_type',
@@ -86,6 +92,8 @@ class Visit extends Model
     protected function casts(): array
     {
         return [
+            'queue_date' => 'date:Y-m-d',
+            'queue_number' => 'integer',
             'arrived_at' => 'datetime',
             'completed_at' => 'datetime',
         ];

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Mail;
 
 class AppointmentWorkflowService
 {
+    public function __construct(private VisitQueueService $visitQueueService) {}
+
     /**
      * Valid transitions from each status.
      *
@@ -53,6 +55,7 @@ class AppointmentWorkflowService
                 'started_at' => now(),
             ]);
 
+            $this->visitQueueService->createForAppointment($appointment);
             $this->log($appointment, $previous, 'In Progress', $remarks, $actor);
         });
     }

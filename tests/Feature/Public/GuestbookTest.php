@@ -63,6 +63,9 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
 
     $response->assertRedirect(route('guestbook.create'));
     $response->assertSessionHas('success');
+    $response->assertSessionHas('guestbookVisit', fn (array $queue) => $queue['queue_number'] === 1
+        && $queue['service_name'] === $service->name
+        && $queue['staff_name'] === $staff->name);
 
     // Verify Visitor created
     $this->assertDatabaseHas('visitors', [
@@ -96,6 +99,30 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
     expect($visit->staff->id)->toBe($staff->id);
     expect($visit->service->id)->toBe($service->id);
     expect($visit->appointment_id)->toBeNull();
+    expect($visit->queue_number)->toBe(1);
+});
+
+test('success data uses front office guidance when no staff is selected', function () {
+    $service = Service::factory()->create(['is_active' => true]);
+
+    $response = $this->post(route('guestbook.store'), [
+        'nama_lengkap' => 'Tamu Front Office',
+        'jenis_kelamin' => 'L',
+        'alamat' => 'Jakarta',
+        'jenis_identitas' => 'NIK',
+        'nomor_identitas' => '3171012345670099',
+        'telepon' => '081234567899',
+        'instansi' => 'Instansi',
+        'jabatan' => 'Staf',
+        'layanan_id' => $service->id,
+        'pegawai_id' => null,
+        'catatan' => 'Konsultasi melalui Front Office.',
+    ]);
+
+    $response->assertRedirect(route('guestbook.create'));
+    $response->assertSessionHas('guestbookVisit', fn (array $queue) => $queue['queue_number'] === 1
+        && $queue['service_name'] === $service->name
+        && $queue['staff_name'] === null);
 });
 
 test('existing visitor is updated instead of duplicated on matching identity number', function () {

@@ -63,6 +63,19 @@ type Props = {
     staff_profile_linked: boolean;
     layout_variant: 'admin' | 'staff' | 'front_office';
     activeDate: string;
+    queue: {
+        total: number;
+        items: Array<{
+            queue_number: number;
+            queue_code: string;
+            source: string;
+            priority: boolean;
+            visitor_name: string;
+            service_name: string;
+            staff_name: string | null;
+            status: string;
+        }>;
+    };
 };
 
 type DashboardPageProps = Props & {
@@ -792,6 +805,7 @@ export default function Dashboard({
     staff_profile_linked,
     layout_variant,
     activeDate,
+    queue,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
 
@@ -813,7 +827,7 @@ export default function Dashboard({
 
     const today = formatFullDate(new Date(`${activeDate}T00:00:00`));
     const changeActiveDate = (date: string) => {
-        router.get('/dashboard', { date }, { preserveScroll: true, preserveState: true, only: ['summary', 'latestAppointments', 'latestVisits', 'latestFeedback', 'monitoringInsight', 'activeDate'] });
+        router.get('/dashboard', { date }, { preserveScroll: true, preserveState: true, only: ['summary', 'latestAppointments', 'latestVisits', 'latestFeedback', 'monitoringInsight', 'activeDate', 'queue'] });
     };
 
     return (
@@ -860,6 +874,32 @@ export default function Dashboard({
                     {primaryMetrics.map((metric) => (
                         <KpiCard key={metric.label} {...metric} />
                     ))}
+                </section>
+
+                <section className="min-w-0 rounded-xl border border-border bg-card p-3 neo-raised sm:p-4">
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                        <h2 className="text-sm font-semibold text-foreground">Antrean Kunjungan Langsung</h2>
+                        <span className="shrink-0 text-xs font-medium text-muted-foreground">{queue.total} Antrean</span>
+                    </div>
+                    {queue.items.length === 0 ? (
+                        <div className="rounded-xl p-4 text-center neo-sunken">
+                            <p className="text-sm font-semibold">{layout_variant === 'staff' ? 'Belum Ada Antrean untuk Anda' : 'Belum Ada Antrean'}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">Belum terdapat kunjungan langsung pada tanggal ini.</p>
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-border/70">
+                            {queue.items.map((item) => (
+                                <div key={item.queue_number} className="flex min-w-0 items-start gap-3 px-1 py-2.5 transition-colors hover:bg-primary/[0.02]">
+                                    <span className="shrink-0 rounded-lg bg-primary/10 px-2 py-1 text-sm font-bold text-primary">{item.queue_code}</span>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="break-words text-sm font-semibold text-foreground">{item.visitor_name}</p>
+                                        <p className="mt-0.5 break-words text-xs text-muted-foreground">{item.service_name} • {item.source} • {item.status}{item.priority && item.status === 'Waiting' ? ' • Prioritas' : ''}</p>
+                                        {item.staff_name ? <p className="mt-0.5 break-words text-[11px] text-muted-foreground">Tujuan: {item.staff_name}</p> : null}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </section>
 
                 {layout_variant === 'admin' ? (

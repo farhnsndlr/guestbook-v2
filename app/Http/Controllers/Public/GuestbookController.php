@@ -63,6 +63,19 @@ class GuestbookController extends Controller
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('guestbook.create')->with('success', 'Buku tamu berhasil diisi. Silakan menuju meja resepsionis untuk verifikasi.');
+        abort_if($visit->queue_number === null || $visit->queue_date === null, 500, 'Nomor antrean kunjungan tidak tersedia.');
+
+        $visit->loadMissing(['service:id,name', 'staff:id,name']);
+
+        return redirect()->route('guestbook.create')->with([
+            'success' => 'Kunjungan berhasil dicatat.',
+            'guestbookVisit' => [
+                'queue_number' => $visit->queue_number,
+                'queue_type' => $visit->queue_type,
+                'queue_date' => $visit->queue_date->toDateString(),
+                'service_name' => $visit->service->name,
+                'staff_name' => $visit->staff?->name,
+            ],
+        ]);
     }
 }

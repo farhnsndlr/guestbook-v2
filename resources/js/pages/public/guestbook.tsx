@@ -33,6 +33,14 @@ type ScheduleItem = {
     close_time: string;
 };
 
+type GuestbookVisit = {
+    queue_number: number;
+    queue_type: string;
+    queue_date: string;
+    service_name: string;
+    staff_name: string | null;
+};
+
 type Props = {
     services: ServiceItem[];
     staff: StaffItem[];
@@ -56,7 +64,8 @@ export default function GuestbookCreate({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const dateInputId = useId();
     const timeInputId = useId();
-    const { flash } = usePage<{ flash?: { success?: string; error?: string } }>().props;
+    const { flash } = usePage<{ flash?: { success?: string; error?: string; guestbookVisit?: GuestbookVisit } }>().props;
+    const successfulVisit = flash?.guestbookVisit;
 
     // Realtime live clock for current guestbook submission
     const [currentTime, setCurrentTime] = React.useState(() => {
@@ -280,6 +289,42 @@ export default function GuestbookCreate({
             },
         });
     };
+
+    if (successfulVisit) {
+        return (
+            <div className="flex min-h-screen flex-col bg-[#f8f9ff] bg-pattern font-sans text-[#0d1c2e]">
+                <Head title="Kunjungan Berhasil - Direktorat Sumber Daya" />
+                <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-6 sm:px-6">
+                    <section className="w-full rounded-2xl border border-white/40 bg-[#f8f9ff] p-5 text-center neo-raised sm:p-8">
+                        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 neo-raised">
+                            <span className="material-symbols-outlined !text-3xl" aria-hidden="true">check_circle</span>
+                        </div>
+                        <h1 className="mt-5 text-xl font-bold text-[#00609b] sm:text-2xl">Kunjungan Berhasil Dicatat</h1>
+                        <p className="mt-2 text-sm leading-relaxed text-[#404751]">Terima kasih, kunjungan Anda telah berhasil terdaftar.</p>
+
+                        <div className="my-6 rounded-2xl border border-[#d5e3fc] bg-[#eef4ff] px-4 py-6 neo-sunken" aria-label="Nomor antrean Anda">
+                            <p className="text-xs font-bold tracking-[0.18em] text-[#404751]">NOMOR ANTREAN ANDA</p>
+                            <p className="mt-2 text-5xl font-extrabold tracking-tight text-[#00609b] sm:text-6xl">{successfulVisit.queue_type === 'appointment' ? 'B' : 'A'}-{String(successfulVisit.queue_number).padStart(2, '0')}</p>
+                        </div>
+
+                        <dl className="space-y-3 text-left">
+                            <div className="rounded-xl bg-[#f8f9ff] p-4 neo-sunken">
+                                <dt className="text-xs font-semibold text-[#404751]">Layanan</dt>
+                                <dd className="mt-1 break-words text-sm font-bold text-[#0d1c2e]">{successfulVisit.service_name}</dd>
+                            </div>
+                            <div className="rounded-xl bg-[#f8f9ff] p-4 neo-sunken">
+                                <dt className="text-xs font-semibold text-[#404751]">{successfulVisit.staff_name ? 'Berkeinginan Bertemu' : 'Langkah Selanjutnya'}</dt>
+                                <dd className="mt-1 break-words text-sm font-bold text-[#0d1c2e]">{successfulVisit.staff_name ?? 'Konsultasi Anda akan dibantu oleh Front Office.'}</dd>
+                            </div>
+                        </dl>
+
+                        <p className="mt-5 text-sm leading-relaxed text-[#404751]">Silakan menuju meja resepsionis untuk verifikasi, lalu menunggu arahan petugas.</p>
+                        <Link href="/" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#00609b] px-5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#004f80] sm:w-auto">Selesai</Link>
+                    </section>
+                </main>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-[#f8f9ff] min-h-screen bg-pattern font-sans text-[#0d1c2e] flex flex-col justify-between">

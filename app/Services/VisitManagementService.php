@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class VisitManagementService
 {
+    public function __construct(protected VisitQueueService $visitQueueService) {}
+
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
         $query = Visit::query()->with(['visitor:id,name,phone', 'staff:id,name', 'service:id,code,name', 'appointment:id,status']);
@@ -70,7 +72,7 @@ class VisitManagementService
         }
 
         return DB::transaction(function () use ($data) {
-            $visit = Visit::create([
+            $attributes = [
                 'visitor_id' => $data['visitor_id'],
                 'appointment_id' => $data['appointment_id'] ?? null,
                 'staff_id' => $data['staff_id'],
@@ -81,7 +83,10 @@ class VisitManagementService
                 'visitor_position' => $data['visitor_position'] ?? null,
                 'institution_type' => $data['institution_type'] ?? null,
                 'notes' => $data['notes'] ?? null,
-            ]);
+            ];
+            $visit = $data['visit_source'] === 'Walk-in'
+                ? $this->visitQueueService->create($attributes)
+                : Visit::create($attributes);
 
             // Create initial log entry
             VisitLog::create([

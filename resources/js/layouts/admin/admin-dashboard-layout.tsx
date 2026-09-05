@@ -3,6 +3,7 @@ import {
     AlertCircle,
     Briefcase,
     CalendarDays,
+    ChevronDown,
     ClipboardCheck,
     Clock,
     UserCheck,
@@ -48,7 +49,7 @@ const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
     { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
-    { href: '/staff-attendances', icon: UserCheck, label: 'Absensi Pegawai' },
+    { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
@@ -57,7 +58,8 @@ const frontOfficePrimaryNavigation: NavigationItem[] = [
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
     { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
-    { href: '/staff-attendances', icon: UserCheck, label: 'Absensi Pegawai' },
+    { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran' },
+    { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
 // Staff is an operational workspace: appointments and visits lead, the rest follow.
@@ -107,6 +109,8 @@ export default function AdminDashboardLayout({
     };
     const { url } = usePage();
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [operationalOpen, setOperationalOpen] = useState(true);
+    const [managementOpen, setManagementOpen] = useState(false);
     const [logoutModalOpen, setLogoutModalOpen] = useState(false);
     const { post: logoutPost, processing: logoutProcessing } = useForm();
 
@@ -118,6 +122,23 @@ export default function AdminDashboardLayout({
               : adminPrimaryNavigation;
     const branding = brand(variant);
     const hasUnreadNotifications = (auth.notifications?.unread_count ?? 0) > 0;
+    const operationalNavigation = primaryNavigation.slice(1);
+    const managementNavigation: NavigationItem[] = [
+        ...(auth.can?.manageUsers ? [{ href: '/users', icon: UserCog, label: 'Pengguna' }] : []),
+        ...(auth.can?.manageStaff ? [{ href: '/staff', icon: Users, label: 'Pegawai' }] : []),
+        ...(auth.can?.managePositions ? [{ href: '/positions', icon: Briefcase, label: 'Jabatan' }] : []),
+        ...(auth.can?.manageServices ? [{ href: '/services', icon: Layers, label: 'Layanan' }] : []),
+        ...(auth.can?.manageServiceHours ? [{ href: '/service-hours', icon: Clock, label: 'Jadwal Layanan' }] : []),
+    ];
+
+    useEffect(() => {
+        if (operationalNavigation.some((item) => isCurrentRoute(item.href))) {
+            setOperationalOpen(true);
+        }
+        if (managementNavigation.some((item) => isCurrentRoute(item.href))) {
+            setManagementOpen(true);
+        }
+    }, [url]);
 
     useEffect(() => {
         if (mobileOpen) {
@@ -152,10 +173,10 @@ export default function AdminDashboardLayout({
             <Link
                 href={href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-[color,background-color,border-color,box-shadow] duration-150 ease-out ${
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out ${
                     isCurrentRoute(href)
-                        ? 'bg-primary/10 font-semibold text-primary'
-                        : 'text-muted-foreground hover:bg-primary/5 hover:text-primary'
+                        ? 'bg-primary/10 font-semibold text-primary shadow-[0_3px_10px_color-mix(in_oklab,var(--primary)_12%,transparent),inset_0_1px_0_rgb(255_255_255/0.35)]'
+                        : 'text-muted-foreground hover:-translate-y-px hover:bg-primary/5 hover:text-primary hover:shadow-[0_3px_8px_rgb(15_23_42/0.08),inset_0_1px_0_rgb(255_255_255/0.28)]'
                 }`}
             >
                 <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
@@ -168,7 +189,7 @@ export default function AdminDashboardLayout({
                         />
                     ) : null}
                 </span>
-                <span className="truncate">{label}</span>
+                <span className="min-w-0 whitespace-normal">{label}</span>
                 {showUnreadIndicator ? (
                     <span className="sr-only">
                         Ada notifikasi yang belum dibaca
@@ -178,11 +199,25 @@ export default function AdminDashboardLayout({
         );
     };
 
+    const CollapsibleNavigationGroup = ({ label, open, onToggle, items }: { label: string; open: boolean; onToggle: () => void; items: NavigationItem[] }) => (
+        <div>
+            <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2.5 text-left text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase transition-[color,background-color,box-shadow] duration-200 hover:bg-primary/5 hover:text-primary hover:shadow-[0_2px_7px_rgb(15_23_42/0.07)] focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none">
+                <span>{label}</span>
+                <ChevronDown className={`size-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+            </button>
+            <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+                <div className="overflow-hidden">
+                    <div className="flex flex-col gap-1 pt-1 pl-2">{items.map((item) => <NavLink key={item.href} {...item} />)}</div>
+                </div>
+            </div>
+        </div>
+    );
+
     const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
         <>
-            <div className="shrink-0 p-6">
-                <Link href="/" className="flex items-center gap-3">
-                    <div className="neo-raised flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5">
+            <div className={mobile ? 'shrink-0 px-5 pt-5 pr-14 pb-6' : 'shrink-0 p-6'}>
+                <Link href="/" className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5 shadow-[0_3px_10px_rgb(15_23_42/0.10),0_0_10px_color-mix(in_oklab,var(--primary)_8%,transparent),inset_0_1px_0_rgb(255_255_255/0.4)]">
                         <img
                             alt="Logo"
                             className="h-full w-full rounded-full object-contain"
@@ -191,11 +226,17 @@ export default function AdminDashboardLayout({
                     </div>
                     <div className="min-w-0">
                         <p className="text-sm leading-tight font-bold tracking-tight text-primary">
-                            Direktorat
-                            <br />
-                            Sumber Daya
+                            {mobile ? (
+                                <>
+                                    Direktorat
+                                    <br />
+                                    Sumber Daya
+                                </>
+                            ) : (
+                                'Direktorat Sumber Daya'
+                            )}
                         </p>
-                        <p className="mt-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                        <p className={`mt-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground ${mobile ? '' : 'uppercase'}`}>
                             {branding.portal}
                         </p>
                     </div>
@@ -203,7 +244,7 @@ export default function AdminDashboardLayout({
             </div>
 
             <div className="flex flex-1 flex-col overflow-y-auto px-4 py-2">
-                <div className="neo-sunken mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3">
+                <div className="mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3 shadow-[inset_1px_1px_2px_rgb(255_255_255/0.38),inset_-1px_-1px_2px_rgb(15_23_42/0.04),0_4px_10px_rgb(15_23_42/0.07)]">
                     <span className="truncate text-sm font-semibold text-foreground">
                         {auth.user?.name}
                     </span>
@@ -212,53 +253,11 @@ export default function AdminDashboardLayout({
                     </span>
                 </div>
 
-                <nav className="flex flex-col gap-1">
-                    {primaryNavigation.map((item) => (
-                        <NavLink key={item.href} {...item} />
-                    ))}
-                    {auth.can?.manageUsers && (
-                        <NavLink
-                            href="/users"
-                            icon={UserCog}
-                            label="Manajemen Pengguna"
-                        />
-                    )}
-                    {auth.can?.manageStaff && (
-                        <NavLink
-                            href="/staff"
-                            icon={Users}
-                            label="Master Pegawai"
-                        />
-                    )}
-                    {auth.can?.managePositions && (
-                        <NavLink
-                            href="/positions"
-                            icon={Briefcase}
-                            label="Kelola Jabatan"
-                        />
-                    )}
-                    {auth.can?.manageServices && (
-                        <NavLink
-                            href="/services"
-                            icon={Layers}
-                            label="Manajemen Layanan"
-                        />
-                    )}
-                    {auth.can?.manageServiceHours && (
-                        <NavLink
-                            href="/service-hours"
-                            icon={Clock}
-                            label="Kelola Waktu Layanan"
-                        />
-                    )}
-                </nav>
-
-                <div className="my-2 h-px rounded-full bg-white/60" />
-
-                <nav className="flex flex-col gap-1">
-                    {secondaryNavigation.map((item) => (
-                        <NavLink key={item.href} {...item} />
-                    ))}
+                <nav className="flex flex-col gap-2">
+                    {primaryNavigation.slice(0, 1).map((item) => <NavLink key={item.href} {...item} />)}
+                    <CollapsibleNavigationGroup label="Operasional" open={operationalOpen} onToggle={() => setOperationalOpen((open) => !open)} items={operationalNavigation} />
+                    {managementNavigation.length > 0 && <CollapsibleNavigationGroup label="Manajemen" open={managementOpen} onToggle={() => setManagementOpen((open) => !open)} items={managementNavigation} />}
+                    {secondaryNavigation.map((item) => <NavLink key={item.href} {...item} />)}
                 </nav>
             </div>
 
@@ -269,7 +268,7 @@ export default function AdminDashboardLayout({
                         setMobileOpen(false);
                         setLogoutModalOpen(true);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-muted-foreground transition-[color,background-color] duration-150 hover:bg-destructive/10 hover:text-destructive"
+                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-muted-foreground transition-[color,background-color,box-shadow] duration-200 hover:bg-destructive/10 hover:text-destructive hover:shadow-[0_3px_8px_rgb(15_23_42/0.08)]"
                 >
                     <LogOut className="h-5 w-5 shrink-0" />
                     <span className="font-medium">Keluar</span>
@@ -288,7 +287,7 @@ export default function AdminDashboardLayout({
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-3 fixed" aria-hidden="true" />
 
-            <aside className="neo-raised fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card md:flex">
+            <aside className="fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card shadow-[5px_0_16px_rgb(15_23_42/0.08),inset_-1px_0_0_rgb(255_255_255/0.3)] md:flex">
                 <SidebarContent />
             </aside>
 
@@ -346,8 +345,8 @@ export default function AdminDashboardLayout({
                 </DialogContent>
             </Dialog>
 
-            <div className="neo-raised fixed top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur md:hidden">
-                <Link href="/" className="flex items-center gap-2">
+            <div className="neo-raised fixed top-0 z-30 flex h-16 w-full items-center justify-between gap-3 border-b border-border bg-card/90 px-3 backdrop-blur sm:px-4 md:hidden">
+                <Link href="/" className="flex min-w-0 items-center gap-2.5">
                     <div className="neo-raised flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card p-1">
                         <img
                             alt="Logo"
@@ -355,9 +354,10 @@ export default function AdminDashboardLayout({
                             src="/logo-kemdiktisaintek.webp"
                         />
                     </div>
-                    <span className="text-sm font-bold tracking-tight text-primary">
-                        {branding.portal}
-                    </span>
+                    <div className="min-w-0 leading-tight">
+                        <p className="text-[13px] font-bold tracking-tight text-primary sm:text-sm">Direktorat Sumber Daya</p>
+                        <p className="mt-0.5 text-[10px] font-medium tracking-[0.06em] text-muted-foreground sm:text-[11px]">{branding.portal}</p>
+                    </div>
                 </Link>
                 <button
                     type="button"
@@ -371,20 +371,15 @@ export default function AdminDashboardLayout({
 
             {mobileOpen ? (
                 <div className="fixed inset-0 z-50 flex animate-in bg-foreground/20 backdrop-blur-sm duration-200 fade-in-0 md:hidden">
-                    <div className="neo-raised flex h-full w-64 animate-in flex-col bg-card duration-250 ease-out slide-in-from-left">
-                        <div className="flex items-center justify-between border-b border-border p-4">
-                            <span className="font-bold tracking-tight text-primary">
-                                {branding.mobileMenu}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => setMobileOpen(false)}
-                                aria-label="Tutup menu"
-                                className="neo-raised active:neo-recessed flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
-                        </div>
+                    <div className="relative flex h-full w-64 animate-in flex-col bg-card shadow-[6px_0_18px_rgb(15_23_42/0.12),inset_-1px_0_0_rgb(255_255_255/0.3)] duration-250 ease-out slide-in-from-left">
+                        <button
+                            type="button"
+                            onClick={() => setMobileOpen(false)}
+                            aria-label="Tutup menu"
+                            className="neo-raised active:neo-recessed absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-200 hover:text-foreground"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
                         <SidebarContent mobile />
                     </div>
                     <div

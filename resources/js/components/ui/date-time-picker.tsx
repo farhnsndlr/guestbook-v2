@@ -36,6 +36,9 @@ export interface DatePickerProps {
     placeholder?: string;
     className?: string;
     inputClassName?: string;
+    clearable?: boolean;
+    responsiveFormat?: boolean;
+    popoverAlign?: 'left' | 'right';
 }
 
 export function DatePicker({
@@ -51,6 +54,9 @@ export function DatePicker({
     placeholder = 'Pilih tanggal...',
     className,
     inputClassName,
+    clearable = true,
+    responsiveFormat = false,
+    popoverAlign = 'left',
 }: DatePickerProps) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -244,11 +250,12 @@ export function DatePicker({
             >
                 <div className="flex items-center gap-2.5 min-w-0">
                     <CalendarIcon className={cn('h-4 w-4 shrink-0', value ? 'text-primary' : 'text-muted-foreground/60')} />
-                    <span className={cn('truncate', !value && 'text-muted-foreground/60 font-normal')}>
+                    <span className={cn('truncate', !value && 'text-muted-foreground/60 font-normal', responsiveFormat && value && 'hidden sm:inline')}>
                         {value ? formatDateIndo(value) : placeholder}
                     </span>
+                    {responsiveFormat && value && <span className="truncate sm:hidden">{new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00`))}</span>}
                 </div>
-                {value && !disabled && (
+                {clearable && value && !disabled && (
                     <span
                         role="button"
                         tabIndex={0}
@@ -275,7 +282,7 @@ export function DatePicker({
                 <div
                     role="dialog"
                     aria-label="Kalender Pilih Tanggal"
-                    className="absolute left-0 top-[calc(100%+6px)] z-50 w-[300px] sm:w-[320px] rounded-2xl border border-border/80 bg-card p-4 shadow-xl neo-raised animate-in fade-in zoom-in-95 duration-150"
+                    className={cn('absolute top-[calc(100%+6px)] z-50 w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-border/80 bg-card p-4 shadow-xl neo-raised animate-in fade-in zoom-in-95 duration-150', popoverAlign === 'right' ? 'right-0' : 'left-0')}
                 >
                     {/* Header: Month & Year + Navigation */}
                     <div className="mb-3 flex items-center justify-between">

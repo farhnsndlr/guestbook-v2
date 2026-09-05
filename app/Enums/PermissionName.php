@@ -44,8 +44,9 @@ enum PermissionName: string
     case FEEDBACK_CREATE = 'feedback.create';
     case FEEDBACK_DELETE = 'feedback.delete';
 
-    // Dashboard
+    // Dashboard & Monitoring
     case DASHBOARD_VIEW = 'dashboard.view';
+    case MONITORING_VIEW = 'monitoring.view';
 
     // Settings
     case SETTINGS_VIEW = 'settings.view';
@@ -80,6 +81,7 @@ enum PermissionName: string
             self::VISITOR_SERVICE_MANAGE, self::VISITOR_SERVICE_CHECK_IN => 'Visitor Service',
             self::FEEDBACK_VIEW, self::FEEDBACK_CREATE, self::FEEDBACK_DELETE => 'Feedback',
             self::DASHBOARD_VIEW => 'Dashboard',
+            self::MONITORING_VIEW => 'Monitoring',
             self::SETTINGS_VIEW, self::SETTINGS_MANAGE => 'Settings',
             self::SERVICE_HOURS_VIEW, self::SERVICE_HOURS_MANAGE => 'Service Hours Management',
         };

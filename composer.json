@@ -20,6 +20,7 @@
         "laravel/socialite": "*",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
+        "maatwebsite/excel": "^4.0",
         "rap2hpoutre/fast-excel": "^5.14",
         "spatie/laravel-activitylog": "^5.0",
         "spatie/laravel-backup": "^10.3",

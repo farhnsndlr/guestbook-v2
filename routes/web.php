@@ -10,6 +10,7 @@ use App\Http\Controllers\Public\GuestbookController;
 use App\Http\Controllers\Public\PublicFeedbackController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceHourController;
+use App\Http\Controllers\ServiceMonitoringController;
 use App\Http\Controllers\StaffAttendanceController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TeamController;
@@ -46,6 +47,9 @@ Route::post('feedback/{token}', [PublicFeedbackController::class, 'store'])->nam
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('dashboard/calendar', [DashboardController::class, 'calendar'])->name('dashboard.calendar');
+    Route::get('monitoring-layanan', [ServiceMonitoringController::class, 'index'])->name('service-monitoring.index');
+    Route::get('monitoring-layanan/export', [ServiceMonitoringController::class, 'export'])->name('service-monitoring.export');
+    Route::get('monitoring-layanan/{service}', [ServiceMonitoringController::class, 'show'])->name('service-monitoring.show');
 
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');

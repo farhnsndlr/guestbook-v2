@@ -129,7 +129,7 @@ test('dashboard shows waiting and in-service counts', function () {
 test('dashboard shows latest appointments', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
     [$visitor, $staff, $service] = dashSetup();
-    Appointment::factory()->create(['visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id]);
+    Appointment::factory()->create(['visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id, 'scheduled_at' => now()]);
 
     $response = $this->actingAs($admin)->get(route('dashboard'));
     $response->assertInertia(fn (Assert $page) => $page->has('latestAppointments', 1));
@@ -153,15 +153,16 @@ test('primary statistics use the same scoped records as the latest sections', fu
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'status' => AppointmentStatus::PENDING->value,
-        'scheduled_at' => now()->subMonth(),
-        'created_at' => now()->subMonth(),
+        'scheduled_at' => now(),
+        'created_at' => now(),
     ]);
     $completedVisit = Visit::factory()->completed()->create([
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
-        'created_at' => now()->subMonth(),
-        'completed_at' => now()->subMonth(),
+        'arrived_at' => now(),
+        'created_at' => now(),
+        'completed_at' => now(),
     ]);
 
     $this->actingAs($admin)
@@ -181,6 +182,7 @@ test('primary statistics use the same scoped records as the latest sections', fu
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'visit_status' => VisitStatus::WAITING->value,
+        'arrived_at' => now()->subWeeks(2),
         'created_at' => now()->subWeeks(2),
     ]);
     Appointment::factory()->create([
@@ -194,13 +196,13 @@ test('primary statistics use the same scoped records as the latest sections', fu
 
     $this->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('summary.total_visits', 2)
-            ->where('summary.total_appointments', 2)
-            ->where('summary.waiting', 2)
+            ->where('summary.total_visits', 1)
+            ->where('summary.total_appointments', 1)
+            ->where('summary.waiting', 1)
             ->where('summary.completed', 1)
             ->where('summary.rejected', 0)
-            ->has('latestAppointments', 2)
-            ->has('latestVisits', 2),
+            ->has('latestAppointments', 1)
+            ->has('latestVisits', 1),
         );
 });
 
@@ -450,6 +452,7 @@ test('dashboard shows rejected appointment count correctly', function () {
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'status' => 'Rejected',
+        'scheduled_at' => now(),
         'rejection_reason' => 'Staff tidak ada di tempat.',
     ]);
     Appointment::factory()->create([
@@ -457,6 +460,7 @@ test('dashboard shows rejected appointment count correctly', function () {
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'status' => 'Rejected',
+        'scheduled_at' => now(),
         'rejection_reason' => 'Jadwal bentrok.',
     ]);
 
@@ -477,6 +481,7 @@ test('operational status counts accurately reflect walk-in, in-service, and no-s
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'visit_status' => 'Waiting',
+        'arrived_at' => now(),
         'created_at' => now()->subDays(5),
     ]);
 
@@ -487,6 +492,7 @@ test('operational status counts accurately reflect walk-in, in-service, and no-s
         'service_id' => $service->id,
         'visit_source' => 'Appointment',
         'visit_status' => 'In Service',
+        'arrived_at' => now(),
         'created_at' => now()->subDays(2),
     ]);
 
@@ -496,7 +502,7 @@ test('operational status counts accurately reflect walk-in, in-service, and no-s
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'status' => 'No Show',
-        'scheduled_at' => now()->subDays(3),
+        'scheduled_at' => now(),
     ]);
 
     $response = $this->actingAs($admin)->get(route('dashboard'));
@@ -519,12 +525,14 @@ test('staff role dashboard is strictly scoped to assigned records while administ
         'staff_id' => $staffA->id,
         'service_id' => $service->id,
         'status' => 'Rejected',
+        'scheduled_at' => now(),
     ]);
     Visit::factory()->walkIn()->create([
         'visitor_id' => $visitor->id,
         'staff_id' => $staffA->id,
         'service_id' => $service->id,
         'visit_status' => 'In Service',
+        'arrived_at' => now(),
     ]);
 
     // Staff B data: 2 rejected, 1 in-service visit, 2 walk-in
@@ -533,12 +541,14 @@ test('staff role dashboard is strictly scoped to assigned records while administ
         'staff_id' => $staffB->id,
         'service_id' => $service->id,
         'status' => 'Rejected',
+        'scheduled_at' => now(),
     ]);
     Visit::factory()->walkIn()->count(2)->create([
         'visitor_id' => $visitor->id,
         'staff_id' => $staffB->id,
         'service_id' => $service->id,
         'visit_status' => 'In Service',
+        'arrived_at' => now(),
     ]);
 
     // Staff A should see only Staff A data
@@ -637,14 +647,14 @@ test('staff dashboard latestAppointments exposes lifecycle capabilities respecti
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->missing('activeAppointments')
-        ->has('latestAppointments', 3)
+        ->has('latestAppointments', 2)
         ->where('latestAppointments', function ($appointments) use ($readyAppt, $futureAppt, $inProgressAppt) {
             $ready = collect($appointments)->firstWhere('id', $readyAppt->id);
             $future = collect($appointments)->firstWhere('id', $futureAppt->id);
             $inProg = collect($appointments)->firstWhere('id', $inProgressAppt->id);
 
             return $ready['capabilities']['can_start'] === true
-                && $future['capabilities']['can_start'] === false
+                && $future === null
                 && $inProg['capabilities']['can_complete'] === true;
         }),
     );

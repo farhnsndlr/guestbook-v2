@@ -19,7 +19,7 @@ class StaffSeeder extends Seeder
     public function run(): void
     {
         $staffList = [
-            ['name' => 'Sri Suning Susumawardani', 'position' => 'Direktur Sumber Daya'],
+            ['name' => 'Sri Suning Kusumawardani', 'position' => 'Direktur Sumber Daya'],
             ['name' => 'Santi Sayanti Agustina', 'position' => 'Kasubdit Pengelolaan Dosen dan Tenaga Kependidikan'],
             ['name' => 'Windi Kurnia Lestari', 'position' => 'Kasubdit Sarana dan Prasarana'],
             ['name' => 'Effi Setyowati', 'position' => 'Kasubbag Tata Usaha Ditdaya'],

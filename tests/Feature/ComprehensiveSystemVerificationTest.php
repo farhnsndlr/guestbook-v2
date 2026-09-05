@@ -542,21 +542,21 @@ class ComprehensiveSystemVerificationTest extends TestCase
         Appointment::query()->delete();
 
         // 1. Staff A appointments
-        Appointment::factory()->create(['staff_id' => $this->staffA->id, 'status' => AppointmentStatus::PENDING->value]);
-        Appointment::factory()->create(['staff_id' => $this->staffA->id, 'status' => AppointmentStatus::APPROVED->value]);
-        Appointment::factory()->create(['staff_id' => $this->staffA->id, 'status' => AppointmentStatus::REJECTED->value]);
+        Appointment::factory()->create(['staff_id' => $this->staffA->id, 'status' => AppointmentStatus::PENDING->value, 'scheduled_at' => now()]);
+        Appointment::factory()->create(['staff_id' => $this->staffA->id, 'status' => AppointmentStatus::APPROVED->value, 'scheduled_at' => now()]);
+        Appointment::factory()->create(['staff_id' => $this->staffA->id, 'status' => AppointmentStatus::REJECTED->value, 'scheduled_at' => now()]);
 
         // 2. Staff B appointments
-        Appointment::factory()->create(['staff_id' => $this->staffB->id, 'status' => AppointmentStatus::PENDING->value]);
-        Appointment::factory()->create(['staff_id' => $this->staffB->id, 'status' => AppointmentStatus::REJECTED->value]);
+        Appointment::factory()->create(['staff_id' => $this->staffB->id, 'status' => AppointmentStatus::PENDING->value, 'scheduled_at' => now()]);
+        Appointment::factory()->create(['staff_id' => $this->staffB->id, 'status' => AppointmentStatus::REJECTED->value, 'scheduled_at' => now()]);
 
         // 3. Staff A visits
-        Visit::factory()->create(['staff_id' => $this->staffA->id, 'visit_source' => 'Walk-in', 'visit_status' => VisitStatus::CREATED->value]);
-        Visit::factory()->create(['staff_id' => $this->staffA->id, 'visit_source' => 'Walk-in', 'visit_status' => VisitStatus::IN_SERVICE->value]);
-        Visit::factory()->create(['staff_id' => $this->staffA->id, 'visit_source' => 'Walk-in', 'visit_status' => VisitStatus::COMPLETED->value]);
+        Visit::factory()->create(['staff_id' => $this->staffA->id, 'visit_source' => 'Walk-in', 'visit_status' => VisitStatus::CREATED->value, 'arrived_at' => now()]);
+        Visit::factory()->create(['staff_id' => $this->staffA->id, 'visit_source' => 'Walk-in', 'visit_status' => VisitStatus::IN_SERVICE->value, 'arrived_at' => now()]);
+        Visit::factory()->create(['staff_id' => $this->staffA->id, 'visit_source' => 'Walk-in', 'visit_status' => VisitStatus::COMPLETED->value, 'arrived_at' => now(), 'completed_at' => now()]);
 
         // 4. Staff B visits
-        Visit::factory()->create(['staff_id' => $this->staffB->id, 'visit_source' => 'Walk-in', 'visit_status' => VisitStatus::COMPLETED->value]);
+        Visit::factory()->create(['staff_id' => $this->staffB->id, 'visit_source' => 'Walk-in', 'visit_status' => VisitStatus::COMPLETED->value, 'arrived_at' => now(), 'completed_at' => now()]);
 
         // Check Admin Dashboard (Universal)
         $this->actingAs($this->admin);

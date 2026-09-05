@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\RoleName;
+use App\Exports\ServiceMonitoringExport;
+use App\Http\Requests\ServiceMonitoringRequest;
+use App\Models\Service;
+use App\Services\ServiceMonitoringService;
+use Illuminate\Http\Response as HttpResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class ServiceMonitoringController extends Controller
+{
+    public function __construct(private ServiceMonitoringService $monitoring) {}
+
+    public function index(ServiceMonitoringRequest $request): Response
+    {
+        $filters = $this->monitoring->normalizeFilters($request->validated());
+        $user = $request->user();
+
+        $evaluationSummary = $this->monitoring->evaluationSummary($filters);
+
+        return Inertia::render('service-monitoring/index', [
+            'summary' => $this->monitoring->summary($filters),
+            'evaluationSummary' => $evaluationSummary,
+            'priorities' => $evaluationSummary['attention']['services']->take(5)->values(),
+            'services' => $this->monitoring->performance($filters),
+            'serviceOptions' => Service::query()->orderBy('name')->get(['id', 'code', 'name']),
+            'filters' => $filters,
+            'layout_variant' => $user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin',
+        ]);
+    }
+
+    public function export(ServiceMonitoringRequest $request): BinaryFileResponse|HttpResponse
+    {
+        $filters = $this->monitoring->normalizeFilters($request->validated());
+        $serviceName = $filters['service_id']
+            ? Service::query()->findOrFail($filters['service_id'])->name
+            : 'Semua Layanan';
+        $filename = "monitoring-layanan-{$filters['start_date']}-sampai-{$filters['end_date']}.xlsx";
+
+        return Excel::download(
+            new ServiceMonitoringExport($this->monitoring->performanceForExport($filters), $filters, $serviceName),
+            $filename,
+        );
+    }
+
+    public function show(ServiceMonitoringRequest $request, Service $service): Response
+    {
+        $filters = $this->monitoring->normalizeFilters($request->validated());
+
+        return Inertia::render('service-monitoring/show', [
+            'service' => $this->monitoring->detail($service, $filters),
+            'filters' => $filters,
+            'layout_variant' => $request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin',
+        ]);
+    }
+}

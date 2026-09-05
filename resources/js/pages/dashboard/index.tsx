@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
+    AlertTriangle,
     ArrowRight,
     Bell,
     CalendarDays,
@@ -55,8 +56,13 @@ type Props = {
     can: {
         create_visit: boolean;
     };
+    monitoringInsight?: {
+        attention_count: number;
+        filters: { start_date: string; end_date: string };
+    };
     staff_profile_linked: boolean;
     layout_variant: 'admin' | 'staff' | 'front_office';
+    activeDate: string;
 };
 
 type DashboardPageProps = Props & {
@@ -782,8 +788,10 @@ export default function Dashboard({
     latestFeedback,
     feedbackByTeam,
     can,
+    monitoringInsight,
     staff_profile_linked,
     layout_variant,
+    activeDate,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
 
@@ -793,9 +801,8 @@ export default function Dashboard({
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits },
         { ...kpiCards[1], value: summary.total_appointments },
-        { ...kpiCards[2], value: summary.waiting },
         { ...kpiCards[3], value: summary.completed },
-        { ...kpiCards[4], value: summary.rejected },
+        { label: 'Perlu Perhatian', value: monitoringInsight?.attention_count ?? 0, icon: AlertTriangle, accent: 'amber' as const },
     ];
 
     const opMetrics = [
@@ -804,7 +811,10 @@ export default function Dashboard({
         { ...opStatus[2], value: summary.no_show },
     ];
 
-    const today = formatFullDate(new Date());
+    const today = formatFullDate(new Date(`${activeDate}T00:00:00`));
+    const changeActiveDate = (date: string) => {
+        router.get('/dashboard', { date }, { preserveScroll: true, preserveState: true, only: ['summary', 'latestAppointments', 'latestVisits', 'latestFeedback', 'monitoringInsight', 'activeDate'] });
+    };
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -845,106 +855,38 @@ export default function Dashboard({
                     </section>
                 ) : (
                 <>
-                {/* KPI Cards */}
-                <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 sm:gap-3">
+                {/* Ringkasan hari ini */}
+                <section className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                     {primaryMetrics.map((metric) => (
                         <KpiCard key={metric.label} {...metric} />
                     ))}
                 </section>
 
-                {/* Operational Status */}
-                <section className="rounded-xl border border-border bg-card p-3 neo-sunken">
-                    <div className="mb-2 text-xs font-semibold text-foreground">Status Operasional</div>
-                    <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
-                        {opMetrics.map((metric) => (
-                            <OpStatusItem key={metric.label} {...metric} />
-                        ))}
-                    </div>
-                </section>
-
-                {/* Notifications */}
-                <NotificationCard items={notificationItems} unreadCount={notificationCount} />
-
-                {layout_variant === 'staff' ? (
-                    <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
-                        <MeetingCalendar />
-                        <RecentDashboardCards
-                            appointments={latestAppointments}
-                            visits={latestVisits}
-                            stacked
-                        />
-                    </div>
+                {layout_variant === 'admin' ? (
+                    <section className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(17rem,2fr)]">
+                        <div className="min-w-0">
+                            <MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} />
+                        </div>
+                        <aside className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-3 neo-raised sm:p-4">
+                            <div className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-600" /><h2 className="text-sm font-semibold">Perlu Perhatian</h2></div>
+                            {monitoringInsight ? (
+                                <div className="rounded-xl border border-border bg-card p-3 neo-sunken">
+                                    <p className="text-xs font-semibold">Monitoring Layanan</p>
+                                    <p className="mt-1 text-sm text-muted-foreground">{monitoringInsight.attention_count > 0 ? `${monitoringInsight.attention_count} layanan memerlukan evaluasi` : 'Semua layanan berada dalam kondisi terkendali.'}</p>
+                                    <Link href={`/monitoring-layanan?start_date=${monitoringInsight.filters.start_date}&end_date=${monitoringInsight.filters.end_date}`} className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-primary">Lihat Monitoring <ArrowRight className="h-3.5 w-3.5" /></Link>
+                                </div>
+                            ) : null}
+                            <div><p className="mb-2 text-xs font-semibold">Status Operasional</p><div className="space-y-2">{opMetrics.map((metric) => <OpStatusItem key={metric.label} {...metric} />)}</div><p className="mt-2 text-[11px] text-muted-foreground">Menunggu {summary.waiting} • Ditolak {summary.rejected}</p></div>
+                            {notificationItems.length > 0 ? <NotificationCard items={notificationItems} unreadCount={notificationCount} /> : null}
+                        </aside>
+                    </section>
                 ) : (
                     <>
-                        {/* Meeting Calendar + Admin-only feedback visualization */}
-                        <MeetingCalendar feedbackByTeam={feedbackByTeam} />
-
-                        <RecentDashboardCards
-                            appointments={latestAppointments}
-                            visits={latestVisits}
-                        />
+                        <section className="rounded-xl border border-border bg-card p-3 neo-sunken"><div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">{opMetrics.map((metric) => <OpStatusItem key={metric.label} {...metric} />)}</div></section>
+                        {notificationItems.length > 0 ? <NotificationCard items={notificationItems} unreadCount={notificationCount} /> : null}
+                        {layout_variant === 'staff' ? <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2"><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} stacked /></div> : <><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} /></>}
+                        {layout_variant !== 'front_office' && <SectionCard title="Feedback Terbaru" action={<Link href={feedbackIndex().url} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">Lihat<ArrowRight className="h-3 w-3" /></Link>}>{latestFeedback.length === 0 ? <EmptyState title="Belum Ada Feedback" icon={MessageSquare} /> : <div className="space-y-2">{latestFeedback.map((feedback) => <Link key={feedback.id} href={showFeedback({ feedback: feedback.id }).url} className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{feedback.visit?.visitor?.name ?? '-'}</p><p className="line-clamp-1 text-xs text-muted-foreground">{feedback.comment || 'Tanpa komentar'}</p></div><span className="text-xs text-muted-foreground">{feedback.rating}/5</span></Link>)}</div>}</SectionCard>}
                     </>
-                )}
-
-                {/* Feedback (Admin and Staff only, hidden for Front Office) */}
-                {layout_variant !== 'front_office' && (
-                    <SectionCard
-                        title="Feedback Terbaru"
-                        action={
-                            <Link
-                                href={feedbackIndex().url}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                            >
-                                Lihat
-                                <ArrowRight className="h-3 w-3" />
-                            </Link>
-                        }
-                    >
-                        {latestFeedback.length === 0 ? (
-                            <EmptyState title="Belum Ada Feedback" icon={MessageSquare} />
-                        ) : (
-                            <div className="space-y-2">
-                                {latestFeedback.map((feedback) => (
-                                    <Link
-                                        key={feedback.id}
-                                        href={showFeedback({ feedback: feedback.id }).url}
-                                        className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"
-                                    >
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <p className="truncate text-sm font-medium text-foreground">
-                                                    {feedback.visit?.visitor?.name ?? '-'}
-                                                </p>
-                                                <div className="flex items-center gap-1 text-amber-400" aria-label={`Rating ${feedback.rating} dari 5`}>
-                                                    <span className="flex gap-0.5" aria-hidden="true">
-                                                        {Array.from({ length: 5 }, (_, index) => (
-                                                            <Star
-                                                                key={index}
-                                                                className={cn(
-                                                                    'h-2.5 w-2.5',
-                                                                    index < feedback.rating ? 'fill-current' : 'text-muted-foreground/20',
-                                                                )}
-                                                            />
-                                                        ))}
-                                                    </span>
-                                                    <span className="text-xs text-muted-foreground">{feedback.rating}/5</span>
-                                                </div>
-                                            </div>
-                                            <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                                                {feedback.comment || 'Tanpa komentar'}
-                                            </p>
-                                        </div>
-                                        <span className="shrink-0 text-xs text-muted-foreground/70">
-                                            {formatDateTime(feedback.submitted_at, {
-                                                 day: 'numeric',
-                                                 month: 'short',
-                                            })}
-                                        </span>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
-                    </SectionCard>
                 )}
                 </>
                 )}

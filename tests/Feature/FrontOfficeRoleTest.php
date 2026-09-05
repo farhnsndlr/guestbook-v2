@@ -144,10 +144,10 @@ test('front office dashboard is operational-oriented without evaluation chart', 
     $staff1 = Staff::factory()->create();
     $staff2 = Staff::factory()->create();
 
-    Appointment::factory()->create(['staff_id' => $staff1->id, 'status' => 'Pending']);
-    Appointment::factory()->create(['staff_id' => $staff2->id, 'status' => 'Rejected']);
-    Visit::factory()->create(['staff_id' => $staff1->id, 'visit_status' => 'Waiting']);
-    Visit::factory()->create(['staff_id' => $staff2->id, 'visit_status' => 'In Service']);
+    Appointment::factory()->create(['staff_id' => $staff1->id, 'status' => 'Pending', 'scheduled_at' => now()]);
+    Appointment::factory()->create(['staff_id' => $staff2->id, 'status' => 'Rejected', 'scheduled_at' => now()]);
+    Visit::factory()->create(['staff_id' => $staff1->id, 'visit_status' => 'Waiting', 'arrived_at' => now()]);
+    Visit::factory()->create(['staff_id' => $staff2->id, 'visit_status' => 'In Service', 'arrived_at' => now()]);
 
     $response = $this->actingAs($fo)->get(route('dashboard'));
 

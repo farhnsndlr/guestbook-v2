@@ -10,6 +10,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\DashboardService;
+use App\Services\ServiceMonitoringService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,7 @@ class DashboardController extends Controller
 {
     public function __construct(
         protected DashboardService $dashboard,
+        protected ServiceMonitoringService $monitoring,
     ) {}
 
     /**
@@ -71,6 +73,12 @@ class DashboardController extends Controller
             ]);
         }
 
+        $validated = $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'employee_id' => ['prohibited'],
+        ]);
+        $activeDate = Carbon::parse($validated['date'] ?? Carbon::today('Asia/Jakarta')->toDateString(), 'Asia/Jakarta');
+
         $layoutVariant = match (true) {
             $user->hasRole(RoleName::STAFF->value) => 'staff',
             $user->hasRole(RoleName::FRONT_OFFICE->value) => 'front_office',
@@ -78,18 +86,30 @@ class DashboardController extends Controller
         };
 
         $dashboardProps = [
-            'summary' => $this->dashboard->summary($user),
-            'latestAppointments' => $this->dashboard->latestAppointments($user),
-            'latestVisits' => $this->dashboard->latestVisits($user),
+            'summary' => $this->dashboard->summary($user, $activeDate),
+            'latestAppointments' => $this->dashboard->latestAppointments($user, $activeDate),
+            'latestVisits' => $this->dashboard->latestVisits($user, $activeDate),
+            'activeDate' => $activeDate->toDateString(),
             'latestFeedback' => $user->hasRole(RoleName::FRONT_OFFICE->value)
                 ? collect()
-                : $this->dashboard->latestFeedback($user),
+                : $this->dashboard->latestFeedback($user, $activeDate),
             'can' => [
                 'create_visit' => $request->user()?->can('create', Visit::class) ?? false,
             ],
             'staff_profile_linked' => $this->staffProfileLinked($user),
             'layout_variant' => $layoutVariant,
         ];
+
+        if ($user->can(PermissionName::MONITORING_VIEW->value)) {
+            $filters = $this->monitoring->normalizeFilters([
+                'start_date' => $activeDate->toDateString(),
+                'end_date' => $activeDate->toDateString(),
+            ]);
+            $dashboardProps['monitoringInsight'] = [
+                'attention_count' => $this->monitoring->evaluationSummary($filters)['attention']['count'],
+                'filters' => $filters,
+            ];
+        }
 
         if ($user->hasRole(RoleName::ADMINISTRATOR->value)) {
             try {

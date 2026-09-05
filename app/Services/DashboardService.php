@@ -24,45 +24,47 @@ class DashboardService
      *
      * @return array<string, int>
      */
-    public function summary(User $user): array
+    public function summary(User $user, Carbon $activeDate): array
     {
-        $waitingAppointments = $this->appointmentQuery($user)
+        $appointments = fn (): Builder => $this->applyDateScope($this->appointmentQuery($user), 'scheduled_at', $activeDate);
+        $visits = fn (): Builder => $this->applyDateScope($this->visitQuery($user), 'arrived_at', $activeDate);
+        $waitingAppointments = $appointments()
             ->where('status', AppointmentStatus::PENDING->value)
             ->count();
-        $waitingVisits = $this->visitQuery($user)
+        $waitingVisits = $visits()
             ->where('visit_status', VisitStatus::WAITING->value)
             ->count();
 
-        $inProgressAppointments = $this->appointmentQuery($user)
+        $inProgressAppointments = $appointments()
             ->where('status', AppointmentStatus::IN_PROGRESS->value)
             ->count();
-        $inServiceVisits = $this->visitQuery($user)
+        $inServiceVisits = $visits()
             ->where('visit_status', VisitStatus::IN_SERVICE->value)
             ->count();
 
-        $completedAppointments = $this->appointmentQuery($user)
+        $completedAppointments = $this->applyDateScope($this->appointmentQuery($user), 'completed_at', $activeDate)
             ->where('status', AppointmentStatus::COMPLETED->value)
             ->count();
-        $completedVisits = $this->visitQuery($user)
+        $completedVisits = $this->applyDateScope($this->visitQuery($user), 'completed_at', $activeDate)
             ->where('visit_status', VisitStatus::COMPLETED->value)
             ->count();
 
-        $walkInCount = $this->visitQuery($user)
+        $walkInCount = $visits()
             ->where('visit_source', VisitSource::WALK_IN->value)
             ->count();
 
         return [
-            'total_visits' => $this->visitQuery($user)->count(),
-            'total_appointments' => $this->appointmentQuery($user)->count(),
+            'total_visits' => $visits()->count(),
+            'total_appointments' => $appointments()->count(),
             'walk_in' => $walkInCount,
             'walk_in_today' => $walkInCount,
             'waiting' => $waitingAppointments + $waitingVisits,
             'in_service' => $inServiceVisits + $inProgressAppointments,
             'completed' => $completedVisits + $completedAppointments,
-            'rejected' => $this->appointmentQuery($user)
+            'rejected' => $appointments()
                 ->where('status', AppointmentStatus::REJECTED->value)
                 ->count(),
-            'no_show' => $this->appointmentQuery($user)
+            'no_show' => $appointments()
                 ->where('status', AppointmentStatus::NO_SHOW->value)
                 ->count(),
         ];
@@ -73,9 +75,9 @@ class DashboardService
      *
      * @return Collection<int, Appointment>
      */
-    public function latestAppointments(User $user): Collection
+    public function latestAppointments(User $user, Carbon $activeDate): Collection
     {
-        return $this->appointmentQuery($user)
+        return $this->applyDateScope($this->appointmentQuery($user), 'scheduled_at', $activeDate)
             ->with(['visitor:id,name,institution_name', 'staff:id,name', 'service:id,code,name'])
             ->orderByDesc('created_at')
             ->limit(10)
@@ -92,9 +94,9 @@ class DashboardService
      *
      * @return Collection<int, Visit>
      */
-    public function latestVisits(User $user): Collection
+    public function latestVisits(User $user, Carbon $activeDate): Collection
     {
-        return $this->visitQuery($user)
+        return $this->applyDateScope($this->visitQuery($user), 'arrived_at', $activeDate)
             ->with(['visitor:id,name', 'staff:id,name', 'service:id,code,name'])
             ->orderByDesc('created_at')
             ->limit(10)
@@ -214,9 +216,9 @@ class DashboardService
      *
      * @return Collection<int, Feedback>
      */
-    public function latestFeedback(User $user): Collection
+    public function latestFeedback(User $user, Carbon $activeDate): Collection
     {
-        return $this->feedbackQuery($user)
+        return $this->applyDateScope($this->feedbackQuery($user), 'submitted_at', $activeDate)
             ->with(['visit.visitor:id,name', 'appointment.visitor:id,name'])
             ->orderByDesc('submitted_at')
             ->limit(10)
@@ -342,6 +344,17 @@ class DashboardService
         }
 
         return $query;
+    }
+
+    /** @param Builder<Appointment>|Builder<Visit>|Builder<Feedback> $query */
+    private function applyDateScope(Builder $query, string $column, Carbon $activeDate): Builder
+    {
+        $timezone = 'Asia/Jakarta';
+
+        return $query->whereBetween($column, [
+            $activeDate->copy()->timezone($timezone)->startOfDay()->utc(),
+            $activeDate->copy()->timezone($timezone)->endOfDay()->utc(),
+        ]);
     }
 
     private function staffScopeId(User $user): ?string

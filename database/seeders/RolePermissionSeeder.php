@@ -32,6 +32,7 @@ class RolePermissionSeeder extends Seeder
                 PermissionName::APPOINTMENTS_CREATE,
                 PermissionName::FEEDBACK_CREATE,
                 PermissionName::DASHBOARD_VIEW,
+                PermissionName::MONITORING_VIEW,
                 PermissionName::SERVICE_HOURS_VIEW,
                 PermissionName::SERVICE_HOURS_MANAGE,
             ],

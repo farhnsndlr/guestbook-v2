@@ -12,6 +12,7 @@ import {
     LogOut,
     Menu,
     MessageSquare,
+    Activity,
     UserCircle,
     UserCog,
     Users,
@@ -101,6 +102,7 @@ export default function AdminDashboardLayout({
                 managePositions?: boolean;
                 manageServices?: boolean;
                 manageServiceHours?: boolean;
+                viewMonitoring?: boolean;
             };
             notifications?: {
                 unread_count?: number;
@@ -122,7 +124,10 @@ export default function AdminDashboardLayout({
               : adminPrimaryNavigation;
     const branding = brand(variant);
     const hasUnreadNotifications = (auth.notifications?.unread_count ?? 0) > 0;
-    const operationalNavigation = primaryNavigation.slice(1);
+    const operationalNavigation = [
+        ...primaryNavigation.slice(1),
+        ...(auth.can?.viewMonitoring ? [{ href: '/monitoring-layanan', icon: Activity, label: 'Monitoring Layanan' }] : []),
+    ];
     const managementNavigation: NavigationItem[] = [
         ...(auth.can?.manageUsers ? [{ href: '/users', icon: UserCog, label: 'Pengguna' }] : []),
         ...(auth.can?.manageStaff ? [{ href: '/staff', icon: Users, label: 'Pegawai' }] : []),

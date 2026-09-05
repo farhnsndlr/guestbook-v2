@@ -65,6 +65,7 @@ class HandleInertiaRequests extends Middleware
                     'managePositions' => $this->canManagePositions($user),
                     'manageServices' => $this->canManageServices($user),
                     'manageServiceHours' => $this->canManageServiceHours($user),
+                    'viewMonitoring' => $this->canViewMonitoring($user),
                 ],
                 'notifications' => $this->notificationData($user),
             ],
@@ -154,6 +155,19 @@ class HandleInertiaRequests extends Middleware
             return $user->hasRole(RoleName::ADMINISTRATOR->value)
                 || $user->hasRole(RoleName::FRONT_OFFICE->value)
                 || $user->can('update', ServiceHour::class);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function canViewMonitoring(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->can('monitoring.view');
         } catch (\Throwable) {
             return false;
         }

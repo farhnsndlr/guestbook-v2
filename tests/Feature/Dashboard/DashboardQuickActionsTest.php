@@ -38,6 +38,7 @@ test('dashboard exposes approve capability on staff own pending appointment', fu
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
+        'scheduled_at' => now(),
         'status' => 'Pending',
     ]);
 
@@ -63,6 +64,7 @@ test('dashboard does not expose reschedule capability for non-pending appointmen
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
+        'scheduled_at' => now(),
     ]);
 
     $this->actingAs($user)->get(route('dashboard'))
@@ -85,6 +87,7 @@ test('dashboard does not expose approve capability for non-pending appointment',
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $service->id,
+        'scheduled_at' => now(),
     ]);
 
     $this->actingAs($user)->get(route('dashboard'))

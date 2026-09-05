@@ -23,6 +23,8 @@ const dayKey = (year: number, month: number, day: number): string =>
 
 type Props = {
     feedbackByTeam?: FeedbackByTeam[] | null;
+    activeDate?: string;
+    onDateChange?: (date: string) => void;
 };
 
 function StatusPill({ event }: { event: CalendarEvent }) {
@@ -132,12 +134,12 @@ function DayPanel({ dateLabel, events }: { dateLabel: string; events: CalendarEv
  * desktop row and stack on smaller screens. Other roles receive no feedback
  * prop, so the calendar keeps the full row. Calendar behavior is unchanged.
  */
-export default function MeetingCalendar({ feedbackByTeam }: Props) {
+export default function MeetingCalendar({ feedbackByTeam, activeDate, onDateChange }: Props) {
     const [cursor, setCursor] = useState(() => {
-        const now = new Date();
-        return new Date(now.getFullYear(), now.getMonth(), 1);
+        const initial = activeDate ? new Date(`${activeDate}T00:00:00`) : new Date();
+        return new Date(initial.getFullYear(), initial.getMonth(), 1);
     });
-    const [selectedDate, setSelectedDate] = useState(() => dayKey(
+    const [selectedDate, setSelectedDate] = useState(() => activeDate ?? dayKey(
         new Date().getFullYear(),
         new Date().getMonth(),
         new Date().getDate(),
@@ -207,10 +209,16 @@ export default function MeetingCalendar({ feedbackByTeam }: Props) {
 
     const goToMonth = (offset: number) => setCursor(new Date(year, month + offset, 1));
 
+    const selectDate = (date: string) => {
+        setSelectedDate(date);
+        onDateChange?.(date);
+    };
+
     const goToday = () => {
         const now = new Date();
+        const today = dayKey(now.getFullYear(), now.getMonth(), now.getDate());
         setCursor(new Date(now.getFullYear(), now.getMonth(), 1));
-        setSelectedDate(dayKey(now.getFullYear(), now.getMonth(), now.getDate()));
+        selectDate(today);
     };
 
     const monthLabel = cursor.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
@@ -321,7 +329,7 @@ export default function MeetingCalendar({ feedbackByTeam }: Props) {
                                     <button
                                         key={cell.key}
                                         type="button"
-                                        onClick={() => setSelectedDate(cell.key)}
+                                        onClick={() => selectDate(cell.key)}
                                         aria-pressed={isSelected}
                                         aria-label={`${ariaDate}${count ? `, ${count} pertemuan` : ', tidak ada pertemuan'}`}
                                         className={cn(

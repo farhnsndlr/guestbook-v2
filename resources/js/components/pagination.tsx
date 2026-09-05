@@ -41,7 +41,7 @@ export function Pagination({
             )}
 
             <nav
-                className="inline-flex flex-wrap items-center gap-1"
+                className="flex max-w-full flex-wrap items-center justify-center gap-1"
                 aria-label="Navigasi halaman"
             >
                 {links.map((link, index) => {
@@ -55,7 +55,7 @@ export function Pagination({
                         return (
                             <span
                                 key={index}
-                                className="inline-flex min-w-[2rem] items-center justify-center rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground/40 neo-sunken"
+                                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-border bg-card px-2 text-xs text-muted-foreground/40 neo-sunken sm:min-h-0 sm:min-w-[2rem] sm:px-3 sm:py-1.5"
                                 dangerouslySetInnerHTML={{ __html: cleanLabel }}
                             />
                         );
@@ -67,7 +67,7 @@ export function Pagination({
                             href={link.url}
                             preserveScroll
                             preserveState
-                            className={`inline-flex min-w-[2rem] items-center justify-center rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                            className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg px-2 text-xs font-medium transition-all sm:min-h-0 sm:min-w-[2rem] sm:px-3 sm:py-1.5 ${
                                 link.active
                                     ? 'bg-primary text-primary-foreground neo-raised'
                                     : 'border border-border bg-card text-muted-foreground hover:text-primary hover:shadow-neo-subtle active:neo-recessed'

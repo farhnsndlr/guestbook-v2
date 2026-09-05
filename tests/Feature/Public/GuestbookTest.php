@@ -117,6 +117,7 @@ test('existing visitor is updated instead of duplicated on matching identity num
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Keperluan memperbarui data pengunjung.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -147,6 +148,7 @@ test('staff-service mismatch is rejected', function () {
         'jabatan' => 'Jabatan Test',
         'layanan_id' => $serviceB->id, // Staff does not provide serviceB
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi layanan.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -171,6 +173,7 @@ test('public guestbook validates required fields', function () {
         'jabatan' => 'Jabatan wajib diisi.',
         'layanan_id' => 'Layanan wajib dipilih.',
         'pegawai_id' => 'Pegawai yang dituju wajib dipilih.',
+        'catatan' => 'Keperluan wajib diisi.',
     ]);
 });
 
@@ -208,6 +211,7 @@ test('pdf assignment letter upload succeeds', function () {
         'jabatan' => 'Peneliti',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi penelitian.',
         'surat_tugas' => $file,
     ]);
 
@@ -266,6 +270,7 @@ test('walk-in registration after 16:00 is rejected', function () {
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi layanan.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -291,6 +296,7 @@ test('walk-in registration on friday saturday or sunday is rejected', function (
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi layanan.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -316,6 +322,7 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi layanan.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -338,6 +345,7 @@ test('walk-in guestbook preserves leading zero on NIK or NUPTK', function () {
         'jabatan' => 'Guru',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi data guru.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));

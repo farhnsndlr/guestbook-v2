@@ -9,6 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 type ServiceItem = {
     id: string;
@@ -189,6 +190,11 @@ export default function GuestbookCreate({
         }
         if (!data.pegawai_id) {
             newErrors.pegawai_id = 'Pegawai yang dituju wajib dipilih.';
+        }
+        if (!data.catatan.trim()) {
+            newErrors.catatan = 'Keperluan wajib diisi.';
+        } else if (data.catatan.length > 5000) {
+            newErrors.catatan = 'Keperluan maksimal 5000 karakter.';
         }
         if (!data.surat_tugas) {
             newErrors.surat_tugas = 'Surat tugas wajib diunggah.';
@@ -742,7 +748,7 @@ export default function GuestbookCreate({
                                 <span className="material-symbols-outlined text-xl">assignment</span>
                                 Keperluan Kunjungan
                             </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
                                 {/* Layanan (Dynamic from backend) */}
                                 <div className="flex flex-col">
                                     <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="layanan">
@@ -778,9 +784,30 @@ export default function GuestbookCreate({
 
                                 {/* Pegawai (Dynamic filtered by service) */}
                                 <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="pegawai">
-                                        Berkeinginan Bertemu <span className="text-[#ba1a1a]">*</span>
-                                    </label>
+                                    <div className="mb-2 flex items-center gap-1.5">
+                                        <label className="text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="pegawai">
+                                            Berkeinginan Bertemu <span className="text-[#ba1a1a]">*</span>
+                                        </label>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <button
+                                                    type="button"
+                                                    aria-label="Informasi pemilihan pegawai tujuan"
+                                                    className="inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-[#067ac1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00609b]/30"
+                                                >
+                                                    <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">info</span>
+                                                </button>
+                                            </TooltipTrigger>
+                                            <TooltipContent
+                                                side="bottom"
+                                                align="start"
+                                                collisionPadding={12}
+                                                className="max-w-[min(300px,calc(100vw-24px))] px-3 py-2 text-[12px] leading-relaxed"
+                                            >
+                                               Silakan konsultasikan terlebih dahulu dengan <i>Front Office </i>Ditdaya.
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </div>
                                     <select
                                         className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 disabled:cursor-not-allowed disabled:bg-[#e4e7eb]/60 disabled:opacity-60 disabled:shadow-none disabled:placeholder:text-[#404751]/40 ${
                                             mergedErrors.pegawai_id
@@ -855,10 +882,40 @@ export default function GuestbookCreate({
                                         Waktu real-time kedatangan (Layanan dibuka s.d. 16:00 WIB)
                                     </span>
                                 </div>
+
+                                <div className="flex flex-col lg:col-span-2">
+                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="catatan">
+                                        Keperluan <span className="text-[#ba1a1a]">*</span>
+                                    </label>
+                                    <textarea
+                                        className={`h-36 w-full resize-none overflow-y-auto bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg p-3 sm:p-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
+                                            mergedErrors.catatan
+                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
+                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
+                                        }`}
+                                        id="catatan"
+                                        name="catatan"
+                                        placeholder="Jelaskan keperluan kunjungan Anda..."
+                                        maxLength={5000}
+                                        value={data.catatan}
+                                        aria-invalid={Boolean(mergedErrors.catatan)}
+                                        aria-describedby={mergedErrors.catatan ? 'catatan-error' : undefined}
+                                        onChange={(e) => {
+                                            clearFieldError('catatan');
+                                            setData('catatan', e.target.value);
+                                        }}
+                                    />
+                                    {mergedErrors.catatan && (
+                                        <span id="catatan-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
+                                            <span className="material-symbols-outlined !text-sm">error</span>
+                                            {mergedErrors.catatan}
+                                        </span>
+                                    )}
+                                </div>
                             </div>
                         </div>
 
-                        {/* SECTION 4 & 5: DOKUMEN & CATATAN */}
+                        {/* SECTION 4: DOKUMEN */}
                         <div>
                             <h2 className="text-[18px] md:text-[20px] font-semibold text-[#00609b] mb-6 mt-8 flex items-center gap-2">
                                 <span className="material-symbols-outlined text-xl">attach_file</span>
@@ -912,37 +969,6 @@ export default function GuestbookCreate({
                                         <span id="surat_tugas-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
                                             <span className="material-symbols-outlined !text-sm">error</span>
                                             {mergedErrors.surat_tugas}
-                                        </span>
-                                    )}
-
-                                </div>
-
-                                <div className="flex flex-col mt-4">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="catatan">
-                                        Catatan Tambahan
-                                    </label>
-                                    <textarea
-                                        className={`w-full bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg p-3 sm:p-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.catatan
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="catatan"
-                                        name="catatan"
-                                        placeholder="Tambahkan catatan jika perlu..."
-                                        rows={4}
-                                        value={data.catatan}
-                                        aria-invalid={Boolean(mergedErrors.catatan)}
-                                        aria-describedby={mergedErrors.catatan ? 'catatan-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('catatan');
-                                            setData('catatan', e.target.value);
-                                        }}
-                                    />
-                                    {mergedErrors.catatan && (
-                                        <span id="catatan-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.catatan}
                                         </span>
                                     )}
                                 </div>

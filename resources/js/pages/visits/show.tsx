@@ -411,7 +411,7 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
                                 {visit.visitor_position && (
                                     <InfoItem label="Jabatan Pengunjung" value={visit.visitor_position} />
                                 )}
-                                <InfoItem label="Keterangan" value={visit.notes || '—'} />
+                                <InfoItem label="Keperluan" value={visit.notes || '—'} />
                             </div>
                         </section>
                     </div>

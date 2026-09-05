@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -92,6 +93,16 @@ class Staff extends Model
         return $this->belongsToMany(Service::class, 'staff_service', 'staff_id', 'service_id')
             ->using(StaffService::class)
             ->withTimestamps();
+    }
+
+    /**
+     * Get attendance records for this staff member.
+     *
+     * @return HasMany<StaffAttendance, $this>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(StaffAttendance::class);
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Http\Controllers\Public\GuestbookController;
 use App\Http\Controllers\Public\PublicFeedbackController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceHourController;
+use App\Http\Controllers\StaffAttendanceController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserManagementController;
@@ -58,6 +59,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('service-hours', [ServiceHourController::class, 'index'])->name('service-hours.index');
     Route::put('service-hours', [ServiceHourController::class, 'update'])->name('service-hours.update');
     Route::resource('staff', StaffController::class);
+    Route::resource('staff-attendances', StaffAttendanceController::class)
+        ->only(['index', 'store', 'update'])
+        ->parameters(['staff-attendances' => 'attendance']);
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);
     Route::get('janji-temu', [AppointmentController::class, 'createVisitor'])->name('appointments.visitor.create');

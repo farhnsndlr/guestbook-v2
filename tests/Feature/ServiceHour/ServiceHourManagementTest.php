@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Enums\StaffAttendanceStatus;
 use App\Models\Position;
 use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Services\RbacService;
 use Illuminate\Support\Carbon;
@@ -221,6 +223,7 @@ test('walk-in guestbook immediately reflects newly activated Friday schedule wit
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Pengunjung Hari Jumat',
@@ -233,6 +236,7 @@ test('walk-in guestbook immediately reflects newly activated Friday schedule wit
         'jabatan' => 'Auditor',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi layanan.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -255,6 +259,7 @@ test('walk-in guestbook immediately rejects deactivated day without code change'
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
         'nama_lengkap' => 'Pengunjung Hari Selasa',
@@ -267,6 +272,7 @@ test('walk-in guestbook immediately rejects deactivated day without code change'
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi layanan.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -280,6 +286,7 @@ test('walk-in guestbook rejects submission before open_time with clear Indonesia
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
         'nama_lengkap' => 'Pengunjung Pagi Buta',
@@ -292,6 +299,7 @@ test('walk-in guestbook rejects submission before open_time with clear Indonesia
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
         'pegawai_id' => $staff->id,
+        'catatan' => 'Konsultasi layanan.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));

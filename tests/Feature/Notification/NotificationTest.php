@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Enums\StaffAttendanceStatus;
 use App\Mail\NotificationMail;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -39,6 +41,7 @@ function assignableStaff(Service $service): Staff
 {
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     return $staff;
 }
@@ -487,6 +490,11 @@ test('kunjungan langsung publik membuat notifikasi in-app untuk Front Office dan
 
     // Freeze time during business hours so public guestbook is open
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
+    StaffAttendance::factory()->create([
+        'staff_id' => $targetStaff->id,
+        'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(),
+        'status' => StaffAttendanceStatus::Present,
+    ]);
 
     $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Citra Lestari',

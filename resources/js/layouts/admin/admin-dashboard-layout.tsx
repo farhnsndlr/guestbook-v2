@@ -5,6 +5,7 @@ import {
     CalendarDays,
     ClipboardCheck,
     Clock,
+    UserCheck,
     Layers,
     LayoutDashboard,
     LogOut,
@@ -47,6 +48,7 @@ const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
     { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
+    { href: '/staff-attendances', icon: UserCheck, label: 'Absensi Pegawai' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
@@ -55,6 +57,7 @@ const frontOfficePrimaryNavigation: NavigationItem[] = [
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
     { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
+    { href: '/staff-attendances', icon: UserCheck, label: 'Absensi Pegawai' },
 ];
 
 // Staff is an operational workspace: appointments and visits lead, the rest follow.

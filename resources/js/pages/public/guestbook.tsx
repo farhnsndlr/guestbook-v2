@@ -188,9 +188,6 @@ export default function GuestbookCreate({
         if (!data.layanan_id) {
             newErrors.layanan_id = 'Layanan wajib dipilih.';
         }
-        if (!data.pegawai_id) {
-            newErrors.pegawai_id = 'Pegawai yang dituju wajib dipilih.';
-        }
         if (!data.catatan.trim()) {
             newErrors.catatan = 'Keperluan wajib diisi.';
         } else if (data.catatan.length > 5000) {
@@ -786,7 +783,7 @@ export default function GuestbookCreate({
                                 <div className="flex flex-col">
                                     <div className="mb-2 flex items-center gap-1.5">
                                         <label className="text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="pegawai">
-                                            Berkeinginan Bertemu <span className="text-[#ba1a1a]">*</span>
+                                            Berkeinginan Bertemu <span className="text-[11px] font-normal tracking-normal text-[#404751]/70">(Opsional)</span>
                                         </label>
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -816,7 +813,7 @@ export default function GuestbookCreate({
                                         }`}
                                         id="pegawai"
                                         name="pegawai_id"
-                                        disabled={!data.layanan_id}
+                                        disabled={!data.layanan_id || filteredStaff.length === 0}
                                         value={data.pegawai_id}
                                         aria-invalid={Boolean(mergedErrors.pegawai_id)}
                                         aria-describedby={mergedErrors.pegawai_id ? 'pegawai_id-error' : undefined}
@@ -829,8 +826,8 @@ export default function GuestbookCreate({
                                             {data.layanan_id
                                                 ? filteredStaff.length > 0
                                                     ? '-- Pilih Pegawai --'
-                                                    : '-- Tidak ada pegawai untuk layanan ini --'
-                                                : 'Pilih layanan terlebih dahulu'}
+                                                    : '-- Belum ada pegawai tersedia --'
+                                                : 'Pilih layanan terlebih dahulu untuk melihat pegawai yang tersedia'}
                                         </option>
                                         {filteredStaff.map((st) => (
                                             <option key={st.id} value={st.id}>
@@ -838,6 +835,11 @@ export default function GuestbookCreate({
                                             </option>
                                         ))}
                                     </select>
+                                    {data.layanan_id && filteredStaff.length === 0 && (
+                                        <p className="mt-2 rounded-lg bg-[#00609b]/5 p-3 text-[12px] leading-relaxed text-[#404751]">
+                                            Saat ini belum ada pegawai yang tersedia untuk layanan yang Anda pilih. Anda tetap dapat melanjutkan kunjungan dan berkonsultasi dengan Front Office Ditdaya.
+                                        </p>
+                                    )}
                                     {mergedErrors.pegawai_id && (
                                         <span id="pegawai_id-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
                                             <span className="material-symbols-outlined !text-sm">error</span>

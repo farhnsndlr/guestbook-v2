@@ -7,9 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\StorePublicGuestbookRequest;
 use App\Models\Service;
 use App\Models\ServiceHour;
-use App\Models\Staff;
 use App\Services\NotificationService;
 use App\Services\PublicGuestbookService;
+use App\Services\StaffAttendanceService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,6 +19,7 @@ class GuestbookController extends Controller
     public function __construct(
         protected PublicGuestbookService $guestbookService,
         protected NotificationService $notificationService,
+        protected StaffAttendanceService $staffAttendanceService,
     ) {}
 
     /**
@@ -35,10 +36,7 @@ class GuestbookController extends Controller
             'services' => Service::active()
                 ->orderBy('name')
                 ->get(['id', 'code', 'name']),
-            'staff' => Staff::active()
-                ->with(['services:id,code,name'])
-                ->orderBy('name')
-                ->get(['id', 'name', 'email']),
+            'staff' => $this->staffAttendanceService->getAvailableStaff($nowWib),
             'identificationTypes' => IdentificationType::values(),
             'isClosed' => ! $check['is_open'],
             'closedReason' => $check['reason'],

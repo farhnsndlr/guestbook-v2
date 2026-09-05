@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\StaffAttendanceStatus;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
@@ -25,6 +27,7 @@ test('guest can access guestbook form without login', function () {
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->get(route('guestbook.create'));
 
@@ -41,6 +44,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Ahmad Dahlan',
@@ -98,6 +102,7 @@ test('existing visitor is updated instead of duplicated on matching identity num
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $existingVisitor = Visitor::factory()->create([
         'name' => 'Nama Lama',
@@ -136,6 +141,7 @@ test('staff-service mismatch is rejected', function () {
     $serviceB = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($serviceA->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
         'nama_lengkap' => 'Budi Santoso',
@@ -152,7 +158,7 @@ test('staff-service mismatch is rejected', function () {
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
-    $response->assertSessionHas('error', 'Pegawai tidak menangani layanan yang dipilih.');
+    $response->assertSessionHas('error', 'Pegawai yang dipilih saat ini tidak tersedia. Silakan pilih pegawai lain atau lanjutkan konsultasi melalui Front Office.');
 
     $this->assertDatabaseMissing('visits', [
         'institution_name' => 'Instansi Test',
@@ -172,9 +178,75 @@ test('public guestbook validates required fields', function () {
         'instansi' => 'Nama instansi wajib diisi.',
         'jabatan' => 'Jabatan wajib diisi.',
         'layanan_id' => 'Layanan wajib dipilih.',
-        'pegawai_id' => 'Pegawai yang dituju wajib dipilih.',
         'catatan' => 'Keperluan wajib diisi.',
     ]);
+});
+
+test('public guestbook only sends active present staff and validates availability on submit', function () {
+    $service = Service::factory()->create(['is_active' => true]);
+    $otherService = Service::factory()->create(['is_active' => true]);
+    $present = Staff::factory()->create(['is_active' => true]);
+    $absent = Staff::factory()->create(['is_active' => true]);
+    $unrecorded = Staff::factory()->create(['is_active' => true]);
+    $wrongService = Staff::factory()->create(['is_active' => true]);
+    $inactive = Staff::factory()->create(['is_active' => false]);
+    $present->services()->attach($service);
+    $absent->services()->attach($service);
+    $unrecorded->services()->attach($service);
+    $wrongService->services()->attach($otherService);
+    $inactive->services()->attach($service);
+
+    foreach ([[$present, StaffAttendanceStatus::Present], [$absent, StaffAttendanceStatus::Absent], [$wrongService, StaffAttendanceStatus::Present], [$inactive, StaffAttendanceStatus::Present]] as [$staff, $status]) {
+        StaffAttendance::factory()->create([
+            'staff_id' => $staff->id,
+            'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(),
+            'status' => $status,
+        ]);
+    }
+
+    $this->get(route('guestbook.create'))->assertInertia(fn (Assert $page) => $page
+        ->has('staff', 2)
+        ->where('staff', fn ($staff) => collect($staff)->pluck('id')->sort()->values()->all() === collect([$present->id, $wrongService->id])->sort()->values()->all())
+    );
+
+    foreach ([$absent, $unrecorded, $wrongService, $inactive] as $unavailable) {
+        $payload = [
+            'nama_lengkap' => 'Pengunjung Manipulasi',
+            'jenis_kelamin' => 'L',
+            'alamat' => 'Jl. Test',
+            'jenis_identitas' => 'NIK',
+            'nomor_identitas' => fake()->unique()->numerify('################'),
+            'telepon' => '081234567890',
+            'instansi' => 'Instansi',
+            'jabatan' => 'Staf',
+            'layanan_id' => $service->id,
+            'pegawai_id' => $unavailable->id,
+            'catatan' => 'Konsultasi layanan.',
+        ];
+
+        $this->post(route('guestbook.store'), $payload)
+            ->assertSessionHas('error', 'Pegawai yang dipilih saat ini tidak tersedia. Silakan pilih pegawai lain atau lanjutkan konsultasi melalui Front Office.');
+    }
+});
+
+test('walk-in can continue through front office without selecting staff', function () {
+    $service = Service::factory()->create(['is_active' => true]);
+
+    $this->post(route('guestbook.store'), [
+        'nama_lengkap' => 'Pengunjung Front Office',
+        'jenis_kelamin' => 'L',
+        'alamat' => 'Jl. Test',
+        'jenis_identitas' => 'NIK',
+        'nomor_identitas' => '3171012345675550',
+        'telepon' => '081234567890',
+        'instansi' => 'Instansi',
+        'jabatan' => 'Staf',
+        'layanan_id' => $service->id,
+        'pegawai_id' => null,
+        'catatan' => 'Konsultasi melalui Front Office.',
+    ])->assertSessionHas('success');
+
+    expect(Visit::query()->firstOrFail()->staff_id)->toBeNull();
 });
 
 test('invalid identity type is rejected', function () {
@@ -197,6 +269,7 @@ test('pdf assignment letter upload succeeds', function () {
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $file = UploadedFile::fake()->create('surat_tugas.pdf', 1024, 'application/pdf');
 
@@ -258,6 +331,7 @@ test('walk-in registration after 16:00 is rejected', function () {
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
         'nama_lengkap' => 'Tamu Terlambat',
@@ -284,6 +358,7 @@ test('walk-in registration on friday saturday or sunday is rejected', function (
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
         'nama_lengkap' => 'Tamu Hari Jumat',
@@ -310,6 +385,7 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Tamu Tepat Waktu',
@@ -333,6 +409,7 @@ test('walk-in guestbook preserves leading zero on NIK or NUPTK', function () {
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Pengunjung Nol Depan',

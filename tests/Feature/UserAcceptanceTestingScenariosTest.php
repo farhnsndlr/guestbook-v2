@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AppointmentStatus;
 use App\Enums\IdentificationType;
 use App\Enums\RoleName;
+use App\Enums\StaffAttendanceStatus;
 use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
@@ -13,6 +14,7 @@ use App\Models\Position;
 use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -128,6 +130,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'is_active' => true,
         ]);
         $this->staff1->services()->attach([$this->serviceAkreditasi->id, $this->serviceKelembagaan->id]);
+        StaffAttendance::factory()->create(['staff_id' => $this->staff1->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
         // 4. Akun & Profil Pegawai 2
         $this->staffUser2 = User::factory()->create([
@@ -144,6 +147,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'is_active' => true,
         ]);
         $this->staff2->services()->attach([$this->serviceAkreditasi->id]);
+        StaffAttendance::factory()->create(['staff_id' => $this->staff2->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
         // 5. Akun & Profil Pengunjung 1
         $this->visitorUser1 = User::factory()->create([
@@ -391,6 +395,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
     {
         // 1. Walk-in within active schedule (Tuesday 10:00 WIB)
         $this->travelTo(Carbon::parse('next Tuesday 10:00:00', 'Asia/Jakarta'));
+        StaffAttendance::factory()->create(['staff_id' => $this->staff1->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
         $resValid = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
             'nama_lengkap' => 'Budi Utomo, M.Sc',
             'jenis_kelamin' => 'L',
@@ -402,6 +407,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'jabatan' => 'Kaprodi Sistem Informasi',
             'layanan_id' => $this->serviceAkreditasi->id,
             'pegawai_id' => $this->staff1->id,
+            'catatan' => 'Konsultasi layanan.',
         ]);
         $resValid->assertRedirect(route('guestbook.create'));
         $resValid->assertSessionHas('success');
@@ -420,6 +426,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'jabatan' => 'Kaprodi',
             'layanan_id' => $this->serviceAkreditasi->id,
             'pegawai_id' => $this->staff1->id,
+            'catatan' => 'Konsultasi layanan.',
         ]);
         $resSunday->assertRedirect(route('guestbook.create'));
         $resSunday->assertSessionHas('error');

@@ -17,6 +17,7 @@ class PublicGuestbookService
 {
     public function __construct(
         protected AssignmentLetterService $letterService,
+        protected StaffAttendanceService $staffAttendanceService,
     ) {}
 
     /**
@@ -33,7 +34,7 @@ class PublicGuestbookService
      *     instansi: string,
      *     jabatan: string,
      *     layanan_id: string,
-     *     pegawai_id: string,
+     *     pegawai_id?: string|null,
      *     catatan?: string|null,
      * } $data
      *
@@ -47,14 +48,12 @@ class PublicGuestbookService
             throw new \InvalidArgumentException($check['reason'] ?? 'Layanan kunjungan langsung saat ini tidak tersedia.');
         }
 
-        // Validate staff handles the selected service
-        $staff = Staff::with('services')->findOrFail($data['pegawai_id']);
-        if (! $staff->is_active) {
-            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
-        }
+        if (! empty($data['pegawai_id'])) {
+            $staff = Staff::find($data['pegawai_id']);
 
-        if (! $staff->services()->where('service_id', $data['layanan_id'])->exists()) {
-            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+            if (! $staff || ! $this->staffAttendanceService->isAvailableForService($staff, $data['layanan_id'], $currentTime ?? now())) {
+                throw new \InvalidArgumentException('Pegawai yang dipilih saat ini tidak tersedia. Silakan pilih pegawai lain atau lanjutkan konsultasi melalui Front Office.');
+            }
         }
 
         return DB::transaction(function () use ($data, $letter) {
@@ -87,7 +86,7 @@ class PublicGuestbookService
             $visit = Visit::create([
                 'visitor_id' => $visitor->id,
                 'appointment_id' => null,
-                'staff_id' => $data['pegawai_id'],
+                'staff_id' => $data['pegawai_id'] ?? null,
                 'service_id' => $data['layanan_id'],
                 'visit_source' => VisitSource::WALK_IN->value,
                 'visit_status' => VisitStatus::CREATED->value,

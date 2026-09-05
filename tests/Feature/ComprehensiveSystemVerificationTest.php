@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AppointmentStatus;
 use App\Enums\IdentificationType;
 use App\Enums\RoleName;
+use App\Enums\StaffAttendanceStatus;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
 use App\Models\Feedback;
@@ -12,6 +13,7 @@ use App\Models\Position;
 use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -116,6 +118,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'is_active' => true,
         ]);
         $this->staffA->services()->attach($this->service->id);
+        StaffAttendance::factory()->create(['staff_id' => $this->staffA->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
         // 4. Staff User B & Staff Model
         $this->staffUserB = User::factory()->create([
@@ -132,6 +135,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'is_active' => true,
         ]);
         $this->staffB->services()->attach($this->service->id);
+        StaffAttendance::factory()->create(['staff_id' => $this->staffB->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
         // 5. Visitor User A & Visitor Model
         $this->visitorUserA = User::factory()->create([
@@ -344,6 +348,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
     {
         // Travel to Tuesday 08:30 WIB
         $this->travelTo(Carbon::parse('next Tuesday 08:30:00', 'Asia/Jakarta'));
+        StaffAttendance::factory()->create(['staff_id' => $this->staffA->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
         // 1. Visitor submits appointment on Wednesday 09:00 WIB
         $this->actingAs($this->visitorUserA);
@@ -453,6 +458,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'jabatan' => '',
             'layanan_id' => '',
             'pegawai_id' => '',
+            'catatan' => 'Konsultasi layanan.',
         ]);
         $res1->assertSessionHasErrors([
             'nama_lengkap',
@@ -464,7 +470,6 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'instansi',
             'jabatan',
             'layanan_id',
-            'pegawai_id',
         ]);
     }
 
@@ -483,6 +488,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
             'pegawai_id' => $this->staffA->id,
+            'catatan' => 'Konsultasi layanan.',
         ]);
         $resFriday->assertRedirect(route('guestbook.create'));
         $resFriday->assertSessionHas('error');
@@ -500,12 +506,14 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
             'pegawai_id' => $this->staffA->id,
+            'catatan' => 'Konsultasi layanan.',
         ]);
         $resEarly->assertRedirect(route('guestbook.create'));
         $resEarly->assertSessionHas('error');
 
         // 3. Monday within operational hours (10:00 WIB) -> Allowed
         $this->travelTo(Carbon::parse('next Monday 10:00:00', 'Asia/Jakarta'));
+        StaffAttendance::factory()->create(['staff_id' => $this->staffA->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
         $resValid = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
             'nama_lengkap' => 'Pengunjung Sah',
             'jenis_kelamin' => 'L',
@@ -517,6 +525,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
             'pegawai_id' => $this->staffA->id,
+            'catatan' => 'Konsultasi layanan.',
         ]);
         $resValid->assertRedirect(route('guestbook.create'));
         $resValid->assertSessionHas('success');

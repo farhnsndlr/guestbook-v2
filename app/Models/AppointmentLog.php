@@ -13,11 +13,15 @@ use Illuminate\Support\Carbon;
  * @property string $appointment_id
  * @property string $previous_status
  * @property string $new_status
+ * @property string|null $previous_staff_id
+ * @property string|null $new_staff_id
  * @property string|null $remarks
  * @property string|null $actor_type
  * @property string|null $actor_id
  * @property Carbon $created_at
  * @property-read Appointment $appointment
+ * @property-read Staff|null $previousStaff
+ * @property-read Staff|null $newStaff
  */
 class AppointmentLog extends Model
 {
@@ -46,6 +50,8 @@ class AppointmentLog extends Model
         'appointment_id',
         'previous_status',
         'new_status',
+        'previous_staff_id',
+        'new_staff_id',
         'remarks',
         'actor_type',
         'actor_id',
@@ -69,6 +75,16 @@ class AppointmentLog extends Model
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(Appointment::class, 'appointment_id', 'id');
+    }
+
+    public function previousStaff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'previous_staff_id')->withTrashed();
+    }
+
+    public function newStaff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'new_staff_id')->withTrashed();
     }
 
     /**

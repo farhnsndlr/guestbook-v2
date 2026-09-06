@@ -6,6 +6,8 @@ use App\Enums\AppointmentStatus;
 use App\Mail\NotificationMail;
 use App\Models\Appointment;
 use App\Models\AppointmentLog;
+use App\Models\Staff;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -147,6 +149,58 @@ class AppointmentWorkflowService
             }
 
             $lockedAppointment->update(['feedback_email_sent_at' => now()]);
+        });
+    }
+
+    public function dispose(Appointment $appointment, Staff $targetStaff, ?string $remarks, User $actor): void
+    {
+        if ($appointment->status !== 'Pending') {
+            throw new \InvalidArgumentException('Hanya janji temu yang menunggu verifikasi dapat didisposisikan.');
+        }
+
+        $actorStaff = $actor->staff;
+        if ($actorStaff === null || $actorStaff->id !== $appointment->staff_id) {
+            throw new \InvalidArgumentException('Anda tidak berhak mendisposisikan janji temu ini.');
+        }
+
+        DB::transaction(function () use ($appointment, $targetStaff, $remarks, $actor, $actorStaff) {
+            $lockedAppointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
+
+            if ($lockedAppointment->status !== 'Pending' || $lockedAppointment->staff_id !== $actorStaff->id) {
+                throw new \InvalidArgumentException('Janji temu tidak lagi dapat didisposisikan.');
+            }
+
+            $actorCanHandleService = $actorStaff->is_active
+                && $actorStaff->services()->whereKey($lockedAppointment->service_id)->exists();
+            $targetCanHandleService = $targetStaff->is_active
+                && ! $targetStaff->trashed()
+                && $targetStaff->id !== $actorStaff->id
+                && $targetStaff->services()->whereKey($lockedAppointment->service_id)->exists();
+
+            if (! $actorCanHandleService) {
+                throw new \InvalidArgumentException('Anda tidak terdaftar menangani layanan janji temu ini.');
+            }
+
+            if (! $targetCanHandleService) {
+                throw new \InvalidArgumentException('Pegawai tujuan tidak menangani layanan janji temu ini.');
+            }
+
+            $lockedAppointment->update([
+                'original_staff_id' => $lockedAppointment->original_staff_id ?? $actorStaff->id,
+                'staff_id' => $targetStaff->id,
+                'staff_reminder_sent_at' => null,
+            ]);
+
+            AppointmentLog::create([
+                'appointment_id' => $lockedAppointment->id,
+                'previous_status' => $lockedAppointment->status,
+                'new_status' => $lockedAppointment->status,
+                'previous_staff_id' => $actorStaff->id,
+                'new_staff_id' => $targetStaff->id,
+                'remarks' => $remarks,
+                'actor_type' => $actor::class,
+                'actor_id' => $actor->id,
+            ]);
         });
     }
 

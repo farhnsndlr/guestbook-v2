@@ -88,6 +88,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('appointments/{appointment}')->name('appointments.')->group(function () {
         Route::post('approve', [AppointmentController::class, 'approve'])->name('approve');
+        Route::post('dispose', [AppointmentController::class, 'dispose'])->name('dispose');
         Route::post('reject', [AppointmentController::class, 'reject'])->name('reject');
         Route::post('cancel', [AppointmentController::class, 'cancel'])->name('cancel');
         Route::post('reschedule', [AppointmentController::class, 'reschedule'])->name('reschedule');

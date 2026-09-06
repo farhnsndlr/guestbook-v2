@@ -6,6 +6,7 @@ import {
     CheckCircle,
     Download,
     FileText,
+    Forward,
     History,
     MoreVertical,
     Pencil,
@@ -22,6 +23,7 @@ import { AssignmentLetterPreview } from '@/components/assignment-letter-preview'
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -29,6 +31,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
@@ -40,6 +44,7 @@ type Props = {
     appointment: Appointment;
     transitions: {
         can_approve: boolean;
+        can_dispose: boolean;
         can_reject: boolean;
         can_cancel: boolean;
         can_reschedule: boolean;
@@ -48,6 +53,7 @@ type Props = {
         can_complete?: boolean;
     };
     can: { update: boolean; delete: boolean };
+    disposition_staff: Array<{ id: string; name: string }>;
     layout_variant: 'admin' | 'staff';
 };
 
@@ -97,12 +103,13 @@ function formatLogDate(iso: string) {
     );
 }
 
-export default function AppointmentShow({ appointment, transitions, can, layout_variant }: Props) {
+export default function AppointmentShow({ appointment, transitions, can, disposition_staff, layout_variant }: Props) {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [letterDeleteModalOpen, setLetterDeleteModalOpen] = useState(false);
     const [isLetterDeleting, setIsLetterDeleting] = useState(false);
     const [showRejectForm, setShowRejectForm] = useState(false);
+    const [dispositionOpen, setDispositionOpen] = useState(false);
     const [showRescheduleForm, setShowRescheduleForm] = useState(false);
 
     const [approveModalOpen, setApproveModalOpen] = useState(false);
@@ -117,8 +124,21 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
     const [isNoShowing, setIsNoShowing] = useState(false);
 
     const rejectForm = useForm({ reason: '' });
+    const dispositionForm = useForm({ target_staff_id: '', disposition_note: '' });
     const rescheduleForm = useForm({ scheduled_at: appointment.scheduled_at.slice(0, 16), remarks: '' });
     const letterForm = useForm({ letter: null as File | null });
+
+    const handleDisposition = (e: React.FormEvent) => {
+        e.preventDefault();
+        dispositionForm.post(`/appointments/${appointment.id}/dispose`, {
+            onSuccess: () => {
+                setDispositionOpen(false);
+                dispositionForm.reset();
+                toast.success('Janji temu berhasil didisposisikan.');
+            },
+            onError: () => toast.error('Gagal mendisposisikan janji temu.'),
+        });
+    };
 
     const handleApprove = () => {
         setIsApproving(true);
@@ -206,7 +226,7 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
     };
 
     const hasWorkflowActions = (
-        transitions.can_approve || transitions.can_reject || transitions.can_cancel ||
+        transitions.can_approve || transitions.can_dispose || transitions.can_reject || transitions.can_cancel ||
         transitions.can_reschedule || transitions.can_no_show || transitions.can_start ||
         transitions.can_complete
     );
@@ -297,6 +317,12 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                             {transitions.can_approve && (
                                 <button type="button" onClick={() => setApproveModalOpen(true)} className={btnPrimary}>
                                     Setujui
+                                </button>
+                            )}
+                            {transitions.can_dispose && (
+                                <button type="button" onClick={() => setDispositionOpen(true)} className={btnNeutral}>
+                                    <Forward className="h-4 w-4" />
+                                    Disposisi
                                 </button>
                             )}
                             {transitions.can_start && (
@@ -405,10 +431,17 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                         <SectionTitle icon={CalendarDays}>Informasi Janji Temu</SectionTitle>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <InfoItem label="Layanan" value={appointment.service?.name ?? '—'} primary />
-                            <InfoItem
-                                label="Pegawai"
-                                value={appointment.staff?.name ?? <span className="italic text-muted-foreground/70">Belum ditugaskan</span>}
-                            />
+                            {appointment.original_staff ? (
+                                <>
+                                    <InfoItem label="Pegawai Tujuan Awal" value={appointment.original_staff.name} />
+                                    <InfoItem label="Penanggung Jawab Saat Ini" value={appointment.staff?.name ?? '—'} />
+                                </>
+                            ) : (
+                                <InfoItem
+                                    label="Pegawai"
+                                    value={appointment.staff?.name ?? <span className="italic text-muted-foreground/70">Belum ditugaskan</span>}
+                                />
+                            )}
                             <InfoItem
                                 label="Jadwal"
                                 value={
@@ -567,13 +600,20 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                                         <p className="text-sm font-medium text-foreground">
                                             {log.actor?.name ?? 'Sistem'}
                                         </p>
-                                        <p className="mt-0.5 text-xs">
-                                            <span className={prevConfig.textColor}>{appointmentStatusLabel(log.previous_status)}</span>
-                                            <span className="mx-1.5 text-muted-foreground">→</span>
-                                            <span className={cn('font-medium', newConfig.textColor)}>
-                                                {appointmentStatusLabel(log.new_status)}
-                                            </span>
-                                        </p>
+                                        {log.previous_staff && log.new_staff ? (
+                                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                                Mendisposisikan dari <span className="font-medium text-foreground">{log.previous_staff.name}</span> kepada{' '}
+                                                <span className="font-medium text-foreground">{log.new_staff.name}</span>
+                                            </p>
+                                        ) : (
+                                            <p className="mt-0.5 text-xs">
+                                                <span className={prevConfig.textColor}>{appointmentStatusLabel(log.previous_status)}</span>
+                                                <span className="mx-1.5 text-muted-foreground">→</span>
+                                                <span className={cn('font-medium', newConfig.textColor)}>
+                                                    {appointmentStatusLabel(log.new_status)}
+                                                </span>
+                                            </p>
+                                        )}
                                         <p className="mt-0.5 text-xs text-muted-foreground">{formatLogDate(log.created_at)}</p>
                                         {log.remarks && (
                                             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -589,6 +629,40 @@ export default function AppointmentShow({ appointment, transitions, can, layout_
                     )}
                 </section>
             </div>
+
+            <Dialog open={dispositionOpen} onOpenChange={(open) => !dispositionForm.processing && setDispositionOpen(open)}>
+                <DialogContent>
+                    <form onSubmit={handleDisposition} className="space-y-5">
+                        <DialogHeader>
+                            <DialogTitle>Disposisikan Janji Temu</DialogTitle>
+                            <DialogDescription>Delegasikan penanganan janji temu ini kepada pegawai lain.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label>Pegawai Tujuan</Label>
+                                <Select value={dispositionForm.data.target_staff_id} onValueChange={(value) => dispositionForm.setData('target_staff_id', value)}>
+                                    <SelectTrigger className="min-h-11 w-full"><SelectValue placeholder="Pilih Pegawai" /></SelectTrigger>
+                                    <SelectContent>
+                                        {disposition_staff.map((staff) => <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                {dispositionForm.errors.target_staff_id && <p className="text-xs text-destructive">{dispositionForm.errors.target_staff_id}</p>}
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="disposition-note">Catatan Disposisi <span className="font-normal text-muted-foreground">(Opsional)</span></Label>
+                                <Textarea id="disposition-note" value={dispositionForm.data.disposition_note} onChange={(e) => dispositionForm.setData('disposition_note', e.target.value)} maxLength={1000} />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <button type="button" disabled={dispositionForm.processing} onClick={() => setDispositionOpen(false)} className={btnNeutral}>Batal</button>
+                            <button type="submit" disabled={dispositionForm.processing || !dispositionForm.data.target_staff_id} className={btnPrimary}>
+                                {dispositionForm.processing && <Spinner className="h-4 w-4" />}
+                                {dispositionForm.processing ? 'Memproses...' : 'Disposisikan'}
+                            </button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
 
             <ConfirmationDialog
                 open={deleteModalOpen}

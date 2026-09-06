@@ -129,6 +129,11 @@ class AppointmentPolicy
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
 
+    public function dispose(User $user, Appointment $appointment): bool
+    {
+        return $this->isStaffOwner($user, $appointment);
+    }
+
     /**
      * Appointment response workflow (approve/reject).
      *

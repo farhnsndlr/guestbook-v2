@@ -12,6 +12,10 @@ export type AppointmentLog = {
     id: string;
     previous_status: string;
     new_status: string;
+    previous_staff_id?: string | null;
+    new_staff_id?: string | null;
+    previous_staff?: Staff | null;
+    new_staff?: Staff | null;
     remarks: string | null;
     actor?: { name: string } | null;
     created_at: string;
@@ -21,6 +25,7 @@ export type Appointment = {
     id: string;
     visitor_id: string;
     staff_id: string;
+    original_staff_id?: string | null;
     service_id: string;
     scheduled_at: string;
     started_at?: string | null;
@@ -33,6 +38,7 @@ export type Appointment = {
     feedback_token?: string | null;
     visitor?: Visitor;
     staff?: Staff;
+    original_staff?: Staff | null;
     service?: Service;
     assignment_letter?: AssignmentLetter | null;
     logs?: AppointmentLog[];
@@ -41,6 +47,7 @@ export type Appointment = {
      */
     capabilities?: {
         can_approve?: boolean;
+        can_dispose?: boolean;
         can_reject?: boolean;
         can_reschedule?: boolean;
         can_start?: boolean;

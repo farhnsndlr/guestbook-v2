@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
  * @property string $id
  * @property string $visitor_id
  * @property string $staff_id
+ * @property string|null $original_staff_id
  * @property string $service_id
  * @property Carbon $scheduled_at
  * @property string|null $purpose
@@ -39,6 +40,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $deleted_at
  * @property-read Visitor $visitor
  * @property-read Staff $staff
+ * @property-read Staff|null $originalStaff
  * @property-read Service $service
  * @property-read Collection<int, AppointmentLog> $logs
  * @property-read AssignmentLetter|null $assignmentLetter
@@ -64,6 +66,7 @@ class Appointment extends Model
     protected $fillable = [
         'visitor_id',
         'staff_id',
+        'original_staff_id',
         'service_id',
         'scheduled_at',
         'started_at',
@@ -124,6 +127,11 @@ class Appointment extends Model
     public function staff(): BelongsTo
     {
         return $this->belongsTo(Staff::class, 'staff_id', 'id')->withTrashed();
+    }
+
+    public function originalStaff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'original_staff_id', 'id')->withTrashed();
     }
 
     /**

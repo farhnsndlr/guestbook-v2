@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
+use App\Http\Requests\Appointment\DisposeAppointmentRequest;
 use App\Http\Requests\Appointment\StoreAppointmentRequest;
 use App\Http\Requests\Appointment\UpdateAppointmentRequest;
 use App\Models\Appointment;
@@ -52,6 +53,7 @@ class AppointmentController extends Controller
 
             $filters['visitor_id'] = $user->visitor->id;
             $appointments = $this->appointmentService->list($filters, 10);
+            $appointments->getCollection()->each->makeHidden(['original_staff_id']);
 
             return Inertia::render('appointments/visitor/index', [
                 'appointments' => $appointments,
@@ -206,9 +208,16 @@ class AppointmentController extends Controller
     {
         $this->authorize('view', $appointment);
 
-        $appointment->load(['visitor', 'service', 'staff', 'assignmentLetter', 'logs.actor']);
-
         $user = $request->user();
+        $isRegisteredVisitor = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
+
+        if ($isRegisteredVisitor) {
+            $appointment->load(['service:id,code,name', 'staff:id,name', 'assignmentLetter']);
+            $appointment->makeHidden(['original_staff_id']);
+        } else {
+            $appointment->load(['visitor', 'service', 'staff', 'originalStaff', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
+        }
+
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $can = [
@@ -241,6 +250,7 @@ class AppointmentController extends Controller
 
         $transitions = [
             'can_approve' => $canReview && in_array($appointment->status, ['Pending'], true),
+            'can_dispose' => ($user?->can('dispose', $appointment) ?? false) && $appointment->status === 'Pending',
             'can_reject' => $canReview && in_array($appointment->status, ['Pending'], true),
             'can_cancel' => $canMutate && in_array($appointment->status, ['Pending', 'Approved'], true),
             'can_reschedule' => $canReschedule && in_array($appointment->status, ['Pending'], true),
@@ -250,12 +260,15 @@ class AppointmentController extends Controller
         ];
 
         // Registered Visitors get a visitor-specific detail page
-        $page = ($user && $user->hasRole('Registered Visitor'))
+        $page = $isRegisteredVisitor
             ? 'appointments/visitor/show'
             : 'appointments/show';
 
         return Inertia::render($page, [
             'appointment' => $appointment,
+            'disposition_staff' => $transitions['can_dispose']
+                ? $appointment->service->staff()->active()->whereKeyNot($user?->staff?->id)->orderBy('name')->get(['staff.id', 'staff.name'])
+                : [],
             'transitions' => $transitions,
             'can' => $can,
             'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
@@ -323,6 +336,26 @@ class AppointmentController extends Controller
         return redirect()
             ->route('appointments.index')
             ->with('success', 'Janji temu berhasil dihapus.');
+    }
+
+    public function dispose(DisposeAppointmentRequest $request, Appointment $appointment): RedirectResponse
+    {
+        abort_unless($request->user()->staff?->id === $appointment->staff_id, 403);
+
+        $targetStaff = Staff::active()->findOrFail($request->validated('target_staff_id'));
+
+        try {
+            $this->workflowService->dispose(
+                $appointment,
+                $targetStaff,
+                $request->validated('disposition_note'),
+                $request->user(),
+            );
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('appointments.index')->with('success', 'Janji temu berhasil didisposisikan.');
     }
 
     /**

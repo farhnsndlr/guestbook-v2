@@ -398,12 +398,7 @@ class DashboardService
             return null;
         }
 
-        $staffId = $user->staff()->value('id');
-        if ($staffId !== null) {
-            return $staffId;
-        }
-
-        return Staff::where('email', $user->email)->value('id');
+        return $user->staff()->value('id');
     }
 
     private function requiresStaffScope(User $user): bool

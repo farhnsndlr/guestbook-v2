@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, FileText, AlertCircle, CheckCircle, XCircle, Clock, Calendar, Pencil, MessageSquare, Star } from 'lucide-react';
 import { useState } from 'react';
+import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import type { Appointment } from '@/types';
@@ -244,7 +245,7 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                             <div>
                                 <h3 className="text-sm font-semibold text-muted-foreground/70 uppercase tracking-[0.05em] mb-3">Surat Tugas</h3>
                                 {letter ? (
-                                    <div className="flex items-center justify-between bg-card neo-sunken rounded-xl border border-border px-4 py-3">
+                                    <div className="flex flex-col gap-3 bg-card neo-sunken rounded-xl border border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="flex items-center gap-3 min-w-0">
                                             <FileText className="w-4 h-4 text-primary shrink-0" />
                                             <div className="text-sm text-muted-foreground truncate">
@@ -252,12 +253,19 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                                                 <span className="text-muted-foreground/60 ml-2 text-xs">{formatFileSize(letter.file_size)}</span>
                                             </div>
                                         </div>
-                                        <a
-                                            href={`/appointments/${appointment.id}/letter`}
-                                            className="shrink-0 ml-3 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
-                                        >
-                                            Lihat Surat Tugas
-                                        </a>
+                                        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                                            <AssignmentLetterPreview
+                                                previewUrl={`/appointments/${appointment.id}/letter/preview`}
+                                                downloadUrl={`/appointments/${appointment.id}/letter`}
+                                                triggerClassName="w-full sm:w-auto"
+                                            />
+                                            <a
+                                                href={`/appointments/${appointment.id}/letter`}
+                                                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto"
+                                            >
+                                                Download
+                                            </a>
+                                        </div>
                                     </div>
                                 ) : (
                                     <div className="bg-card neo-sunken rounded-xl border border-border p-4 text-center">

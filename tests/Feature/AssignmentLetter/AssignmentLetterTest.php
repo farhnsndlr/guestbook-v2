@@ -127,6 +127,47 @@ test('authorized user can delete an assignment letter', function () {
     Storage::disk('assignment-letters')->assertMissing($filePath);
 });
 
+test('appointment preview is inline while download stays attachment for same document', function () {
+    [$appointment] = letterSetup();
+    $user = letterAuthorizedUser();
+    Storage::disk('assignment-letters')->put('same-letter.pdf', 'same-pdf-content');
+    $appointment->assignmentLetter()->create([
+        'file_path' => 'same-letter.pdf',
+        'file_name' => 'same-letter.pdf',
+        'file_size' => 16,
+    ]);
+
+    $preview = $this->actingAs($user)->get(route('appointments.letter.preview', $appointment));
+    $download = $this->actingAs($user)->get(route('appointments.letter.download', $appointment));
+
+    $preview->assertOk()->assertHeader('content-type', 'application/pdf');
+    $download->assertOk()->assertHeader('content-type', 'application/pdf');
+    expect($preview->headers->get('content-disposition'))->toStartWith('inline;')
+        ->and($download->headers->get('content-disposition'))->toStartWith('attachment;')
+        ->and($preview->streamedContent())->toBe($download->streamedContent());
+});
+
+test('appointment preview uses view authorization and blocks identifier manipulation', function () {
+    [$ownAppointment] = letterSetup();
+    [$otherAppointment] = letterSetup();
+    $visitorUser = User::factory()->create();
+    $visitorUser->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $ownAppointment->visitor()->update(['user_id' => $visitorUser->id]);
+
+    foreach ([$ownAppointment, $otherAppointment] as $index => $appointment) {
+        $path = "appointment-{$index}.pdf";
+        Storage::disk('assignment-letters')->put($path, "content-{$index}");
+        $appointment->assignmentLetter()->create([
+            'file_path' => $path,
+            'file_name' => $path,
+            'file_size' => 9,
+        ]);
+    }
+
+    $this->actingAs($visitorUser)->get(route('appointments.letter.preview', $ownAppointment))->assertOk();
+    $this->actingAs($visitorUser)->get(route('appointments.letter.preview', $otherAppointment))->assertForbidden();
+});
+
 test('unauthenticated users cannot upload letters', function () {
     [$appointment] = letterSetup();
     $pdf = UploadedFile::fake()->create('surat.pdf', 256, 'application/pdf');
@@ -310,6 +351,36 @@ test('unassigned staff cannot download visit assignment letter', function () {
     ]);
 
     $this->actingAs($otherStaffUser)->get(route('visits.letter.download', $visit))->assertForbidden();
+});
+
+test('visit preview is inline and uses same authorization as download', function () {
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $assignedStaff = Staff::factory()->create(['is_active' => true]);
+    $assignedUser = User::factory()->create();
+    $assignedUser->assignRole(RoleName::STAFF->value);
+    $assignedStaff->update(['user_id' => $assignedUser->id]);
+    $otherStaff = Staff::factory()->create(['is_active' => true]);
+    $otherUser = User::factory()->create();
+    $otherUser->assignRole(RoleName::STAFF->value);
+    $otherStaff->update(['user_id' => $otherUser->id]);
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $assignedStaff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+    Storage::disk('assignment-letters')->put('visit-preview.pdf', 'visit-pdf');
+    $visit->assignmentLetter()->create([
+        'file_path' => 'visit-preview.pdf',
+        'file_name' => 'visit-preview.pdf',
+        'file_size' => 9,
+    ]);
+
+    $preview = $this->actingAs($assignedUser)->get(route('visits.letter.preview', $visit));
+    $preview->assertOk()->assertHeader('content-type', 'application/pdf');
+    expect($preview->headers->get('content-disposition'))->toStartWith('inline;');
+    $this->actingAs($otherUser)->get(route('visits.letter.preview', $visit))->assertForbidden();
 });
 
 test('unauthenticated user cannot download visit assignment letter', function () {

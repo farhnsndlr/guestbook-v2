@@ -245,6 +245,16 @@ class VisitController extends Controller
 
     public function downloadLetter(Request $request, Visit $visit): BinaryFileResponse|RedirectResponse
     {
+        return $this->letterResponse($visit, true);
+    }
+
+    public function previewLetter(Request $request, Visit $visit): BinaryFileResponse|RedirectResponse
+    {
+        return $this->letterResponse($visit, false);
+    }
+
+    private function letterResponse(Visit $visit, bool $download): BinaryFileResponse|RedirectResponse
+    {
         $this->authorize('view', $visit);
 
         $letter = $visit->assignmentLetter;
@@ -257,10 +267,10 @@ class VisitController extends Controller
             return redirect()->back()->with('error', 'File surat tugas tidak ditemukan.');
         }
 
-        return response()->download(
-            $disk->path($letter->file_path),
-            $letter->file_name
-        );
+        return response()->file($disk->path($letter->file_path), [
+            'Content-Disposition' => sprintf('%s; filename="%s"', $download ? 'attachment' : 'inline', str_replace('"', '', $letter->file_name)),
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function verify(Request $request, Visit $visit): RedirectResponse

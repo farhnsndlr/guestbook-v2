@@ -478,6 +478,16 @@ class AppointmentController extends Controller
      */
     public function downloadLetter(Request $request, Appointment $appointment): BinaryFileResponse|RedirectResponse
     {
+        return $this->letterResponse($appointment, true);
+    }
+
+    public function previewLetter(Request $request, Appointment $appointment): BinaryFileResponse|RedirectResponse
+    {
+        return $this->letterResponse($appointment, false);
+    }
+
+    private function letterResponse(Appointment $appointment, bool $download): BinaryFileResponse|RedirectResponse
+    {
         $this->authorize('view', $appointment);
 
         $letter = $appointment->assignmentLetter;
@@ -490,10 +500,10 @@ class AppointmentController extends Controller
             return redirect()->back()->with('error', 'File surat tugas tidak ditemukan.');
         }
 
-        return response()->download(
-            $disk->path($letter->file_path),
-            $letter->file_name
-        );
+        return response()->file($disk->path($letter->file_path), [
+            'Content-Disposition' => sprintf('%s; filename="%s"', $download ? 'attachment' : 'inline', str_replace('"', '', $letter->file_name)),
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     /**

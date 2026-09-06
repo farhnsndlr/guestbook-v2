@@ -76,6 +76,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('visits/{visit}')->name('visits.')->group(function () {
         Route::get('letter', [VisitController::class, 'downloadLetter'])->name('letter.download');
+        Route::get('letter/preview', [VisitController::class, 'previewLetter'])->name('letter.preview');
         Route::post('letter', [VisitController::class, 'uploadLetter'])->name('letter.upload');
         Route::delete('letter', [VisitController::class, 'deleteLetter'])->name('letter.delete');
         Route::post('verify', [VisitController::class, 'verify'])->name('verify');
@@ -94,6 +95,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('start', [AppointmentController::class, 'start'])->name('start');
         Route::post('complete', [AppointmentController::class, 'complete'])->name('complete');
         Route::get('letter', [AppointmentController::class, 'downloadLetter'])->name('letter.download');
+        Route::get('letter/preview', [AppointmentController::class, 'previewLetter'])->name('letter.preview');
         Route::post('letter', [AppointmentController::class, 'uploadLetter'])->name('letter.upload');
         Route::delete('letter', [AppointmentController::class, 'deleteLetter'])->name('letter.delete');
     });

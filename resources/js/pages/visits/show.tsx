@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -434,8 +435,13 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <a href={`/visits/${visit.id}/letter`} className={`${btnNeutral} h-9`}>
+                                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                                        <AssignmentLetterPreview
+                                            previewUrl={`/visits/${visit.id}/letter/preview`}
+                                            downloadUrl={`/visits/${visit.id}/letter`}
+                                            triggerClassName="w-full sm:w-auto"
+                                        />
+                                        <a href={`/visits/${visit.id}/letter`} className={`${btnNeutral} min-h-11 w-full sm:w-auto`}>
                                             <Download className="h-4 w-4" />
                                             Unduh
                                         </a>

@@ -193,19 +193,19 @@ class AppointmentPolicy
 
     /**
      * Complete the appointment meeting.
-     * Decision authority rests with the assigned Staff or Administrator.
      */
     public function complete(User $user, Appointment $appointment): bool
     {
+        if ($user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            return $appointment->visitor->user_id === $user->id;
+        }
+
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $appointment);
         }
 
-        if ($user->hasRole(RoleName::FRONT_OFFICE->value) || $user->hasRole('Registered Visitor')) {
-            return false;
-        }
-
         return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasRole(RoleName::FRONT_OFFICE->value)
             || $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
 

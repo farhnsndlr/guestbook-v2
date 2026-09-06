@@ -22,6 +22,7 @@ type Props = {
         can_cancel: boolean;
         can_reschedule: boolean;
         can_no_show: boolean;
+        can_complete: boolean;
     };
     can: {
         update: boolean;
@@ -63,8 +64,10 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
 
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
     const [cancelSuccess, setCancelSuccess] = useState(false);
+    const [completeModalOpen, setCompleteModalOpen] = useState(false);
 
     const { post: cancelPost, processing: cancelProcessing } = useForm();
+    const { post: completePost, processing: completeProcessing } = useForm();
 
     const formatDate = (iso: string) => {
         const d = new Date(iso);
@@ -99,6 +102,13 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
         });
     };
 
+    const handleComplete = () => {
+        completePost(`/appointments/${appointment.id}/complete`, {
+            preserveScroll: true,
+            onSuccess: () => setCompleteModalOpen(false),
+        });
+    };
+
     const status = appointment.status;
     const letter = appointment.assignment_letter;
 
@@ -114,6 +124,18 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                 description="Janji temu berhasil dibatalkan."
                 dismissOnly
                 dismissLabel="Kembali ke Janji Temu Saya"
+                icon={<CheckCircle className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />}
+            />
+
+            <VisitorConfirmModal
+                open={completeModalOpen}
+                onClose={() => !completeProcessing && setCompleteModalOpen(false)}
+                title="Selesaikan Pertemuan?"
+                description="Pastikan pertemuan Anda telah benar-benar selesai. Status janji temu akan diubah menjadi selesai."
+                confirmLabel="Ya, Selesaikan Pertemuan"
+                onConfirm={handleComplete}
+                processing={completeProcessing}
+                processingLabel="Menyelesaikan..."
                 icon={<CheckCircle className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.5} />}
             />
 
@@ -329,6 +351,21 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                             )}
 
                             <div className="flex flex-col gap-3">
+                                {transitions.can_complete && (
+                                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 neo-sunken">
+                                        <p className="text-sm font-bold text-foreground">Pertemuan Sedang Berlangsung</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">Tandai selesai setelah pertemuan Anda benar-benar berakhir.</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setCompleteModalOpen(true)}
+                                            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground neo-raised hover:bg-primary/90"
+                                        >
+                                            <CheckCircle className="h-4 w-4" />
+                                            Tandai Pertemuan Selesai
+                                        </button>
+                                    </div>
+                                )}
+
                                 {canEdit && (
                                     <Link
                                         href={`/appointments/${appointment.id}/edit`}

@@ -67,17 +67,18 @@ class AppointmentWorkflowService
      */
     public function complete(Appointment $appointment, ?string $remarks = null, mixed $actor = null): void
     {
-        $this->guardTransition($appointment, 'Completed');
-
         DB::transaction(function () use ($appointment, $remarks, $actor) {
-            $previous = $appointment->status;
-            $appointment->update([
+            $lockedAppointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
+            $this->guardTransition($lockedAppointment, 'Completed');
+
+            $previous = $lockedAppointment->status;
+            $lockedAppointment->update([
                 'status' => 'Completed',
                 'completed_at' => now(),
             ]);
-            $appointment->ensureFeedbackToken();
+            $lockedAppointment->ensureFeedbackToken();
 
-            $this->log($appointment, $previous, 'Completed', $remarks, $actor);
+            $this->log($lockedAppointment, $previous, 'Completed', $remarks, $actor);
         });
 
         // Immediately send feedback email to visitor

@@ -389,7 +389,7 @@ test('visitor cannot start or complete appointment', function () {
         ->assertForbidden();
 });
 
-test('front office cannot start or complete appointment', function () {
+test('front office cannot start but can complete appointment', function () {
     [$appointment] = workflowSetup();
     $appointment->update(['status' => 'Approved']);
 
@@ -401,7 +401,8 @@ test('front office cannot start or complete appointment', function () {
     $appointment->update(['status' => 'In Progress']);
 
     $this->actingAs($fo)->post(route('appointments.complete', $appointment))
-        ->assertForbidden();
+        ->assertSessionHas('success');
+    expect($appointment->fresh()->status)->toBe('Completed');
 });
 
 test('unassigned staff cannot start or complete another staff appointment', function () {

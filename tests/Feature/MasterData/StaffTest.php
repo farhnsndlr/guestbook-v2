@@ -1,11 +1,15 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Models\Appointment;
 use App\Models\Position;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
+use App\Models\Visitor;
 use App\Services\RbacService;
+use App\Services\StaffService as StaffManagementService;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -175,6 +179,98 @@ test('administrator can update an existing staff record', function () {
     expect($staff->position_id)->toBe($position2->id);
     expect($staff->phone)->toBe('08111111111');
     expect($staff->is_active)->toBeFalse();
+});
+
+test('updating linked staff name synchronizes user and active appointment presentations without changing identity', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $position = Position::factory()->create();
+    $service = Service::factory()->create();
+    $user = User::factory()->create(['name' => 'Nama Lama']);
+    $user->assignRole(RoleName::STAFF->value);
+    $staff = Staff::factory()->create([
+        'position_id' => $position->id,
+        'user_id' => $user->id,
+        'name' => 'Nama Lama',
+    ]);
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => Visitor::factory(),
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+    ]);
+    $originalRoleNames = $user->getRoleNames()->all();
+
+    $this->actingAs($admin)->put(route('staff.update', $staff), [
+        'position_id' => $position->id,
+        'name' => 'Nama Baru',
+        'email' => $staff->email,
+        'is_active' => true,
+        'user_id' => $admin->id,
+        'role_id' => 999,
+        'permission' => 'users.manage',
+    ])->assertRedirect(route('staff.index'));
+
+    expect($staff->fresh()->name)->toBe('Nama Baru')
+        ->and($staff->fresh()->user_id)->toBe($user->id)
+        ->and($user->fresh()->name)->toBe('Nama Baru')
+        ->and($user->getRoleNames()->all())->toBe($originalRoleNames)
+        ->and($appointment->fresh()->staff_id)->toBe($staff->id)
+        ->and($appointment->fresh()->staff->name)->toBe('Nama Baru');
+
+    $this->actingAs($admin)->get(route('staff.index', ['search' => 'Nama Baru']))->assertInertia(fn (Assert $page) => $page
+        ->has('staff.data', 1)
+        ->where('staff.data.0.name', 'Nama Baru'));
+
+    $this->actingAs($admin)->get(route('users.index', ['search' => 'Nama Baru']))->assertInertia(fn (Assert $page) => $page
+        ->has('users.data', 1)
+        ->where('users.data.0.name', 'Nama Baru'));
+});
+
+test('linked user update failure rolls back staff changes', function () {
+    $position = Position::factory()->create();
+    $user = User::factory()->create(['name' => 'Nama Lama']);
+    $staff = Staff::factory()->create([
+        'position_id' => $position->id,
+        'user_id' => $user->id,
+        'name' => 'Nama Lama',
+    ]);
+    $event = 'eloquent.updating: '.User::class;
+
+    Event::listen($event, fn () => throw new RuntimeException('Simulated user update failure'));
+
+    try {
+        expect(fn () => app(StaffManagementService::class)->update($staff, [
+            'name' => 'Nama Baru',
+        ]))->toThrow(RuntimeException::class, 'Simulated user update failure');
+    } finally {
+        Event::forget($event);
+    }
+
+    expect($staff->fresh()->name)->toBe('Nama Lama')
+        ->and($user->fresh()->name)->toBe('Nama Lama');
+});
+
+test('updating unlinked staff name does not alter user accounts', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    $unrelatedUser = User::factory()->create(['name' => 'Nama Akun']);
+    $position = Position::factory()->create();
+    $staff = Staff::factory()->create([
+        'position_id' => $position->id,
+        'user_id' => null,
+        'name' => 'Nama Lama',
+    ]);
+
+    $this->actingAs($admin)->put(route('staff.update', $staff), [
+        'position_id' => $position->id,
+        'name' => 'Nama Baru',
+        'email' => $staff->email,
+        'is_active' => true,
+    ])->assertRedirect(route('staff.index'));
+
+    expect($staff->fresh()->name)->toBe('Nama Baru')
+        ->and($unrelatedUser->fresh()->name)->toBe('Nama Akun');
 });
 
 test('staff detail page shows position relationship', function () {

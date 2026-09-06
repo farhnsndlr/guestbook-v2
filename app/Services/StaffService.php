@@ -110,6 +110,10 @@ class StaffService
                 'is_active' => $data['is_active'] ?? $staff->is_active,
             ]);
 
+            if ($staff->wasChanged('name')) {
+                $staff->user?->update(['name' => $staff->name]);
+            }
+
             if (array_key_exists('services', $data)) {
                 $staff->services()->sync($data['services'] ?? []);
             }

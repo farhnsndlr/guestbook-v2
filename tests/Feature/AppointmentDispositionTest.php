@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\AppointmentWorkflowService;
 use App\Services\RbacService;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => app(RbacService::class)->syncRolesAndPermissions());
@@ -41,6 +43,7 @@ function assignDispositionService(Staff $staff, Appointment $appointment): void
 }
 
 test('current staff can dispose pending appointment with complete audit trail', function () {
+    Mail::fake();
     [$userA, $staffA] = dispositionStaff('Pegawai A');
     [, $staffB] = dispositionStaff('Pegawai B');
     $appointment = dispositionAppointment($staffA);
@@ -63,6 +66,11 @@ test('current staff can dispose pending appointment with complete audit trail', 
         ->and($log->new_staff_id)->toBe($staffB->id)
         ->and($log->actor_id)->toBe($userA->id)
         ->and($log->remarks)->toBe('Mohon ditangani.');
+
+    $notification = DatabaseNotification::query()->where('notifiable_id', $staffB->user_id)->first();
+    expect($notification)->not->toBeNull()
+        ->and($notification->type)->toBe('appointment.disposed')
+        ->and(DatabaseNotification::query()->where('notifiable_id', $userA->id)->count())->toBe(0);
 });
 
 test('ownership moves strictly to recipient across detail and dashboard', function () {

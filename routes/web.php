@@ -51,6 +51,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('monitoring-layanan/export', [ServiceMonitoringController::class, 'export'])->name('service-monitoring.export');
     Route::get('monitoring-layanan/{service}', [ServiceMonitoringController::class, 'show'])->name('service-monitoring.show');
 
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
 

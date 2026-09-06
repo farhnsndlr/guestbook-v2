@@ -175,7 +175,7 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Unread notification data for the layout and dashboard badges. Only
+     * Recent notification data for the navigation center. Only
      * internal staff receive these; Registered Visitors never see internal
      * notifications, and a Staff user without a linked profile has none.
      */
@@ -185,18 +185,19 @@ class HandleInertiaRequests extends Middleware
             return ['unread_count' => 0, 'items' => []];
         }
 
-        $unread = $user->unreadNotifications()->limit(10)->get();
+        $notifications = $user->notifications()->latest()->limit(10)->get();
 
         return [
             'unread_count' => $user->unreadNotifications()->count(),
-            'items' => $unread->map(function (DatabaseNotification $notification) {
+            'items' => $notifications->map(function (DatabaseNotification $notification) {
                 return [
                     'id' => $notification->id,
                     'title' => $notification->data['title'] ?? 'Notifikasi',
                     'message' => $notification->data['message'] ?? '',
-                    'url' => $notification->data['url'] ?? null,
                     'type' => $notification->type,
                     'created_at' => $notification->created_at,
+                    'created_at_human' => $notification->created_at?->diffForHumans(),
+                    'read_at' => $notification->read_at,
                     'read_url' => route('notifications.read', $notification),
                 ];
             })->values(),

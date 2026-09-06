@@ -112,6 +112,7 @@ test('success data uses front office guidance when no staff is selected', functi
         'jenis_identitas' => 'NIK',
         'nomor_identitas' => '3171012345670099',
         'telepon' => '081234567899',
+        'email' => 'tamu@example.com',
         'instansi' => 'Instansi',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
@@ -145,6 +146,7 @@ test('existing visitor is updated instead of duplicated on matching identity num
         'jenis_identitas' => 'NIK',
         'nomor_identitas' => '3171012345670001',
         'telepon' => '0822222222',
+        'email' => 'tamu@example.com',
         'instansi' => 'Instansi Baru',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
@@ -177,6 +179,7 @@ test('staff-service mismatch is rejected', function () {
         'jenis_identitas' => 'NIK',
         'nomor_identitas' => '3171012345670099',
         'telepon' => '081234567890',
+        'email' => 'tamu@example.com',
         'instansi' => 'Instansi Test',
         'jabatan' => 'Jabatan Test',
         'layanan_id' => $serviceB->id, // Staff does not provide serviceB
@@ -202,6 +205,7 @@ test('public guestbook validates required fields', function () {
         'jenis_identitas' => 'Jenis identitas wajib dipilih.',
         'nomor_identitas' => 'Nomor identitas wajib diisi.',
         'telepon' => 'Nomor telepon wajib diisi.',
+        'email' => 'Alamat email wajib diisi.',
         'instansi' => 'Nama instansi wajib diisi.',
         'jabatan' => 'Jabatan wajib diisi.',
         'layanan_id' => 'Layanan wajib dipilih.',
@@ -244,6 +248,7 @@ test('public guestbook only sends active present staff and validates availabilit
             'jenis_identitas' => 'NIK',
             'nomor_identitas' => fake()->unique()->numerify('################'),
             'telepon' => '081234567890',
+            'email' => 'tamu@example.com',
             'instansi' => 'Instansi',
             'jabatan' => 'Staf',
             'layanan_id' => $service->id,
@@ -266,6 +271,7 @@ test('walk-in can continue through front office without selecting staff', functi
         'jenis_identitas' => 'NIK',
         'nomor_identitas' => '3171012345675550',
         'telepon' => '081234567890',
+        'email' => 'tamu@example.com',
         'instansi' => 'Instansi',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
@@ -289,7 +295,9 @@ test('invalid email is rejected', function () {
         'email' => 'bukan-email',
     ]);
 
-    $response->assertSessionHasErrors('email');
+    $response->assertSessionHasErrors([
+        'email' => 'Format alamat email tidak valid.',
+    ]);
 });
 
 test('pdf assignment letter upload succeeds', function () {
@@ -307,6 +315,7 @@ test('pdf assignment letter upload succeeds', function () {
         'jenis_identitas' => 'NIK',
         'nomor_identitas' => '3171012345670005',
         'telepon' => '081299998888',
+        'email' => 'tamu@example.com',
         'instansi' => 'Institut Teknologi Bandung',
         'jabatan' => 'Peneliti',
         'layanan_id' => $service->id,
@@ -367,6 +376,7 @@ test('walk-in registration after 16:00 is rejected', function () {
         'jenis_identitas' => 'NIK',
         'nomor_identitas' => '3171012345679999',
         'telepon' => '081234567899',
+        'email' => 'tamu@example.com',
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
@@ -394,6 +404,7 @@ test('walk-in registration on friday saturday or sunday is rejected', function (
         'jenis_identitas' => 'NIK',
         'nomor_identitas' => '3171012345679988',
         'telepon' => '081234567888',
+        'email' => 'tamu@example.com',
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
@@ -421,6 +432,7 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
         'jenis_identitas' => 'NIK',
         'nomor_identitas' => '3171012345677777',
         'telepon' => '081234567777',
+        'email' => 'tamu@example.com',
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
@@ -445,6 +457,7 @@ test('walk-in guestbook preserves leading zero on NIK or NUPTK', function () {
         'jenis_identitas' => 'NUPTK',
         'nomor_identitas' => '0123456789012345',
         'telepon' => '081234560000',
+        'email' => 'tamu@example.com',
         'instansi' => 'Kemdikbud',
         'jabatan' => 'Guru',
         'layanan_id' => $service->id,

@@ -193,6 +193,41 @@ test('user tidak dapat mark as read notifikasi user lain', function () {
     expect($notification->fresh()->read_at)->toBeNull();
 });
 
+test('membuka notification center tidak menandai notifikasi sebagai dibaca', function () {
+    $targetUser = staffAccount('Staff Tujuan');
+    $notification = DatabaseNotification::forceCreate([
+        'id' => (string) Str::uuid(),
+        'type' => 'appointment.created',
+        'notifiable_type' => User::class,
+        'notifiable_id' => $targetUser->id,
+        'data' => json_encode(['title' => 'Janji Temu Baru', 'message' => '', 'url' => '/dashboard']),
+    ]);
+
+    $this->actingAs($targetUser)->get(route('dashboard'))->assertOk();
+
+    expect($notification->fresh()->read_at)->toBeNull();
+});
+
+test('mark all as read hanya mengubah notifikasi milik user aktif', function () {
+    $owner = staffAccount('Pemilik');
+    $otherUser = staffAccount('User Lain');
+    $base = [
+        'type' => 'appointment.created',
+        'notifiable_type' => User::class,
+        'data' => json_encode(['title' => 'Janji Temu Baru', 'message' => '', 'url' => '/dashboard']),
+    ];
+
+    $ownedNotification = DatabaseNotification::forceCreate(['id' => (string) Str::uuid(), 'notifiable_id' => $owner->id, ...$base]);
+    $otherNotification = DatabaseNotification::forceCreate(['id' => (string) Str::uuid(), 'notifiable_id' => $otherUser->id, ...$base]);
+
+    $this->actingAs($owner)
+        ->post(route('notifications.read-all'))
+        ->assertRedirect();
+
+    expect($ownedNotification->fresh()->read_at)->not->toBeNull()
+        ->and($otherNotification->fresh()->read_at)->toBeNull();
+});
+
 test('unread count akurat setelah beberapa notifikasi dibaca', function () {
     $targetUser = staffAccount('Staff Tujuan');
     $base = [

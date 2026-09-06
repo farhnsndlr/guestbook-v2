@@ -3,7 +3,6 @@ import {
     AlertCircle,
     AlertTriangle,
     ArrowRight,
-    Bell,
     CalendarDays,
     CheckCheck,
     CheckCircle,
@@ -34,7 +33,7 @@ import { verify as verifyVisit } from '@/routes/visits';
 import { index as appointmentsIndex } from '@/routes/appointments';
 import { index as feedbackIndex, show as showFeedback } from '@/routes/feedback';
 import { create as createVisit, index as visitsIndex } from '@/routes/visits';
-import type { Appointment, Auth, Feedback, FeedbackByTeam, NotificationItem, Visit } from '@/types';
+import type { Appointment, Auth, Feedback, FeedbackByTeam, Visit } from '@/types';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -183,50 +182,6 @@ function OpStatusItem({ accent, icon: Icon, label, value }: OpStatusProps) {
                 <Icon className={cn('h-3.5 w-3.5', colors.icon)} />
             </span>
         </div>
-    );
-}
-
-function NotificationCard({ items, unreadCount }: { items: NotificationItem[]; unreadCount: number }) {
-    if (items.length === 0) {
-        return (
-            <SectionCard title="Notifikasi" icon={Bell}>
-                <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 py-3 text-center neo-sunken">
-                    <Bell className="h-4 w-4 shrink-0 text-muted-foreground/40" />
-                    <p className="text-xs text-muted-foreground">
-                        Tidak Ada Notifikasi
-                    </p>
-                </div>
-            </SectionCard>
-        );
-    }
-
-    const openNotification = (item: NotificationItem) => {
-        router.post(item.read_url);
-    };
-
-    return (
-        <SectionCard title="Notifikasi" icon={Bell} unreadCount={unreadCount}>
-            <ul className="max-h-64 space-y-2 overflow-y-auto overscroll-contain pr-1">
-                {items.map((item) => (
-                    <li key={item.id}>
-                        <button
-                            type="button"
-                            onClick={() => openNotification(item)}
-                            className="flex w-full items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-[background-color,border-color,opacity] duration-150 hover:bg-primary/5 hover:border-primary/20 active:opacity-80"
-                        >
-                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-medium text-foreground">{item.title}</span>
-                                <span className="mt-0.5 line-clamp-1 block text-xs text-muted-foreground">{item.message}</span>
-                            </span>
-                            <span className="shrink-0 text-xs text-muted-foreground/70">
-                                {item.created_at ? formatShortDate(item.created_at) : ''}
-                            </span>
-                        </button>
-                    </li>
-                ))}
-            </ul>
-        </SectionCard>
     );
 }
 
@@ -809,9 +764,6 @@ export default function Dashboard({
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
 
-    const notificationItems = auth.notifications?.items ?? [];
-    const notificationCount = auth.notifications?.unread_count ?? 0;
-
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits },
         { ...kpiCards[1], value: summary.total_appointments },
@@ -917,13 +869,11 @@ export default function Dashboard({
                                 </div>
                             ) : null}
                             <div><p className="mb-2 text-xs font-semibold">Status Operasional</p><div className="space-y-2">{opMetrics.map((metric) => <OpStatusItem key={metric.label} {...metric} />)}</div><p className="mt-2 text-[11px] text-muted-foreground">Menunggu {summary.waiting} • Ditolak {summary.rejected}</p></div>
-                            {notificationItems.length > 0 ? <NotificationCard items={notificationItems} unreadCount={notificationCount} /> : null}
                         </aside>
                     </section>
                 ) : (
                     <>
                         <section className="rounded-xl border border-border bg-card p-3 neo-sunken"><div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">{opMetrics.map((metric) => <OpStatusItem key={metric.label} {...metric} />)}</div></section>
-                        {notificationItems.length > 0 ? <NotificationCard items={notificationItems} unreadCount={notificationCount} /> : null}
                         {layout_variant === 'staff' ? <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2"><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} stacked /></div> : <><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} /></>}
                         {layout_variant !== 'front_office' && <SectionCard title="Feedback Terbaru" action={<Link href={feedbackIndex().url} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">Lihat<ArrowRight className="h-3 w-3" /></Link>}>{latestFeedback.length === 0 ? <EmptyState title="Belum Ada Feedback" icon={MessageSquare} /> : <div className="space-y-2">{latestFeedback.map((feedback) => <Link key={feedback.id} href={showFeedback({ feedback: feedback.id }).url} className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{feedback.visit?.visitor?.name ?? '-'}</p><p className="line-clamp-1 text-xs text-muted-foreground">{feedback.comment || 'Tanpa komentar'}</p></div><span className="text-xs text-muted-foreground">{feedback.rating}/5</span></Link>)}</div>}</SectionCard>}
                     </>

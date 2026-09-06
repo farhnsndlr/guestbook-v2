@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import React, { useId, useMemo, useRef, useState } from 'react';
+import { CircleCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import {
     Dialog,
@@ -9,7 +10,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 type ServiceItem = {
     id: string;
@@ -185,7 +185,9 @@ export default function GuestbookCreate({
         } else if (/[^0-9]/.test(data.telepon)) {
             newErrors.telepon = 'Nomor telepon hanya boleh berisi angka (0–9).';
         }
-        if (data.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+        if (!data.email.trim()) {
+            newErrors.email = 'Alamat email wajib diisi.';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
             newErrors.email = 'Format alamat email tidak valid.';
         }
         if (!data.instansi.trim()) {
@@ -297,7 +299,7 @@ export default function GuestbookCreate({
                 <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-6 sm:px-6">
                     <section className="w-full rounded-2xl border border-white/40 bg-[#f8f9ff] p-5 text-center neo-raised sm:p-8">
                         <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 neo-raised">
-                            <span className="material-symbols-outlined !text-3xl" aria-hidden="true">check_circle</span>
+                            <CircleCheck className="size-8" aria-hidden="true" />
                         </div>
                         <h1 className="mt-5 text-xl font-bold text-[#00609b] sm:text-2xl">Kunjungan Berhasil Dicatat</h1>
                         <p className="mt-2 text-sm leading-relaxed text-[#404751]">Terima kasih, kunjungan Anda telah berhasil terdaftar.</p>
@@ -640,7 +642,7 @@ export default function GuestbookCreate({
                                 {/* Email */}
                                 <div className="flex flex-col">
                                     <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="email">
-                                        Alamat Email
+                                        Alamat Email <span className="text-[#ba1a1a]">*</span>
                                     </label>
                                     <input
                                         className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
@@ -651,6 +653,9 @@ export default function GuestbookCreate({
                                         id="email"
                                         name="email"
                                         type="email"
+                                        inputMode="email"
+                                        autoComplete="email"
+                                        required
                                         placeholder="nama@email.com"
                                         value={data.email}
                                         aria-invalid={Boolean(mergedErrors.email)}
@@ -825,31 +830,22 @@ export default function GuestbookCreate({
                                 </div>
 
                                 {/* Pegawai (Dynamic filtered by service) */}
-                                <div className="flex flex-col">
-                                    <div className="mb-2 flex items-center gap-1.5">
-                                        <label className="text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="pegawai">
-                                            Berkeinginan Bertemu <span className="text-[11px] font-normal tracking-normal text-[#404751]/70">(Opsional)</span>
-                                        </label>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <button
-                                                    type="button"
-                                                    aria-label="Informasi pemilihan pegawai tujuan"
-                                                    className="inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-[#067ac1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00609b]/30"
-                                                >
-                                                    <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">info</span>
-                                                </button>
-                                            </TooltipTrigger>
-                                            <TooltipContent
-                                                side="bottom"
-                                                align="start"
-                                                collisionPadding={12}
-                                                className="max-w-[min(300px,calc(100vw-24px))] px-3 py-2 text-[12px] leading-relaxed"
-                                            >
-                                               Silakan konsultasikan terlebih dahulu dengan <i>Front Office </i>Ditdaya.
-                                            </TooltipContent>
-                                        </Tooltip>
+                                <div className="flex min-w-0 flex-col">
+                                    <div className="mb-3 rounded-xl border border-amber-200/80 bg-amber-50/90 p-3 text-amber-950">
+                                        <p className="text-[13px] font-bold">Kunjungan Langsung bukan Janji Temu</p>
+                                        <p className="mt-1 break-words text-[12px] leading-relaxed">
+                                            Jika Anda ingin bertemu pegawai atau membuat janji temu, konsultasikan prosedurnya dengan Front Office Ditdaya.
+                                        </p>
+                                        <Link
+                                            href="/janji-temu"
+                                            className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-center text-[13px] font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 sm:w-auto"
+                                        >
+                                            Buka Informasi Janji Temu
+                                        </Link>
                                     </div>
+                                    <label className="mb-2 text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="pegawai">
+                                        Pegawai Tujuan (jika sudah diarahkan Front Office)
+                                    </label>
                                     <select
                                         className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 disabled:cursor-not-allowed disabled:bg-[#e4e7eb]/60 disabled:opacity-60 disabled:shadow-none disabled:placeholder:text-[#404751]/40 ${
                                             mergedErrors.pegawai_id

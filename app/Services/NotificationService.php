@@ -25,6 +25,8 @@ class NotificationService
 {
     public const TYPE_APPOINTMENT_CREATED = 'appointment.created';
 
+    public const TYPE_APPOINTMENT_DISPOSED = 'appointment.disposed';
+
     public const TYPE_VISIT_CREATED = 'visit.created';
 
     /**

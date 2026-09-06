@@ -15,7 +15,10 @@ use Illuminate\Support\Facades\Mail;
 
 class AppointmentWorkflowService
 {
-    public function __construct(private VisitQueueService $visitQueueService) {}
+    public function __construct(
+        private VisitQueueService $visitQueueService,
+        private NotificationService $notificationService,
+    ) {}
 
     /**
      * Valid transitions from each status.
@@ -164,7 +167,7 @@ class AppointmentWorkflowService
             throw new \InvalidArgumentException('Anda tidak berhak mendisposisikan janji temu ini.');
         }
 
-        DB::transaction(function () use ($appointment, $targetStaff, $remarks, $actor, $actorStaff) {
+        $disposedAppointment = DB::transaction(function () use ($appointment, $targetStaff, $remarks, $actor, $actorStaff) {
             $lockedAppointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
 
             if ($lockedAppointment->status !== 'Pending' || $lockedAppointment->staff_id !== $actorStaff->id) {
@@ -202,7 +205,18 @@ class AppointmentWorkflowService
                 'actor_type' => $actor::class,
                 'actor_id' => $actor->id,
             ]);
+
+            return $lockedAppointment;
         });
+
+        $this->notificationService->notifyStaff(
+            $targetStaff,
+            NotificationService::TYPE_APPOINTMENT_DISPOSED,
+            'Janji Temu Didisposisikan kepada Anda',
+            'Anda menjadi penanggung jawab baru untuk janji temu ini.',
+            route('appointments.show', $disposedAppointment),
+            'Lihat Detail Janji Temu',
+        );
     }
 
     /**

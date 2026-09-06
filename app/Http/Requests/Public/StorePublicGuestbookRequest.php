@@ -32,7 +32,7 @@ class StorePublicGuestbookRequest extends FormRequest
             'jenis_identitas' => ['required', 'string', Rule::in(IdentificationType::values())],
             'nomor_identitas' => ['required', 'string', 'max:50'],
             'telepon' => ['required', 'string', 'max:20'],
-            'email' => ['nullable', 'email', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
 
             // Visit fields
             'instansi' => ['required', 'string', 'max:255'],
@@ -67,6 +67,7 @@ class StorePublicGuestbookRequest extends FormRequest
             'nomor_identitas.max' => 'Nomor identitas maksimal 50 karakter.',
             'telepon.required' => 'Nomor telepon wajib diisi.',
             'telepon.max' => 'Nomor telepon maksimal 20 karakter.',
+            'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.max' => 'Alamat email maksimal 255 karakter.',
             'instansi.required' => 'Nama instansi wajib diisi.',

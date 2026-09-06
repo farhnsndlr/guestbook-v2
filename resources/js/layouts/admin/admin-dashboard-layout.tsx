@@ -25,7 +25,9 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import NotificationCenter from '@/components/notification-center';
 import { Spinner } from '@/components/ui/spinner';
+import type { NotificationData } from '@/types';
 import { logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 
@@ -104,9 +106,7 @@ export default function AdminDashboardLayout({
                 manageServiceHours?: boolean;
                 viewMonitoring?: boolean;
             };
-            notifications?: {
-                unread_count?: number;
-            };
+            notifications?: NotificationData;
         };
     };
     const { url } = usePage();
@@ -123,7 +123,6 @@ export default function AdminDashboardLayout({
               ? frontOfficePrimaryNavigation
               : adminPrimaryNavigation;
     const branding = brand(variant);
-    const hasUnreadNotifications = (auth.notifications?.unread_count ?? 0) > 0;
     const operationalNavigation = [
         ...primaryNavigation.slice(1),
         ...(auth.can?.viewMonitoring ? [{ href: '/monitoring-layanan', icon: Activity, label: 'Monitoring Layanan' }] : []),
@@ -171,9 +170,6 @@ export default function AdminDashboardLayout({
     };
 
     const NavLink = ({ href, icon: Icon, label }: NavigationItem) => {
-        const showUnreadIndicator =
-            href === '/dashboard' && hasUnreadNotifications;
-
         return (
             <Link
                 href={href}
@@ -186,20 +182,8 @@ export default function AdminDashboardLayout({
             >
                 <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                     <Icon className="h-5 w-5" />
-                    {showUnreadIndicator ? (
-                        <span
-                            className="absolute -top-0.5 -right-0.5 h-2 w-2 animate-in rounded-full bg-destructive ring-2 ring-card duration-150 fade-in-0 zoom-in-50 motion-reduce:animate-none"
-                            aria-hidden="true"
-                            data-testid="unread-notification-dot"
-                        />
-                    ) : null}
                 </span>
                 <span className="min-w-0 whitespace-normal">{label}</span>
-                {showUnreadIndicator ? (
-                    <span className="sr-only">
-                        Ada notifikasi yang belum dibaca
-                    </span>
-                ) : null}
             </Link>
         );
     };
@@ -267,6 +251,12 @@ export default function AdminDashboardLayout({
             </div>
 
             <div className="mt-auto shrink-0 border-t border-border p-4">
+                {!mobile && auth.notifications ? (
+                    <div className="mb-2 flex items-center justify-between px-2">
+                        <span className="text-xs font-semibold text-muted-foreground">Notifikasi</span>
+                        <NotificationCenter data={auth.notifications} />
+                    </div>
+                ) : null}
                 <button
                     type="button"
                     onClick={() => {
@@ -364,6 +354,8 @@ export default function AdminDashboardLayout({
                         <p className="mt-0.5 text-[10px] font-medium tracking-[0.06em] text-muted-foreground sm:text-[11px]">{branding.portal}</p>
                     </div>
                 </Link>
+                <div className="ml-auto flex shrink-0 items-center gap-1">
+                    {auth.notifications ? <NotificationCenter data={auth.notifications} /> : null}
                 <button
                     type="button"
                     onClick={() => setMobileOpen(true)}
@@ -372,6 +364,7 @@ export default function AdminDashboardLayout({
                 >
                     <Menu className="h-5 w-5" />
                 </button>
+                </div>
             </div>
 
             {mobileOpen ? (

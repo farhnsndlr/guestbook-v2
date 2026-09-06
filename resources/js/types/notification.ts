@@ -2,9 +2,10 @@ export type NotificationItem = {
     id: string;
     title: string;
     message: string;
-    url: string | null;
     type: string;
     created_at: string | null;
+    created_at_human: string | null;
+    read_at: string | null;
     read_url: string;
 };
 

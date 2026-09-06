@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Illuminate\Database\QueryException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -76,16 +77,31 @@ test('cannot submit feedback on non-completed visit', function () {
     expect($visit->fresh()->feedback)->toBeNull();
 });
 
-test('cannot submit duplicate feedback', function () {
+test('separate requests cannot submit duplicate feedback', function () {
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE);
     [$visit] = fbSetup('Completed');
 
-    Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 4, 'submitted_at' => now()]);
+    $this->actingAs($fo)->post(route('feedback.store', $visit), ['rating' => 4])
+        ->assertSessionHas('success');
+    $this->flushSession();
+    $this->actingAs($fo)->post(route('feedback.store', $visit), [
+        'rating' => 3,
+        'visit_id' => Visit::factory()->create()->id,
+        'visitor_id' => Visitor::factory()->create()->id,
+        'user_id' => User::factory()->create()->id,
+        'feedback_id' => Feedback::factory()->make()->id,
+    ])->assertSessionHas('error', 'Feedback untuk kunjungan ini sudah diberikan sebelumnya.');
 
-    $this->actingAs($fo)->post(route('feedback.store', $visit), ['rating' => 3])
-        ->assertRedirect()
-        ->assertSessionHas('error');
+    expect(Feedback::where('visit_id', $visit->id)->count())->toBe(1);
+});
+
+test('database unique constraint prevents duplicate feedback for one visit', function () {
+    [$visit] = fbSetup('Completed');
+    Feedback::factory()->create(['visit_id' => $visit->id]);
+
+    expect(fn () => Feedback::factory()->create(['visit_id' => $visit->id]))
+        ->toThrow(QueryException::class);
 });
 
 test('rating must be between 1 and 5', function () {

@@ -9,6 +9,7 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 class FeedbackManagementService
@@ -52,29 +53,38 @@ class FeedbackManagementService
      */
     public function submit(Visit $visit, int $rating, ?string $comment, mixed $user = null): Feedback
     {
-        if ($visit->visit_status !== 'Completed') {
-            throw new \InvalidArgumentException('Feedback hanya dapat diberikan untuk kunjungan yang telah selesai.');
-        }
+        try {
+            return DB::transaction(function () use ($visit, $rating, $comment, $user) {
+                $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
 
-        if ($visit->feedback()->exists()) {
-            throw new \InvalidArgumentException('Feedback sudah pernah diberikan untuk kunjungan ini.');
-        }
+                if ($lockedVisit->visit_status !== 'Completed') {
+                    throw new \InvalidArgumentException('Feedback hanya dapat diberikan untuk kunjungan yang telah selesai.');
+                }
 
-        // Registered Visitors can only submit feedback on their own visits
-        if ($user && $user instanceof User && $user->hasRole('Registered Visitor')) {
-            if (! $visit->visitor || $visit->visitor->user_id !== $user->id) {
-                throw new \InvalidArgumentException('Anda hanya dapat memberikan feedback untuk kunjungan Anda sendiri.');
+                if ($lockedVisit->feedback()->exists()) {
+                    throw new \InvalidArgumentException('Feedback untuk kunjungan ini sudah diberikan sebelumnya.');
+                }
+
+                if ($user instanceof User && $user->hasRole('Registered Visitor')) {
+                    if ($lockedVisit->visitor?->user_id !== $user->id) {
+                        throw new \InvalidArgumentException('Anda hanya dapat memberikan feedback untuk kunjungan Anda sendiri.');
+                    }
+                }
+
+                return Feedback::create([
+                    'visit_id' => $lockedVisit->id,
+                    'rating' => $rating,
+                    'comment' => $comment ? trim($comment) : null,
+                    'submitted_at' => now(),
+                ]);
+            });
+        } catch (QueryException $exception) {
+            if (in_array((string) $exception->getCode(), ['23000', '23505'], true)) {
+                throw new \InvalidArgumentException('Feedback untuk kunjungan ini sudah diberikan sebelumnya.', previous: $exception);
             }
-        }
 
-        return DB::transaction(function () use ($visit, $rating, $comment) {
-            return Feedback::create([
-                'visit_id' => $visit->id,
-                'rating' => $rating,
-                'comment' => $comment ? trim($comment) : null,
-                'submitted_at' => now(),
-            ]);
-        });
+            throw $exception;
+        }
     }
 
     /**

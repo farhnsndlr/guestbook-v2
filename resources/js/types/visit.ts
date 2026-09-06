@@ -14,6 +14,9 @@ export type Visit = {
     notes: string | null;
     arrived_at: string | null;
     completed_at: string | null;
+    queue_date: string | null;
+    queue_type: 'walk_in' | 'appointment' | null;
+    queue_number: number | null;
     visitor?: Visitor;
     appointment?: Appointment | null;
     staff?: Staff;

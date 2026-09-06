@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class VisitWorkflowService
 {
+    public function __construct(private VisitQueueService $visitQueueService) {}
+
     /**
      * Valid next status from each current status.
      */
@@ -44,6 +46,30 @@ class VisitWorkflowService
     public function waiting(Visit $visit, ?string $remarks = null, mixed $actor = null): void
     {
         $this->transitionTo($visit, 'Waiting', $remarks, $actor);
+    }
+
+    /**
+     * Check in and move an eligible walk-in visit to waiting in one atomic action.
+     */
+    public function enqueueWalkIn(Visit $visit, mixed $actor = null): Visit
+    {
+        return DB::transaction(function () use ($visit, $actor): Visit {
+            $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+
+            if ($lockedVisit->visit_status === 'Waiting' && $lockedVisit->queue_type === 'walk_in' && $lockedVisit->queue_number !== null) {
+                return $lockedVisit;
+            }
+
+            if ($lockedVisit->visit_status !== 'Verified') {
+                throw new \InvalidArgumentException('Kunjungan belum dapat dimasukkan ke antrean.');
+            }
+
+            $lockedVisit = $this->visitQueueService->enqueueWalkIn($lockedVisit);
+            $this->checkIn($lockedVisit, 'Check-in otomatis saat pengunjung masuk antrean.', $actor);
+            $this->waiting($lockedVisit, 'Pengunjung masuk antrean.', $actor);
+
+            return $lockedVisit->refresh();
+        }, 3);
     }
 
     /**

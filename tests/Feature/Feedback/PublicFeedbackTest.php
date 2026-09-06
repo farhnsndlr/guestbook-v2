@@ -80,11 +80,12 @@ test('qr feedback is not generated for visit that already has feedback', functio
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('visits/show')
+        ->where('feedbackSubmitted', true)
         ->where('feedbackQr', null)
     );
 });
 
-test('staff portal does not receive qr feedback payload', function () {
+test('staff owner receives same qr feedback payload for completed walk-in', function () {
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
@@ -106,9 +107,41 @@ test('staff portal does not receive qr feedback payload', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('visits/show')
-        ->where('feedbackQr', null)
+        ->where('layout_variant', 'staff')
+        ->where('feedbackSubmitted', false)
+        ->where('feedbackQr.url', route('public.feedback.show', $visit->feedback_token))
+        ->has('feedbackQr.svg')
     );
 });
+
+test('staff cannot view qr feedback for another staff visit', function () {
+    $owner = Staff::factory()->create(['user_id' => User::factory()->create()->assignRole(RoleName::STAFF->value)->id]);
+    $other = User::factory()->create()->assignRole(RoleName::STAFF->value);
+    Staff::factory()->create(['user_id' => $other->id]);
+    $visit = Visit::factory()->walkIn()->completed()->create(['staff_id' => $owner->id]);
+
+    $this->actingAs($other)->get(route('visits.show', $visit))->assertForbidden();
+});
+
+test('staff receives no qr before completion or for appointment visit', function (string $status, string $source) {
+    $user = User::factory()->create()->assignRole(RoleName::STAFF->value);
+    $staff = Staff::factory()->create(['user_id' => $user->id]);
+    $visit = Visit::factory()->create([
+        'staff_id' => $staff->id,
+        'visit_status' => $status,
+        'visit_source' => $source,
+        'completed_at' => $status === 'Completed' ? now() : null,
+    ]);
+
+    $this->actingAs($user)->get(route('visits.show', $visit))
+        ->assertInertia(fn (Assert $page) => $page->where('feedbackQr', null));
+})->with([
+    ['Created', 'Walk-in'],
+    ['Waiting', 'Walk-in'],
+    ['In Service', 'Walk-in'],
+    ['Cancelled', 'Walk-in'],
+    ['Completed', 'Appointment'],
+]);
 
 test('unauthenticated visitor can open public feedback page with valid token', function () {
     $visit = createCompletedVisit();

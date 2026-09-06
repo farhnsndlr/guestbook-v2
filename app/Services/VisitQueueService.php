@@ -26,6 +26,29 @@ class VisitQueueService
         }, 3);
     }
 
+    public function enqueueWalkIn(Visit $visit, ?DateTimeInterface $arrivalTime = null): Visit
+    {
+        return DB::transaction(function () use ($visit, $arrivalTime): Visit {
+            $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+
+            if ($lockedVisit->queue_type !== null && $lockedVisit->queue_number !== null && $lockedVisit->queue_date !== null) {
+                return $lockedVisit;
+            }
+
+            if ($lockedVisit->visit_source !== VisitSource::WALK_IN->value) {
+                throw new \InvalidArgumentException('Hanya kunjungan langsung yang dapat dimasukkan ke antrean ini.');
+            }
+
+            $arrivedAt = CarbonImmutable::instance($arrivalTime ?? now())->setTimezone('Asia/Jakarta');
+            $lockedVisit->update([
+                'arrived_at' => $arrivedAt->utc(),
+                ...$this->next($arrivedAt, 'walk_in'),
+            ]);
+
+            return $lockedVisit;
+        }, 3);
+    }
+
     public function createForAppointment(Appointment $appointment, ?DateTimeInterface $arrivalTime = null): Visit
     {
         return DB::transaction(function () use ($appointment, $arrivalTime): Visit {

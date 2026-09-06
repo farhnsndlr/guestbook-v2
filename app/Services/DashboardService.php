@@ -90,15 +90,17 @@ class DashboardService
     }
 
     /**
-     * Latest 10 visits across all statuses.
+     * Walk-in visits for one operational queue date.
      *
      * @return Collection<int, Visit>
      */
-    public function latestVisits(User $user, Carbon $activeDate): Collection
+    public function latestVisits(User $user, Carbon $visitDate): Collection
     {
-        return $this->applyDateScope($this->visitQuery($user), 'arrived_at', $activeDate)
+        return $this->visitQuery($user)
+            ->where('queue_type', 'walk_in')
+            ->whereDate('queue_date', $visitDate->toDateString())
             ->with(['visitor:id,name', 'staff:id,name', 'service:id,code,name'])
-            ->orderByDesc('created_at')
+            ->orderBy('queue_number')
             ->limit(10)
             ->get()
             ->map(function (Visit $visit) use ($user) {
@@ -109,7 +111,7 @@ class DashboardService
     }
 
     /**
-     * @return array{total: int, items: array<int, array{queue_number: int, visitor_name: string, service_name: string, staff_name: string|null, status: string}>}
+     * @return array{total: int, items: array<int, array{id: string, queue_number: int, visitor_name: string, service_name: string, staff_name: string|null, status: string}>}
      */
     public function queue(User $user, Carbon $activeDate): array
     {
@@ -130,6 +132,7 @@ class DashboardService
                 ->limit(5)
                 ->get()
                 ->map(fn (Visit $visit) => [
+                    'id' => $visit->id,
                     'queue_number' => $visit->queue_number,
                     'queue_code' => ($visit->queue_type === 'appointment' ? 'B-' : 'A-').str_pad((string) $visit->queue_number, 2, '0', STR_PAD_LEFT),
                     'source' => $visit->visit_source,

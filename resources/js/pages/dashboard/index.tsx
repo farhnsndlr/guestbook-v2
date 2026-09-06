@@ -4,11 +4,15 @@ import {
     AlertTriangle,
     ArrowRight,
     CalendarDays,
+    CalendarIcon,
+    ChevronLeft,
+    ChevronRight,
     CheckCheck,
     CheckCircle,
     CircleDot,
     ClipboardCheck,
     Clock3,
+    Eye,
     MessageSquare,
     Play,
     Plus,
@@ -29,7 +33,7 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { approve as approveAppointment, reject as rejectAppointment, reschedule as rescheduleAppointment, show as showAppointment } from '@/routes/appointments';
-import { verify as verifyVisit } from '@/routes/visits';
+import { show as showVisit, verify as verifyVisit } from '@/routes/visits';
 import { index as appointmentsIndex } from '@/routes/appointments';
 import { index as feedbackIndex, show as showFeedback } from '@/routes/feedback';
 import { create as createVisit, index as visitsIndex } from '@/routes/visits';
@@ -62,9 +66,11 @@ type Props = {
     staff_profile_linked: boolean;
     layout_variant: 'admin' | 'staff' | 'front_office';
     activeDate: string;
+    visitDate: string;
     queue: {
         total: number;
         items: Array<{
+            id: string;
             queue_number: number;
             queue_code: string;
             source: string;
@@ -569,6 +575,50 @@ function VisitCard({ visit }: { visit: Visit }) {
 
 const RECENT_ITEMS_PER_PAGE = 1;
 
+function jakartaToday(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).format(new Date());
+}
+
+function formatVisitDate(date: string): string {
+    return new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(`${date}T00:00:00+07:00`));
+}
+
+function shiftDate(date: string, days: number): string {
+    const value = new Date(`${date}T00:00:00Z`);
+    value.setUTCDate(value.getUTCDate() + days);
+
+    return value.toISOString().slice(0, 10);
+}
+
+function VisitDateNavigation({ value, loading, onChange }: { value: string; loading: boolean; onChange: (date: string) => void }) {
+    const isToday = value === jakartaToday();
+
+    return (
+        <div className="mb-3 rounded-xl border border-border bg-card p-2 neo-sunken">
+            <p className="mb-2 break-words text-center text-xs font-medium text-muted-foreground">{isToday ? 'Hari Ini · ' : ''}{formatVisitDate(value)}</p>
+            <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem_2.75rem] gap-1.5">
+                <button type="button" disabled={loading} onClick={() => onChange(shiftDate(value, -1))} aria-label="Hari sebelumnya" className="flex min-h-11 items-center justify-center rounded-lg bg-card text-primary neo-raised disabled:opacity-50"><ChevronLeft className="size-4" /></button>
+                <button type="button" disabled={loading || isToday} onClick={() => onChange(jakartaToday())} className="min-h-11 truncate rounded-lg bg-card px-2 text-xs font-semibold text-primary neo-raised disabled:opacity-50">Hari Ini</button>
+                <button type="button" disabled={loading} onClick={() => onChange(shiftDate(value, 1))} aria-label="Hari berikutnya" className="flex min-h-11 items-center justify-center rounded-lg bg-card text-primary neo-raised disabled:opacity-50"><ChevronRight className="size-4" /></button>
+                <label className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-card text-primary neo-raised" aria-label="Pilih tanggal">
+                    <CalendarIcon className="size-4" />
+                    <input type="date" value={value} disabled={loading} onChange={(event) => event.target.value && onChange(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+                </label>
+            </div>
+        </div>
+    );
+}
+
 function DashboardCardPagination({
     currentPage,
     label,
@@ -642,10 +692,16 @@ function DashboardCardPagination({
 function RecentDashboardCards({
     appointments,
     visits,
+    visitDate,
+    onVisitDateChange,
+    visitDateLoading,
     stacked = false,
 }: {
     appointments: Appointment[];
     visits: Visit[];
+    visitDate: string;
+    onVisitDateChange: (date: string) => void;
+    visitDateLoading: boolean;
     stacked?: boolean;
 }) {
     const [appointmentPage, setAppointmentPage] = useState(1);
@@ -714,7 +770,7 @@ function RecentDashboardCards({
 
             <SectionCard
                 className="flex min-h-64 min-w-0 flex-col"
-                title="Kunjungan Terbaru"
+                title="Kunjungan Langsung"
                 action={
                     <Link
                         href={visitsIndex().url}
@@ -725,9 +781,11 @@ function RecentDashboardCards({
                     </Link>
                 }
             >
+                <VisitDateNavigation value={visitDate} loading={visitDateLoading} onChange={onVisitDateChange} />
                 {visits.length === 0 ? (
                     <div className="flex min-h-0 flex-1 flex-col justify-center">
-                        <EmptyState title="Belum Ada Kunjungan" icon={ClipboardCheck} />
+                        <EmptyState title={`Tidak ada kunjungan langsung pada ${formatVisitDate(visitDate)}`} icon={ClipboardCheck} />
+                        {visitDate !== jakartaToday() ? <button type="button" onClick={() => onVisitDateChange(jakartaToday())} className="mt-2 min-h-11 text-xs font-semibold text-primary">Kembali ke Hari Ini</button> : null}
                     </div>
                 ) : (
                     <div className="flex min-h-0 flex-1 flex-col">
@@ -760,9 +818,11 @@ export default function Dashboard({
     staff_profile_linked,
     layout_variant,
     activeDate,
+    visitDate,
     queue,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
+    const [visitDateLoading, setVisitDateLoading] = useState(false);
 
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits },
@@ -779,7 +839,16 @@ export default function Dashboard({
 
     const today = formatFullDate(new Date(`${activeDate}T00:00:00`));
     const changeActiveDate = (date: string) => {
-        router.get('/dashboard', { date }, { preserveScroll: true, preserveState: true, only: ['summary', 'latestAppointments', 'latestVisits', 'latestFeedback', 'monitoringInsight', 'activeDate', 'queue'] });
+        router.get('/dashboard', { date, visit_date: visitDate }, { preserveScroll: true, preserveState: true, only: ['summary', 'latestAppointments', 'latestFeedback', 'monitoringInsight', 'activeDate', 'queue'] });
+    };
+    const changeVisitDate = (date: string) => {
+        setVisitDateLoading(true);
+        router.get('/dashboard', { date: activeDate, visit_date: date }, {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['latestVisits', 'visitDate'],
+            onFinish: () => setVisitDateLoading(false),
+        });
     };
 
     return (
@@ -847,6 +916,10 @@ export default function Dashboard({
                                         <p className="break-words text-sm font-semibold text-foreground">{item.visitor_name}</p>
                                         <p className="mt-0.5 break-words text-xs text-muted-foreground">{item.service_name} • {item.source} • {item.status}{item.priority && item.status === 'Waiting' ? ' • Prioritas' : ''}</p>
                                         {item.staff_name ? <p className="mt-0.5 break-words text-[11px] text-muted-foreground">Tujuan: {item.staff_name}</p> : null}
+                                        <Link href={showVisit({ visit: item.id }).url} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary neo-raised active:neo-recessed sm:w-auto">
+                                            <Eye className="size-4" />
+                                            Lihat Detail
+                                        </Link>
                                     </div>
                                 </div>
                             ))}
@@ -874,7 +947,7 @@ export default function Dashboard({
                 ) : (
                     <>
                         <section className="rounded-xl border border-border bg-card p-3 neo-sunken"><div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">{opMetrics.map((metric) => <OpStatusItem key={metric.label} {...metric} />)}</div></section>
-                        {layout_variant === 'staff' ? <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2"><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} stacked /></div> : <><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} /></>}
+                        {layout_variant === 'staff' ? <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2"><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} visitDate={visitDate} onVisitDateChange={changeVisitDate} visitDateLoading={visitDateLoading} stacked /></div> : <><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} visitDate={visitDate} onVisitDateChange={changeVisitDate} visitDateLoading={visitDateLoading} /></>}
                         {layout_variant !== 'front_office' && <SectionCard title="Feedback Terbaru" action={<Link href={feedbackIndex().url} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">Lihat<ArrowRight className="h-3 w-3" /></Link>}>{latestFeedback.length === 0 ? <EmptyState title="Belum Ada Feedback" icon={MessageSquare} /> : <div className="space-y-2">{latestFeedback.map((feedback) => <Link key={feedback.id} href={showFeedback({ feedback: feedback.id }).url} className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{feedback.visit?.visitor?.name ?? '-'}</p><p className="line-clamp-1 text-xs text-muted-foreground">{feedback.comment || 'Tanpa komentar'}</p></div><span className="text-xs text-muted-foreground">{feedback.rating}/5</span></Link>)}</div>}</SectionCard>}
                     </>
                 )}

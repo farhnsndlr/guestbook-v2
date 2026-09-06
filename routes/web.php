@@ -84,6 +84,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('verify', [VisitController::class, 'verify'])->name('verify');
         Route::post('check-in', [VisitController::class, 'checkIn'])->name('check-in');
         Route::post('waiting', [VisitController::class, 'waiting'])->name('waiting');
+        Route::post('enqueue', [VisitController::class, 'enqueue'])->name('enqueue');
         Route::post('start-service', [VisitController::class, 'startService'])->name('start-service');
         Route::post('complete', [VisitController::class, 'complete'])->name('complete');
     });

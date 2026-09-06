@@ -56,7 +56,7 @@ test('daily dashboard scopes all employee data to authenticated employee and act
     Appointment::factory()->create(['staff_id' => $staffA->id, 'scheduled_at' => '2026-09-05 03:00:00']);
     Appointment::factory()->count(2)->create(['staff_id' => $staffB->id, 'scheduled_at' => '2026-09-06 03:00:00']);
     $visitTime = Carbon::parse('2026-09-06 10:00:00', 'Asia/Jakarta')->utc();
-    Visit::factory()->create(['staff_id' => $staffA->id, 'arrived_at' => $visitTime]);
+    Visit::factory()->create(['staff_id' => $staffA->id, 'arrived_at' => $visitTime, 'queue_date' => '2026-09-06', 'queue_type' => 'walk_in', 'queue_number' => 1]);
     Visit::factory()->create(['staff_id' => $staffB->id, 'arrived_at' => $visitTime]);
 
     $this->actingAs($employeeA)->get(route('dashboard'))

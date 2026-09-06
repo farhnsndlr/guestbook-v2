@@ -220,6 +220,9 @@ test('visit quick action verify is exposed on dashboard', function () {
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'visit_status' => 'Created',
+        'queue_date' => today('Asia/Jakarta'),
+        'queue_type' => 'walk_in',
+        'queue_number' => 1,
     ]);
 
     $this->actingAs($user)->get(route('dashboard'))

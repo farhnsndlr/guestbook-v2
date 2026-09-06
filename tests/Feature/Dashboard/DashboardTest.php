@@ -49,6 +49,9 @@ function dashCreateStaffOperationalData(Staff $staff, string $label): array
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'visit_status' => 'Waiting',
+        'queue_date' => today('Asia/Jakarta'),
+        'queue_type' => 'walk_in',
+        'queue_number' => $label === 'A' ? 1 : 2,
         'notes' => "Visit {$label}",
     ]);
 
@@ -138,7 +141,7 @@ test('dashboard shows latest appointments', function () {
 test('dashboard shows latest visits', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
     [$visitor, $staff, $service] = dashSetup();
-    Visit::factory()->create(['visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id]);
+    Visit::factory()->create(['visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id, 'queue_date' => today('Asia/Jakarta'), 'queue_type' => 'walk_in', 'queue_number' => 1]);
 
     $response = $this->actingAs($admin)->get(route('dashboard'));
     $response->assertInertia(fn (Assert $page) => $page->has('latestVisits', 1));
@@ -163,6 +166,9 @@ test('primary statistics use the same scoped records as the latest sections', fu
         'arrived_at' => now(),
         'created_at' => now(),
         'completed_at' => now(),
+        'queue_date' => today('Asia/Jakarta'),
+        'queue_type' => 'walk_in',
+        'queue_number' => 1,
     ]);
 
     $this->actingAs($admin)

@@ -40,6 +40,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { visitStatusConfig, visitStatusLabel } from '@/lib/visit-status';
 import { onRatingKey } from '@/lib/rating';
 import type { Visit } from '@/types';
@@ -48,15 +49,17 @@ import { cn } from '@/lib/utils';
 type Props = {
     visit: Visit;
     feedbackQr?: { url: string; svg: string } | null;
+    feedbackSubmitted: boolean;
     transitions: {
         can_verify: boolean;
         can_check_in: boolean;
         can_waiting: boolean;
         can_start_service: boolean;
         can_complete: boolean;
+        can_enqueue: boolean;
     };
     can: { update: boolean; reception: boolean; service: boolean; delete: boolean };
-    layout_variant: 'admin' | 'staff';
+    layout_variant: 'admin' | 'staff' | 'front_office' | 'visitor';
 };
 
 const inputCls = 'w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y';
@@ -170,8 +173,9 @@ function formatDate(iso: string | null | undefined): string {
     );
 }
 
-export default function VisitShow({ visit, feedbackQr, transitions, can, layout_variant }: Props) {
+export default function VisitShow({ visit, feedbackQr, feedbackSubmitted, transitions, can, layout_variant }: Props) {
     const isStaffPortal = layout_variant === 'staff';
+    const isVisitorPortal = layout_variant === 'visitor';
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [letterDeleteModalOpen, setLetterDeleteModalOpen] = useState(false);
@@ -192,6 +196,7 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
     const [verifyOpen, setVerifyOpen] = useState(false);
     const [checkInOpen, setCheckInOpen] = useState(false);
     const [waitingOpen, setWaitingOpen] = useState(false);
+    const [enqueueOpen, setEnqueueOpen] = useState(false);
     const [startOpen, setStartOpen] = useState(false);
     const [completeOpen, setCompleteOpen] = useState(false);
     const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -242,7 +247,7 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
     // Reception-stage actions (verify/check-in/waiting) are gated by can.reception;
     // service-stage actions (start-service/complete) are separate from administrative updates.
     const receptionKeys = new Set(['verify', 'check-in', 'waiting']);
-    const hasWorkflowActions = (
+    const hasWorkflowActions = transitions.can_enqueue || (
         (can.reception && (transitions.can_verify || transitions.can_check_in || transitions.can_waiting)) ||
         (can.service && (transitions.can_start_service || transitions.can_complete))
     );
@@ -267,13 +272,14 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
         (t) => transitionFlags[t.key] && (receptionKeys.has(t.key) ? can.reception : can.service),
     );
     const primaryKey = allowedTransitions[0]?.key;
+    const Layout = isVisitorPortal ? VisitorDashboardLayout : AdminDashboardLayout;
 
     const btnBase = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-all active:neo-recessed disabled:cursor-not-allowed disabled:opacity-50';
     const btnPrimary = `${btnBase} bg-primary text-primary-foreground neo-raised hover:bg-primary/90`;
     const btnNeutral = `${btnBase} border border-border bg-card text-foreground neo-raised hover:text-primary`;
 
     return (
-        <AdminDashboardLayout variant={layout_variant}>
+        <Layout {...(!isVisitorPortal ? { variant: layout_variant as 'admin' | 'staff' | 'front_office' } : {})}>
             <Head title={`Kunjungan - ${visit.visitor?.name}`} />
 
             <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
@@ -341,7 +347,11 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
                 {/* Workflow actions */}
                 {hasWorkflowActions && (
                     <section className="rounded-xl border border-border bg-card p-4 neo-sunken">
-                        <div className="flex flex-wrap items-center gap-2">
+                        {transitions.can_enqueue ? (
+                            <button type="button" onClick={() => setEnqueueOpen(true)} className={`${btnPrimary} min-h-11 w-full sm:w-auto`}>
+                                Masukkan ke Antrean
+                            </button>
+                        ) : <div className="flex flex-wrap items-center gap-2">
                             {allowedTransitions.map((t) => (
                                 <button
                                     key={t.key}
@@ -352,7 +362,19 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
                                     {t.label}
                                 </button>
                             ))}
-                        </div>
+                        </div>}
+                    </section>
+                )}
+
+                {isVisitorPortal && visit.queue_type === 'walk_in' && visit.queue_number != null && (
+                    <section className="rounded-xl border border-emerald-500/30 bg-card p-5 text-center neo-raised">
+                        <p className="flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
+                            <Check className="size-5" aria-hidden="true" />
+                            Anda Sudah Masuk Antrean
+                        </p>
+                        <p className="mt-4 text-xs text-muted-foreground">Nomor Antrean</p>
+                        <p className="mt-1 text-4xl font-extrabold tracking-tight text-primary">A-{String(visit.queue_number).padStart(2, '0')}</p>
+                        <div className="mt-3"><StatusBadge status={visit.visit_status} /></div>
                     </section>
                 )}
 
@@ -542,36 +564,16 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
                 </div>
 
                 {/* Feedback */}
-                {visit.visit_status === 'Completed' && (
+                {visit.visit_status === 'Completed' && !isVisitorPortal && (
                     <section className="rounded-xl border border-border bg-card p-5 neo-raised">
                         <SectionTitle icon={MessageSquare}>Feedback Pengunjung</SectionTitle>
 
-                        {(visit as any).feedback ? (
-                            <div className="space-y-3">
-                                <span className="flex items-center gap-1" aria-label={`Rating ${((visit as any).feedback.rating)} dari 5`}>
-                                    <span className="flex items-center gap-1" aria-hidden="true">
-                                        {Array.from({ length: 5 }, (_, i) => (
-                                            <Star
-                                                key={i}
-                                                className={cn(
-                                                    'h-5 w-5',
-                                                    i < ((visit as any).feedback.rating) ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/20',
-                                                )}
-                                            />
-                                        ))}
-                                    </span>
-                                    <span className="ml-2 text-sm font-medium text-foreground">
-                                        {((visit as any).feedback.rating)}/5
-                                    </span>
-                                </span>
-                                {((visit as any).feedback.comment) && (
-                                    <p className="text-sm leading-relaxed text-muted-foreground">{((visit as any).feedback.comment)}</p>
-                                )}
-                                <p className="text-xs text-muted-foreground">
-                                    Dikirim: {formatDate(((visit as any).feedback.submitted_at))}
-                                </p>
-                            </div>
-                        ) : !isStaffPortal ? (
+                        {feedbackSubmitted ? (
+                            <p className="flex items-center gap-2 text-sm font-medium text-emerald-700">
+                                <Check className="size-5" aria-hidden="true" />
+                                Feedback telah diberikan
+                            </p>
+                        ) : feedbackQr ? (
                             <div className="space-y-4">
                                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 neo-sunken">
                                     <div className="space-y-1">
@@ -580,21 +582,17 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
                                             Tunjukkan QR Code kepada pengunjung agar mereka dapat memberikan penilaian dan masukan layanan melalui smartphone mereka.
                                         </p>
                                     </div>
-                                    {feedbackQr && (
-                                        <Button
-                                            type="button"
-                                            onClick={() => setQrModalOpen(true)}
-                                            className="shrink-0 inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed"
-                                        >
-                                            <QrCode className="h-4 w-4" />
-                                            Tampilkan QR Feedback
-                                        </Button>
-                                    )}
+                                    <Button
+                                        type="button"
+                                        onClick={() => setQrModalOpen(true)}
+                                        className="inline-flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed sm:w-auto"
+                                    >
+                                        <QrCode className="h-4 w-4" />
+                                        Tampilkan QR Feedback
+                                    </Button>
                                 </div>
                             </div>
-                        ) : (
-                            <p className="text-xs text-muted-foreground italic">Belum ada feedback yang diberikan untuk kunjungan ini.</p>
-                        )}
+                        ) : null}
                     </section>
                 )}
             </div>
@@ -810,6 +808,15 @@ export default function VisitShow({ visit, feedbackQr, transitions, can, layout_
                     </DialogContent>
                 </Dialog>
             )}
-        </AdminDashboardLayout>
+            <ConfirmationDialog
+                open={enqueueOpen}
+                onOpenChange={setEnqueueOpen}
+                title="Masukkan ke Antrean?"
+                description="Anda akan mendapatkan nomor antrean untuk kunjungan ini."
+                confirmText={pendingAction === 'enqueue' ? 'Memproses...' : 'Masukkan ke Antrean'}
+                loading={wfProcessing}
+                onConfirm={() => workflow('enqueue', 'Kunjungan Anda berhasil masuk ke antrean.', setEnqueueOpen)}
+            />
+        </Layout>
     );
 }

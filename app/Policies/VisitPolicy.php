@@ -40,6 +40,10 @@ class VisitPolicy
 
     public function view(User $user, Visit $visit): bool
     {
+        if ($user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            return $user->visitor !== null && $user->visitor->id === $visit->visitor_id;
+        }
+
         // Staff are isolated to their own assigned visits
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $visit);
@@ -69,6 +73,13 @@ class VisitPolicy
         return $user->hasRole(RoleName::ADMINISTRATOR->value)
             || $user->hasRole(RoleName::FRONT_OFFICE->value)
             || $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_CHECK_IN->value);
+    }
+
+    public function enqueue(User $user, Visit $visit): bool
+    {
+        return $user->hasRole(RoleName::REGISTERED_VISITOR->value)
+            && $user->visitor !== null
+            && $user->visitor->id === $visit->visitor_id;
     }
 
     public function update(User $user, Visit $visit): bool

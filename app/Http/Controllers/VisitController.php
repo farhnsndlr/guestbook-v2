@@ -147,15 +147,17 @@ class VisitController extends Controller
     {
         $this->authorize('view', $visit);
 
-        $visit->load(['visitor', 'appointment', 'staff', 'service', 'logs.actor', 'assignmentLetter', 'feedback']);
+        $visit->load(['visitor', 'appointment', 'staff', 'service', 'logs.actor', 'assignmentLetter']);
+        $feedbackSubmitted = $visit->feedback()->exists();
         $user = $request->user();
+        $isVisitorPortal = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
 
         $feedbackQr = null;
-        if ($visit->visit_status === 'Completed' && $visit->feedback === null && ! $isStaffPortal) {
+        if ($visit->visit_status === 'Completed' && $visit->visit_source === 'Walk-in' && ! $feedbackSubmitted && ! $isVisitorPortal) {
             $token = $visit->ensureFeedbackToken();
-            $feedbackUrl = url('/feedback/'.$token);
+            $feedbackUrl = route('public.feedback.show', $token);
             $feedbackQr = [
                 'url' => $feedbackUrl,
                 'svg' => $this->qrCodeService->generateSvg($feedbackUrl, 280, 1),
@@ -165,12 +167,17 @@ class VisitController extends Controller
         return Inertia::render('visits/show', [
             'visit' => $visit,
             'feedbackQr' => $feedbackQr,
+            'feedbackSubmitted' => $feedbackSubmitted,
             'transitions' => [
                 'can_verify' => $visit->visit_status === 'Created',
                 'can_check_in' => $visit->visit_status === 'Verified',
                 'can_waiting' => $visit->visit_status === 'Checked-in',
                 'can_start_service' => $visit->visit_status === 'Waiting',
                 'can_complete' => $visit->visit_status === 'In Service',
+                'can_enqueue' => $isVisitorPortal
+                    && $visit->visit_source === 'Walk-in'
+                    && $visit->visit_status === 'Verified'
+                    && $visit->queue_number === null,
             ],
             'can' => [
                 'update' => $request->user()?->can('update', $visit) ?? false,
@@ -178,7 +185,7 @@ class VisitController extends Controller
                 'service' => $request->user()?->can('service', $visit) ?? false,
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
             ],
-            'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
+            'layout_variant' => $isVisitorPortal ? 'visitor' : ($isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
         ]);
     }
 
@@ -308,6 +315,19 @@ class VisitController extends Controller
         }
 
         return redirect()->back()->with('success', 'Pengunjung menunggu.');
+    }
+
+    public function enqueue(Request $request, Visit $visit): RedirectResponse
+    {
+        $this->authorize('enqueue', $visit);
+
+        try {
+            $this->workflowService->enqueueWalkIn($visit, actor: $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Kunjungan Anda berhasil masuk ke antrean.');
     }
 
     public function startService(Request $request, Visit $visit): RedirectResponse

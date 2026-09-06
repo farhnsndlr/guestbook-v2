@@ -53,7 +53,13 @@ class AppointmentController extends Controller
 
             $filters['visitor_id'] = $user->visitor->id;
             $appointments = $this->appointmentService->list($filters, 10);
-            $appointments->getCollection()->each->makeHidden(['original_staff_id']);
+            $appointments->getCollection()->each(function (Appointment $appointment): void {
+                $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
+                $appointment->makeHidden(array_filter([
+                    'original_staff_id',
+                    $appointment->hasChangedSchedule() ? null : 'original_scheduled_at',
+                ]));
+            });
 
             return Inertia::render('appointments/visitor/index', [
                 'appointments' => $appointments,
@@ -213,9 +219,14 @@ class AppointmentController extends Controller
 
         if ($isRegisteredVisitor) {
             $appointment->load(['service:id,code,name', 'staff:id,name', 'assignmentLetter']);
-            $appointment->makeHidden(['original_staff_id']);
+            $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
+            $appointment->makeHidden(array_filter([
+                'original_staff_id',
+                $appointment->hasChangedSchedule() ? null : 'original_scheduled_at',
+            ]));
         } else {
             $appointment->load(['visitor', 'service', 'staff', 'originalStaff', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
+            $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
         }
 
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)

@@ -274,6 +274,7 @@ class AppointmentWorkflowService
             // Immediately move back to Pending with the new schedule
             $appointment->update([
                 'status' => 'Pending',
+                'original_scheduled_at' => $appointment->original_scheduled_at ?? $previousScheduled,
                 'scheduled_at' => $newScheduledAt,
                 'visitor_reminder_sent_at' => null,
                 'staff_reminder_sent_at' => null,

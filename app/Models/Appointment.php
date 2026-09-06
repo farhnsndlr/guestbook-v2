@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
  * @property string|null $original_staff_id
  * @property string $service_id
  * @property Carbon $scheduled_at
+ * @property Carbon|null $original_scheduled_at
  * @property string|null $purpose
  * @property string|null $description
  * @property Carbon|null $started_at
@@ -69,6 +70,7 @@ class Appointment extends Model
         'original_staff_id',
         'service_id',
         'scheduled_at',
+        'original_scheduled_at',
         'started_at',
         'completed_at',
         'purpose',
@@ -91,6 +93,7 @@ class Appointment extends Model
     {
         return [
             'scheduled_at' => 'datetime',
+            'original_scheduled_at' => 'datetime',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'rescheduled_to' => 'datetime',
@@ -98,6 +101,12 @@ class Appointment extends Model
             'staff_reminder_sent_at' => 'datetime',
             'feedback_email_sent_at' => 'datetime',
         ];
+    }
+
+    public function hasChangedSchedule(): bool
+    {
+        return $this->original_scheduled_at !== null
+            && ! $this->original_scheduled_at->equalTo($this->scheduled_at);
     }
 
     /**

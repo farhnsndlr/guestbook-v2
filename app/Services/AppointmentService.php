@@ -88,6 +88,7 @@ class AppointmentService
                 'staff_id' => $data['staff_id'],
                 'service_id' => $data['service_id'],
                 'scheduled_at' => $data['scheduled_at'],
+                'original_scheduled_at' => $data['scheduled_at'],
                 'purpose' => isset($data['purpose']) ? trim($data['purpose']) : null,
                 'description' => isset($data['description']) ? trim($data['description']) : null,
                 'status' => 'Pending',

@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { CalendarPlus, ChevronRight, Clock, User } from 'lucide-react';
+import { CalendarPlus, ChevronRight, Clock, History, User } from 'lucide-react';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { index, show } from '@/routes/appointments';
 import { create as createVisitorAppointment } from '@/routes/appointments/visitor';
@@ -204,6 +204,12 @@ export default function VisitorAppointmentsIndex({
                                                         apt.scheduled_at,
                                                     )}
                                                 </span>
+                                                {apt.schedule_changed && (
+                                                    <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 sm:mt-0">
+                                                        <History className="h-3 w-3" />
+                                                        Jadwal Diperbarui
+                                                    </span>
+                                                )}
                                             </div>
                                             {apt.purpose && (
                                                 <p className="mt-1.5 truncate text-xs text-muted-foreground/60">

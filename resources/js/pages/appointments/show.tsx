@@ -8,6 +8,7 @@ import {
     FileText,
     Forward,
     History,
+    Info,
     MoreVertical,
     Pencil,
     Phone,
@@ -443,12 +444,18 @@ export default function AppointmentShow({ appointment, transitions, can, disposi
                                 />
                             )}
                             <InfoItem
-                                label="Jadwal"
+                                label="Jadwal Aktif"
                                 value={
                                     <span>
                                         {schedule.date}
                                         {schedule.time && (
                                             <span className="block text-xs text-muted-foreground">{schedule.time}</span>
+                                        )}
+                                        {appointment.schedule_changed && appointment.original_scheduled_at && (
+                                            <span className="mt-1 block text-xs font-semibold text-amber-700">
+                                                <Info className="mr-1 inline h-3.5 w-3.5" />
+                                                Jadwal diperbarui · Awal: {formatLogDate(appointment.original_scheduled_at)}
+                                            </span>
                                         )}
                                     </span>
                                 }

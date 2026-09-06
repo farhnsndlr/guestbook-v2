@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, FileText, AlertCircle, CheckCircle, XCircle, Clock, Calendar, Pencil, MessageSquare, Star } from 'lucide-react';
+import { ArrowLeft, FileText, AlertCircle, CheckCircle, XCircle, Clock, Calendar, History, Pencil, MessageSquare, Star } from 'lucide-react';
 import { useState } from 'react';
 import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import VisitorConfirmModal from '@/components/visitor-confirm-modal';
@@ -196,13 +196,38 @@ export default function VisitorAppointmentShow({ appointment, transitions, can }
                                     {/* Jadwal */}
                                     <div>
                                         <span className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-[0.03em]">Jadwal Pertemuan</span>
-                                        <p className="text-sm text-foreground font-medium mt-0.5 flex items-center gap-2">
-                                            <Calendar className="w-4 h-4 text-muted-foreground/60 shrink-0" />
-                                            {formatDate(appointment.scheduled_at)}
-                                            <span className="text-muted-foreground/30">·</span>
-                                            <Clock className="w-4 h-4 text-muted-foreground/60 shrink-0" />
-                                            {formatTime(appointment.scheduled_at)}
-                                        </p>
+                                        {appointment.schedule_changed && appointment.original_scheduled_at ? (
+                                            <div className="mt-2 space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 neo-sunken">
+                                                <div className="inline-flex items-center gap-2 font-semibold text-amber-800">
+                                                    <History className="h-4 w-4 shrink-0" />
+                                                    <span className="text-sm">Jadwal Anda Telah Diperbarui</span>
+                                                </div>
+                                                <div>
+                                                    <span className="text-xs font-semibold uppercase tracking-wide text-amber-800/70">Jadwal Terbaru</span>
+                                                    <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                                                        <Calendar className="h-4 w-4 shrink-0 text-amber-700" />
+                                                        {formatDate(appointment.scheduled_at)}
+                                                        <span className="text-muted-foreground/30">·</span>
+                                                        <Clock className="h-4 w-4 shrink-0 text-amber-700" />
+                                                        {formatTime(appointment.scheduled_at)}
+                                                    </p>
+                                                </div>
+                                                <div className="border-t border-amber-200 pt-3 text-muted-foreground">
+                                                    <span className="text-xs font-semibold uppercase tracking-wide">Sebelumnya</span>
+                                                    <p className="mt-1 text-sm">
+                                                        {formatDate(appointment.original_scheduled_at)} · {formatTime(appointment.original_scheduled_at)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-foreground font-medium mt-0.5 flex flex-wrap items-center gap-2">
+                                                <Calendar className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                                                {formatDate(appointment.scheduled_at)}
+                                                <span className="text-muted-foreground/30">·</span>
+                                                <Clock className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                                                {formatTime(appointment.scheduled_at)}
+                                            </p>
+                                        )}
                                     </div>
 
                                     {/* Tujuan / Keperluan */}

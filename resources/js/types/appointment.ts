@@ -28,6 +28,8 @@ export type Appointment = {
     original_staff_id?: string | null;
     service_id: string;
     scheduled_at: string;
+    original_scheduled_at?: string | null;
+    schedule_changed?: boolean;
     started_at?: string | null;
     completed_at?: string | null;
     purpose: string | null;

@@ -37,6 +37,13 @@ class FeedbackManagementService
             }
         }
 
+        if (! empty($filters['service_id'])) {
+            $query->where(function ($query) use ($filters) {
+                $query->whereHas('visit', fn ($visitQuery) => $visitQuery->where('service_id', $filters['service_id']))
+                    ->orWhereHas('appointment', fn ($appointmentQuery) => $appointmentQuery->where('service_id', $filters['service_id']));
+            });
+        }
+
         if (! empty($filters['search'])) {
             $query->search($filters['search']);
         }

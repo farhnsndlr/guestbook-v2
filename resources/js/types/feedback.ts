@@ -17,6 +17,7 @@ export type FeedbackFilters = {
     search?: string;
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';
+    service_id?: string;
 };
 
 export type FeedbackRatingDistribution = {

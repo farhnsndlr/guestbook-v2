@@ -127,14 +127,24 @@ test('front office has universal access to visits and can run full operational w
     $this->actingAs($fo)->delete(route('visits.destroy', $visit1))->assertForbidden();
 });
 
-test('front office cannot access feedback list or detail', function () {
+test('front office can access visit and appointment feedback but cannot delete it', function () {
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
 
-    $feedback = Feedback::factory()->create();
+    $visitFeedback = Feedback::factory()->create();
+    $appointmentFeedback = Feedback::factory()->for(Appointment::factory())->create(['visit_id' => null]);
 
-    $this->actingAs($fo)->get(route('feedback.index'))->assertForbidden();
-    $this->actingAs($fo)->get(route('feedback.show', $feedback))->assertForbidden();
+    $this->actingAs($fo)->get(route('feedback.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('feedback/index')
+            ->has('feedback.data', 2)
+            ->where('layout_variant', 'front_office')
+            ->where('can.delete', false));
+
+    $this->actingAs($fo)->get(route('feedback.show', $visitFeedback))->assertOk();
+    $this->actingAs($fo)->get(route('feedback.show', $appointmentFeedback))->assertOk();
+    $this->actingAs($fo)->delete(route('feedback.destroy', $visitFeedback))->assertForbidden();
 });
 
 test('front office dashboard is operational-oriented without evaluation chart', function () {

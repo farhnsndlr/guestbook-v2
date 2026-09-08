@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
+use App\Http\Requests\Feedback\IndexFeedbackRequest;
 use App\Http\Requests\Feedback\StoreFeedbackRequest;
 use App\Models\Appointment;
 use App\Models\Feedback;
+use App\Models\Service;
 use App\Models\Visit;
 use App\Services\FeedbackManagementService;
 use Illuminate\Http\RedirectResponse;
@@ -20,12 +22,12 @@ class FeedbackController extends Controller
         protected FeedbackManagementService $feedbackService,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(IndexFeedbackRequest $request): Response
     {
         $this->authorize('viewAny', Feedback::class);
 
         $user = $request->user();
-        $filters = $request->only(['search', 'sort_by', 'sort_direction']);
+        $filters = $request->safe()->only(['search', 'service_id', 'sort_by', 'sort_direction']);
 
         // Visitor-specific: scope to own feedback only.
         // An RV without a linked Visitor profile is denied — never a global fallback.
@@ -79,7 +81,11 @@ class FeedbackController extends Controller
                 'search' => $filters['search'] ?? '',
                 'sort_by' => $filters['sort_by'] ?? 'submitted_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',
+                'service_id' => $filters['service_id'] ?? '',
             ],
+            'serviceOptions' => Service::query()
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
             'can' => [
                 // Delete is a per-model policy; a class-level answer would call

@@ -35,11 +35,8 @@ class FeedbackPolicy
 
     public function viewAny(User $user): bool
     {
-        if ($user->hasRole(RoleName::FRONT_OFFICE->value)) {
-            return false;
-        }
-
-        return $user->hasPermissionTo(PermissionName::FEEDBACK_VIEW->value);
+        return $user->hasRole(RoleName::FRONT_OFFICE->value)
+            || $user->hasPermissionTo(PermissionName::FEEDBACK_VIEW->value);
     }
 
     public function view(User $user, Feedback $feedback): bool
@@ -49,7 +46,7 @@ class FeedbackPolicy
         }
 
         if ($user->hasRole(RoleName::FRONT_OFFICE->value)) {
-            return false;
+            return true;
         }
 
         // Staff are isolated to feedback for their own assigned visits

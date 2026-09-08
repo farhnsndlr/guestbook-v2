@@ -192,7 +192,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('feedback.index'))->assertOk();
     }
 
-    public function test_front_office_is_restricted_from_admin_management_and_feedback_eval(): void
+    public function test_front_office_can_view_feedback_but_is_restricted_from_admin_management(): void
     {
         $this->actingAs($this->frontOffice);
 
@@ -202,11 +202,11 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('appointments.index'))->assertOk();
         $this->get(route('visits.index'))->assertOk();
         $this->get(route('visitors.index'))->assertOk();
+        $this->get(route('feedback.index'))->assertOk();
 
         // Forbidden
         $this->get(route('users.index'))->assertForbidden();
         $this->get(route('positions.index'))->assertForbidden();
-        $this->get(route('feedback.index'))->assertForbidden();
     }
 
     public function test_staff_is_restricted_from_administrative_modules(): void

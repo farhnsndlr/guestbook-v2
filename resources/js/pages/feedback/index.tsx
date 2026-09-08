@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { Feedback, FeedbackFilters, PaginatedData } from '@/types';
 import { cn } from '@/lib/utils';
@@ -20,7 +21,8 @@ type Props = {
     feedback: PaginatedData<Feedback>;
     filters: FeedbackFilters;
     can: { delete: boolean };
-    layout_variant: 'admin' | 'staff';
+    layout_variant: 'admin' | 'staff' | 'front_office';
+    serviceOptions: Array<{ id: string; name: string }>;
 };
 
 function initials(name?: string | null): string {
@@ -112,8 +114,9 @@ function RowActions({ feedback, canDelete, onDelete }: { feedback: Feedback; can
     );
 }
 
-export default function FeedbackIndex({ feedback, filters, can, layout_variant }: Props) {
+export default function FeedbackIndex({ feedback, filters, can, layout_variant, serviceOptions }: Props) {
     const [search, setSearch] = useState(filters.search || '');
+    const [serviceId, setServiceId] = useState(filters.service_id || 'all');
     const [sortBy, setSortBy] = useState(filters.sort_by || 'submitted_at');
     const [sortDirection, setSortDirection] = useState(filters.sort_direction || 'desc');
 
@@ -123,6 +126,7 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
     const applyFilters = () => {
         router.get('/feedback', {
             search: search || undefined,
+            service_id: serviceId === 'all' ? undefined : serviceId,
             sort_by: sortBy,
             sort_direction: sortDirection,
         }, { preserveState: true, replace: true });
@@ -139,10 +143,11 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
         });
     };
 
-    const hasFilter = Boolean(search);
+    const hasFilter = Boolean(search || serviceId !== 'all');
 
     const resetFilters = () => {
         setSearch('');
+        setServiceId('all');
         router.get('/feedback', {}, { preserveState: true, replace: true });
     };
 
@@ -152,6 +157,7 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
         setSortDirection(next);
         router.get('/feedback', {
             search: search || undefined,
+            service_id: serviceId === 'all' ? undefined : serviceId,
             sort_by: field,
             sort_direction: next,
         }, { preserveState: true, replace: true });
@@ -189,6 +195,18 @@ export default function FeedbackIndex({ feedback, filters, can, layout_variant }
                                 className="h-10 rounded-lg border border-border bg-card pl-9 text-sm text-foreground placeholder:text-muted-foreground/60"
                             />
                         </div>
+
+                        <Select value={serviceId} onValueChange={setServiceId}>
+                            <SelectTrigger aria-label="Filter layanan" className="h-10 w-full rounded-lg border-border bg-card sm:w-56">
+                                <SelectValue placeholder="Semua Layanan" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Semua Layanan</SelectItem>
+                                {serviceOptions.map((service) => (
+                                    <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
 
                         <div className="flex flex-wrap items-center gap-2">
                             <Button

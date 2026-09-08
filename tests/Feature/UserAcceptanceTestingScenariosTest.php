@@ -283,10 +283,10 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         // 3. FO Can manage Service Hours
         $this->get(route('service-hours.index'))->assertOk();
 
-        // 4. FO is blocked from User Management, Positions, and Feedback Evaluation
+        // 4. FO can view Feedback but remains blocked from administrative management
+        $this->get(route('feedback.index'))->assertOk();
         $this->get(route('users.index'))->assertForbidden();
         $this->get(route('positions.index'))->assertForbidden();
-        $this->get(route('feedback.index'))->assertForbidden();
     }
 
     // =========================================================================
@@ -469,9 +469,11 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             ->has('feedback.data', 5)
         );
 
-        // 3. Front Office is strictly denied from evaluation
+        // 3. Front Office can view operational feedback across visits
         $this->actingAs($this->foUser);
-        $this->get(route('feedback.index'))->assertForbidden();
+        $this->get(route('feedback.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('feedback.data', 5));
     }
 
     // =========================================================================

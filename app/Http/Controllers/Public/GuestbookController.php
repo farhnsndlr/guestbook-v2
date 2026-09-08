@@ -29,8 +29,6 @@ class GuestbookController extends Controller
     {
         $nowWib = now()->setTimezone('Asia/Jakarta');
         $check = ServiceHour::checkIsOpen($nowWib);
-        $schedules = ServiceHour::ordered()->get();
-        $scheduleSummary = ServiceHour::getActiveScheduleSummary();
 
         return Inertia::render('public/guestbook', [
             'services' => Service::active()
@@ -41,11 +39,11 @@ class GuestbookController extends Controller
             'isClosed' => ! $check['is_open'],
             'closedReason' => $check['reason'],
             'closedMessage' => $check['message'],
-            'schedules' => $schedules,
-            'scheduleSummary' => $scheduleSummary,
-            'currentServiceCloseTime' => $check['current_schedule']?->is_active
-                ? substr($check['current_schedule']->close_time, 0, 5)
-                : null,
+            'currentServiceSchedule' => $check['current_schedule'] ? [
+                'is_active' => $check['current_schedule']->is_active,
+                'open_time' => substr($check['current_schedule']->open_time, 0, 5),
+                'close_time' => substr($check['current_schedule']->close_time, 0, 5),
+            ] : null,
             'serverTime' => $nowWib->format('H:i:s'),
         ]);
     }

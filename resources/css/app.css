@@ -107,6 +107,18 @@
     }
 }
 
+@utility form-control {
+    @apply h-11 w-full min-w-0 rounded-lg border-0 bg-input px-4 py-0 font-sans text-sm leading-none font-normal text-foreground shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] transition-[color,background-color,box-shadow] duration-150 outline-none placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-muted-foreground/50 focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 disabled:shadow-none aria-invalid:border aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive/30;
+}
+
+@utility form-textarea {
+    @apply form-control h-auto min-h-20 resize-y py-3 leading-relaxed;
+}
+
+@utility form-control-readonly {
+    @apply cursor-default border border-black/5 bg-muted/70 font-normal shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] select-none focus:ring-0;
+}
+
 /* Material Symbols & Neumorphic Styles for Portal */
 .material-symbols-outlined {
     font-family: 'Material Symbols Outlined';
@@ -123,19 +135,29 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     -moz-osx-font-smoothing: grayscale;
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
 }
 
 .neo-raised {
-    box-shadow: 6px 6px 12px #d1d9e6, -6px -6px 12px #ffffff;
+    box-shadow:
+        6px 6px 12px #d1d9e6,
+        -6px -6px 12px #ffffff;
 }
 
 .neo-recessed {
-    box-shadow: inset 4px 4px 8px #d1d9e6, inset -4px -4px 8px #ffffff;
+    box-shadow:
+        inset 4px 4px 8px #d1d9e6,
+        inset -4px -4px 8px #ffffff;
 }
 
 .neo-subtle {
-    box-shadow: 4px 4px 8px #d1d9e6, -4px -4px 8px #ffffff;
+    box-shadow:
+        4px 4px 8px #d1d9e6,
+        -4px -4px 8px #ffffff;
 }
 
 .neo-bg-shape-1 {
@@ -144,11 +166,17 @@
     right: -5%;
     width: 400px;
     height: 400px;
-    background: linear-gradient(135deg, rgba(6,122,193,0.05) 0%, rgba(240,242,245,0) 100%);
+    background: linear-gradient(
+        135deg,
+        rgba(6, 122, 193, 0.05) 0%,
+        rgba(240, 242, 245, 0) 100%
+    );
     border-radius: 50%;
     z-index: 0;
     pointer-events: none;
-    box-shadow: inset 10px 10px 20px rgba(6,122,193,0.02), inset -10px -10px 20px rgba(255,255,255,0.5);
+    box-shadow:
+        inset 10px 10px 20px rgba(6, 122, 193, 0.02),
+        inset -10px -10px 20px rgba(255, 255, 255, 0.5);
 }
 
 .neo-bg-shape-2 {
@@ -157,24 +185,43 @@
     left: -10%;
     width: 500px;
     height: 500px;
-    background: linear-gradient(45deg, rgba(249,167,3,0.03) 0%, rgba(240,242,245,0) 100%);
+    background: linear-gradient(
+        45deg,
+        rgba(249, 167, 3, 0.03) 0%,
+        rgba(240, 242, 245, 0) 100%
+    );
     border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
     z-index: 0;
     pointer-events: none;
-    box-shadow: inset 10px 10px 20px rgba(249,167,3,0.02), inset -10px -10px 20px rgba(255,255,255,0.4);
+    box-shadow:
+        inset 10px 10px 20px rgba(249, 167, 3, 0.02),
+        inset -10px -10px 20px rgba(255, 255, 255, 0.4);
 }
 
 .neo-sunken {
-    box-shadow: inset 4px 4px 8px #d1d9e6, inset -4px -4px 8px #ffffff;
+    box-shadow:
+        inset 4px 4px 8px #d1d9e6,
+        inset -4px -4px 8px #ffffff;
 }
 
 .bg-pattern {
-    background-image: radial-gradient(circle at 15% 50%, rgba(0, 96, 155, 0.03) 0%, transparent 50%), radial-gradient(circle at 85% 30%, rgba(0, 96, 155, 0.04) 0%, transparent 50%);
+    background-image:
+        radial-gradient(
+            circle at 15% 50%,
+            rgba(0, 96, 155, 0.03) 0%,
+            transparent 50%
+        ),
+        radial-gradient(
+            circle at 85% 30%,
+            rgba(0, 96, 155, 0.04) 0%,
+            transparent 50%
+        );
 }
 
 /* Motion & Transition Enhancements */
 .transition-neo {
-    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-property:
+        color, background-color, border-color, box-shadow, opacity, transform;
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     transition-duration: 180ms;
 }
@@ -203,16 +250,18 @@
 }
 
 #nprogress .peg {
-    box-shadow: 0 0 10px #067ac1, 0 0 5px #067ac1 !important;
+    box-shadow:
+        0 0 10px #067ac1,
+        0 0 5px #067ac1 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *, ::before, ::after {
+    *,
+    ::before,
+    ::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
 }
-
-

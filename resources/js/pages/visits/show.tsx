@@ -574,23 +574,21 @@ export default function VisitShow({ visit, feedbackQr, feedbackSubmitted, transi
                                 Feedback telah diberikan
                             </p>
                         ) : feedbackQr ? (
-                            <div className="space-y-4">
-                                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 neo-sunken">
-                                    <div className="space-y-1">
-                                        <h4 className="text-sm font-semibold text-foreground">Feedback Pengunjung Melalui QR Code</h4>
-                                        <p className="text-xs text-muted-foreground">
-                                            Tunjukkan QR Code kepada pengunjung agar mereka dapat memberikan penilaian dan masukan layanan melalui smartphone mereka.
-                                        </p>
-                                    </div>
-                                    <Button
-                                        type="button"
-                                        onClick={() => setQrModalOpen(true)}
-                                        className="inline-flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed sm:w-auto"
-                                    >
-                                        <QrCode className="h-4 w-4" />
-                                        Tampilkan QR Feedback
-                                    </Button>
+                            <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-muted/50 p-4 sm:flex-row sm:items-center">
+                                <div className="min-w-0 space-y-1">
+                                    <h4 className="text-sm font-semibold text-foreground">Feedback Pengunjung Melalui QR Code</h4>
+                                    <p className="text-xs leading-relaxed text-muted-foreground">
+                                        Tunjukkan QR Code kepada pengunjung agar mereka dapat memberikan penilaian dan masukan layanan melalui smartphone mereka.
+                                    </p>
                                 </div>
+                                <Button
+                                    type="button"
+                                    onClick={() => setQrModalOpen(true)}
+                                    className="inline-flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 sm:w-auto"
+                                >
+                                    <QrCode className="h-4 w-4" />
+                                    Tampilkan QR Feedback
+                                </Button>
                             </div>
                         ) : null}
                     </section>
@@ -739,72 +737,64 @@ export default function VisitShow({ visit, feedbackQr, feedbackSubmitted, transi
             {/* QR Code Feedback Modal */}
             {feedbackQr && (
                 <Dialog open={qrModalOpen} onOpenChange={setQrModalOpen}>
-                    <DialogContent className="max-w-md bg-card border-border neo-raised rounded-2xl p-6 sm:p-8">
-                        <DialogHeader className="text-center">
-                            <DialogTitle className="text-lg font-bold text-foreground">
-                                QR Code Feedback Pengunjung
-                            </DialogTitle>
-                            <DialogDescription className="text-xs text-muted-foreground mt-1">
-                                Silakan tunjukkan QR Code berikut kepada pengunjung untuk dipindai setelah menerima layanan.
+                    <DialogContent className="max-h-[calc(100svh-2rem)] max-w-md overflow-y-auto rounded-2xl border-border bg-card p-4 sm:p-6">
+                        <DialogHeader className="px-2 text-center sm:px-4 sm:text-center">
+                            <DialogTitle className="text-lg font-semibold text-foreground">Berikan Feedback</DialogTitle>
+                            <DialogDescription className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                Bagikan QR ini kepada pengunjung setelah kunjungan selesai.
                             </DialogDescription>
                         </DialogHeader>
 
-                        <div className="my-4 flex flex-col items-center">
-                            {/* QR Code Container */}
+                        <div className="flex flex-col items-center rounded-xl border border-border bg-muted/50 p-3 sm:p-5">
                             <div
-                                className="flex items-center justify-center p-4 bg-white rounded-2xl border border-border shadow-sm w-fit [&>svg]:w-56 [&>svg]:h-56 [&>svg]:max-w-full"
+                                className="flex aspect-square w-full max-w-64 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-3 [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
                                 dangerouslySetInnerHTML={{ __html: feedbackQr.svg }}
                             />
 
-                            {/* Instruction */}
-                            <p className="mt-4 text-center text-xs font-medium text-foreground max-w-xs leading-relaxed">
-                                Silakan pindai QR Code berikut untuk memberikan penilaian dan masukan mengenai layanan yang Anda terima.
+                            <p className="mt-3 max-w-xs text-center text-xs font-medium leading-relaxed text-foreground sm:mt-4">
+                                Scan QR untuk memberikan penilaian dan masukan layanan.
                             </p>
 
-                            {/* Alternative URL */}
                             <div className="mt-4 w-full space-y-1.5 text-left">
-                                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                <label className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     Tautan Alternatif Feedback
                                 </label>
-                                <div className="flex items-center gap-2">
-                                    <Input
-                                        readOnly
-                                        value={feedbackQr.url}
-                                        className="h-9 text-xs rounded-xl bg-card border border-border text-muted-foreground truncate"
-                                    />
+                                <Input
+                                    readOnly
+                                    value={feedbackQr.url}
+                                    className="h-11 min-w-0 truncate rounded-xl border-border bg-card text-xs text-muted-foreground"
+                                />
+                                <div className="grid grid-cols-[1fr_2.75rem] gap-2">
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        size="sm"
                                         onClick={handleCopyUrl}
-                                        className="h-9 shrink-0 gap-1.5 rounded-xl border-border neo-raised hover:text-primary active:neo-recessed text-xs"
+                                        className="min-h-11 gap-1.5 rounded-xl border-border bg-card text-xs shadow-sm hover:text-primary"
                                     >
                                         {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                                        {copied ? 'Tersalin' : 'Salin'}
+                                        {copied ? 'Tersalin' : 'Salin Tautan'}
                                     </Button>
                                     <a
                                         href={feedbackQr.url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card neo-raised text-muted-foreground hover:text-primary active:neo-recessed"
+                                        className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:text-primary"
                                         aria-label="Buka tautan feedback di tab baru"
                                     >
-                                        <ExternalLink className="h-3.5 w-3.5" />
+                                        <ExternalLink className="h-4 w-4" />
                                     </a>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="mt-2 flex justify-end">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setQrModalOpen(false)}
-                                className="w-full sm:w-auto rounded-xl px-5 border-border neo-raised hover:text-primary active:neo-recessed text-xs"
-                            >
-                                Tutup
-                            </Button>
-                        </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setQrModalOpen(false)}
+                            className="min-h-11 w-full rounded-xl border-border bg-card px-5 text-xs shadow-sm hover:text-primary sm:ml-auto sm:w-auto"
+                        >
+                            Tutup
+                        </Button>
                     </DialogContent>
                 </Dialog>
             )}

@@ -110,7 +110,11 @@ test('guestbook exposes current day configured closing time', function (string $
     $this->get(route('guestbook.create'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('isClosed', false)
-            ->where('currentServiceCloseTime', $closeTime));
+            ->where('currentServiceSchedule', [
+                'is_active' => true,
+                'open_time' => '08:00',
+                'close_time' => $closeTime,
+            ]));
 })->with([
     ['2026-09-12', 6, '23:00'],
     ['2026-09-14', 1, '17:30'],
@@ -121,7 +125,16 @@ test('guestbook closing time reflects service hour configuration changes', funct
     ServiceHour::where('day_of_week', 1)->update(['close_time' => '21:15']);
 
     $this->get(route('guestbook.create'))
-        ->assertInertia(fn (Assert $page) => $page->where('currentServiceCloseTime', '21:15'));
+        ->assertInertia(fn (Assert $page) => $page->where('currentServiceSchedule.close_time', '21:15'));
+});
+
+test('guestbook identifies inactive current day without exposing false service hours', function () {
+    $this->travelTo(Carbon::parse('2026-09-13 10:00:00', 'Asia/Jakarta'));
+
+    $this->get(route('guestbook.create'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('isClosed', true)
+            ->where('currentServiceSchedule.is_active', false));
 });
 
 test('administrator can update service hours configuration', function () {

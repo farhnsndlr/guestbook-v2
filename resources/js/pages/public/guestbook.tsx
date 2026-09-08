@@ -10,7 +10,11 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 type ServiceItem = {
     id: string;
@@ -25,10 +29,7 @@ type StaffItem = {
     services?: ServiceItem[];
 };
 
-type ScheduleItem = {
-    id: number;
-    day_of_week: number;
-    day_name: string;
+type CurrentServiceSchedule = {
     is_active: boolean;
     open_time: string;
     close_time: string;
@@ -49,10 +50,7 @@ type Props = {
     isClosed?: boolean;
     closedReason?: string | null;
     closedMessage?: string | null;
-    schedules?: ScheduleItem[];
-    scheduleSummary?: string;
-    currentServiceCloseTime?: string | null;
-    serverTime?: string;
+    currentServiceSchedule?: CurrentServiceSchedule | null;
 };
 
 export default function GuestbookCreate({
@@ -61,13 +59,18 @@ export default function GuestbookCreate({
     isClosed,
     closedReason,
     closedMessage,
-    scheduleSummary,
-    currentServiceCloseTime,
+    currentServiceSchedule,
 }: Props) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const dateInputId = useId();
     const timeInputId = useId();
-    const { flash } = usePage<{ flash?: { success?: string; error?: string; guestbookVisit?: GuestbookVisit } }>().props;
+    const { flash } = usePage<{
+        flash?: {
+            success?: string;
+            error?: string;
+            guestbookVisit?: GuestbookVisit;
+        };
+    }>().props;
     const successfulVisit = flash?.guestbookVisit;
 
     // Realtime live clock for current guestbook submission
@@ -81,8 +84,16 @@ export default function GuestbookCreate({
         if (isClosed !== undefined) {
             return {
                 isClosed,
-                reason: closedReason || (isClosed ? 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.' : ''),
-                actionText: closedMessage || (isClosed ? 'Jika Anda ingin mengatur kunjungan di luar jam layanan, Anda dapat mengajukan janji temu.' : ''),
+                reason:
+                    closedReason ||
+                    (isClosed
+                        ? 'Maaf, layanan kunjungan langsung saat ini tidak tersedia.'
+                        : ''),
+                actionText:
+                    closedMessage ||
+                    (isClosed
+                        ? 'Jika Anda ingin mengatur kunjungan di luar jam layanan, Anda dapat mengajukan janji temu.'
+                        : ''),
             };
         }
 
@@ -90,7 +101,9 @@ export default function GuestbookCreate({
     }, [isClosed, closedReason, closedMessage]);
 
     // Automatically open closed modal on initial visit if service is closed
-    const [isClosedModalOpen, setIsClosedModalOpen] = useState(scheduleStatus.isClosed);
+    const [isClosedModalOpen, setIsClosedModalOpen] = useState(
+        scheduleStatus.isClosed,
+    );
 
     const handleBackToHome = () => {
         setIsClosedModalOpen(false);
@@ -105,48 +118,56 @@ export default function GuestbookCreate({
     React.useEffect(() => {
         const timer = setInterval(() => {
             const d = new Date();
-            setCurrentTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} WIB`);
+            setCurrentTime(
+                `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} WIB`,
+            );
         }, 1000);
         return () => clearInterval(timer);
     }, []);
 
-    const { data, setData, post, processing, errors, reset, clearErrors } = useForm<{
-        nama_lengkap: string;
-        jenis_kelamin: string;
-        alamat: string;
-        jenis_identitas: string;
-        nomor_identitas: string;
-        telepon: string;
-        email: string;
-        instansi: string;
-        jabatan: string;
-        layanan_id: string;
-        pegawai_id: string;
-        catatan: string;
-        surat_tugas: File | null;
-    }>({
-        nama_lengkap: '',
-        jenis_kelamin: '',
-        alamat: '',
-        jenis_identitas: '',
-        nomor_identitas: '',
-        telepon: '',
-        email: '',
-        instansi: '',
-        jabatan: '',
-        layanan_id: '',
-        pegawai_id: '',
-        catatan: '',
-        surat_tugas: null,
-    });
+    const { data, setData, post, processing, errors, reset, clearErrors } =
+        useForm<{
+            nama_lengkap: string;
+            jenis_kelamin: string;
+            alamat: string;
+            jenis_identitas: string;
+            nomor_identitas: string;
+            telepon: string;
+            email: string;
+            instansi: string;
+            jabatan: string;
+            layanan_id: string;
+            pegawai_id: string;
+            catatan: string;
+            surat_tugas: File | null;
+        }>({
+            nama_lengkap: '',
+            jenis_kelamin: '',
+            alamat: '',
+            jenis_identitas: '',
+            nomor_identitas: '',
+            telepon: '',
+            email: '',
+            instansi: '',
+            jabatan: '',
+            layanan_id: '',
+            pegawai_id: '',
+            catatan: '',
+            surat_tugas: null,
+        });
 
-    const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+    const [clientErrors, setClientErrors] = useState<Record<string, string>>(
+        {},
+    );
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
-    const mergedErrors = useMemo(() => ({
-        ...errors,
-        ...clientErrors,
-    }), [errors, clientErrors]);
+    const mergedErrors = useMemo(
+        () => ({
+            ...errors,
+            ...clientErrors,
+        }),
+        [errors, clientErrors],
+    );
 
     const clearFieldError = (field: string) => {
         if (clientErrors[field]) {
@@ -179,9 +200,11 @@ export default function GuestbookCreate({
         if (!data.nomor_identitas.trim()) {
             newErrors.nomor_identitas = 'Nomor identitas wajib diisi.';
         } else if (/[^0-9]/.test(data.nomor_identitas)) {
-            newErrors.nomor_identitas = 'Nomor identitas hanya boleh berisi angka (0–9).';
+            newErrors.nomor_identitas =
+                'Nomor identitas hanya boleh berisi angka (0–9).';
         } else if (data.nomor_identitas.length !== 16) {
-            newErrors.nomor_identitas = 'Nomor identitas harus terdiri dari 16 digit angka.';
+            newErrors.nomor_identitas =
+                'Nomor identitas harus terdiri dari 16 digit angka.';
         }
         if (!data.telepon.trim()) {
             newErrors.telepon = 'Nomor telepon wajib diisi.';
@@ -216,10 +239,28 @@ export default function GuestbookCreate({
     // Display currentDate (formatted in Indonesian)
     const todayFormatted = useMemo(() => {
         const d = new Date();
-        const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const days = [
+            'Minggu',
+            'Senin',
+            'Selasa',
+            'Rabu',
+            'Kamis',
+            'Jumat',
+            'Sabtu',
+        ];
         const months = [
-            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+            'Januari',
+            'Februari',
+            'Maret',
+            'April',
+            'Mei',
+            'Juni',
+            'Juli',
+            'Agustus',
+            'September',
+            'Oktober',
+            'November',
+            'Desember',
         ];
         return `${days[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
     }, []);
@@ -255,7 +296,10 @@ export default function GuestbookCreate({
     const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (scheduleStatus.isClosed) {
-            toast.error(scheduleStatus.reason || 'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.');
+            toast.error(
+                scheduleStatus.reason ||
+                    'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.',
+            );
             return;
         }
 
@@ -269,7 +313,10 @@ export default function GuestbookCreate({
     const handleConfirmSubmit = () => {
         if (scheduleStatus.isClosed) {
             setIsConfirmOpen(false);
-            toast.error(scheduleStatus.reason || 'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.');
+            toast.error(
+                scheduleStatus.reason ||
+                    'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.',
+            );
             return;
         }
 
@@ -295,34 +342,75 @@ export default function GuestbookCreate({
 
     if (successfulVisit) {
         return (
-            <div className="flex min-h-screen flex-col bg-[#f8f9ff] bg-pattern font-sans text-[#0d1c2e]">
+            <div className="bg-pattern flex min-h-screen flex-col bg-[#f8f9ff] font-sans text-[#0d1c2e]">
                 <Head title="Kunjungan Berhasil - Direktorat Sumber Daya" />
                 <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-6 sm:px-6">
-                    <section className="w-full rounded-2xl border border-white/40 bg-[#f8f9ff] p-5 text-center neo-raised sm:p-8">
-                        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 neo-raised">
-                            <CircleCheck className="size-8" aria-hidden="true" />
+                    <section className="neo-raised w-full rounded-2xl border border-white/40 bg-[#f8f9ff] p-5 text-center sm:p-8">
+                        <div className="neo-raised mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                            <CircleCheck
+                                className="size-8"
+                                aria-hidden="true"
+                            />
                         </div>
-                        <h1 className="mt-5 text-xl font-bold text-[#00609b] sm:text-2xl">Kunjungan Berhasil Dicatat</h1>
-                        <p className="mt-2 text-sm leading-relaxed text-[#404751]">Terima kasih, kunjungan Anda telah berhasil terdaftar.</p>
+                        <h1 className="mt-5 text-xl font-bold text-[#00609b] sm:text-2xl">
+                            Kunjungan Berhasil Dicatat
+                        </h1>
+                        <p className="mt-2 text-sm leading-relaxed text-[#404751]">
+                            Terima kasih, kunjungan Anda telah berhasil
+                            terdaftar.
+                        </p>
 
-                        <div className="my-6 rounded-2xl border border-[#d5e3fc] bg-[#eef4ff] px-4 py-6 neo-sunken" aria-label="Nomor antrean Anda">
-                            <p className="text-xs font-bold tracking-[0.18em] text-[#404751]">NOMOR ANTREAN ANDA</p>
-                            <p className="mt-2 text-5xl font-extrabold tracking-tight text-[#00609b] sm:text-6xl">{successfulVisit.queue_type === 'appointment' ? 'B' : 'A'}-{String(successfulVisit.queue_number).padStart(2, '0')}</p>
+                        <div
+                            className="neo-sunken my-6 rounded-2xl border border-[#d5e3fc] bg-[#eef4ff] px-4 py-6"
+                            aria-label="Nomor antrean Anda"
+                        >
+                            <p className="text-xs font-bold tracking-[0.18em] text-[#404751]">
+                                NOMOR ANTREAN ANDA
+                            </p>
+                            <p className="mt-2 text-5xl font-extrabold tracking-tight text-[#00609b] sm:text-6xl">
+                                {successfulVisit.queue_type === 'appointment'
+                                    ? 'B'
+                                    : 'A'}
+                                -
+                                {String(successfulVisit.queue_number).padStart(
+                                    2,
+                                    '0',
+                                )}
+                            </p>
                         </div>
 
                         <dl className="space-y-3 text-left">
-                            <div className="rounded-xl bg-[#f8f9ff] p-4 neo-sunken">
-                                <dt className="text-xs font-semibold text-[#404751]">Layanan</dt>
-                                <dd className="mt-1 break-words text-sm font-bold text-[#0d1c2e]">{successfulVisit.service_name}</dd>
+                            <div className="neo-sunken rounded-xl bg-[#f8f9ff] p-4">
+                                <dt className="text-xs font-semibold text-[#404751]">
+                                    Layanan
+                                </dt>
+                                <dd className="mt-1 text-sm font-bold break-words text-[#0d1c2e]">
+                                    {successfulVisit.service_name}
+                                </dd>
                             </div>
-                            <div className="rounded-xl bg-[#f8f9ff] p-4 neo-sunken">
-                                <dt className="text-xs font-semibold text-[#404751]">{successfulVisit.staff_name ? 'Berkeinginan Bertemu' : 'Langkah Selanjutnya'}</dt>
-                                <dd className="mt-1 break-words text-sm font-bold text-[#0d1c2e]">{successfulVisit.staff_name ?? 'Konsultasi Anda akan dibantu oleh Front Office.'}</dd>
+                            <div className="neo-sunken rounded-xl bg-[#f8f9ff] p-4">
+                                <dt className="text-xs font-semibold text-[#404751]">
+                                    {successfulVisit.staff_name
+                                        ? 'Berkeinginan Bertemu'
+                                        : 'Langkah Selanjutnya'}
+                                </dt>
+                                <dd className="mt-1 text-sm font-bold break-words text-[#0d1c2e]">
+                                    {successfulVisit.staff_name ??
+                                        'Konsultasi Anda akan dibantu oleh Front Office.'}
+                                </dd>
                             </div>
                         </dl>
 
-                        <p className="mt-5 text-sm leading-relaxed text-[#404751]">Silakan menuju meja resepsionis untuk verifikasi, lalu menunggu arahan petugas.</p>
-                        <Link href="/" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#00609b] px-5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#004f80] sm:w-auto">Selesai</Link>
+                        <p className="mt-5 text-sm leading-relaxed text-[#404751]">
+                            Silakan menuju meja resepsionis untuk verifikasi,
+                            lalu menunggu arahan petugas.
+                        </p>
+                        <Link
+                            href="/"
+                            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#00609b] px-5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#004f80] sm:w-auto"
+                        >
+                            Selesai
+                        </Link>
                     </section>
                 </main>
             </div>
@@ -330,7 +418,7 @@ export default function GuestbookCreate({
     }
 
     return (
-        <div className="bg-[#f8f9ff] min-h-screen bg-pattern font-sans text-[#0d1c2e] flex flex-col justify-between">
+        <div className="bg-pattern flex min-h-screen flex-col justify-between bg-[#f8f9ff] font-sans text-[#0d1c2e]">
             <Head>
                 <title>Kunjungan Langsung - Buku Tamu Kemdiktisaintek</title>
                 <link
@@ -339,24 +427,25 @@ export default function GuestbookCreate({
                 />
             </Head>
 
-            <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 flex-1 flex flex-col gap-4 sm:gap-6">
+            <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-4 px-4 pt-4 sm:gap-6 sm:px-6 sm:pt-6">
                 {/* Top Compact Navbar / Header */}
                 <header className="w-full">
-                    <div className="flex items-center justify-between h-14 sm:h-16 px-6 sm:px-8 md:px-10 bg-[#f8f9ff] rounded-xl neo-raised border border-white/40">
+                    <div className="neo-raised flex h-14 items-center justify-between rounded-xl border border-white/40 bg-[#f8f9ff] px-6 sm:h-16 sm:px-8 md:px-10">
                         <div className="flex items-center gap-3">
-                            <div className="size-9 sm:size-10 rounded-full neo-raised bg-[#f0f2f5] p-1 flex items-center justify-center shrink-0">
+                            <div className="neo-raised flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f0f2f5] p-1 sm:size-10">
                                 <img
                                     alt="Logo Kemdiktisaintek"
-                                    className="size-full object-contain rounded-full"
+                                    className="size-full rounded-full object-contain"
                                     src="/logo-kemdiktisaintek.webp"
                                 />
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-[13px] sm:text-[15px] font-bold text-[#00609b] leading-tight">
+                                <span className="text-[13px] leading-tight font-bold text-[#00609b] sm:text-[15px]">
                                     Direktorat Sumber Daya
                                 </span>
-                                <span className="text-[10px] sm:text-[12px] text-[#404751] leading-tight">
-                                    Kementerian Pendidikan Tinggi, Sains, dan Teknologi
+                                <span className="text-[10px] leading-tight text-[#404751] sm:text-[12px]">
+                                    Kementerian Pendidikan Tinggi, Sains, dan
+                                    Teknologi
                                 </span>
                             </div>
                         </div>
@@ -365,54 +454,70 @@ export default function GuestbookCreate({
 
                 <main className="w-full pb-6">
                     {/* Main Form Container */}
-                    <div className="bg-[#f8f9ff] rounded-xl neo-raised p-6 sm:p-8 md:p-10 border border-white/40">
+                    <div className="neo-raised rounded-xl border border-white/40 bg-[#f8f9ff] p-6 sm:p-8 md:p-10">
                         {/* Header Section */}
-                        <div className="flex items-start gap-4 mb-8 border-b border-[#d5e3fc] pb-5">
+                        <div className="mb-8 flex items-start gap-4 border-b border-[#d5e3fc] pb-5">
                             <Link
                                 href="/"
                                 aria-label="Kembali"
-                                className="mt-1 p-2 bg-[#f8f9ff] rounded-full neo-raised hover:shadow-neo-subtle active:neo-sunken transition-all flex items-center justify-center text-[#00609b]"
+                                className="neo-raised hover:shadow-neo-subtle active:neo-sunken mt-1 flex items-center justify-center rounded-full bg-[#f8f9ff] p-2 text-[#00609b] transition-all"
                             >
-                                <span className="material-symbols-outlined">arrow_back</span>
+                                <span className="material-symbols-outlined">
+                                    arrow_back
+                                </span>
                             </Link>
                             <div>
-                                <h1 className="text-[22px] md:text-[28px] font-bold text-[#00609b] mb-1">
+                                <h1 className="mb-1 text-[22px] font-bold text-[#00609b] md:text-[28px]">
                                     Kunjungan Langsung
                                 </h1>
-                                <p className="text-[13px] md:text-[15px] text-[#404751]">
-                                    Lengkapi data berikut untuk mencatat kunjungan Anda.
+                                <p className="text-[13px] text-[#404751] md:text-[15px]">
+                                    Lengkapi data berikut untuk mencatat
+                                    kunjungan Anda.
                                 </p>
                             </div>
                         </div>
 
                         {/* Informational Schedule Banner */}
-                        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#eaf2ff] px-4 py-3 text-xs text-[#00609b] border border-[#d5e3fc]/80 shadow-xs">
-                            <div className="flex items-center gap-2">
-                                <span className="material-symbols-outlined text-base text-[#00609b]">schedule</span>
-                                <span>
-                                    <strong>Waktu Layanan:</strong> {scheduleSummary || 'Senin–Kamis, 08.00–16.00 WIB'}
+                        <div className="mb-6 flex flex-col items-start justify-between gap-2 rounded-xl border border-[#d5e3fc]/80 bg-[#eaf2ff] px-4 py-3 text-xs text-[#00609b] shadow-xs sm:flex-row sm:items-center">
+                            <div className="flex min-w-0 items-start gap-2 sm:items-center">
+                                <span className="material-symbols-outlined shrink-0 text-base text-[#00609b]">
+                                    schedule
+                                </span>
+                                <span className="leading-relaxed">
+                                    <strong>Waktu Layanan Hari Ini:</strong>{' '}
+                                    {currentServiceSchedule?.is_active
+                                        ? `${currentServiceSchedule.open_time}–${currentServiceSchedule.close_time} WIB`
+                                        : 'Layanan kunjungan langsung tidak beroperasi hari ini.'}
                                 </span>
                             </div>
-                            <span className="text-[11px] text-[#404751] font-mono">
-                                Waktu: {currentTime}
+                            <span className="shrink-0 text-[11px] font-medium text-[#404751] tabular-nums">
+                                Waktu sekarang: {currentTime}
                             </span>
                         </div>
 
                         {/* Closed Service Warning Alert */}
                         {scheduleStatus.isClosed && (
-                            <div className="mb-8 rounded-xl bg-amber-50/90 border border-amber-200/80 p-4 text-amber-900 shadow-xs">
+                            <div className="mb-8 rounded-xl border border-amber-200/80 bg-amber-50/90 p-4 text-amber-900 shadow-xs">
                                 <div className="flex items-start gap-3">
-                                    <span className="material-symbols-outlined text-amber-600 mt-0.5">warning</span>
+                                    <span className="material-symbols-outlined mt-0.5 text-amber-600">
+                                        warning
+                                    </span>
                                     <div className="flex-1">
-                                        <p className="font-bold text-[14px] text-amber-950">{scheduleStatus.reason}</p>
-                                        <p className="mt-1 text-xs text-amber-800 leading-relaxed">{scheduleStatus.actionText}</p>
+                                        <p className="text-[14px] font-bold text-amber-950">
+                                            {scheduleStatus.reason}
+                                        </p>
+                                        <p className="mt-1 text-xs leading-relaxed text-amber-800">
+                                            {scheduleStatus.actionText}
+                                        </p>
                                         <div className="mt-3">
                                             <Link
                                                 href="/janji-temu"
-                                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+                                                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-amber-700"
                                             >
                                                 <span>Ajukan Janji Temu</span>
-                                                <span className="material-symbols-outlined text-xs">arrow_forward</span>
+                                                <span className="material-symbols-outlined text-xs">
+                                                    arrow_forward
+                                                </span>
                                             </Link>
                                         </div>
                                     </div>
@@ -420,760 +525,1062 @@ export default function GuestbookCreate({
                             </div>
                         )}
 
-                    {flash?.success && (
-                        <div className="mb-8 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
-                            {flash.success}
-                        </div>
-                    )}
+                        {flash?.success && (
+                            <div className="mb-8 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+                                {flash.success}
+                            </div>
+                        )}
 
-                    {flash?.error && (
-                        <div className="mb-8 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium">
-                            {flash.error}
-                        </div>
-                    )}
+                        {flash?.error && (
+                            <div className="mb-8 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">
+                                {flash.error}
+                            </div>
+                        )}
 
-                    <form onSubmit={handleFormSubmit} noValidate className="space-y-8">
-                        {/* SECTION 1: DATA PENGUNJUNG */}
-                        <div>
-                            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#00609b] mb-6 mt-4 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-xl">person</span>
-                                Data Pengunjung
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-                                {/* Nama Lengkap */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="nama_lengkap">
-                                        Nama Lengkap <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <input
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.nama_lengkap
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="nama_lengkap"
-                                        name="nama_lengkap"
-                                        type="text"
-                                        placeholder="Masukkan nama lengkap"
-                                        value={data.nama_lengkap}
-                                        aria-invalid={Boolean(mergedErrors.nama_lengkap)}
-                                        aria-describedby={mergedErrors.nama_lengkap ? 'nama_lengkap-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('nama_lengkap');
-                                            setData('nama_lengkap', e.target.value);
-                                        }}
-                                    />
-                                    {mergedErrors.nama_lengkap && (
-                                        <span id="nama_lengkap-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.nama_lengkap}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Jenis Kelamin */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="jenis_kelamin">
-                                        Jenis Kelamin <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <select
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.jenis_kelamin
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="jenis_kelamin"
-                                        name="jenis_kelamin"
-                                        value={data.jenis_kelamin}
-                                        aria-invalid={Boolean(mergedErrors.jenis_kelamin)}
-                                        aria-describedby={mergedErrors.jenis_kelamin ? 'jenis_kelamin-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('jenis_kelamin');
-                                            setData('jenis_kelamin', e.target.value);
-                                        }}
-                                    >
-                                        <option disabled value="">-- Pilih Jenis Kelamin --</option>
-                                        <option value="L">Laki-laki</option>
-                                        <option value="P">Perempuan</option>
-                                    </select>
-                                    {mergedErrors.jenis_kelamin && (
-                                        <span id="jenis_kelamin-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.jenis_kelamin}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Alamat */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="alamat">
-                                        Alamat Tempat Tinggal <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <textarea
-                                        className={`w-full bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg p-3 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.alamat
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="alamat"
-                                        name="alamat"
-                                        rows={2}
-                                        placeholder="Masukkan alamat tempat tinggal..."
-                                        value={data.alamat}
-                                        aria-invalid={Boolean(mergedErrors.alamat)}
-                                        aria-describedby={mergedErrors.alamat ? 'alamat-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('alamat');
-                                            setData('alamat', e.target.value);
-                                        }}
-                                    />
-                                    {mergedErrors.alamat && (
-                                        <span id="alamat-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.alamat}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Jenis Identitas (ONLY KTP/NIK & NUPTK) */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="jenis_identitas">
-                                        Jenis Identitas <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <select
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.jenis_identitas
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="jenis_identitas"
-                                        name="jenis_identitas"
-                                        value={data.jenis_identitas}
-                                        aria-invalid={Boolean(mergedErrors.jenis_identitas)}
-                                        aria-describedby={mergedErrors.jenis_identitas ? 'jenis_identitas-error' : undefined}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            clearFieldError('jenis_identitas');
-                                            clearFieldError('nomor_identitas');
-                                            setData((prev) => ({
-                                                ...prev,
-                                                jenis_identitas: val,
-                                                nomor_identitas: '',
-                                            }));
-                                        }}
-                                    >
-                                        <option value="">Pilih Jenis Identitas</option>
-                                        <option value="NIK">NIK</option>
-                                        <option value="NUPTK">NUPTK</option>
-                                    </select>
-                                    {mergedErrors.jenis_identitas && (
-                                        <span id="jenis_identitas-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.jenis_identitas}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Nomor Identitas */}
-                                <div className="flex flex-col">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <label className="text-[12px] font-semibold tracking-wider text-[#404751] block" htmlFor="nomor_identitas">
-                                            Nomor Identitas <span className="text-[#ba1a1a]">*</span>
-                                        </label>
-                                        {data.nomor_identitas ? (
-                                            <span
-                                                className={`text-[11px] font-mono transition-colors ${
-                                                    data.nomor_identitas.length === 16 && /^\d+$/.test(data.nomor_identitas)
-                                                        ? 'text-[#00609b] font-medium'
-                                                        : 'text-[#ba1a1a] font-medium'
-                                                }`}
-                                            >
-                                                {data.nomor_identitas.length}/16 digit
+                        <form
+                            onSubmit={handleFormSubmit}
+                            noValidate
+                            className="space-y-8"
+                        >
+                            {/* SECTION 1: DATA PENGUNJUNG */}
+                            <div>
+                                <h2 className="mt-4 mb-6 flex items-center gap-2 text-[18px] font-semibold text-[#00609b] md:text-[20px]">
+                                    <span className="material-symbols-outlined text-xl">
+                                        person
+                                    </span>
+                                    Data Pengunjung
+                                </h2>
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+                                    {/* Nama Lengkap */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="nama_lengkap"
+                                        >
+                                            Nama Lengkap{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
                                             </span>
-                                        ) : null}
-                                    </div>
-                                    <input
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] font-mono placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 disabled:cursor-not-allowed disabled:bg-[#e4e7eb]/60 disabled:opacity-60 disabled:shadow-none disabled:placeholder:text-[#404751]/40 ${
-                                            mergedErrors.nomor_identitas
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="nomor_identitas"
-                                        name="nomor_identitas"
-                                        type="text"
-                                        inputMode="numeric"
-                                        autoComplete="off"
-                                        placeholder={
-                                            data.jenis_identitas
-                                                ? 'Masukkan 16 digit angka'
-                                                : 'Pilih jenis identitas terlebih dahulu'
-                                        }
-                                        value={data.nomor_identitas}
-                                        disabled={!data.jenis_identitas}
-                                        aria-invalid={Boolean(mergedErrors.nomor_identitas)}
-                                        aria-describedby={mergedErrors.nomor_identitas ? 'nomor_identitas-error' : undefined}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            setData('nomor_identitas', val);
-                                            if (!val) {
-                                                clearFieldError('nomor_identitas');
-                                            } else if (/[^0-9]/.test(val)) {
-                                                setClientErrors((prev) => ({
-                                                    ...prev,
-                                                    nomor_identitas: 'Nomor identitas hanya boleh berisi angka (0–9).',
-                                                }));
-                                            } else if (val.length !== 16) {
-                                                setClientErrors((prev) => ({
-                                                    ...prev,
-                                                    nomor_identitas: 'Nomor identitas harus terdiri dari 16 digit angka.',
-                                                }));
-                                            } else {
-                                                clearFieldError('nomor_identitas');
-                                            }
-                                        }}
-                                    />
-                                    {mergedErrors.nomor_identitas && (
-                                        <span id="nomor_identitas-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.nomor_identitas}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Email */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="email">
-                                        Alamat Email <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <input
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.email
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="email"
-                                        name="email"
-                                        type="email"
-                                        inputMode="email"
-                                        autoComplete="email"
-                                        required
-                                        placeholder="nama@email.com"
-                                        value={data.email}
-                                        aria-invalid={Boolean(mergedErrors.email)}
-                                        aria-describedby={mergedErrors.email ? 'email-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('email');
-                                            setData('email', e.target.value);
-                                        }}
-                                    />
-                                    {mergedErrors.email && (
-                                        <span id="email-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.email}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* SECTION 2: INFORMASI PENGUNJUNG */}
-                        <div>
-                            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#00609b] mb-6 mt-8 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-xl">business_center</span>
-                                Informasi Pengunjung
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-                                {/* Instansi */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="instansi">
-                                        Nama Instansi <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <input
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.instansi
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="instansi"
-                                        name="instansi"
-                                        type="text"
-                                        placeholder="Masukkan nama instansi/organisasi"
-                                        value={data.instansi}
-                                        aria-invalid={Boolean(mergedErrors.instansi)}
-                                        aria-describedby={mergedErrors.instansi ? 'instansi-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('instansi');
-                                            setData('instansi', e.target.value);
-                                        }}
-                                    />
-                                    {mergedErrors.instansi && (
-                                        <span id="instansi-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.instansi}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Jabatan */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="jabatan">
-                                        Jabatan <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <input
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.jabatan
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="jabatan"
-                                        name="jabatan"
-                                        type="text"
-                                        placeholder="Masukkan jabatan/posisi"
-                                        value={data.jabatan}
-                                        aria-invalid={Boolean(mergedErrors.jabatan)}
-                                        aria-describedby={mergedErrors.jabatan ? 'jabatan-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('jabatan');
-                                            setData('jabatan', e.target.value);
-                                        }}
-                                    />
-                                    {mergedErrors.jabatan && (
-                                        <span id="jabatan-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.jabatan}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Telepon */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="telepon">
-                                        Nomor Telepon <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <input
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] font-mono placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.telepon
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="telepon"
-                                        name="telepon"
-                                        type="tel"
-                                        inputMode="numeric"
-                                        autoComplete="tel"
-                                        placeholder="08xxxxxxx"
-                                        value={data.telepon}
-                                        aria-invalid={Boolean(mergedErrors.telepon)}
-                                        aria-describedby={mergedErrors.telepon ? 'telepon-error' : undefined}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            setData('telepon', val);
-                                            if (!val) {
-                                                clearFieldError('telepon');
-                                            } else if (/[^0-9]/.test(val)) {
-                                                setClientErrors((prev) => ({
-                                                    ...prev,
-                                                    telepon: 'Nomor telepon hanya boleh berisi angka (0–9).',
-                                                }));
-                                            } else {
-                                                clearFieldError('telepon');
-                                            }
-                                        }}
-                                    />
-                                    {mergedErrors.telepon && (
-                                        <span id="telepon-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.telepon}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* SECTION 3: KEPERLUAN KUNJUNGAN */}
-                        <div>
-                            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#00609b] mb-6 mt-8 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-xl">assignment</span>
-                                Keperluan Kunjungan
-                            </h2>
-                            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
-                                {/* Layanan (Dynamic from backend) */}
-                                <div className="flex flex-col">
-                                    <div className="mb-2 flex h-5 items-center">
-                                        <label className="text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="layanan">
-                                            Layanan <span className="text-[#ba1a1a]">*</span>
                                         </label>
-                                    </div>
-                                    <select
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.layanan_id
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="layanan"
-                                        name="layanan_id"
-                                        value={data.layanan_id}
-                                        aria-invalid={Boolean(mergedErrors.layanan_id)}
-                                        aria-describedby={mergedErrors.layanan_id ? 'layanan_id-error' : undefined}
-                                        onChange={handleServiceChange}
-                                    >
-                                        <option value="">-- Pilih Layanan --</option>
-                                        {services.map((srv) => (
-                                            <option key={srv.id} value={srv.id}>
-                                                {srv.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {mergedErrors.layanan_id && (
-                                        <span id="layanan_id-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.layanan_id}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Pegawai (Dynamic filtered by service) */}
-                                <div className="flex min-w-0 flex-col">
-                                    <div className="mb-2 flex h-5 items-center gap-2">
-                                        <label className="text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="pegawai">
-                                            Pegawai Tujuan
-                                        </label>
-                                        <span className="relative size-4 shrink-0">
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <button
-                                                        type="button"
-                                                        className="absolute left-1/2 top-1/2 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[#00609b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00609b] focus-visible:ring-offset-1"
-                                                        aria-label="Informasi konsultasi janji temu"
-                                                    >
-                                                        <Info className="size-4" aria-hidden="true" />
-                                                    </button>
-                                                </TooltipTrigger>
-                                                <TooltipContent side="top" align="start" collisionPadding={12} className="max-w-[min(20rem,calc(100vw-1.5rem))] text-left leading-relaxed">
-                                                    Untuk bertemu dengan pegawai atau membuat janji temu, silakan berkonsultasi terlebih dahulu dengan Front Office Ditdaya.
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </span>
-                                    </div>
-                                    <select
-                                        className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 disabled:cursor-not-allowed disabled:bg-[#e4e7eb]/60 disabled:opacity-60 disabled:shadow-none disabled:placeholder:text-[#404751]/40 ${
-                                            mergedErrors.pegawai_id
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="pegawai"
-                                        name="pegawai_id"
-                                        disabled={!data.layanan_id || filteredStaff.length === 0}
-                                        value={data.pegawai_id}
-                                        aria-invalid={Boolean(mergedErrors.pegawai_id)}
-                                        aria-describedby={mergedErrors.pegawai_id ? 'pegawai_id-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('pegawai_id');
-                                            setData('pegawai_id', e.target.value);
-                                        }}
-                                    >
-                                        <option value="">
-                                            {data.layanan_id
-                                                ? filteredStaff.length > 0
-                                                    ? '-- Pilih Pegawai --'
-                                                    : '-- Belum ada pegawai tersedia --'
-                                                : 'Pilih layanan terlebih dahulu untuk melihat pegawai yang tersedia'}
-                                        </option>
-                                        {filteredStaff.map((st) => (
-                                            <option key={st.id} value={st.id}>
-                                                {st.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {data.layanan_id && filteredStaff.length === 0 && (
-                                        <p className="mt-2 rounded-lg bg-[#00609b]/5 p-3 text-[12px] leading-relaxed text-[#404751]">
-                                            Saat ini belum ada pegawai yang tersedia untuk layanan yang Anda pilih. Anda tetap dapat melanjutkan kunjungan dan berkonsultasi dengan Front Office Ditdaya.
-                                        </p>
-                                    )}
-                                    {mergedErrors.pegawai_id && (
-                                        <span id="pegawai_id-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.pegawai_id}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Tanggal Pertemuan (Display only for Walk-in) */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor={dateInputId}>
-                                        Tanggal Pertemuan <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <input
-                                        className="w-full h-11 bg-[#e4e7eb]/70 shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] border border-black/5 rounded-lg px-4 text-[14px] text-[#0d1c2e] cursor-not-allowed select-none focus:outline-none"
-                                        id={dateInputId}
-                                        name="tanggal_pertemuan"
-                                        readOnly
-                                        tabIndex={-1}
-                                        aria-readonly="true"
-                                        type="text"
-                                        value={todayFormatted}
-                                    />
-                                    <span className="mt-1 text-[11px] leading-relaxed text-[#404751]/80">
-                                        Tanggal ditentukan secara otomatis sesuai hari kedatangan Anda.
-                                    </span>
-                                </div>
-
-                                {/* Waktu Pertemuan (Display real-time / saat registrasi) */}
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor={timeInputId}>
-                                        Waktu Pertemuan <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <input
-                                        className="w-full h-11 bg-[#e4e7eb]/70 shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] border border-black/5 rounded-lg px-4 text-[14px] font-medium text-[#0d1c2e] cursor-not-allowed select-none focus:outline-none"
-                                        id={timeInputId}
-                                        name="waktu_pertemuan"
-                                        readOnly
-                                        tabIndex={-1}
-                                        aria-readonly="true"
-                                        type="text"
-                                        value={currentTime}
-                                    />
-                                    <span className="mt-1 text-[11px] leading-relaxed text-[#404751]/80">
-                                        {scheduleStatus.isClosed
-                                            ? 'Layanan kunjungan saat ini telah ditutup.'
-                                            : currentServiceCloseTime
-                                                ? `Waktu real-time kedatangan. Layanan tersedia hingga pukul ${currentServiceCloseTime} WIB.`
-                                                : 'Waktu real-time kedatangan.'}
-                                    </span>
-                                </div>
-
-                                <div className="flex flex-col lg:col-span-2">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="catatan">
-                                        Keperluan
-                                    </label>
-                                    <textarea
-                                        className={`h-36 w-full resize-none overflow-y-auto bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg p-3 sm:p-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${
-                                            mergedErrors.catatan
-                                                ? 'border border-[#ba1a1a] ring-1 ring-[#ba1a1a]/30 focus:ring-[#ba1a1a]/30'
-                                                : 'border-none focus:ring-2 focus:ring-[#00609b]/20'
-                                        }`}
-                                        id="catatan"
-                                        name="catatan"
-                                        placeholder="Jelaskan keperluan kunjungan Anda..."
-                                        maxLength={5000}
-                                        value={data.catatan}
-                                        aria-invalid={Boolean(mergedErrors.catatan)}
-                                        aria-describedby={mergedErrors.catatan ? 'catatan-error' : undefined}
-                                        onChange={(e) => {
-                                            clearFieldError('catatan');
-                                            setData('catatan', e.target.value);
-                                        }}
-                                    />
-                                    {mergedErrors.catatan && (
-                                        <span id="catatan-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.catatan}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* SECTION 4: DOKUMEN */}
-                        <div>
-                            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#00609b] mb-6 mt-8 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-xl">attach_file</span>
-                                Dokumen Tambahan
-                            </h2>
-                            <div className="grid grid-cols-1 gap-4">
-                                <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block">
-                                        Surat Tugas <span className="text-[#ba1a1a]">*</span>
-                                    </label>
-                                    <div
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() => fileInputRef.current?.click()}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' || e.key === ' ') {
-                                                e.preventDefault();
-                                                fileInputRef.current?.click();
-                                            }
-                                        }}
-                                        aria-invalid={Boolean(mergedErrors.surat_tugas)}
-                                        aria-describedby={mergedErrors.surat_tugas ? 'surat_tugas-error' : undefined}
-                                        className={`w-full bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg border-2 border-dashed p-8 flex flex-col items-center justify-center cursor-pointer hover:bg-[#f8f9ff] transition-colors focus:outline-none focus:ring-2 ${
-                                            mergedErrors.surat_tugas
-                                                ? 'border-[#ba1a1a] focus:ring-[#ba1a1a]/30'
-                                                : 'border-[#dce9ff] focus:ring-[#00609b]/30'
-                                        }`}
-                                    >
-                                        <span className="material-symbols-outlined text-4xl text-[#00609b] mb-3 opacity-80">
-                                            upload_file
-                                        </span>
-                                        <span className="text-[16px] font-semibold text-[#0d1c2e] mb-1">
-                                            {data.surat_tugas ? data.surat_tugas.name : 'Unggah Surat Tugas'}
-                                        </span>
-                                        <span className="text-[12px] text-[#404751]">
-                                            {data.surat_tugas
-                                                ? `${(data.surat_tugas.size / 1024 / 1024).toFixed(2)} MB - Klik untuk mengganti`
-                                                : 'Format PDF, maksimal 10 MB.'}
-                                        </span>
                                         <input
-                                            ref={fileInputRef}
-                                            accept=".pdf"
-                                            className="hidden"
-                                            id="surat_tugas"
-                                            name="surat_tugas"
-                                            type="file"
-                                            onChange={handleFileChange}
+                                            className="form-control"
+                                            id="nama_lengkap"
+                                            name="nama_lengkap"
+                                            type="text"
+                                            placeholder="Masukkan nama lengkap"
+                                            value={data.nama_lengkap}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.nama_lengkap,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.nama_lengkap
+                                                    ? 'nama_lengkap-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                clearFieldError('nama_lengkap');
+                                                setData(
+                                                    'nama_lengkap',
+                                                    e.target.value,
+                                                );
+                                            }}
                                         />
+                                        {mergedErrors.nama_lengkap && (
+                                            <span
+                                                id="nama_lengkap-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.nama_lengkap}
+                                            </span>
+                                        )}
                                     </div>
-                                    {mergedErrors.surat_tugas && (
-                                        <span id="surat_tugas-error" role="alert" className="text-xs text-[#ba1a1a] mt-1.5 font-medium flex items-center gap-1">
-                                            <span className="material-symbols-outlined !text-sm">error</span>
-                                            {mergedErrors.surat_tugas}
-                                        </span>
-                                    )}
+
+                                    {/* Jenis Kelamin */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="jenis_kelamin"
+                                        >
+                                            Jenis Kelamin{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <select
+                                            className="form-control"
+                                            id="jenis_kelamin"
+                                            name="jenis_kelamin"
+                                            value={data.jenis_kelamin}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.jenis_kelamin,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.jenis_kelamin
+                                                    ? 'jenis_kelamin-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                clearFieldError(
+                                                    'jenis_kelamin',
+                                                );
+                                                setData(
+                                                    'jenis_kelamin',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                        >
+                                            <option disabled value="">
+                                                -- Pilih Jenis Kelamin --
+                                            </option>
+                                            <option value="L">Laki-laki</option>
+                                            <option value="P">Perempuan</option>
+                                        </select>
+                                        {mergedErrors.jenis_kelamin && (
+                                            <span
+                                                id="jenis_kelamin-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.jenis_kelamin}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Alamat */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="alamat"
+                                        >
+                                            Alamat Tempat Tinggal{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <textarea
+                                            className="form-textarea"
+                                            id="alamat"
+                                            name="alamat"
+                                            rows={2}
+                                            placeholder="Masukkan alamat tempat tinggal..."
+                                            value={data.alamat}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.alamat,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.alamat
+                                                    ? 'alamat-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                clearFieldError('alamat');
+                                                setData(
+                                                    'alamat',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                        />
+                                        {mergedErrors.alamat && (
+                                            <span
+                                                id="alamat-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.alamat}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Jenis Identitas (ONLY KTP/NIK & NUPTK) */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="jenis_identitas"
+                                        >
+                                            Jenis Identitas{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <select
+                                            className="form-control"
+                                            id="jenis_identitas"
+                                            name="jenis_identitas"
+                                            value={data.jenis_identitas}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.jenis_identitas,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.jenis_identitas
+                                                    ? 'jenis_identitas-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                clearFieldError(
+                                                    'jenis_identitas',
+                                                );
+                                                clearFieldError(
+                                                    'nomor_identitas',
+                                                );
+                                                setData((prev) => ({
+                                                    ...prev,
+                                                    jenis_identitas: val,
+                                                    nomor_identitas: '',
+                                                }));
+                                            }}
+                                        >
+                                            <option value="">
+                                                Pilih Jenis Identitas
+                                            </option>
+                                            <option value="NIK">NIK</option>
+                                            <option value="NUPTK">NUPTK</option>
+                                        </select>
+                                        {mergedErrors.jenis_identitas && (
+                                            <span
+                                                id="jenis_identitas-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.jenis_identitas}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Nomor Identitas */}
+                                    <div className="flex flex-col">
+                                        <div className="mb-2 flex items-center justify-between">
+                                            <label
+                                                className="block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                                htmlFor="nomor_identitas"
+                                            >
+                                                Nomor Identitas{' '}
+                                                <span className="text-[#ba1a1a]">
+                                                    *
+                                                </span>
+                                            </label>
+                                            {data.nomor_identitas ? (
+                                                <span
+                                                    className={`text-[11px] tabular-nums transition-colors ${
+                                                        data.nomor_identitas
+                                                            .length === 16 &&
+                                                        /^\d+$/.test(
+                                                            data.nomor_identitas,
+                                                        )
+                                                            ? 'font-medium text-[#00609b]'
+                                                            : 'font-medium text-[#ba1a1a]'
+                                                    }`}
+                                                >
+                                                    {
+                                                        data.nomor_identitas
+                                                            .length
+                                                    }
+                                                    /16 digit
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                        <input
+                                            className="form-control"
+                                            id="nomor_identitas"
+                                            name="nomor_identitas"
+                                            type="text"
+                                            inputMode="numeric"
+                                            autoComplete="off"
+                                            placeholder={
+                                                data.jenis_identitas
+                                                    ? 'Masukkan 16 digit angka'
+                                                    : 'Pilih jenis identitas terlebih dahulu'
+                                            }
+                                            value={data.nomor_identitas}
+                                            disabled={!data.jenis_identitas}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.nomor_identitas,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.nomor_identitas
+                                                    ? 'nomor_identitas-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                setData('nomor_identitas', val);
+                                                if (!val) {
+                                                    clearFieldError(
+                                                        'nomor_identitas',
+                                                    );
+                                                } else if (/[^0-9]/.test(val)) {
+                                                    setClientErrors((prev) => ({
+                                                        ...prev,
+                                                        nomor_identitas:
+                                                            'Nomor identitas hanya boleh berisi angka (0–9).',
+                                                    }));
+                                                } else if (val.length !== 16) {
+                                                    setClientErrors((prev) => ({
+                                                        ...prev,
+                                                        nomor_identitas:
+                                                            'Nomor identitas harus terdiri dari 16 digit angka.',
+                                                    }));
+                                                } else {
+                                                    clearFieldError(
+                                                        'nomor_identitas',
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                        {mergedErrors.nomor_identitas && (
+                                            <span
+                                                id="nomor_identitas-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.nomor_identitas}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Email */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="email"
+                                        >
+                                            Alamat Email{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <input
+                                            className="form-control"
+                                            id="email"
+                                            name="email"
+                                            type="email"
+                                            inputMode="email"
+                                            autoComplete="email"
+                                            required
+                                            placeholder="nama@email.com"
+                                            value={data.email}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.email,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.email
+                                                    ? 'email-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                clearFieldError('email');
+                                                setData(
+                                                    'email',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                        />
+                                        {mergedErrors.email && (
+                                            <span
+                                                id="email-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.email}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Bottom Actions */}
-                        <div className="pt-8 mt-4 border-t border-[#d5e3fc] flex flex-col md:flex-row justify-end items-center gap-4">
-                            <Link
-                                href="/"
-                                className="w-full md:w-auto text-center bg-[#f8f9ff] text-[#00609b] rounded-lg neo-raised py-3 px-8 font-semibold text-[16px] transition-all duration-200 hover:shadow-neo-subtle active:neo-sunken"
-                            >
-                                Kembali
-                            </Link>
-                            <button
-                                className="w-full md:w-auto bg-[#067ac1] text-white rounded-lg neo-raised py-3 px-8 font-semibold text-[16px] transition-all duration-200 hover:shadow-neo-subtle active:neo-sunken disabled:opacity-50 disabled:cursor-not-allowed"
-                                disabled={processing || scheduleStatus.isClosed}
-                                type="submit"
-                            >
-                                {processing ? 'Menyimpan...' : scheduleStatus.isClosed ? 'Layanan Ditutup' : 'Simpan Kunjungan'}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </main>
-
-            {/* Custom Neumorphic Confirmation Dialog */}
-            <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent
-                    className="bg-[#f8f9ff] rounded-2xl border border-white/60 p-6 sm:p-8 max-w-[440px] text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
-                >
-                    <div className="flex flex-col items-center text-center">
-                        {/* Subtle confirmation icon matching page theme */}
-                        <div className="size-12 rounded-full bg-[#f0f2f5] border border-white/70 shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff] p-2 flex items-center justify-center mb-4 text-[#00609b]">
-                            <span className="material-symbols-outlined text-2xl">help_outline</span>
-                        </div>
-
-                        <DialogHeader className="flex flex-col items-center text-center space-y-2">
-                            <DialogTitle className="text-[20px] font-bold text-[#00609b]">
-                                Konfirmasi Kunjungan
-                            </DialogTitle>
-                            <DialogDescription className="text-[14px] text-[#404751] leading-relaxed">
-                                Apakah Anda yakin data kunjungan yang Anda masukkan sudah benar?
-                            </DialogDescription>
-                        </DialogHeader>
-
-                        <p className="text-[12px] text-[#404751]/80 mt-2">
-                            Pastikan seluruh data sudah sesuai sebelum menyimpan kunjungan.
-                        </p>
-
-                        <DialogFooter className="mt-6 w-full flex flex-row justify-center gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setIsConfirmOpen(false)}
-                                disabled={processing}
-                                className="flex-1 bg-[#f8f9ff] text-[#00609b] rounded-lg border border-white/70 shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] py-2.5 px-4 font-semibold text-[14px] transition-all duration-200 hover:shadow-[1px_1px_3px_#d1d9e6,-1px_-1px_3px_#ffffff] active:shadow-[inset_2px_2px_4px_#d1d9e6,inset_-2px_-2px_4px_#ffffff] disabled:opacity-50"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmSubmit}
-                                disabled={processing}
-                                className="flex-1 bg-[#067ac1] text-white rounded-lg shadow-[2px_2px_5px_#045282] py-2.5 px-4 font-semibold text-[14px] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner disabled:opacity-50 flex items-center justify-center gap-2"
-                            >
-                                {processing && (
-                                    <span className="material-symbols-outlined text-sm animate-spin">
-                                        progress_activity
+                            {/* SECTION 2: INFORMASI PENGUNJUNG */}
+                            <div>
+                                <h2 className="mt-8 mb-6 flex items-center gap-2 text-[18px] font-semibold text-[#00609b] md:text-[20px]">
+                                    <span className="material-symbols-outlined text-xl">
+                                        business_center
                                     </span>
-                                )}
-                                {processing ? 'Menyimpan...' : 'Simpan Kunjungan'}
-                            </button>
-                        </DialogFooter>
-                    </div>
-                </DialogContent>
-            </Dialog>
+                                    Informasi Pengunjung
+                                </h2>
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+                                    {/* Instansi */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="instansi"
+                                        >
+                                            Nama Instansi{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <input
+                                            className="form-control"
+                                            id="instansi"
+                                            name="instansi"
+                                            type="text"
+                                            placeholder="Masukkan nama instansi/organisasi"
+                                            value={data.instansi}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.instansi,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.instansi
+                                                    ? 'instansi-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                clearFieldError('instansi');
+                                                setData(
+                                                    'instansi',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                        />
+                                        {mergedErrors.instansi && (
+                                            <span
+                                                id="instansi-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.instansi}
+                                            </span>
+                                        )}
+                                    </div>
 
-            {/* Custom Neumorphic Service Closed Information Dialog */}
-            <Dialog
-                open={isClosedModalOpen}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        handleBackToHome();
-                    } else {
-                        setIsClosedModalOpen(true);
-                    }
-                }}
-            >
-                <DialogContent
-                    className="bg-[#f8f9ff] rounded-2xl border border-white/60 p-6 sm:p-8 max-w-[420px] text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
-                >
-                    <div className="flex flex-col items-center text-center">
-                        {/* Warning/info icon */}
-                        <div className="size-12 rounded-full bg-[#f0f2f5] border border-white/70 shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff] p-2 flex items-center justify-center mb-4 text-[#ba1a1a]">
-                            <span className="material-symbols-outlined text-2xl">event_busy</span>
-                        </div>
+                                    {/* Jabatan */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="jabatan"
+                                        >
+                                            Jabatan{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <input
+                                            className="form-control"
+                                            id="jabatan"
+                                            name="jabatan"
+                                            type="text"
+                                            placeholder="Masukkan jabatan/posisi"
+                                            value={data.jabatan}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.jabatan,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.jabatan
+                                                    ? 'jabatan-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                clearFieldError('jabatan');
+                                                setData(
+                                                    'jabatan',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                        />
+                                        {mergedErrors.jabatan && (
+                                            <span
+                                                id="jabatan-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.jabatan}
+                                            </span>
+                                        )}
+                                    </div>
 
-                        <DialogHeader className="flex flex-col items-center text-center space-y-2">
-                            <DialogTitle className="text-[20px] font-bold text-[#00609b]">
-                                Layanan Kunjungan Ditutup
-                            </DialogTitle>
-                            <DialogDescription className="text-[14px] text-[#404751] leading-relaxed">
-                                {scheduleStatus.reason}
-                            </DialogDescription>
-                        </DialogHeader>
-
-                        {/* Schedule Info Box */}
-                        <div className="w-full bg-[#f0f2f5] border border-white/80 shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] rounded-xl p-3.5 mt-4 text-left">
-                            <span className="text-[11px] font-semibold text-[#00609b] uppercase tracking-wider block mb-1.5">
-                                Jadwal Layanan
-                            </span>
-                            <div className="flex items-center justify-between text-[13px] font-medium text-[#0d1c2e]">
-                                <span>Senin–Kamis</span>
-                                <span className="font-semibold text-[#067ac1]">08.00–16.00 WIB</span>
+                                    {/* Telepon */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="telepon"
+                                        >
+                                            Nomor Telepon{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <input
+                                            className="form-control"
+                                            id="telepon"
+                                            name="telepon"
+                                            type="tel"
+                                            inputMode="numeric"
+                                            autoComplete="tel"
+                                            placeholder="08xxxxxxx"
+                                            value={data.telepon}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.telepon,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.telepon
+                                                    ? 'telepon-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                setData('telepon', val);
+                                                if (!val) {
+                                                    clearFieldError('telepon');
+                                                } else if (/[^0-9]/.test(val)) {
+                                                    setClientErrors((prev) => ({
+                                                        ...prev,
+                                                        telepon:
+                                                            'Nomor telepon hanya boleh berisi angka (0–9).',
+                                                    }));
+                                                } else {
+                                                    clearFieldError('telepon');
+                                                }
+                                            }}
+                                        />
+                                        {mergedErrors.telepon && (
+                                            <span
+                                                id="telepon-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.telepon}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
                             </div>
-                        </div>
 
-                        <p className="text-[12px] text-[#404751]/80 mt-4 leading-relaxed">
-                            {scheduleStatus.actionText}
-                        </p>
+                            {/* SECTION 3: KEPERLUAN KUNJUNGAN */}
+                            <div>
+                                <h2 className="mt-8 mb-6 flex items-center gap-2 text-[18px] font-semibold text-[#00609b] md:text-[20px]">
+                                    <span className="material-symbols-outlined text-xl">
+                                        assignment
+                                    </span>
+                                    Keperluan Kunjungan
+                                </h2>
+                                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+                                    {/* Layanan (Dynamic from backend) */}
+                                    <div className="flex flex-col">
+                                        <div className="mb-2 flex h-5 items-center">
+                                            <label
+                                                className="text-[12px] font-semibold tracking-wider text-[#404751]"
+                                                htmlFor="layanan"
+                                            >
+                                                Layanan{' '}
+                                                <span className="text-[#ba1a1a]">
+                                                    *
+                                                </span>
+                                            </label>
+                                        </div>
+                                        <select
+                                            className="form-control"
+                                            id="layanan"
+                                            name="layanan_id"
+                                            value={data.layanan_id}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.layanan_id,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.layanan_id
+                                                    ? 'layanan_id-error'
+                                                    : undefined
+                                            }
+                                            onChange={handleServiceChange}
+                                        >
+                                            <option value="">
+                                                -- Pilih Layanan --
+                                            </option>
+                                            {services.map((srv) => (
+                                                <option
+                                                    key={srv.id}
+                                                    value={srv.id}
+                                                >
+                                                    {srv.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {mergedErrors.layanan_id && (
+                                            <span
+                                                id="layanan_id-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.layanan_id}
+                                            </span>
+                                        )}
+                                    </div>
 
-                        <DialogFooter className="mt-6 w-full flex flex-row justify-center gap-3">
-                            <button
-                                type="button"
-                                onClick={handleBackToHome}
-                                className="flex-1 bg-[#f8f9ff] text-[#00609b] rounded-lg border border-white/70 shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] py-2.5 px-4 font-semibold text-[14px] transition-all duration-200 hover:shadow-[1px_1px_3px_#d1d9e6,-1px_-1px_3px_#ffffff] active:shadow-[inset_2px_2px_4px_#d1d9e6,inset_-2px_-2px_4px_#ffffff]"
-                            >
-                                Kembali
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleGoToAppointment}
-                                className="flex-1 bg-[#067ac1] text-white rounded-lg shadow-[2px_2px_5px_#045282] py-2.5 px-4 font-semibold text-[14px] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner"
-                            >
-                                Ajukan Janji Temu
-                            </button>
-                        </DialogFooter>
+                                    {/* Pegawai (Dynamic filtered by service) */}
+                                    <div className="flex min-w-0 flex-col">
+                                        <div className="mb-2 flex h-5 items-center gap-2">
+                                            <label
+                                                className="text-[12px] font-semibold tracking-wider text-[#404751]"
+                                                htmlFor="pegawai"
+                                            >
+                                                Pegawai Tujuan
+                                            </label>
+                                            <span className="relative size-4 shrink-0">
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <button
+                                                            type="button"
+                                                            className="absolute top-1/2 left-1/2 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[#00609b] focus-visible:ring-2 focus-visible:ring-[#00609b] focus-visible:ring-offset-1 focus-visible:outline-none"
+                                                            aria-label="Informasi konsultasi janji temu"
+                                                        >
+                                                            <Info
+                                                                className="size-4"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent
+                                                        side="top"
+                                                        align="start"
+                                                        collisionPadding={12}
+                                                        className="max-w-[min(20rem,calc(100vw-1.5rem))] text-left leading-relaxed"
+                                                    >
+                                                        Untuk bertemu dengan
+                                                        pegawai atau membuat
+                                                        janji temu, silakan
+                                                        berkonsultasi terlebih
+                                                        dahulu dengan Front
+                                                        Office Ditdaya.
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </span>
+                                        </div>
+                                        <select
+                                            className="form-control"
+                                            id="pegawai"
+                                            name="pegawai_id"
+                                            disabled={
+                                                !data.layanan_id ||
+                                                filteredStaff.length === 0
+                                            }
+                                            value={data.pegawai_id}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.pegawai_id,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.pegawai_id
+                                                    ? 'pegawai_id-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                clearFieldError('pegawai_id');
+                                                setData(
+                                                    'pegawai_id',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                        >
+                                            <option value="">
+                                                {data.layanan_id
+                                                    ? filteredStaff.length > 0
+                                                        ? '-- Pilih Pegawai --'
+                                                        : '-- Belum ada pegawai tersedia --'
+                                                    : 'Pilih layanan terlebih dahulu untuk melihat pegawai yang tersedia'}
+                                            </option>
+                                            {filteredStaff.map((st) => (
+                                                <option
+                                                    key={st.id}
+                                                    value={st.id}
+                                                >
+                                                    {st.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {data.layanan_id &&
+                                            filteredStaff.length === 0 && (
+                                                <p className="mt-2 rounded-lg bg-[#00609b]/5 p-3 text-[12px] leading-relaxed text-[#404751]">
+                                                    Saat ini belum ada pegawai
+                                                    yang tersedia untuk layanan
+                                                    yang Anda pilih. Anda tetap
+                                                    dapat melanjutkan kunjungan
+                                                    dan berkonsultasi dengan
+                                                    Front Office Ditdaya.
+                                                </p>
+                                            )}
+                                        {mergedErrors.pegawai_id && (
+                                            <span
+                                                id="pegawai_id-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.pegawai_id}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Tanggal Pertemuan (Display only for Walk-in) */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor={dateInputId}
+                                        >
+                                            Tanggal Pertemuan{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <input
+                                            className="form-control form-control-readonly"
+                                            id={dateInputId}
+                                            name="tanggal_pertemuan"
+                                            readOnly
+                                            tabIndex={-1}
+                                            aria-readonly="true"
+                                            type="text"
+                                            value={todayFormatted}
+                                        />
+                                        <span className="mt-1 text-[11px] leading-relaxed text-[#404751]/80">
+                                            Tanggal ditentukan secara otomatis
+                                            sesuai hari kedatangan Anda.
+                                        </span>
+                                    </div>
+
+                                    {/* Waktu Pertemuan (Display real-time / saat registrasi) */}
+                                    <div className="flex flex-col">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor={timeInputId}
+                                        >
+                                            Waktu Pertemuan{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <input
+                                            className="form-control form-control-readonly tabular-nums"
+                                            id={timeInputId}
+                                            name="waktu_pertemuan"
+                                            readOnly
+                                            tabIndex={-1}
+                                            aria-readonly="true"
+                                            type="text"
+                                            value={currentTime}
+                                        />
+                                        <span className="mt-1 text-[11px] leading-relaxed text-[#404751]/80">
+                                            {scheduleStatus.isClosed
+                                                ? 'Layanan kunjungan saat ini telah ditutup.'
+                                                : currentServiceSchedule?.is_active
+                                                  ? `Waktu real-time kedatangan. Layanan tersedia hingga pukul ${currentServiceSchedule.close_time} WIB.`
+                                                  : 'Waktu real-time kedatangan.'}
+                                        </span>
+                                    </div>
+
+                                    <div className="flex flex-col lg:col-span-2">
+                                        <label
+                                            className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
+                                            htmlFor="catatan"
+                                        >
+                                            Keperluan
+                                        </label>
+                                        <textarea
+                                            className="form-textarea h-36 resize-none"
+                                            id="catatan"
+                                            name="catatan"
+                                            placeholder="Jelaskan keperluan kunjungan Anda..."
+                                            maxLength={5000}
+                                            value={data.catatan}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.catatan,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.catatan
+                                                    ? 'catatan-error'
+                                                    : undefined
+                                            }
+                                            onChange={(e) => {
+                                                clearFieldError('catatan');
+                                                setData(
+                                                    'catatan',
+                                                    e.target.value,
+                                                );
+                                            }}
+                                        />
+                                        {mergedErrors.catatan && (
+                                            <span
+                                                id="catatan-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.catatan}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* SECTION 4: DOKUMEN */}
+                            <div>
+                                <h2 className="mt-8 mb-6 flex items-center gap-2 text-[18px] font-semibold text-[#00609b] md:text-[20px]">
+                                    <span className="material-symbols-outlined text-xl">
+                                        attach_file
+                                    </span>
+                                    Dokumen Tambahan
+                                </h2>
+                                <div className="grid grid-cols-1 gap-4">
+                                    <div className="flex flex-col">
+                                        <label className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]">
+                                            Surat Tugas{' '}
+                                            <span className="text-[#ba1a1a]">
+                                                *
+                                            </span>
+                                        </label>
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() =>
+                                                fileInputRef.current?.click()
+                                            }
+                                            onKeyDown={(e) => {
+                                                if (
+                                                    e.key === 'Enter' ||
+                                                    e.key === ' '
+                                                ) {
+                                                    e.preventDefault();
+                                                    fileInputRef.current?.click();
+                                                }
+                                            }}
+                                            aria-invalid={Boolean(
+                                                mergedErrors.surat_tugas,
+                                            )}
+                                            aria-describedby={
+                                                mergedErrors.surat_tugas
+                                                    ? 'surat_tugas-error'
+                                                    : undefined
+                                            }
+                                            className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#f0f2f5] p-8 shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] transition-colors hover:bg-[#f8f9ff] focus:ring-2 focus:outline-none ${
+                                                mergedErrors.surat_tugas
+                                                    ? 'border-[#ba1a1a] focus:ring-[#ba1a1a]/30'
+                                                    : 'border-[#dce9ff] focus:ring-[#00609b]/30'
+                                            }`}
+                                        >
+                                            <span className="material-symbols-outlined mb-3 text-4xl text-[#00609b] opacity-80">
+                                                upload_file
+                                            </span>
+                                            <span className="mb-1 text-[16px] font-semibold text-[#0d1c2e]">
+                                                {data.surat_tugas
+                                                    ? data.surat_tugas.name
+                                                    : 'Unggah Surat Tugas'}
+                                            </span>
+                                            <span className="text-[12px] text-[#404751]">
+                                                {data.surat_tugas
+                                                    ? `${(data.surat_tugas.size / 1024 / 1024).toFixed(2)} MB - Klik untuk mengganti`
+                                                    : 'Format PDF, maksimal 10 MB.'}
+                                            </span>
+                                            <input
+                                                ref={fileInputRef}
+                                                accept=".pdf"
+                                                className="hidden"
+                                                id="surat_tugas"
+                                                name="surat_tugas"
+                                                type="file"
+                                                onChange={handleFileChange}
+                                            />
+                                        </div>
+                                        {mergedErrors.surat_tugas && (
+                                            <span
+                                                id="surat_tugas-error"
+                                                role="alert"
+                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
+                                            >
+                                                <span className="material-symbols-outlined !text-sm">
+                                                    error
+                                                </span>
+                                                {mergedErrors.surat_tugas}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Bottom Actions */}
+                            <div className="mt-4 flex flex-col items-center justify-end gap-4 border-t border-[#d5e3fc] pt-8 md:flex-row">
+                                <Link
+                                    href="/"
+                                    className="neo-raised hover:shadow-neo-subtle active:neo-sunken w-full rounded-lg bg-[#f8f9ff] px-8 py-3 text-center text-[16px] font-semibold text-[#00609b] transition-all duration-200 md:w-auto"
+                                >
+                                    Kembali
+                                </Link>
+                                <button
+                                    className="neo-raised hover:shadow-neo-subtle active:neo-sunken w-full rounded-lg bg-[#067ac1] px-8 py-3 text-[16px] font-semibold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
+                                    disabled={
+                                        processing || scheduleStatus.isClosed
+                                    }
+                                    type="submit"
+                                >
+                                    {processing
+                                        ? 'Menyimpan...'
+                                        : scheduleStatus.isClosed
+                                          ? 'Layanan Ditutup'
+                                          : 'Simpan Kunjungan'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
-                </DialogContent>
-            </Dialog>
-        </div>
+                </main>
 
-        <footer className="w-full text-center pb-4 pt-4">
-            <p className="text-[12px] font-medium text-[#404751]/60">
-                © 2026 Direktorat Sumber Daya - Kementerian Pendidikan Tinggi, Sains, dan Teknologi            </p>
-        </footer>
-    </div>
-);
+                {/* Custom Neumorphic Confirmation Dialog */}
+                <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+                    <DialogContent className="max-w-[440px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
+                        <div className="flex flex-col items-center text-center">
+                            {/* Subtle confirmation icon matching page theme */}
+                            <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#00609b] shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff]">
+                                <span className="material-symbols-outlined text-2xl">
+                                    help_outline
+                                </span>
+                            </div>
+
+                            <DialogHeader className="flex flex-col items-center space-y-2 text-center">
+                                <DialogTitle className="text-[20px] font-bold text-[#00609b]">
+                                    Konfirmasi Kunjungan
+                                </DialogTitle>
+                                <DialogDescription className="text-[14px] leading-relaxed text-[#404751]">
+                                    Apakah Anda yakin data kunjungan yang Anda
+                                    masukkan sudah benar?
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            <p className="mt-2 text-[12px] text-[#404751]/80">
+                                Pastikan seluruh data sudah sesuai sebelum
+                                menyimpan kunjungan.
+                            </p>
+
+                            <DialogFooter className="mt-6 flex w-full flex-row justify-center gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsConfirmOpen(false)}
+                                    disabled={processing}
+                                    className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] transition-all duration-200 hover:shadow-[1px_1px_3px_#d1d9e6,-1px_-1px_3px_#ffffff] active:shadow-[inset_2px_2px_4px_#d1d9e6,inset_-2px_-2px_4px_#ffffff] disabled:opacity-50"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleConfirmSubmit}
+                                    disabled={processing}
+                                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white shadow-[2px_2px_5px_#045282] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner disabled:opacity-50"
+                                >
+                                    {processing && (
+                                        <span className="material-symbols-outlined animate-spin text-sm">
+                                            progress_activity
+                                        </span>
+                                    )}
+                                    {processing
+                                        ? 'Menyimpan...'
+                                        : 'Simpan Kunjungan'}
+                                </button>
+                            </DialogFooter>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Custom Neumorphic Service Closed Information Dialog */}
+                <Dialog
+                    open={isClosedModalOpen}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            handleBackToHome();
+                        } else {
+                            setIsClosedModalOpen(true);
+                        }
+                    }}
+                >
+                    <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
+                        <div className="flex flex-col items-center text-center">
+                            {/* Warning/info icon */}
+                            <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a] shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff]">
+                                <span className="material-symbols-outlined text-2xl">
+                                    event_busy
+                                </span>
+                            </div>
+
+                            <DialogHeader className="flex flex-col items-center space-y-2 text-center">
+                                <DialogTitle className="text-[20px] font-bold text-[#00609b]">
+                                    Layanan Kunjungan Ditutup
+                                </DialogTitle>
+                                <DialogDescription className="text-[14px] leading-relaxed text-[#404751]">
+                                    {scheduleStatus.reason}
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            {/* Schedule Info Box */}
+                            <div className="mt-4 w-full rounded-xl border border-white/80 bg-[#f0f2f5] p-3.5 text-left shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff]">
+                                <span className="mb-1.5 block text-[11px] font-semibold tracking-wider text-[#00609b] uppercase">
+                                    Jadwal Layanan
+                                </span>
+                                <div className="flex items-center justify-between text-[13px] font-medium text-[#0d1c2e]">
+                                    <span>Senin–Kamis</span>
+                                    <span className="font-semibold text-[#067ac1]">
+                                        08.00–16.00 WIB
+                                    </span>
+                                </div>
+                            </div>
+
+                            <p className="mt-4 text-[12px] leading-relaxed text-[#404751]/80">
+                                {scheduleStatus.actionText}
+                            </p>
+
+                            <DialogFooter className="mt-6 flex w-full flex-row justify-center gap-3">
+                                <button
+                                    type="button"
+                                    onClick={handleBackToHome}
+                                    className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] transition-all duration-200 hover:shadow-[1px_1px_3px_#d1d9e6,-1px_-1px_3px_#ffffff] active:shadow-[inset_2px_2px_4px_#d1d9e6,inset_-2px_-2px_4px_#ffffff]"
+                                >
+                                    Kembali
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleGoToAppointment}
+                                    className="flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white shadow-[2px_2px_5px_#045282] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner"
+                                >
+                                    Ajukan Janji Temu
+                                </button>
+                            </DialogFooter>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            </div>
+
+            <footer className="w-full pt-4 pb-4 text-center">
+                <p className="text-[12px] font-medium text-[#404751]/60">
+                    © 2026 Direktorat Sumber Daya - Kementerian Pendidikan
+                    Tinggi, Sains, dan Teknologi{' '}
+                </p>
+            </footer>
+        </div>
+    );
 }

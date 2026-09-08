@@ -102,6 +102,33 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
     expect($visit->queue_number)->toBe(1);
 });
 
+test('guest can submit public walk-in guestbook without purpose', function () {
+    $service = Service::factory()->create(['is_active' => true]);
+
+    $response = $this->post(route('guestbook.store'), [
+        'nama_lengkap' => 'Tamu Tanpa Keperluan',
+        'jenis_kelamin' => 'L',
+        'alamat' => 'Jakarta',
+        'jenis_identitas' => 'NIK',
+        'nomor_identitas' => '3171012345670088',
+        'telepon' => '081234567888',
+        'email' => 'tanpa-keperluan@example.com',
+        'instansi' => 'Instansi',
+        'jabatan' => 'Staf',
+        'layanan_id' => $service->id,
+        'pegawai_id' => null,
+        'catatan' => '',
+    ]);
+
+    $response->assertRedirect(route('guestbook.create'));
+    $response->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('visits', [
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'notes' => null,
+    ]);
+});
+
 test('success data uses front office guidance when no staff is selected', function () {
     $service = Service::factory()->create(['is_active' => true]);
 
@@ -209,7 +236,6 @@ test('public guestbook validates required fields', function () {
         'instansi' => 'Nama instansi wajib diisi.',
         'jabatan' => 'Jabatan wajib diisi.',
         'layanan_id' => 'Layanan wajib dipilih.',
-        'catatan' => 'Keperluan wajib diisi.',
     ]);
 });
 

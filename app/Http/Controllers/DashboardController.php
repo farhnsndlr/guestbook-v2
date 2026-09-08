@@ -79,7 +79,7 @@ class DashboardController extends Controller
             'employee_id' => ['prohibited'],
         ]);
         $activeDate = Carbon::parse($validated['date'] ?? Carbon::today('Asia/Jakarta')->toDateString(), 'Asia/Jakarta');
-        $visitDate = Carbon::parse($validated['visit_date'] ?? Carbon::today('Asia/Jakarta')->toDateString(), 'Asia/Jakarta');
+        $visitDate = Carbon::parse($validated['visit_date'] ?? $validated['date'] ?? Carbon::today('Asia/Jakarta')->toDateString(), 'Asia/Jakarta');
 
         $layoutVariant = match (true) {
             $user->hasRole(RoleName::STAFF->value) => 'staff',
@@ -91,7 +91,7 @@ class DashboardController extends Controller
             'summary' => $this->dashboard->summary($user, $activeDate),
             'latestAppointments' => $this->dashboard->latestAppointments($user, $activeDate),
             'latestVisits' => $this->dashboard->latestVisits($user, $visitDate),
-            'queue' => $this->dashboard->queue($user, $activeDate),
+            'queue' => $this->dashboard->queue($user, $visitDate),
             'activeDate' => $activeDate->toDateString(),
             'visitDate' => $visitDate->toDateString(),
             'latestFeedback' => $user->hasRole(RoleName::FRONT_OFFICE->value)

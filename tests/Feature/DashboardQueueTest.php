@@ -10,14 +10,16 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => app(RbacService::class)->syncRolesAndPermissions());
 
-function queueVisit(?string $staffId, int $number, string $date = '2026-09-05'): Visit
+function queueVisit(?string $staffId, int $number, string $date = '2026-09-05', string $status = 'Waiting', string $queueType = 'walk_in'): Visit
 {
     return Visit::factory()->walkIn()->create([
         'staff_id' => $staffId,
         'queue_date' => $date,
-        'queue_type' => 'walk_in',
+        'queue_type' => $queueType,
         'queue_number' => $number,
+        'visit_status' => $status,
         'arrived_at' => "{$date} 03:00:00",
+        'completed_at' => $status === 'Completed' ? "{$date} 04:00:00" : null,
     ]);
 }
 
@@ -38,6 +40,44 @@ test('administrator and front office see global active date queue ordered and li
             ->where('queue.items.0.queue_code', 'A-01')
             ->where('queue.items.4.queue_code', 'A-05'));
 })->with([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+
+test('queue uses lifecycle status and operational ordering without renumbering', function () {
+    $user = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE->value);
+    $staff = Staff::factory()->create();
+    $completed = queueVisit($staff->id, 1, status: 'Completed');
+    $walkInWaiting = queueVisit($staff->id, 2);
+    $appointmentWaiting = queueVisit($staff->id, 7, queueType: 'appointment');
+    $inService = queueVisit($staff->id, 4, status: 'In Service');
+
+    $this->actingAs($user)->get(route('dashboard', ['visit_date' => '2026-09-05']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('queue.items.0.id', $inService->id)
+            ->where('queue.items.0.status', 'In Service')
+            ->where('queue.items.0.queue_number', 4)
+            ->where('queue.items.1.id', $appointmentWaiting->id)
+            ->where('queue.items.1.status', 'Waiting')
+            ->where('queue.items.1.queue_number', 7)
+            ->where('queue.items.2.id', $walkInWaiting->id)
+            ->where('queue.items.2.status', 'Waiting')
+            ->where('queue.items.2.queue_number', 2)
+            ->where('queue.items.3.id', $completed->id)
+            ->where('queue.items.3.status', 'Completed')
+            ->where('queue.items.3.queue_number', 1));
+});
+
+test('queue follows selected visit date across all lifecycle statuses', function () {
+    $user = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE->value);
+    $staff = Staff::factory()->create();
+    queueVisit($staff->id, 1, '2026-09-05', 'Completed');
+    $waiting = queueVisit($staff->id, 2, '2026-09-06');
+    $completed = queueVisit($staff->id, 3, '2026-09-06', 'Completed');
+
+    $this->actingAs($user)->get(route('dashboard', ['date' => '2026-09-05', 'visit_date' => '2026-09-06']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('queue.total', 2)
+            ->where('queue.items.0.id', $waiting->id)
+            ->where('queue.items.1.id', $completed->id));
+});
 
 test('queue payload contains only display fields and visit identifier', function () {
     $user = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE->value);

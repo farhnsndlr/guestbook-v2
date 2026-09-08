@@ -43,6 +43,9 @@ class GuestbookController extends Controller
             'closedMessage' => $check['message'],
             'schedules' => $schedules,
             'scheduleSummary' => $scheduleSummary,
+            'currentServiceCloseTime' => $check['current_schedule']?->is_active
+                ? substr($check['current_schedule']->close_time, 0, 5)
+                : null,
             'serverTime' => $nowWib->format('H:i:s'),
         ]);
     }

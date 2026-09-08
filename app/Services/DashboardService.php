@@ -125,8 +125,13 @@ class DashboardService
             'total' => (clone $query)->count(),
             'items' => $query
                 ->with(['visitor:id,name', 'service:id,name', 'staff:id,name'])
-                ->orderByRaw('CASE WHEN visit_status = ? THEN 0 ELSE 1 END', [VisitStatus::IN_SERVICE->value])
-                ->orderByRaw("CASE WHEN visit_status = ? AND queue_type = 'appointment' THEN 0 WHEN visit_status = ? THEN 1 ELSE 2 END", [VisitStatus::WAITING->value, VisitStatus::WAITING->value])
+                ->orderByRaw('CASE WHEN visit_status = ? THEN 0 WHEN visit_status = ? AND queue_type = ? THEN 1 WHEN visit_status = ? THEN 2 WHEN visit_status = ? THEN 4 ELSE 3 END', [
+                    VisitStatus::IN_SERVICE->value,
+                    VisitStatus::WAITING->value,
+                    'appointment',
+                    VisitStatus::WAITING->value,
+                    VisitStatus::COMPLETED->value,
+                ])
                 ->orderBy('arrived_at')
                 ->orderBy('queue_number')
                 ->limit(5)

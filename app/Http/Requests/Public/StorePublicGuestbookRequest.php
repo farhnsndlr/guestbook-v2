@@ -39,7 +39,7 @@ class StorePublicGuestbookRequest extends FormRequest
             'jabatan' => ['required', 'string', 'max:255'],
             'layanan_id' => ['required', 'string', 'exists:services,id'],
             'pegawai_id' => ['nullable', 'string', 'exists:staff,id'],
-            'catatan' => ['required', 'string', 'max:5000'],
+            'catatan' => ['nullable', 'string', 'max:5000'],
 
             // Document
             'surat_tugas' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
@@ -77,7 +77,6 @@ class StorePublicGuestbookRequest extends FormRequest
             'layanan_id.required' => 'Layanan wajib dipilih.',
             'layanan_id.exists' => 'Layanan yang dipilih tidak valid.',
             'pegawai_id.exists' => 'Pegawai yang dipilih tidak valid.',
-            'catatan.required' => 'Keperluan wajib diisi.',
             'catatan.string' => 'Keperluan harus berupa teks.',
             'catatan.max' => 'Keperluan maksimal 5000 karakter.',
             'surat_tugas.file' => 'Surat tugas harus berupa file.',

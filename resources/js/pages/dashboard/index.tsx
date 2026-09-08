@@ -10,6 +10,7 @@ import {
     CheckCheck,
     CheckCircle,
     CircleDot,
+    Clock,
     ClipboardCheck,
     Clock3,
     Eye,
@@ -846,7 +847,7 @@ export default function Dashboard({
         router.get('/dashboard', { date: activeDate, visit_date: date }, {
             preserveScroll: true,
             preserveState: true,
-            only: ['latestVisits', 'visitDate'],
+            only: ['latestVisits', 'visitDate', 'queue'],
             onFinish: () => setVisitDateLoading(false),
         });
     };
@@ -908,21 +909,38 @@ export default function Dashboard({
                             <p className="mt-1 text-xs text-muted-foreground">Belum terdapat kunjungan langsung pada tanggal ini.</p>
                         </div>
                     ) : (
-                        <div className="divide-y divide-border/70">
-                            {queue.items.map((item) => (
-                                <div key={item.queue_number} className="flex min-w-0 items-start gap-3 px-1 py-2.5 transition-colors hover:bg-primary/[0.02]">
-                                    <span className="shrink-0 rounded-lg bg-primary/10 px-2 py-1 text-sm font-bold text-primary">{item.queue_code}</span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="break-words text-sm font-semibold text-foreground">{item.visitor_name}</p>
-                                        <p className="mt-0.5 break-words text-xs text-muted-foreground">{item.service_name} • {item.source} • {item.status}{item.priority && item.status === 'Waiting' ? ' • Prioritas' : ''}</p>
-                                        {item.staff_name ? <p className="mt-0.5 break-words text-[11px] text-muted-foreground">Tujuan: {item.staff_name}</p> : null}
+                        <div className="space-y-2">
+                            {queue.items.map((item) => {
+                                const status = visitStatusConfig(item.status);
+                                const isInService = item.status === 'In Service';
+                                const isCompleted = item.status === 'Completed';
+                                const StatusIcon = isCompleted ? CheckCircle : isInService ? Play : Clock;
+
+                                return (
+                                    <article key={item.id} className={cn(
+                                        'min-w-0 rounded-xl border p-3 transition-colors',
+                                        isInService && 'border-blue-400 bg-blue-50/60 ring-1 ring-blue-200 dark:bg-blue-950/20',
+                                        isCompleted && 'border-border bg-muted/30 opacity-75',
+                                        !isInService && !isCompleted && 'border-border bg-card',
+                                    )}>
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <span className={cn('rounded-lg px-2.5 py-1 text-lg font-bold tabular-nums', isCompleted ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary')}>{item.queue_code}</span>
+                                            <span className={cn('inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold', status.textColor)}>
+                                                <StatusIcon className="size-3.5" aria-hidden="true" />
+                                                {status.label}
+                                            </span>
+                                        </div>
+                                        <p className="mt-2 break-words text-sm font-semibold text-foreground">{item.visitor_name}</p>
+                                        <p className="mt-0.5 break-words text-xs text-muted-foreground">{item.service_name}</p>
+                                        {item.staff_name ? <p className="mt-0.5 break-words text-xs text-muted-foreground">Penanggung Jawab: {item.staff_name}</p> : null}
+                                        {item.priority && item.status === 'Waiting' ? <p className="mt-1 text-xs font-medium text-amber-700">Prioritas Janji Temu</p> : null}
                                         <Link href={showVisit({ visit: item.id }).url} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary neo-raised active:neo-recessed sm:w-auto">
-                                            <Eye className="size-4" />
+                                            <Eye className="size-4" aria-hidden="true" />
                                             Lihat Detail
                                         </Link>
-                                    </div>
-                                </div>
-                            ))}
+                                    </article>
+                                );
+                            })}
                         </div>
                     )}
                 </section>

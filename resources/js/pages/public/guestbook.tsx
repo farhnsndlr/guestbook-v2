@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import React, { useId, useMemo, useRef, useState } from 'react';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import {
     Dialog,
@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 type ServiceItem = {
     id: string;
@@ -50,6 +51,7 @@ type Props = {
     closedMessage?: string | null;
     schedules?: ScheduleItem[];
     scheduleSummary?: string;
+    currentServiceCloseTime?: string | null;
     serverTime?: string;
 };
 
@@ -60,6 +62,7 @@ export default function GuestbookCreate({
     closedReason,
     closedMessage,
     scheduleSummary,
+    currentServiceCloseTime,
 }: Props) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const dateInputId = useId();
@@ -199,9 +202,7 @@ export default function GuestbookCreate({
         if (!data.layanan_id) {
             newErrors.layanan_id = 'Layanan wajib dipilih.';
         }
-        if (!data.catatan.trim()) {
-            newErrors.catatan = 'Keperluan wajib diisi.';
-        } else if (data.catatan.length > 5000) {
+        if (data.catatan.length > 5000) {
             newErrors.catatan = 'Keperluan maksimal 5000 karakter.';
         }
         if (!data.surat_tugas) {
@@ -798,9 +799,11 @@ export default function GuestbookCreate({
                             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
                                 {/* Layanan (Dynamic from backend) */}
                                 <div className="flex flex-col">
-                                    <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="layanan">
-                                        Layanan <span className="text-[#ba1a1a]">*</span>
-                                    </label>
+                                    <div className="mb-2 flex h-5 items-center">
+                                        <label className="text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="layanan">
+                                            Layanan <span className="text-[#ba1a1a]">*</span>
+                                        </label>
+                                    </div>
                                     <select
                                         className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 ${
                                             mergedErrors.layanan_id
@@ -831,21 +834,27 @@ export default function GuestbookCreate({
 
                                 {/* Pegawai (Dynamic filtered by service) */}
                                 <div className="flex min-w-0 flex-col">
-                                    <div className="mb-3 rounded-xl border border-amber-200/80 bg-amber-50/90 p-3 text-amber-950">
-                                        <p className="text-[13px] font-bold">Kunjungan Langsung bukan Janji Temu</p>
-                                        <p className="mt-1 break-words text-[12px] leading-relaxed">
-                                            Jika Anda ingin bertemu pegawai atau membuat janji temu, konsultasikan prosedurnya dengan Front Office Ditdaya.
-                                        </p>
-                                        <Link
-                                            href="/janji-temu"
-                                            className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-center text-[13px] font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 sm:w-auto"
-                                        >
-                                            Buka Informasi Janji Temu
-                                        </Link>
+                                    <div className="mb-2 flex h-5 items-center gap-2">
+                                        <label className="text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="pegawai">
+                                            Pegawai Tujuan
+                                        </label>
+                                        <span className="relative size-4 shrink-0">
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <button
+                                                        type="button"
+                                                        className="absolute left-1/2 top-1/2 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[#00609b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00609b] focus-visible:ring-offset-1"
+                                                        aria-label="Informasi konsultasi janji temu"
+                                                    >
+                                                        <Info className="size-4" aria-hidden="true" />
+                                                    </button>
+                                                </TooltipTrigger>
+                                                <TooltipContent side="top" align="start" collisionPadding={12} className="max-w-[min(20rem,calc(100vw-1.5rem))] text-left leading-relaxed">
+                                                    Untuk bertemu dengan pegawai atau membuat janji temu, silakan berkonsultasi terlebih dahulu dengan Front Office Ditdaya.
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        </span>
                                     </div>
-                                    <label className="mb-2 text-[12px] font-semibold tracking-wider text-[#404751]" htmlFor="pegawai">
-                                        Pegawai Tujuan (jika sudah diarahkan Front Office)
-                                    </label>
                                     <select
                                         className={`w-full h-11 bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg px-4 text-[14px] text-[#0d1c2e] focus:outline-none transition-all duration-200 disabled:cursor-not-allowed disabled:bg-[#e4e7eb]/60 disabled:opacity-60 disabled:shadow-none disabled:placeholder:text-[#404751]/40 ${
                                             mergedErrors.pegawai_id
@@ -904,6 +913,9 @@ export default function GuestbookCreate({
                                         type="text"
                                         value={todayFormatted}
                                     />
+                                    <span className="mt-1 text-[11px] leading-relaxed text-[#404751]/80">
+                                        Tanggal ditentukan secara otomatis sesuai hari kedatangan Anda.
+                                    </span>
                                 </div>
 
                                 {/* Waktu Pertemuan (Display real-time / saat registrasi) */}
@@ -921,14 +933,18 @@ export default function GuestbookCreate({
                                         type="text"
                                         value={currentTime}
                                     />
-                                    <span className="text-[11px] text-[#404751]/80 mt-1">
-                                        Waktu real-time kedatangan (Layanan dibuka s.d. 16:00 WIB)
+                                    <span className="mt-1 text-[11px] leading-relaxed text-[#404751]/80">
+                                        {scheduleStatus.isClosed
+                                            ? 'Layanan kunjungan saat ini telah ditutup.'
+                                            : currentServiceCloseTime
+                                                ? `Waktu real-time kedatangan. Layanan tersedia hingga pukul ${currentServiceCloseTime} WIB.`
+                                                : 'Waktu real-time kedatangan.'}
                                     </span>
                                 </div>
 
                                 <div className="flex flex-col lg:col-span-2">
                                     <label className="text-[12px] font-semibold tracking-wider text-[#404751] mb-2 block" htmlFor="catatan">
-                                        Keperluan <span className="text-[#ba1a1a]">*</span>
+                                        Keperluan
                                     </label>
                                     <textarea
                                         className={`h-36 w-full resize-none overflow-y-auto bg-[#f0f2f5] shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] rounded-lg p-3 sm:p-4 text-[14px] text-[#0d1c2e] placeholder:text-[#404751]/50 focus:outline-none transition-all duration-200 ${

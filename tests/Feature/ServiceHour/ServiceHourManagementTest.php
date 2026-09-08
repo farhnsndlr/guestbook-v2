@@ -99,6 +99,31 @@ test('registered visitor is forbidden from accessing kelola waktu layanan page',
         ->assertForbidden();
 });
 
+test('guestbook exposes current day configured closing time', function (string $date, int $day, string $closeTime) {
+    ServiceHour::where('day_of_week', $day)->update([
+        'is_active' => true,
+        'open_time' => '08:00',
+        'close_time' => $closeTime,
+    ]);
+    $this->travelTo(Carbon::parse("{$date} 10:00:00", 'Asia/Jakarta'));
+
+    $this->get(route('guestbook.create'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('isClosed', false)
+            ->where('currentServiceCloseTime', $closeTime));
+})->with([
+    ['2026-09-12', 6, '23:00'],
+    ['2026-09-14', 1, '17:30'],
+]);
+
+test('guestbook closing time reflects service hour configuration changes', function () {
+    $this->travelTo(Carbon::parse('2026-09-14 10:00:00', 'Asia/Jakarta'));
+    ServiceHour::where('day_of_week', 1)->update(['close_time' => '21:15']);
+
+    $this->get(route('guestbook.create'))
+        ->assertInertia(fn (Assert $page) => $page->where('currentServiceCloseTime', '21:15'));
+});
+
 test('administrator can update service hours configuration', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);

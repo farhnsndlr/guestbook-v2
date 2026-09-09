@@ -19,17 +19,17 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import NotificationCenter from '@/components/notification-center';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import NotificationCenter from '@/components/notification-center';
 import { Spinner } from '@/components/ui/spinner';
-import type { NotificationData } from '@/types';
 import { logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
+import type { NotificationData } from '@/types';
 
 type Props = {
     children: React.ReactNode;
@@ -82,7 +82,10 @@ const brand = (variant: 'admin' | 'staff' | 'front_office') => {
         case 'staff':
             return { portal: 'Portal Staff', mobileMenu: 'Menu Staff' };
         case 'front_office':
-            return { portal: 'Portal Front Office', mobileMenu: 'Menu Front Office' };
+            return {
+                portal: 'Portal Front Office',
+                mobileMenu: 'Menu Front Office',
+            };
         default:
             return { portal: 'Portal Admin', mobileMenu: 'Menu Admin' };
     }
@@ -125,20 +128,39 @@ export default function AdminDashboardLayout({
     const branding = brand(variant);
     const operationalNavigation = [
         ...primaryNavigation.slice(1),
-        ...(auth.can?.viewMonitoring ? [{ href: '/monitoring-layanan', icon: Activity, label: 'Monitoring Layanan' }] : []),
+        ...(auth.can?.viewMonitoring
+            ? [
+                  {
+                      href: '/monitoring-layanan',
+                      icon: Activity,
+                      label: 'Monitoring Layanan',
+                  },
+              ]
+            : []),
     ];
     const managementNavigation: NavigationItem[] = [
-        ...(auth.can?.manageUsers ? [{ href: '/users', icon: UserCog, label: 'Pengguna' }] : []),
-        ...(auth.can?.manageStaff ? [{ href: '/staff', icon: Users, label: 'Pegawai' }] : []),
-        ...(auth.can?.managePositions ? [{ href: '/positions', icon: Briefcase, label: 'Jabatan' }] : []),
-        ...(auth.can?.manageServices ? [{ href: '/services', icon: Layers, label: 'Layanan' }] : []),
-        ...(auth.can?.manageServiceHours ? [{ href: '/service-hours', icon: Clock, label: 'Jadwal Layanan' }] : []),
+        ...(auth.can?.manageUsers
+            ? [{ href: '/users', icon: UserCog, label: 'Pengguna' }]
+            : []),
+        ...(auth.can?.manageStaff
+            ? [{ href: '/staff', icon: Users, label: 'Pegawai' }]
+            : []),
+        ...(auth.can?.managePositions
+            ? [{ href: '/positions', icon: Briefcase, label: 'Jabatan' }]
+            : []),
+        ...(auth.can?.manageServices
+            ? [{ href: '/services', icon: Layers, label: 'Layanan' }]
+            : []),
+        ...(auth.can?.manageServiceHours
+            ? [{ href: '/service-hours', icon: Clock, label: 'Jadwal Layanan' }]
+            : []),
     ];
 
     useEffect(() => {
         if (operationalNavigation.some((item) => isCurrentRoute(item.href))) {
             setOperationalOpen(true);
         }
+
         if (managementNavigation.some((item) => isCurrentRoute(item.href))) {
             setManagementOpen(true);
         }
@@ -150,6 +172,7 @@ export default function AdminDashboardLayout({
         } else {
             document.body.style.overflow = '';
         }
+
         return () => {
             document.body.style.overflow = '';
         };
@@ -188,15 +211,38 @@ export default function AdminDashboardLayout({
         );
     };
 
-    const CollapsibleNavigationGroup = ({ label, open, onToggle, items }: { label: string; open: boolean; onToggle: () => void; items: NavigationItem[] }) => (
+    const CollapsibleNavigationGroup = ({
+        label,
+        open,
+        onToggle,
+        items,
+    }: {
+        label: string;
+        open: boolean;
+        onToggle: () => void;
+        items: NavigationItem[];
+    }) => (
         <div>
-            <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2.5 text-left text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase transition-[color,background-color,box-shadow] duration-200 hover:bg-primary/5 hover:text-primary hover:shadow-[0_2px_7px_rgb(15_23_42/0.07)] focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={onToggle}
+                className="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2.5 text-left text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase transition-[color,background-color,box-shadow] duration-200 hover:bg-primary/5 hover:text-primary hover:shadow-[0_2px_7px_rgb(15_23_42/0.07)] focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none"
+            >
                 <span>{label}</span>
-                <ChevronDown className={`size-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+                <ChevronDown
+                    className={`size-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+                />
             </button>
-            <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+            <div
+                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+            >
                 <div className="overflow-hidden">
-                    <div className="flex flex-col gap-1 pt-1 pl-2">{items.map((item) => <NavLink key={item.href} {...item} />)}</div>
+                    <div className="flex flex-col gap-1 pt-1 pl-2">
+                        {items.map((item) => (
+                            <NavLink key={item.href} {...item} />
+                        ))}
+                    </div>
                 </div>
             </div>
         </div>
@@ -204,7 +250,11 @@ export default function AdminDashboardLayout({
 
     const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
         <>
-            <div className={mobile ? 'shrink-0 px-5 pt-5 pr-14 pb-6' : 'shrink-0 p-6'}>
+            <div
+                className={
+                    mobile ? 'shrink-0 px-5 pt-5 pr-14 pb-6' : 'shrink-0 p-6'
+                }
+            >
                 <Link href="/" className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5 shadow-[0_3px_10px_rgb(15_23_42/0.10),0_0_10px_color-mix(in_oklab,var(--primary)_8%,transparent),inset_0_1px_0_rgb(255_255_255/0.4)]">
                         <img
@@ -225,7 +275,9 @@ export default function AdminDashboardLayout({
                                 'Direktorat Sumber Daya'
                             )}
                         </p>
-                        <p className={`mt-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground ${mobile ? '' : 'uppercase'}`}>
+                        <p
+                            className={`mt-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground ${mobile ? '' : 'uppercase'}`}
+                        >
                             {branding.portal}
                         </p>
                     </div>
@@ -243,17 +295,35 @@ export default function AdminDashboardLayout({
                 </div>
 
                 <nav className="flex flex-col gap-2">
-                    {primaryNavigation.slice(0, 1).map((item) => <NavLink key={item.href} {...item} />)}
-                    <CollapsibleNavigationGroup label="Operasional" open={operationalOpen} onToggle={() => setOperationalOpen((open) => !open)} items={operationalNavigation} />
-                    {managementNavigation.length > 0 && <CollapsibleNavigationGroup label="Manajemen" open={managementOpen} onToggle={() => setManagementOpen((open) => !open)} items={managementNavigation} />}
-                    {secondaryNavigation.map((item) => <NavLink key={item.href} {...item} />)}
+                    {primaryNavigation.slice(0, 1).map((item) => (
+                        <NavLink key={item.href} {...item} />
+                    ))}
+                    <CollapsibleNavigationGroup
+                        label="Operasional"
+                        open={operationalOpen}
+                        onToggle={() => setOperationalOpen((open) => !open)}
+                        items={operationalNavigation}
+                    />
+                    {managementNavigation.length > 0 && (
+                        <CollapsibleNavigationGroup
+                            label="Manajemen"
+                            open={managementOpen}
+                            onToggle={() => setManagementOpen((open) => !open)}
+                            items={managementNavigation}
+                        />
+                    )}
+                    {secondaryNavigation.map((item) => (
+                        <NavLink key={item.href} {...item} />
+                    ))}
                 </nav>
             </div>
 
             <div className="mt-auto shrink-0 border-t border-border p-4">
                 {!mobile && auth.notifications ? (
                     <div className="mb-2 flex items-center justify-between px-2">
-                        <span className="text-xs font-semibold text-muted-foreground">Notifikasi</span>
+                        <span className="text-xs font-semibold text-muted-foreground">
+                            Notifikasi
+                        </span>
                         <NotificationCenter data={auth.notifications} />
                     </div>
                 ) : null}
@@ -303,40 +373,40 @@ export default function AdminDashboardLayout({
                     onEscapeKeyDown={(event) => event.preventDefault()}
                     className="flex w-[calc(100%-2rem)] max-w-sm flex-col items-center gap-0 rounded-2xl bg-card p-6 text-center sm:rounded-3xl sm:p-8 [&>button]:hidden"
                 >
-                        <div className="neo-sunken mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card text-destructive sm:mb-6 sm:h-20 sm:w-20">
-                            <AlertCircle
-                                className="h-8 w-8 opacity-90 sm:h-10 sm:w-10"
-                                strokeWidth={1.5}
-                            />
-                        </div>
-                        <DialogTitle className="mb-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                            Keluar dari Akun?
-                        </DialogTitle>
-                        <DialogDescription className="mb-8 text-sm leading-relaxed text-muted-foreground">
-                            Apakah Anda yakin ingin keluar dari akun Anda?
-                        </DialogDescription>
+                    <div className="neo-sunken mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card text-destructive sm:mb-6 sm:h-20 sm:w-20">
+                        <AlertCircle
+                            className="h-8 w-8 opacity-90 sm:h-10 sm:w-10"
+                            strokeWidth={1.5}
+                        />
+                    </div>
+                    <DialogTitle className="mb-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                        Keluar dari Akun?
+                    </DialogTitle>
+                    <DialogDescription className="mb-8 text-sm leading-relaxed text-muted-foreground">
+                        Apakah Anda yakin ingin keluar dari akun Anda?
+                    </DialogDescription>
 
-                        <div className="flex w-full gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setLogoutModalOpen(false)}
-                                disabled={logoutProcessing}
-                                className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] flex-1 items-center justify-center rounded-xl bg-card px-4 text-sm font-semibold tracking-[0.05em] text-muted-foreground transition-[color,background-color,box-shadow] duration-150 focus:ring-2 focus:ring-ring focus:outline-none disabled:opacity-50"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleLogout}
-                                disabled={logoutProcessing}
-                                className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold tracking-[0.05em] text-destructive-foreground transition-[background-color,transform,opacity] duration-150 hover:bg-destructive/90 focus:ring-2 focus:ring-destructive/30 focus:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                {logoutProcessing ? (
-                                    <Spinner className="h-4 w-4" />
-                                ) : null}
-                                {logoutProcessing ? 'Memproses...' : 'Keluar'}
-                            </button>
-                        </div>
+                    <div className="flex w-full gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setLogoutModalOpen(false)}
+                            disabled={logoutProcessing}
+                            className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] flex-1 items-center justify-center rounded-xl bg-card px-4 text-sm font-semibold tracking-[0.05em] text-muted-foreground transition-[color,background-color,box-shadow] duration-150 focus:ring-2 focus:ring-ring focus:outline-none disabled:opacity-50"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            disabled={logoutProcessing}
+                            className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold tracking-[0.05em] text-destructive-foreground transition-[background-color,transform,opacity] duration-150 hover:bg-destructive/90 focus:ring-2 focus:ring-destructive/30 focus:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {logoutProcessing ? (
+                                <Spinner className="h-4 w-4" />
+                            ) : null}
+                            {logoutProcessing ? 'Memproses...' : 'Keluar'}
+                        </button>
+                    </div>
                 </DialogContent>
             </Dialog>
 
@@ -350,20 +420,26 @@ export default function AdminDashboardLayout({
                         />
                     </div>
                     <div className="min-w-0 leading-tight">
-                        <p className="text-[13px] font-bold tracking-tight text-primary sm:text-sm">Direktorat Sumber Daya</p>
-                        <p className="mt-0.5 text-[10px] font-medium tracking-[0.06em] text-muted-foreground sm:text-[11px]">{branding.portal}</p>
+                        <p className="text-[13px] font-bold tracking-tight text-primary sm:text-sm">
+                            Direktorat Sumber Daya
+                        </p>
+                        <p className="mt-0.5 text-[10px] font-medium tracking-[0.06em] text-muted-foreground sm:text-[11px]">
+                            {branding.portal}
+                        </p>
                     </div>
                 </Link>
                 <div className="ml-auto flex shrink-0 items-center gap-1">
-                    {auth.notifications ? <NotificationCenter data={auth.notifications} /> : null}
-                <button
-                    type="button"
-                    onClick={() => setMobileOpen(true)}
-                    aria-label="Buka menu"
-                    className="neo-raised active:neo-recessed flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground"
-                >
-                    <Menu className="h-5 w-5" />
-                </button>
+                    {auth.notifications ? (
+                        <NotificationCenter data={auth.notifications} />
+                    ) : null}
+                    <button
+                        type="button"
+                        onClick={() => setMobileOpen(true)}
+                        aria-label="Buka menu"
+                        className="neo-raised active:neo-recessed flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground"
+                    >
+                        <Menu className="h-5 w-5" />
+                    </button>
                 </div>
             </div>
 

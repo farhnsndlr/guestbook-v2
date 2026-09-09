@@ -34,7 +34,15 @@ export type Appointment = {
     completed_at?: string | null;
     purpose: string | null;
     description: string | null;
-    status: 'Pending' | 'Approved' | 'In Progress' | 'Completed' | 'Rejected' | 'Rescheduled' | 'Cancelled' | 'No Show';
+    status:
+        | 'Pending'
+        | 'Approved'
+        | 'In Progress'
+        | 'Completed'
+        | 'Rejected'
+        | 'Rescheduled'
+        | 'Cancelled'
+        | 'No Show';
     rejection_reason: string | null;
     rescheduled_to: string | null;
     feedback_token?: string | null;
@@ -63,8 +71,12 @@ export type Appointment = {
 };
 
 export type AppointmentFilters = {
+    date?: string;
+    start_date?: string;
+    end_date?: string;
     search?: string;
     status?: string;
+    service_id?: string;
     staff_id?: string;
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';

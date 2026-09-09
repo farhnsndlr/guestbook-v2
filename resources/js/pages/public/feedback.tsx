@@ -1,5 +1,13 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { AlertCircle, ArrowLeft, CheckCircle2, Clock, MessageSquare, Send, Star } from 'lucide-react';
+import {
+    AlertCircle,
+    ArrowLeft,
+    CheckCircle2,
+    Clock,
+    MessageSquare,
+    Send,
+    Star,
+} from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import { onRatingKey } from '@/lib/rating';
@@ -28,8 +36,15 @@ const ratingLabels: Record<number, string> = {
     5: 'Sangat Puas',
 };
 
-export default function PublicFeedback({ token, status, visit, existingFeedback }: Props) {
-    const { flash } = usePage<{ flash?: { success?: string; error?: string } }>().props;
+export default function PublicFeedback({
+    token,
+    status,
+    visit,
+    existingFeedback,
+}: Props) {
+    const { flash } = usePage<{
+        flash?: { success?: string; error?: string };
+    }>().props;
     const [rating, setRating] = useState<number>(0);
     const [hoverRating, setHoverRating] = useState<number>(0);
     const [comment, setComment] = useState<string>('');
@@ -54,8 +69,10 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
         if (rating === 0 && data.rating === 0) {
             setClientError('Silakan pilih penilaian rating (1-5 bintang).');
+
             return;
         }
 
@@ -71,8 +88,14 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
             <Head title="Feedback Layanan - Direktorat Sumber Daya" />
 
             {/* Background Aesthetic Shapes */}
-            <div className="fixed -top-24 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl" aria-hidden="true" />
-            <div className="fixed -bottom-24 -right-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl" aria-hidden="true" />
+            <div
+                className="fixed -top-24 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl"
+                aria-hidden="true"
+            />
+            <div
+                className="fixed -right-24 -bottom-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl"
+                aria-hidden="true"
+            />
 
             <div className="relative z-10 mx-auto flex min-h-svh w-full max-w-xl flex-col justify-between px-4 py-6 sm:px-6 sm:py-10">
                 {/* Header Branding */}
@@ -82,18 +105,27 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                         className="group mb-3 flex items-center gap-3 rounded-full border border-white/60 bg-[#e0e5ec] p-2 pr-4 shadow-[5px_5px_10px_#b8bec7,-5px_-5px_10px_#ffffff] transition-all hover:scale-[1.02]"
                     >
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e0e5ec] p-1.5 shadow-[inset_2px_2px_4px_#b8bec7,inset_-2px_-2px_4px_#ffffff]">
-                            <img alt="Logo Kemdiktisaintek" className="h-full w-full object-contain" src="/logo-kemdiktisaintek.webp" />
+                            <img
+                                alt="Logo Kemdiktisaintek"
+                                className="h-full w-full object-contain"
+                                src="/logo-kemdiktisaintek.webp"
+                            />
                         </div>
                         <div className="text-left">
-                            <span className="block text-xs font-bold leading-tight tracking-tight text-primary">Direktorat Sumber Daya</span>
-                            <span className="block text-[10px] text-[#4a5568]">Portal Layanan Publik</span>
+                            <span className="block text-xs leading-tight font-bold tracking-tight text-primary">
+                                Direktorat Sumber Daya
+                            </span>
+                            <span className="block text-[10px] text-[#4a5568]">
+                                Portal Layanan Publik
+                            </span>
                         </div>
                     </Link>
                     <h1 className="text-xl font-bold tracking-tight text-[#1a202c] sm:text-2xl">
                         Survei Kepuasan Layanan
                     </h1>
                     <p className="mt-1 text-xs text-[#4a5568] sm:text-sm">
-                        Bantu kami meningkatkan mutu pelayanan dengan memberikan penilaian Anda.
+                        Bantu kami meningkatkan mutu pelayanan dengan memberikan
+                        penilaian Anda.
                     </p>
                 </header>
 
@@ -102,7 +134,7 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                     <div className="overflow-hidden rounded-3xl border border-white/60 bg-[#e0e5ec] p-5 shadow-[8px_8px_16px_#b8bec7,-8px_-8px_16px_#ffffff] sm:p-8">
                         {/* Visit Context Banner */}
                         <div className="mb-6 rounded-2xl border border-white/40 bg-[#e0e5ec] p-4 shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff]">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4a5568]">
+                            <p className="text-[11px] font-semibold tracking-wider text-[#4a5568] uppercase">
                                 Informasi Kunjungan
                             </p>
                             <h2 className="mt-1 text-base font-bold text-[#1a202c]">
@@ -110,12 +142,21 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                             </h2>
                             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4a5568]">
                                 {visit.staff_name && (
-                                    <span>Petugas: <strong className="font-medium text-[#2d3748]">{visit.staff_name}</strong></span>
+                                    <span>
+                                        Petugas:{' '}
+                                        <strong className="font-medium text-[#2d3748]">
+                                            {visit.staff_name}
+                                        </strong>
+                                    </span>
                                 )}
                                 {visit.completed_at_formatted && (
                                     <>
-                                        <span className="hidden sm:inline text-black/20">•</span>
-                                        <span>{visit.completed_at_formatted}</span>
+                                        <span className="hidden text-black/20 sm:inline">
+                                            •
+                                        </span>
+                                        <span>
+                                            {visit.completed_at_formatted}
+                                        </span>
                                     </>
                                 )}
                             </div>
@@ -125,13 +166,19 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                         {status === 'not_completed' ? (
                             <div className="flex flex-col items-center py-6 text-center">
                                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#e0e5ec] text-amber-600 shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff]">
-                                    <Clock className="h-8 w-8" strokeWidth={1.5} />
+                                    <Clock
+                                        className="h-8 w-8"
+                                        strokeWidth={1.5}
+                                    />
                                 </div>
                                 <h3 className="text-base font-bold text-[#1a202c] sm:text-lg">
                                     Layanan Belum Selesai
                                 </h3>
                                 <p className="mt-2 max-w-sm text-xs text-[#4a5568] sm:text-sm">
-                                    Feedback hanya dapat diberikan setelah sesi kunjungan diselesaikan oleh petugas layanan kami. Silakan coba kembali setelah layanan selesai.
+                                    Feedback hanya dapat diberikan setelah sesi
+                                    kunjungan diselesaikan oleh petugas layanan
+                                    kami. Silakan coba kembali setelah layanan
+                                    selesai.
                                 </p>
                                 <div className="mt-6 flex w-full justify-center">
                                     <Link
@@ -147,19 +194,26 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                             /* State 2: Already Submitted / Success State */
                             <div className="flex flex-col items-center py-6 text-center">
                                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#e0e5ec] text-emerald-600 shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff]">
-                                    <CheckCircle2 className="h-8 w-8" strokeWidth={1.5} />
+                                    <CheckCircle2
+                                        className="h-8 w-8"
+                                        strokeWidth={1.5}
+                                    />
                                 </div>
                                 <h3 className="text-base font-bold text-[#1a202c] sm:text-lg">
                                     Feedback Berhasil Dicatat
                                 </h3>
                                 <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#4a5568] sm:text-sm">
-                                    Terima kasih atas masukan Anda. Penilaian Anda sangat berarti untuk membantu kami terus meningkatkan kualitas pelayanan.
+                                    Terima kasih atas masukan Anda. Penilaian
+                                    Anda sangat berarti untuk membantu kami
+                                    terus meningkatkan kualitas pelayanan.
                                 </p>
 
                                 {existingFeedback && (
                                     <div className="mt-6 w-full rounded-2xl border border-white/50 bg-[#e0e5ec] p-4 text-left shadow-[inset_2px_2px_4px_#b8bec7,inset_-2px_-2px_4px_#ffffff]">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-semibold text-[#4a5568]">Penilaian Anda:</span>
+                                            <span className="text-xs font-semibold text-[#4a5568]">
+                                                Penilaian Anda:
+                                            </span>
                                             <div className="flex items-center gap-1">
                                                 {[1, 2, 3, 4, 5].map((s) => (
                                                     <Star
@@ -167,17 +221,22 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                                                         className={`h-4 w-4 ${s <= existingFeedback.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}
                                                     />
                                                 ))}
-                                                <span className="ml-1 text-xs font-bold text-[#2d3748]">{existingFeedback.rating}/5</span>
+                                                <span className="ml-1 text-xs font-bold text-[#2d3748]">
+                                                    {existingFeedback.rating}/5
+                                                </span>
                                             </div>
                                         </div>
                                         {existingFeedback.comment && (
-                                            <p className="mt-2 text-xs italic text-[#4a5568]">
+                                            <p className="mt-2 text-xs text-[#4a5568] italic">
                                                 "{existingFeedback.comment}"
                                             </p>
                                         )}
                                         {existingFeedback.submitted_at_formatted && (
                                             <p className="mt-2 text-[10px] text-[#718096]">
-                                                Dikirim pada {existingFeedback.submitted_at_formatted}
+                                                Dikirim pada{' '}
+                                                {
+                                                    existingFeedback.submitted_at_formatted
+                                                }
                                             </p>
                                         )}
                                     </div>
@@ -205,8 +264,15 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
 
                                 {/* Star Rating Section */}
                                 <div className="text-center">
-                                    <label id="rating-label" className="mb-3 block text-sm font-bold text-[#1a202c]">
-                                        Bagaimana penilaian Anda terhadap layanan kami? <span className="text-destructive">*</span>
+                                    <label
+                                        id="rating-label"
+                                        className="mb-3 block text-sm font-bold text-[#1a202c]"
+                                    >
+                                        Bagaimana penilaian Anda terhadap
+                                        layanan kami?{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </label>
                                     <div
                                         ref={ratingRef}
@@ -215,26 +281,43 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                                         aria-valuemin={1}
                                         aria-valuemax={5}
                                         aria-valuenow={rating}
-                                        aria-valuetext={rating > 0 ? `${rating} dari 5 bintang, ${ratingLabels[rating]}` : 'Belum memilih'}
+                                        aria-valuetext={
+                                            rating > 0
+                                                ? `${rating} dari 5 bintang, ${ratingLabels[rating]}`
+                                                : 'Belum memilih'
+                                        }
                                         tabIndex={processing ? -1 : 0}
                                         aria-disabled={processing}
-                                        onKeyDown={(e) => onRatingKey(e.key, rating, setRatingValue)}
-                                        className="flex items-center justify-center gap-2 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 focus:ring-offset-[#e0e5ec] rounded-2xl"
+                                        onKeyDown={(e) =>
+                                            onRatingKey(
+                                                e.key,
+                                                rating,
+                                                setRatingValue,
+                                            )
+                                        }
+                                        className="flex items-center justify-center gap-2 rounded-2xl py-2 focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 focus:ring-offset-[#e0e5ec] focus:outline-none"
                                     >
                                         {[1, 2, 3, 4, 5].map((star) => (
                                             <button
                                                 key={star}
                                                 type="button"
                                                 disabled={processing}
-                                                onMouseEnter={() => setHoverRating(star)}
-                                                onMouseLeave={() => setHoverRating(0)}
-                                                onClick={() => setRatingValue(star)}
+                                                onMouseEnter={() =>
+                                                    setHoverRating(star)
+                                                }
+                                                onMouseLeave={() =>
+                                                    setHoverRating(0)
+                                                }
+                                                onClick={() =>
+                                                    setRatingValue(star)
+                                                }
                                                 aria-label={`Beri ${star} bintang (${ratingLabels[star]})`}
-                                                className="group p-1 transition-transform hover:scale-110 active:scale-95 focus:outline-none disabled:cursor-not-allowed"
+                                                className="group p-1 transition-transform hover:scale-110 focus:outline-none active:scale-95 disabled:cursor-not-allowed"
                                             >
                                                 <Star
                                                     className={`h-9 w-9 transition-colors sm:h-11 sm:w-11 ${
-                                                        star <= (hoverRating || rating)
+                                                        star <=
+                                                        (hoverRating || rating)
                                                             ? 'fill-amber-400 text-amber-400 drop-shadow-[0_2px_4px_rgba(245,158,11,0.3)]'
                                                             : 'text-[#b8bec7] group-hover:text-amber-200'
                                                     }`}
@@ -244,24 +327,37 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                                         ))}
                                     </div>
                                     <p className="mt-1 h-5 text-xs font-semibold text-amber-700 sm:text-sm">
-                                        {(hoverRating || rating) > 0 ? ratingLabels[hoverRating || rating] : ''}
+                                        {(hoverRating || rating) > 0
+                                            ? ratingLabels[
+                                                  hoverRating || rating
+                                              ]
+                                            : ''}
                                     </p>
                                     {clientError && (
-                                        <p className="mt-1 text-xs font-medium text-destructive">{clientError}</p>
+                                        <p className="mt-1 text-xs font-medium text-destructive">
+                                            {clientError}
+                                        </p>
                                     )}
                                     {errors.rating && (
-                                        <p className="mt-1 text-xs font-medium text-destructive">{errors.rating}</p>
+                                        <p className="mt-1 text-xs font-medium text-destructive">
+                                            {errors.rating}
+                                        </p>
                                     )}
                                 </div>
 
                                 {/* Comments Field */}
                                 <div>
-                                    <label htmlFor="comment" className="mb-2 flex items-center justify-between text-xs font-bold text-[#1a202c]">
+                                    <label
+                                        htmlFor="comment"
+                                        className="mb-2 flex items-center justify-between text-xs font-bold text-[#1a202c]"
+                                    >
                                         <span className="flex items-center gap-1.5">
                                             <MessageSquare className="h-3.5 w-3.5 text-primary" />
                                             Kritik, Saran, atau Masukan
                                         </span>
-                                        <span className="text-[11px] font-normal text-[#4a5568]">(Opsional)</span>
+                                        <span className="text-[11px] font-normal text-[#4a5568]">
+                                            (Opsional)
+                                        </span>
                                     </label>
                                     <textarea
                                         id="comment"
@@ -271,14 +367,16 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
                                         disabled={processing}
                                         maxLength={5000}
                                         placeholder="Ceritakan pengalaman Anda atau saran perbaikan untuk kami..."
-                                        className="w-full resize-none rounded-2xl border border-white/50 bg-[#e0e5ec] p-4 text-xs text-[#1a202c] placeholder:text-[#4a5568] shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff] focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-sm"
+                                        className="w-full resize-none rounded-2xl border border-white/50 bg-[#e0e5ec] p-4 text-xs text-[#1a202c] shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff] placeholder:text-[#4a5568] focus:border-primary/40 focus:ring-2 focus:ring-primary/20 focus:outline-none sm:text-sm"
                                     />
                                     <div className="mt-1 flex justify-between text-[10px] text-[#4a5568]">
                                         <span>Maksimal 5000 karakter</span>
                                         <span>{data.comment.length}/5000</span>
                                     </div>
                                     {errors.comment && (
-                                        <p className="mt-1 text-xs font-medium text-destructive">{errors.comment}</p>
+                                        <p className="mt-1 text-xs font-medium text-destructive">
+                                            {errors.comment}
+                                        </p>
                                     )}
                                 </div>
 
@@ -307,7 +405,8 @@ export default function PublicFeedback({ token, status, visit, existingFeedback 
 
                 {/* Footer */}
                 <footer className="mt-8 text-center text-[11px] text-[#4a5568]">
-                    © {new Date().getFullYear()} Direktorat Sumber Daya • Kemdiktisaintek RI
+                    © {new Date().getFullYear()} Direktorat Sumber Daya •
+                    Kemdiktisaintek RI
                 </footer>
             </div>
         </div>

@@ -7,7 +7,13 @@ export type Visit = {
     staff_id: string;
     service_id: string;
     visit_source: 'Walk-in' | 'Appointment';
-    visit_status: 'Created' | 'Verified' | 'Checked-in' | 'Waiting' | 'In Service' | 'Completed';
+    visit_status:
+        | 'Created'
+        | 'Verified'
+        | 'Checked-in'
+        | 'Waiting'
+        | 'In Service'
+        | 'Completed';
     institution_name: string | null;
     visitor_position: string | null;
     institution_type: string | null;
@@ -22,7 +28,11 @@ export type Visit = {
     staff?: Staff;
     service?: Service;
     logs?: VisitLogEntry[];
-    assignment_letter?: { id: string; file_name: string; file_size: number } | null;
+    assignment_letter?: {
+        id: string;
+        file_name: string;
+        file_size: number;
+    } | null;
     /**
      * Backend-computed quick-action flags for the dashboard (verify/check-in,
      * start-service/complete). Absent on list/detail pages.
@@ -47,9 +57,13 @@ export type VisitLogEntry = {
 };
 
 export type VisitFilters = {
+    date?: string;
+    start_date?: string;
+    end_date?: string;
     search?: string;
     visit_status?: string;
     visit_source?: string;
+    service_id?: string;
     staff_id?: string;
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';

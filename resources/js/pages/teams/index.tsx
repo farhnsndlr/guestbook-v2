@@ -60,7 +60,9 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function TeamIndex({ teams, filters, can }: Props) {
     const [search, setSearch] = useState(filters.search || '');
-    const [statusFilter, setStatusFilter] = useState(filters.is_active || 'all');
+    const [statusFilter, setStatusFilter] = useState(
+        filters.is_active || 'all',
+    );
     const [sortBy, setSortBy] = useState(filters.sort_by || 'name');
     const [sortDirection, setSortDirection] = useState(
         filters.sort_direction || 'asc',
@@ -142,7 +144,8 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                             Daftar Tim
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            Kelola tim kerja dalam organisasi Direktorat Sumber Daya.
+                            Kelola tim kerja dalam organisasi Direktorat Sumber
+                            Daya.
                         </p>
                     </div>
 
@@ -164,7 +167,7 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                             className="flex flex-col gap-3 sm:flex-row sm:items-center"
                         >
                             <div className="relative flex-1">
-                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     type="search"
                                     placeholder="Cari berdasarkan kode, nama, atau deskripsi..."
@@ -186,9 +189,7 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                                         <SelectItem value="all">
                                             Semua Status
                                         </SelectItem>
-                                        <SelectItem value="1">
-                                            Aktif
-                                        </SelectItem>
+                                        <SelectItem value="1">Aktif</SelectItem>
                                         <SelectItem value="0">
                                             Tidak Aktif
                                         </SelectItem>
@@ -230,7 +231,7 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                     <Card>
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
+                                <thead className="border-b bg-muted/50 text-xs font-medium text-muted-foreground uppercase">
                                     <tr>
                                         <th
                                             scope="col"

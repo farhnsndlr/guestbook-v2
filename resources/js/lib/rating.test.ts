@@ -4,7 +4,10 @@ import { onRatingKey } from './rating';
 
 function step(key: string, from: number): number {
     let out = from;
-    onRatingKey(key, from, (n) => { out = n; });
+    onRatingKey(key, from, (n) => {
+        out = n;
+    });
+
     return out;
 }
 

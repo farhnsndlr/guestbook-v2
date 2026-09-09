@@ -49,8 +49,10 @@ test('front office can view all appointments across all staff but cannot approve
     $staff1 = Staff::factory()->create();
     $staff2 = Staff::factory()->create();
 
-    $apt1 = Appointment::factory()->create(['staff_id' => $staff1->id, 'status' => 'Pending']);
-    $apt2 = Appointment::factory()->create(['staff_id' => $staff2->id, 'status' => 'Pending']);
+    $apt1 = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff1->id, 'status' => 'Pending']);
+    $apt2 = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff2->id, 'status' => 'Pending']);
 
     // Universal view
     $response = $this->actingAs($fo)->get(route('appointments.index'));
@@ -75,7 +77,8 @@ test('front office can view all appointments across all staff but cannot approve
     $this->actingAs($fo)->delete(route('appointments.destroy', $apt1))->assertForbidden();
 
     // Can mark no-show when approved
-    $aptApproved = Appointment::factory()->create(['staff_id' => $staff1->id, 'status' => 'Approved']);
+    $aptApproved = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff1->id, 'status' => 'Approved']);
     $this->actingAs($fo)->post(route('appointments.no-show', $aptApproved))->assertRedirect();
     expect($aptApproved->fresh()->status)->toBe('No Show');
 });
@@ -87,8 +90,10 @@ test('front office has universal access to visits and can run full operational w
     $staff1 = Staff::factory()->create();
     $staff2 = Staff::factory()->create();
 
-    $visit1 = Visit::factory()->create(['staff_id' => $staff1->id, 'visit_status' => 'Created']);
-    $visit2 = Visit::factory()->create(['staff_id' => $staff2->id, 'visit_status' => 'Created']);
+    $visit1 = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff1->id, 'visit_status' => 'Created']);
+    $visit2 = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff2->id, 'visit_status' => 'Created']);
 
     // Universal list
     $response = $this->actingAs($fo)->get(route('visits.index'));
@@ -154,10 +159,14 @@ test('front office dashboard is operational-oriented without evaluation chart', 
     $staff1 = Staff::factory()->create();
     $staff2 = Staff::factory()->create();
 
-    Appointment::factory()->create(['staff_id' => $staff1->id, 'status' => 'Pending', 'scheduled_at' => now()]);
-    Appointment::factory()->create(['staff_id' => $staff2->id, 'status' => 'Rejected', 'scheduled_at' => now()]);
-    Visit::factory()->create(['staff_id' => $staff1->id, 'visit_status' => 'Waiting', 'arrived_at' => now()]);
-    Visit::factory()->create(['staff_id' => $staff2->id, 'visit_status' => 'In Service', 'arrived_at' => now()]);
+    Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff1->id, 'status' => 'Pending', 'scheduled_at' => now()]);
+    Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff2->id, 'status' => 'Rejected', 'scheduled_at' => now()]);
+    Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff1->id, 'visit_status' => 'Waiting', 'arrived_at' => now()]);
+    Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff2->id, 'visit_status' => 'In Service', 'arrived_at' => now()]);
 
     $response = $this->actingAs($fo)->get(route('dashboard'));
 

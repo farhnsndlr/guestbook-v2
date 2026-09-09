@@ -1,6 +1,14 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, Lock, Mail, ShieldAlert, User } from 'lucide-react';
+import {
+    AlertCircle,
+    CheckCircle2,
+    Lock,
+    Mail,
+    ShieldAlert,
+    User,
+} from 'lucide-react';
 import { useState } from 'react';
+import DeleteUser from '@/components/delete-user';
 import {
     Dialog,
     DialogContent,
@@ -15,7 +23,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import DeleteUser from '@/components/delete-user';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { update as updateVisitorProfile } from '@/routes/profile/visitor';
 import { send } from '@/routes/verification';
@@ -87,40 +94,76 @@ export default function VisitorProfile({
         e.preventDefault();
 
         const idNum = profileForm.data.identification_number;
+
         if (!profileForm.data.gender) {
             profileForm.setError('gender', 'Jenis kelamin wajib dipilih.');
+
             return;
         }
+
         if (!profileForm.data.phone.trim()) {
             profileForm.setError('phone', 'Nomor telepon wajib diisi.');
+
             return;
         }
+
         if (/[^0-9]/.test(profileForm.data.phone)) {
-            profileForm.setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+            profileForm.setError(
+                'phone',
+                'Nomor telepon hanya boleh berisi angka (0–9).',
+            );
+
             return;
         }
+
         if (!profileForm.data.identification_type) {
-            profileForm.setError('identification_type', 'Jenis identitas wajib dipilih.');
+            profileForm.setError(
+                'identification_type',
+                'Jenis identitas wajib dipilih.',
+            );
+
             return;
         }
+
         if (!idNum.trim()) {
-            profileForm.setError('identification_number', 'Nomor identitas wajib diisi.');
+            profileForm.setError(
+                'identification_number',
+                'Nomor identitas wajib diisi.',
+            );
+
             return;
         }
+
         if (/[^0-9]/.test(idNum)) {
-            profileForm.setError('identification_number', 'Nomor identitas hanya boleh berisi angka (0–9).');
+            profileForm.setError(
+                'identification_number',
+                'Nomor identitas hanya boleh berisi angka (0–9).',
+            );
+
             return;
         }
+
         if (idNum.length !== 16) {
-            profileForm.setError('identification_number', 'Nomor identitas harus terdiri dari 16 digit angka.');
+            profileForm.setError(
+                'identification_number',
+                'Nomor identitas harus terdiri dari 16 digit angka.',
+            );
+
             return;
         }
+
         if (!profileForm.data.institution_name.trim()) {
-            profileForm.setError('institution_name', 'Nama instansi wajib diisi.');
+            profileForm.setError(
+                'institution_name',
+                'Nama instansi wajib diisi.',
+            );
+
             return;
         }
+
         if (!profileForm.data.address.trim()) {
             profileForm.setError('address', 'Alamat tinggal wajib diisi.');
+
             return;
         }
 
@@ -444,15 +487,20 @@ export default function VisitorProfile({
                                         onChange={(e) => {
                                             const val = e.target.value;
                                             profileForm.setData('phone', val);
+
                                             if (!val) {
-                                                profileForm.clearErrors('phone');
+                                                profileForm.clearErrors(
+                                                    'phone',
+                                                );
                                             } else if (/[^0-9]/.test(val)) {
                                                 profileForm.setError(
                                                     'phone',
                                                     'Nomor telepon hanya boleh berisi angka (0–9).',
                                                 );
                                             } else {
-                                                profileForm.clearErrors('phone');
+                                                profileForm.clearErrors(
+                                                    'phone',
+                                                );
                                             }
                                         }}
                                         aria-invalid={Boolean(
@@ -560,15 +608,27 @@ export default function VisitorProfile({
                                                     *
                                                 </span>
                                             </label>
-                                            {profileForm.data.identification_number ? (
+                                            {profileForm.data
+                                                .identification_number ? (
                                                 <span
-                                                    className={`text-[11px] font-mono transition-colors ${
-                                                        profileForm.data.identification_number.length === 16 && /^\d+$/.test(profileForm.data.identification_number)
-                                                            ? 'text-primary font-medium'
-                                                            : 'text-destructive font-medium'
+                                                    className={`font-mono text-[11px] transition-colors ${
+                                                        profileForm.data
+                                                            .identification_number
+                                                            .length === 16 &&
+                                                        /^\d+$/.test(
+                                                            profileForm.data
+                                                                .identification_number,
+                                                        )
+                                                            ? 'font-medium text-primary'
+                                                            : 'font-medium text-destructive'
                                                     }`}
                                                 >
-                                                    {profileForm.data.identification_number.length}/16 digit
+                                                    {
+                                                        profileForm.data
+                                                            .identification_number
+                                                            .length
+                                                    }
+                                                    /16 digit
                                                 </span>
                                             ) : null}
                                         </div>
@@ -592,8 +652,11 @@ export default function VisitorProfile({
                                                     'identification_number',
                                                     val,
                                                 );
+
                                                 if (!val) {
-                                                    profileForm.clearErrors('identification_number');
+                                                    profileForm.clearErrors(
+                                                        'identification_number',
+                                                    );
                                                 } else if (/[^0-9]/.test(val)) {
                                                     profileForm.setError(
                                                         'identification_number',
@@ -605,7 +668,9 @@ export default function VisitorProfile({
                                                         'Nomor identitas harus terdiri dari 16 digit angka.',
                                                     );
                                                 } else {
-                                                    profileForm.clearErrors('identification_number');
+                                                    profileForm.clearErrors(
+                                                        'identification_number',
+                                                    );
                                                 }
                                             }}
                                             aria-required="true"
@@ -640,12 +705,13 @@ export default function VisitorProfile({
                                                     }
                                                 </p>
                                             ) : profileForm.data
-                                                .identification_type ? (
+                                                  .identification_type ? (
                                                 <p
                                                     id="identification_number-hint"
                                                     className="text-[11px] leading-tight text-muted-foreground/60"
                                                 >
-                                                    Harus terdiri dari 16 digit angka sesuai KTP/NUPTK.
+                                                    Harus terdiri dari 16 digit
+                                                    angka sesuai KTP/NUPTK.
                                                 </p>
                                             ) : (
                                                 <p
@@ -714,10 +780,8 @@ export default function VisitorProfile({
                                         value={profileForm.data.address}
                                         onChange={(e) => {
                                             const val = e.target.value;
-                                            profileForm.setData(
-                                                'address',
-                                                val,
-                                            );
+                                            profileForm.setData('address', val);
+
                                             if (val.trim()) {
                                                 profileForm.clearErrors(
                                                     'address',
@@ -789,7 +853,9 @@ export default function VisitorProfile({
                         Profil Berhasil Dilengkapi
                     </DialogTitle>
                     <DialogDescription className="mb-6 text-sm leading-relaxed text-muted-foreground">
-                        Data profil Anda telah berhasil dilengkapi. Anda sekarang dapat menggunakan layanan Portal Layanan Ditdaya.
+                        Data profil Anda telah berhasil dilengkapi. Anda
+                        sekarang dapat menggunakan layanan Portal Layanan
+                        Ditdaya.
                     </DialogDescription>
                     <div className="mt-2 flex w-full">
                         <button

@@ -7,6 +7,7 @@ import {
     UserPen,
 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -20,7 +21,6 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { User } from '@/types';
-import { toast } from 'sonner';
 
 type Props = {
     user: User & {
@@ -28,7 +28,12 @@ type Props = {
     };
     current_role: string;
     roleOptions: string[];
-    can: { manage: boolean; visitor_edit: boolean; delete?: boolean; update?: boolean };
+    can: {
+        manage: boolean;
+        visitor_edit: boolean;
+        delete?: boolean;
+        update?: boolean;
+    };
     layout_variant: 'admin' | 'staff';
 };
 
@@ -46,7 +51,9 @@ export default function UserShow({
     can,
     layout_variant,
 }: Props) {
-    const { auth } = usePage<{ auth: { user?: { id: number; name: string; email: string } } }>().props;
+    const { auth } = usePage<{
+        auth: { user?: { id: number; name: string; email: string } };
+    }>().props;
     const currentUserId = auth?.user?.id;
 
     const [role, setRole] = useState<string>(
@@ -96,25 +103,25 @@ export default function UserShow({
 
             <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-1 items-center gap-3.5">
                             <Link
                                 href="/users"
                                 aria-label="Kembali ke Manajemen Pengguna"
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                                className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div className="min-w-0 flex-1">
-                                <h1 className="break-words text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                <h1 className="text-xl font-bold tracking-tight break-words text-foreground sm:text-2xl">
                                     {user.name}
                                 </h1>
-                                <p className="break-words text-xs text-muted-foreground sm:text-sm mt-0.5">
+                                <p className="mt-0.5 text-xs break-words text-muted-foreground sm:text-sm">
                                     {user.email}
                                 </p>
                             </div>
-                            <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground/80 neo-sunken">
+                            <span className="neo-sunken inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground/80">
                                 {roleLabels[current_role] ?? current_role}
                             </span>
                         </div>
@@ -123,7 +130,7 @@ export default function UserShow({
                             {can.manage && (
                                 <Link
                                     href={`/users/${user.id}/edit`}
-                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                    className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                                 >
                                     <UserPen className="h-4 w-4" />
                                     Ubah Data
@@ -132,7 +139,7 @@ export default function UserShow({
                             {can.visitor_edit && user.visitor && (
                                 <Link
                                     href={`/visitors/${user.visitor.id}/edit`}
-                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-xs font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                                    className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
                                 >
                                     <UserCog className="h-4 w-4" />
                                     Profil Pengunjung
@@ -143,7 +150,7 @@ export default function UserShow({
                                     type="button"
                                     variant="outline"
                                     onClick={() => setDeleteModalOpen(true)}
-                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 text-xs font-medium text-destructive neo-raised active:neo-recessed hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                    className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 text-xs font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
                                 >
                                     <Trash2 className="h-4 w-4" />
                                     Hapus
@@ -154,53 +161,87 @@ export default function UserShow({
                 </section>
 
                 {/* Akses & Peran */}
-                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                         <UserCog className="h-4 w-4 text-primary" />
                         Pengaturan Akses &amp; Peran
                     </h2>
 
                     {isAdmin ? (
-                        <div className="rounded-xl border border-border bg-card px-4 py-3.5 text-xs text-muted-foreground neo-sunken flex items-center gap-2.5">
-                            <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
-                            <span>Akun Administrator memiliki hak akses penuh dan perannya dilindungi dari perubahan langsung.</span>
+                        <div className="neo-sunken flex items-center gap-2.5 rounded-xl border border-border bg-card px-4 py-3.5 text-xs text-muted-foreground">
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                            <span>
+                                Akun Administrator memiliki hak akses penuh dan
+                                perannya dilindungi dari perubahan langsung.
+                            </span>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-4">
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                    Peran Saat Ini <span className="font-normal text-muted-foreground/70">— {roleLabels[current_role] ?? current_role}</span>
+                                <Label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                                    Peran Saat Ini{' '}
+                                    <span className="font-normal text-muted-foreground/70">
+                                        —{' '}
+                                        {roleLabels[current_role] ??
+                                            current_role}
+                                    </span>
                                 </Label>
                             </div>
 
                             <div className="max-w-md space-y-1.5">
-                                <Label htmlFor="role" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                <Label
+                                    htmlFor="role"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                                >
                                     Ubah Peran
                                 </Label>
-                                <Select value={role} onValueChange={(v) => { setRole(v); clearErrors(); }}>
-                                    <SelectTrigger id="role" className="h-11 w-full rounded-xl border border-border bg-card text-sm">
+                                <Select
+                                    value={role}
+                                    onValueChange={(v) => {
+                                        setRole(v);
+                                        clearErrors();
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        id="role"
+                                        className="h-11 w-full rounded-xl border border-border bg-card text-sm"
+                                    >
                                         <SelectValue placeholder="Pilih peran..." />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {roleOptions
-                                            .filter((r) => r !== 'Administrator')
+                                            .filter(
+                                                (r) => r !== 'Administrator',
+                                            )
                                             .map((r) => (
-                                                <SelectItem key={r} value={r}>{roleLabels[r] ?? r}</SelectItem>
+                                                <SelectItem key={r} value={r}>
+                                                    {roleLabels[r] ?? r}
+                                                </SelectItem>
                                             ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.role && <p className="text-xs text-destructive">{errors.role}</p>}
+                                {errors.role && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.role}
+                                    </p>
+                                )}
                             </div>
 
-                            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end mt-2">
+                            <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                                 <Button
                                     type="button"
                                     onClick={() => setConfirmOpen(true)}
                                     disabled={isUnchanged || processing}
-                                    className="h-11 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {processing ? <Spinner className="mr-2 h-4 w-4" /> : <UserCog className="mr-2 h-4 w-4" />}
-                                    {processing ? 'Menyimpan...' : 'Simpan Perubahan Peran'}
+                                    {processing ? (
+                                        <Spinner className="mr-2 h-4 w-4" />
+                                    ) : (
+                                        <UserCog className="mr-2 h-4 w-4" />
+                                    )}
+                                    {processing
+                                        ? 'Menyimpan...'
+                                        : 'Simpan Perubahan Peran'}
                                 </Button>
                             </div>
                         </div>
@@ -223,7 +264,8 @@ export default function UserShow({
                     title="Hapus Pengguna?"
                     description={
                         <>
-                            Apakah Anda yakin ingin menghapus akun <strong>{user.name}</strong> ({user.email})?
+                            Apakah Anda yakin ingin menghapus akun{' '}
+                            <strong>{user.name}</strong> ({user.email})?
                             <span className="mt-2 block text-xs text-muted-foreground">
                                 Tindakan ini tidak dapat dibatalkan.
                             </span>
@@ -239,4 +281,3 @@ export default function UserShow({
         </AdminDashboardLayout>
     );
 }
-

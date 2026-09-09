@@ -6,25 +6,43 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { filterStaffByService } from '@/lib/appointment-status';
 import type { Service, Staff as StaffType, Visit } from '@/types';
 
-type Props = { visit: Visit; staff: StaffType[]; services: Service[]; layout_variant: 'admin' | 'staff' };
+type Props = {
+    visit: Visit;
+    staff: StaffType[];
+    services: Service[];
+    layout_variant: 'admin' | 'staff';
+};
 
 function initials(name?: string | null): string {
-    return (name ?? '')
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? '')
-        .join('') || '?';
+    return (
+        (name ?? '')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() ?? '')
+            .join('') || '?'
+    );
 }
 
-export default function VisitEdit({ visit, staff, services, layout_variant }: Props) {
+export default function VisitEdit({
+    visit,
+    staff,
+    services,
+    layout_variant,
+}: Props) {
     const { data, setData, put, processing, errors } = useForm({
         staff_id: visit.staff_id,
         service_id: visit.service_id,
@@ -42,9 +60,11 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
     const handleServiceChange = (val: string) => {
         // If the currently selected staff is no longer valid for the new service, clear it
         const validStaff = filterStaffByService(staff, val);
+
         if (data.staff_id && !validStaff.some((s) => s.id === data.staff_id)) {
             setData('staff_id', '');
         }
+
         setData('service_id', val);
     };
 
@@ -56,9 +76,11 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
         });
     };
 
-    const inputClass = 'h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60';
+    const inputClass =
+        'h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60';
     const labelClass = 'text-sm font-semibold text-muted-foreground';
-    const textareaClass = 'w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y';
+    const textareaClass =
+        'w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y';
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -66,18 +88,22 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/visits"
                             aria-label="Kembali ke Kunjungan"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
+                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-foreground">Ubah Kunjungan</h1>
-                            <p className="mt-0.5 text-sm text-muted-foreground">Perbarui informasi kunjungan.</p>
+                            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                                Ubah Kunjungan
+                            </h1>
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                                Perbarui informasi kunjungan.
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -85,12 +111,12 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     {/* Informasi Pengunjung */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <User className="h-4 w-4 text-primary" />
                             Informasi Pengunjung
                         </h2>
-                        <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 neo-sunken">
+                        <div className="neo-sunken flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
                                 {initials(visit.visitor?.name)}
                             </div>
@@ -99,30 +125,47 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
                                     {visit.visitor?.name ?? '—'}
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">
-                                    {[visit.visitor?.institution_name, visit.visitor?.phone].filter(Boolean).join(' · ') || '—'}
+                                    {[
+                                        visit.visitor?.institution_name,
+                                        visit.visitor?.phone,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ') || '—'}
                                 </p>
                             </div>
                         </div>
                     </section>
 
                     {/* Detail Kunjungan */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <ClipboardList className="h-4 w-4 text-primary" />
                             Detail Kunjungan
                         </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label htmlFor="service_id" className={labelClass}>
-                                    Layanan <span className="text-destructive">*</span>
+                                <Label
+                                    htmlFor="service_id"
+                                    className={labelClass}
+                                >
+                                    Layanan{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
-                                <Select value={data.service_id} onValueChange={handleServiceChange}>
-                                    <SelectTrigger id="service_id" className={inputClass}>
+                                <Select
+                                    value={data.service_id}
+                                    onValueChange={handleServiceChange}
+                                >
+                                    <SelectTrigger
+                                        id="service_id"
+                                        className={inputClass}
+                                    >
                                         <SelectValue placeholder="Pilih layanan..." />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {services.map((s) => (
-                                            <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>
+                                            <SelectItem key={s.id} value={s.id}>
+                                                {s.name} ({s.code})
+                                            </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -130,21 +173,50 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="staff_id" className={labelClass}>
-                                    Pegawai <span className="text-destructive">*</span>
+                                <Label
+                                    htmlFor="staff_id"
+                                    className={labelClass}
+                                >
+                                    Pegawai{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
-                                <Select value={data.staff_id} onValueChange={(val) => setData('staff_id', val)} disabled={!data.service_id}>
-                                    <SelectTrigger id="staff_id" className={inputClass}>
-                                        <SelectValue placeholder={!data.service_id ? 'Pilih layanan terlebih dahulu.' : 'Pilih pegawai...'} />
+                                <Select
+                                    value={data.staff_id}
+                                    onValueChange={(val) =>
+                                        setData('staff_id', val)
+                                    }
+                                    disabled={!data.service_id}
+                                >
+                                    <SelectTrigger
+                                        id="staff_id"
+                                        className={inputClass}
+                                    >
+                                        <SelectValue
+                                            placeholder={
+                                                !data.service_id
+                                                    ? 'Pilih layanan terlebih dahulu.'
+                                                    : 'Pilih pegawai...'
+                                            }
+                                        />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {!data.service_id ? (
-                                            <div className="px-2 py-4 text-sm text-muted-foreground text-center">Pilih layanan terlebih dahulu.</div>
+                                            <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                                Pilih layanan terlebih dahulu.
+                                            </div>
                                         ) : filteredStaff.length === 0 ? (
-                                            <div className="px-2 py-4 text-sm text-muted-foreground text-center">Belum ada pegawai yang tersedia untuk layanan ini.</div>
+                                            <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                                Belum ada pegawai yang tersedia
+                                                untuk layanan ini.
+                                            </div>
                                         ) : (
                                             filteredStaff.map((s) => (
-                                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                                <SelectItem
+                                                    key={s.id}
+                                                    value={s.id}
+                                                >
+                                                    {s.name}
+                                                </SelectItem>
                                             ))
                                         )}
                                     </SelectContent>
@@ -153,45 +225,78 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="visitor_position" className={labelClass}>
-                                    Jabatan Pengunjung <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                <Label
+                                    htmlFor="visitor_position"
+                                    className={labelClass}
+                                >
+                                    Jabatan Pengunjung{' '}
+                                    <span className="text-xs font-normal text-muted-foreground/70">
+                                        (Opsional)
+                                    </span>
                                 </Label>
                                 <Input
                                     id="visitor_position"
                                     type="text"
                                     placeholder="Jabatan di instansi"
                                     value={data.visitor_position}
-                                    onChange={(e) => setData('visitor_position', e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'visitor_position',
+                                            e.target.value,
+                                        )
+                                    }
                                     className={inputClass}
                                 />
                                 <InputError message={errors.visitor_position} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="institution_name" className={labelClass}>
-                                    Instansi <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                <Label
+                                    htmlFor="institution_name"
+                                    className={labelClass}
+                                >
+                                    Instansi{' '}
+                                    <span className="text-xs font-normal text-muted-foreground/70">
+                                        (Opsional)
+                                    </span>
                                 </Label>
                                 <Input
                                     id="institution_name"
                                     type="text"
                                     placeholder="Nama instansi"
                                     value={data.institution_name}
-                                    onChange={(e) => setData('institution_name', e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'institution_name',
+                                            e.target.value,
+                                        )
+                                    }
                                     className={inputClass}
                                 />
                                 <InputError message={errors.institution_name} />
                             </div>
 
                             <div className="space-y-1.5 sm:col-span-2">
-                                <Label htmlFor="institution_type" className={labelClass}>
-                                    Jenis Instansi <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                <Label
+                                    htmlFor="institution_type"
+                                    className={labelClass}
+                                >
+                                    Jenis Instansi{' '}
+                                    <span className="text-xs font-normal text-muted-foreground/70">
+                                        (Opsional)
+                                    </span>
                                 </Label>
                                 <Input
                                     id="institution_type"
                                     type="text"
                                     placeholder="Jenis instansi"
                                     value={data.institution_type}
-                                    onChange={(e) => setData('institution_type', e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'institution_type',
+                                            e.target.value,
+                                        )
+                                    }
                                     className={inputClass}
                                 />
                                 <InputError message={errors.institution_type} />
@@ -200,20 +305,25 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
                     </section>
 
                     {/* Catatan */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <ClipboardList className="h-4 w-4 text-primary" />
                             Catatan
                         </h2>
                         <div className="space-y-1.5">
                             <Label htmlFor="notes" className={labelClass}>
-                                Catatan <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                Catatan{' '}
+                                <span className="text-xs font-normal text-muted-foreground/70">
+                                    (Opsional)
+                                </span>
                             </Label>
                             <Textarea
                                 id="notes"
                                 placeholder="Catatan kunjungan..."
                                 value={data.notes}
-                                onChange={(e) => setData('notes', e.target.value)}
+                                onChange={(e) =>
+                                    setData('notes', e.target.value)
+                                }
                                 rows={3}
                                 className={textareaClass}
                             />
@@ -225,16 +335,20 @@ export default function VisitEdit({ visit, staff, services, layout_variant }: Pr
                     <section className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href={`/visits/${visit.id}`}
-                            className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-foreground"
+                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
                             Batal
                         </Link>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            {processing ? <Spinner className="mr-2 h-4 w-4" /> : <ClipboardList className="mr-2 h-4 w-4" />}
+                            {processing ? (
+                                <Spinner className="mr-2 h-4 w-4" />
+                            ) : (
+                                <ClipboardList className="mr-2 h-4 w-4" />
+                            )}
                             {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
                         </Button>
                     </section>

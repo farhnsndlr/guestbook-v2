@@ -22,18 +22,16 @@ type Props = {
     services?: Service[];
 };
 
-export default function StaffCreate({
-    positions = [],
-    services = [],
-}: Props) {
-    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
-        position_id: '',
-        name: '',
-        email: '',
-        phone: '',
-        is_active: true,
-        services: [] as string[],
-    });
+export default function StaffCreate({ positions = [], services = [] }: Props) {
+    const { data, setData, post, processing, errors, setError, clearErrors } =
+        useForm({
+            position_id: '',
+            name: '',
+            email: '',
+            phone: '',
+            is_active: true,
+            services: [] as string[],
+        });
 
     const handleServiceToggle = (serviceId: string, checked: boolean) => {
         if (checked) {
@@ -53,11 +51,13 @@ export default function StaffCreate({
 
         if (!data.position_id) {
             setError('position_id', 'Jabatan wajib dipilih.');
+
             return;
         }
 
         if (data.phone && /[^0-9]/.test(data.phone)) {
             setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+
             return;
         }
 
@@ -77,12 +77,12 @@ export default function StaffCreate({
 
             <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex items-center gap-3.5">
                         <Link
                             href="/staff"
                             aria-label="Kembali ke Daftar Pegawai"
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                            className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
@@ -91,7 +91,8 @@ export default function StaffCreate({
                                 Tambah Pegawai
                             </h1>
                             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                Daftarkan pegawai baru untuk penugasan layanan Ditdaya.
+                                Daftarkan pegawai baru untuk penugasan layanan
+                                Ditdaya.
                             </p>
                         </div>
                     </div>
@@ -103,7 +104,7 @@ export default function StaffCreate({
                     className="flex flex-col gap-5"
                     noValidate
                 >
-                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <UserPlus className="h-4 w-4 text-primary" />
                             Informasi Profil Pegawai
@@ -114,16 +115,19 @@ export default function StaffCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="name"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Nama Lengkap <span className="text-destructive">*</span>
+                                    Nama Lengkap{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="name"
                                     type="text"
                                     placeholder="Masukkan nama lengkap pegawai"
                                     value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('name', e.target.value)
+                                    }
                                     aria-invalid={Boolean(errors.name)}
                                     className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
@@ -134,16 +138,19 @@ export default function StaffCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="email"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Alamat Email <span className="text-destructive">*</span>
+                                    Alamat Email{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     placeholder="nama@kemdiktisaintek.go.id"
                                     value={data.email}
-                                    onChange={(e) => setData('email', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('email', e.target.value)
+                                    }
                                     aria-invalid={Boolean(errors.email)}
                                     className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
@@ -154,9 +161,10 @@ export default function StaffCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="position_id"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Jabatan <span className="text-destructive">*</span>
+                                    Jabatan{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Select
                                     value={data.position_id}
@@ -186,9 +194,12 @@ export default function StaffCreate({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="phone"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Nomor Telepon <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                    Nomor Telepon{' '}
+                                    <span className="text-xs font-normal text-muted-foreground/70">
+                                        (Opsional)
+                                    </span>
                                 </Label>
                                 <Input
                                     id="phone"
@@ -200,10 +211,14 @@ export default function StaffCreate({
                                     onChange={(e) => {
                                         const val = e.target.value;
                                         setData('phone', val);
+
                                         if (!val) {
                                             clearErrors('phone');
                                         } else if (/[^0-9]/.test(val)) {
-                                            setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+                                            setError(
+                                                'phone',
+                                                'Nomor telepon hanya boleh berisi angka (0–9).',
+                                            );
                                         } else {
                                             clearErrors('phone');
                                         }
@@ -215,7 +230,7 @@ export default function StaffCreate({
                             </div>
 
                             {/* Status Aktif */}
-                            <div className="flex items-center space-x-3 rounded-xl border border-border bg-card p-3.5 neo-sunken">
+                            <div className="neo-sunken flex items-center space-x-3 rounded-xl border border-border bg-card p-3.5">
                                 <Checkbox
                                     id="is_active"
                                     checked={data.is_active}
@@ -226,12 +241,13 @@ export default function StaffCreate({
                                 <div className="space-y-0.5 leading-none">
                                     <Label
                                         htmlFor="is_active"
-                                        className="text-sm font-medium cursor-pointer text-foreground"
+                                        className="cursor-pointer text-sm font-medium text-foreground"
                                     >
                                         Status Pegawai Aktif
                                     </Label>
                                     <p className="text-xs text-muted-foreground">
-                                        Pegawai aktif dapat ditugaskan untuk melayani kunjungan dan janji temu.
+                                        Pegawai aktif dapat ditugaskan untuk
+                                        melayani kunjungan dan janji temu.
                                     </p>
                                 </div>
                             </div>
@@ -239,35 +255,41 @@ export default function StaffCreate({
                     </section>
 
                     {/* Layanan yang Ditangani */}
-                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <div className="mb-4">
                             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <ClipboardList className="h-4 w-4 text-primary" />
                                 Layanan yang Ditangani
                             </h2>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                                Pilih satu atau beberapa layanan yang menjadi tanggung jawab pegawai ini.
+                                Pilih satu atau beberapa layanan yang menjadi
+                                tanggung jawab pegawai ini.
                             </p>
                         </div>
 
                         {services.length === 0 ? (
-                            <div className="rounded-xl border border-border bg-card p-4 text-center neo-sunken">
+                            <div className="neo-sunken rounded-xl border border-border bg-card p-4 text-center">
                                 <p className="text-xs text-muted-foreground">
-                                    Belum ada master data layanan aktif. Tambahkan layanan pada menu Manajemen Layanan.
+                                    Belum ada master data layanan aktif.
+                                    Tambahkan layanan pada menu Manajemen
+                                    Layanan.
                                 </p>
                             </div>
                         ) : (
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {services.map((svc) => {
-                                    const isChecked = data.services.includes(svc.id);
+                                    const isChecked = data.services.includes(
+                                        svc.id,
+                                    );
+
                                     return (
                                         <label
                                             key={svc.id}
                                             htmlFor={`service-${svc.id}`}
-                                            className={`flex items-start gap-3 rounded-xl border p-3.5 transition-colors cursor-pointer ${
+                                            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
                                                 isChecked
-                                                    ? 'border-primary/40 bg-primary/5 neo-sunken'
-                                                    : 'border-border bg-card neo-raised hover:bg-muted/10'
+                                                    ? 'neo-sunken border-primary/40 bg-primary/5'
+                                                    : 'neo-raised border-border bg-card hover:bg-muted/10'
                                             }`}
                                         >
                                             <Checkbox
@@ -301,14 +323,14 @@ export default function StaffCreate({
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href="/staff"
-                            className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-foreground transition-colors"
+                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                         >
                             Kembali
                         </Link>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                         >
                             {processing ? (
                                 <Spinner className="mr-2 h-4 w-4" />

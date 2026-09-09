@@ -8,12 +8,14 @@ use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
 use App\Models\Feedback;
+use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
@@ -221,11 +223,9 @@ class DashboardService
             ->get();
 
         $visits = $this->visitQuery($user)
-            ->whereIn('visit_status', ['Created', 'Verified', 'Checked-in', 'Waiting', 'In Service'])
-            ->whereBetween('created_at', [$from, $to])
-            ->with(['visitor:id,name', 'service:id,name'])
-            ->orderBy('created_at')
-            ->get();
+            ->whereNotNull('queue_date')
+            ->whereBetween('queue_date', [$from->toDateString(), $to->toDateString()])
+            ->get(['id', 'queue_date', 'visit_status']);
 
         $events = collect()
             ->concat($appointments->map(fn (Appointment $a) => [
@@ -241,10 +241,10 @@ class DashboardService
             ->concat($visits->map(fn (Visit $v) => [
                 'id' => $v->id,
                 'type' => 'visit',
-                'date' => $v->created_at->format('Y-m-d'),
-                'time' => $v->created_at->format('H:i'),
-                'title' => $v->visitor?->name,
-                'service' => $v->service?->name,
+                'date' => $v->queue_date->format('Y-m-d'),
+                'time' => '',
+                'title' => null,
+                'service' => null,
                 'status' => $v->visit_status,
                 'url' => route('visits.show', $v),
             ]))
@@ -416,5 +416,426 @@ class DashboardService
                 RoleName::ADMINISTRATOR->value,
                 RoleName::FRONT_OFFICE->value,
             ]);
+    }
+
+    public const TIMEZONE = 'Asia/Jakarta';
+
+    /**
+     * Compute analytics metrics scoped to the user's role and selected period.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{
+     *     period: array{start_date: string, end_date: string, preset: string, grouping: string, label: string},
+     *     popular_services: list<array{service_id: string, service_name: string, service_code: string, direct_visits: int, appointments: int, total_activity: int}>,
+     *     activity_trend: ?list<array{label: string, period_key: string, direct_visits: int, appointments: int, total: int}>,
+     *     feedback_summary: ?array{
+     *         average_rating: ?float,
+     *         total_feedback: int,
+     *         distribution: array{1: int, 2: int, 3: int, 4: int, 5: int},
+     *         top_service: ?array{name: string, average_rating: float, feedback_count: int},
+     *         attention_service: ?array{name: string, average_rating: float, feedback_count: int},
+     *     },
+     *     staff_insight: ?array{
+     *         total_visits: int,
+     *         total_appointments: int,
+     *         total_activity: int,
+     *         average_rating: ?float,
+     *         feedback_count: int,
+     *         distribution: array{1: int, 2: int, 3: int, 4: int, 5: int},
+     *     },
+     * }
+     */
+    public function analytics(User $user, array $filters): array
+    {
+        $normalized = $this->normalizeAnalyticsFilters($filters);
+        $startDate = Carbon::parse($normalized['start_date'], self::TIMEZONE)->startOfDay();
+        $endDate = Carbon::parse($normalized['end_date'], self::TIMEZONE)->endOfDay();
+        $startUtc = $startDate->copy()->utc();
+        $endUtc = $endDate->copy()->utc();
+
+        $diffInDays = $startDate->diffInDays($endDate) + 1;
+        $grouping = $diffInDays <= 31 ? 'day' : ($diffInDays <= 120 ? 'week' : 'month');
+
+        $periodLabel = $this->formatPeriodLabel($startDate, $endDate);
+
+        $isAdmin = $user->hasRole(RoleName::ADMINISTRATOR->value);
+        $isStaff = $this->requiresStaffScope($user);
+
+        // Popular services (all roles, but staff is scoped to self)
+        $popularServices = $this->calculatePopularServices($user, $startUtc, $endUtc);
+
+        // Activity trend (Admin only)
+        $activityTrend = $isAdmin
+            ? $this->calculateActivityTrend($user, $startDate, $endDate, $startUtc, $endUtc, $grouping)
+            : null;
+
+        // Feedback summary (Admin only)
+        $feedbackSummary = $isAdmin
+            ? $this->calculateFeedbackSummary($user, $startUtc, $endUtc)
+            : null;
+
+        // Staff personal insight (Staff only)
+        $staffInsight = $isStaff
+            ? $this->calculateStaffInsight($user, $startUtc, $endUtc)
+            : null;
+
+        return [
+            'period' => [
+                'start_date' => $normalized['start_date'],
+                'end_date' => $normalized['end_date'],
+                'preset' => $normalized['preset'],
+                'grouping' => $grouping,
+                'label' => $periodLabel,
+            ],
+            'popular_services' => $popularServices,
+            'activity_trend' => $activityTrend,
+            'feedback_summary' => $feedbackSummary,
+            'staff_insight' => $staffInsight,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{start_date: string, end_date: string, preset: string}
+     */
+    public function normalizeAnalyticsFilters(array $filters): array
+    {
+        $today = Carbon::today(self::TIMEZONE);
+        $preset = $filters['preset'] ?? null;
+
+        if ($preset === 'today') {
+            $start = $today->copy();
+            $end = $today->copy();
+        } elseif ($preset === '7_days') {
+            $start = $today->copy()->subDays(6);
+            $end = $today->copy();
+        } elseif ($preset === '3_months') {
+            $start = $today->copy()->subMonths(3)->startOfDay();
+            $end = $today->copy();
+        } elseif ($preset === 'this_year') {
+            $start = $today->copy()->startOfYear();
+            $end = $today->copy();
+        } elseif (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
+            $start = Carbon::parse($filters['start_date'], self::TIMEZONE)->startOfDay();
+            $end = Carbon::parse($filters['end_date'], self::TIMEZONE)->endOfDay();
+            $preset = $preset ?: 'custom';
+        } else {
+            // Default: 'this_month'
+            $preset = 'this_month';
+            $start = $today->copy()->startOfMonth();
+            $end = $today->copy();
+        }
+
+        if ($start->gt($end)) {
+            $start = $end->copy();
+        }
+
+        return [
+            'start_date' => $start->toDateString(),
+            'end_date' => $end->toDateString(),
+            'preset' => $preset,
+        ];
+    }
+
+    /**
+     * @return list<array{service_id: string, service_name: string, service_code: string, direct_visits: int, appointments: int, total_activity: int}>
+     */
+    private function calculatePopularServices(User $user, Carbon $startUtc, Carbon $endUtc): array
+    {
+        $directVisits = $this->visitQuery($user)
+            ->whereNull('appointment_id')
+            ->whereBetween('arrived_at', [$startUtc, $endUtc])
+            ->selectRaw('service_id, count(*) as count')
+            ->groupBy('service_id')
+            ->pluck('count', 'service_id');
+
+        $appointments = $this->appointmentQuery($user)
+            ->whereBetween('scheduled_at', [$startUtc, $endUtc])
+            ->selectRaw('service_id, count(*) as count')
+            ->groupBy('service_id')
+            ->pluck('count', 'service_id');
+
+        $allServiceIds = $directVisits->keys()->merge($appointments->keys())->unique()->values();
+
+        if ($allServiceIds->isEmpty()) {
+            return [];
+        }
+
+        $services = Service::whereIn('id', $allServiceIds)->get(['id', 'name', 'code'])->keyBy('id');
+
+        return $allServiceIds->map(function ($id) use ($directVisits, $appointments, $services) {
+            $direct = (int) ($directVisits->get($id) ?? 0);
+            $appt = (int) ($appointments->get($id) ?? 0);
+            $service = $services->get($id);
+
+            return [
+                'service_id' => (string) $id,
+                'service_name' => $service?->name ?? 'Layanan Tidak Dikenal',
+                'service_code' => $service?->code ?? '-',
+                'direct_visits' => $direct,
+                'appointments' => $appt,
+                'total_activity' => $direct + $appt,
+            ];
+        })
+            ->sortByDesc('total_activity')
+            ->values()
+            ->take(5)
+            ->all();
+    }
+
+    /**
+     * @return list<array{label: string, period_key: string, direct_visits: int, appointments: int, total: int}>
+     */
+    private function calculateActivityTrend(User $user, Carbon $startDate, Carbon $endDate, Carbon $startUtc, Carbon $endUtc, string $grouping): array
+    {
+        $buckets = [];
+
+        if ($grouping === 'day') {
+            $cursor = $startDate->copy();
+            while ($cursor->lte($endDate)) {
+                $key = $cursor->toDateString();
+                $buckets[$key] = [
+                    'label' => $cursor->locale('id')->isoFormat('D MMM'),
+                    'period_key' => $key,
+                    'direct_visits' => 0,
+                    'appointments' => 0,
+                    'total' => 0,
+                ];
+                $cursor->addDay();
+            }
+        } elseif ($grouping === 'week') {
+            $cursor = $startDate->copy();
+            while ($cursor->lte($endDate)) {
+                $wStart = $cursor->copy();
+                $wEnd = $cursor->copy()->addDays(6);
+                if ($wEnd->gt($endDate)) {
+                    $wEnd = $endDate->copy();
+                }
+                $key = $wStart->toDateString();
+                $buckets[$key] = [
+                    'label' => $wStart->locale('id')->isoFormat('D MMM').' - '.$wEnd->locale('id')->isoFormat('D MMM'),
+                    'period_key' => $key,
+                    'week_start' => $wStart,
+                    'week_end' => $wEnd->endOfDay(),
+                    'direct_visits' => 0,
+                    'appointments' => 0,
+                    'total' => 0,
+                ];
+                $cursor->addDays(7);
+            }
+        } else {
+            $cursor = $startDate->copy()->startOfMonth();
+            $endMonth = $endDate->copy()->startOfMonth();
+            while ($cursor->lte($endMonth)) {
+                $key = $cursor->format('Y-m');
+                $buckets[$key] = [
+                    'label' => $cursor->locale('id')->isoFormat('MMM Y'),
+                    'period_key' => $key,
+                    'direct_visits' => 0,
+                    'appointments' => 0,
+                    'total' => 0,
+                ];
+                $cursor->addMonth();
+            }
+        }
+
+        $directVisits = $this->visitQuery($user)
+            ->whereNull('appointment_id')
+            ->whereBetween('arrived_at', [$startUtc, $endUtc])
+            ->pluck('arrived_at');
+
+        $appointments = $this->appointmentQuery($user)
+            ->whereBetween('scheduled_at', [$startUtc, $endUtc])
+            ->pluck('scheduled_at');
+
+        $populate = function ($collection, string $type) use (&$buckets, $grouping) {
+            foreach ($collection as $dt) {
+                if (! $dt) {
+                    continue;
+                }
+                $local = Carbon::parse($dt)->timezone(self::TIMEZONE);
+
+                if ($grouping === 'day') {
+                    $k = $local->toDateString();
+                    if (isset($buckets[$k])) {
+                        $buckets[$k][$type]++;
+                        $buckets[$k]['total']++;
+                    }
+                } elseif ($grouping === 'week') {
+                    foreach ($buckets as $k => $bucket) {
+                        if ($local->gte($bucket['week_start']) && $local->lte($bucket['week_end'])) {
+                            $buckets[$k][$type]++;
+                            $buckets[$k]['total']++;
+                            break;
+                        }
+                    }
+                } else {
+                    $k = $local->format('Y-m');
+                    if (isset($buckets[$k])) {
+                        $buckets[$k][$type]++;
+                        $buckets[$k]['total']++;
+                    }
+                }
+            }
+        };
+
+        $populate($directVisits, 'direct_visits');
+        $populate($appointments, 'appointments');
+
+        return array_values(array_map(function ($item) {
+            unset($item['week_start'], $item['week_end']);
+
+            return $item;
+        }, $buckets));
+    }
+
+    /**
+     * @return array{
+     *     average_rating: ?float,
+     *     total_feedback: int,
+     *     distribution: array{1: int, 2: int, 3: int, 4: int, 5: int},
+     *     top_service: ?array{name: string, average_rating: float, feedback_count: int},
+     *     attention_service: ?array{name: string, average_rating: float, feedback_count: int},
+     * }
+     */
+    private function calculateFeedbackSummary(User $user, Carbon $startUtc, Carbon $endUtc): array
+    {
+        $feedbacks = $this->feedbackQuery($user)
+            ->whereBetween('submitted_at', [$startUtc, $endUtc])
+            ->get(['rating']);
+
+        $totalFeedback = $feedbacks->count();
+        $avgRating = $totalFeedback > 0 ? round((float) $feedbacks->avg('rating'), 2) : null;
+        $distribution = [
+            1 => $feedbacks->where('rating', 1)->count(),
+            2 => $feedbacks->where('rating', 2)->count(),
+            3 => $feedbacks->where('rating', 3)->count(),
+            4 => $feedbacks->where('rating', 4)->count(),
+            5 => $feedbacks->where('rating', 5)->count(),
+        ];
+
+        $topService = null;
+        $attentionService = null;
+
+        // Only compute top/attention insight if overall feedback count is representative (min 3)
+        if ($totalFeedback >= 3) {
+            $serviceFeedbackStats = Feedback::query()
+                ->whereBetween('feedback.submitted_at', [$startUtc, $endUtc])
+                ->whereNull('feedback.deleted_at')
+                ->leftJoin('visits', 'feedback.visit_id', '=', 'visits.id')
+                ->leftJoin('appointments', 'feedback.appointment_id', '=', 'appointments.id')
+                ->where(function (Builder $q) {
+                    $q->whereNotNull('visits.service_id')
+                        ->orWhereNotNull('appointments.service_id');
+                })
+                ->selectRaw('
+                    COALESCE(visits.service_id, appointments.service_id) as service_id,
+                    COUNT(feedback.id) as feedback_count,
+                    AVG(CAST(feedback.rating AS FLOAT)) as avg_rating
+                ')
+                ->groupBy(DB::raw('COALESCE(visits.service_id, appointments.service_id)'))
+                ->havingRaw('COUNT(feedback.id) >= 3')
+                ->get();
+
+            if ($serviceFeedbackStats->isNotEmpty()) {
+                $serviceIds = $serviceFeedbackStats->pluck('service_id');
+                $services = Service::whereIn('id', $serviceIds)->get(['id', 'name'])->keyBy('id');
+
+                $sortedTop = $serviceFeedbackStats->sortBy([
+                    ['avg_rating', 'desc'],
+                    ['feedback_count', 'desc'],
+                ])->first();
+
+                if ($sortedTop) {
+                    $topService = [
+                        'name' => $services->get($sortedTop->service_id)?->name ?? 'Layanan',
+                        'average_rating' => round((float) $sortedTop->avg_rating, 2),
+                        'feedback_count' => (int) $sortedTop->feedback_count,
+                    ];
+                }
+
+                $attentionCandidate = $serviceFeedbackStats
+                    ->where('avg_rating', '<', 3.0)
+                    ->sortBy('avg_rating')
+                    ->first();
+
+                if ($attentionCandidate) {
+                    $attentionService = [
+                        'name' => $services->get($attentionCandidate->service_id)?->name ?? 'Layanan',
+                        'average_rating' => round((float) $attentionCandidate->avg_rating, 2),
+                        'feedback_count' => (int) $attentionCandidate->feedback_count,
+                    ];
+                }
+            }
+        }
+
+        return [
+            'average_rating' => $avgRating,
+            'total_feedback' => $totalFeedback,
+            'distribution' => $distribution,
+            'top_service' => $topService,
+            'attention_service' => $attentionService,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     total_visits: int,
+     *     total_appointments: int,
+     *     total_activity: int,
+     *     average_rating: ?float,
+     *     feedback_count: int,
+     *     distribution: array{1: int, 2: int, 3: int, 4: int, 5: int},
+     * }
+     */
+    private function calculateStaffInsight(User $user, Carbon $startUtc, Carbon $endUtc): array
+    {
+        $directVisitsCount = $this->visitQuery($user)
+            ->whereNull('appointment_id')
+            ->whereBetween('arrived_at', [$startUtc, $endUtc])
+            ->count();
+
+        $appointmentsCount = $this->appointmentQuery($user)
+            ->whereBetween('scheduled_at', [$startUtc, $endUtc])
+            ->count();
+
+        $feedback = $this->feedbackQuery($user)
+            ->whereBetween('submitted_at', [$startUtc, $endUtc])
+            ->get(['rating']);
+
+        $feedbackCount = $feedback->count();
+        $avgRating = $feedbackCount > 0 ? round((float) $feedback->avg('rating'), 2) : null;
+
+        return [
+            'total_visits' => $directVisitsCount,
+            'total_appointments' => $appointmentsCount,
+            'total_activity' => $directVisitsCount + $appointmentsCount,
+            'average_rating' => $avgRating,
+            'feedback_count' => $feedbackCount,
+            'distribution' => [
+                1 => $feedback->where('rating', 1)->count(),
+                2 => $feedback->where('rating', 2)->count(),
+                3 => $feedback->where('rating', 3)->count(),
+                4 => $feedback->where('rating', 4)->count(),
+                5 => $feedback->where('rating', 5)->count(),
+            ],
+        ];
+    }
+
+    private function formatPeriodLabel(Carbon $startDate, Carbon $endDate): string
+    {
+        if ($startDate->isSameDay($endDate)) {
+            return $startDate->locale('id')->isoFormat('D MMMM Y');
+        }
+
+        if ($startDate->isSameMonth($endDate) && $startDate->isSameYear($endDate)) {
+            return $startDate->locale('id')->isoFormat('D').' - '.$endDate->locale('id')->isoFormat('D MMMM Y');
+        }
+
+        if ($startDate->isSameYear($endDate)) {
+            return $startDate->locale('id')->isoFormat('D MMMM').' - '.$endDate->locale('id')->isoFormat('D MMMM Y');
+        }
+
+        return $startDate->locale('id')->isoFormat('D MMMM Y').' - '.$endDate->locale('id')->isoFormat('D MMMM Y');
     }
 }

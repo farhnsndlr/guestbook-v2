@@ -1,4 +1,12 @@
-type AppointmentStatus = 'Pending' | 'Approved' | 'In Progress' | 'Completed' | 'Rejected' | 'Rescheduled' | 'Cancelled' | 'No Show';
+type AppointmentStatus =
+    | 'Pending'
+    | 'Approved'
+    | 'In Progress'
+    | 'Completed'
+    | 'Rejected'
+    | 'Rescheduled'
+    | 'Cancelled'
+    | 'No Show';
 
 type StatusConfig = {
     label: string;
@@ -9,14 +17,62 @@ type StatusConfig = {
 };
 
 export const APPOINTMENT_STATUS: Record<AppointmentStatus, StatusConfig> = {
-    Pending: { label: 'Menunggu Verifikasi', variant: 'outline', textColor: 'text-amber-700', dotColor: 'bg-amber-500', semantic: 'warning' },
-    Approved: { label: 'Disetujui', variant: 'default', textColor: 'text-emerald-700', dotColor: 'bg-emerald-500', semantic: 'success' },
-    'In Progress': { label: 'Sedang Berlangsung', variant: 'default', textColor: 'text-blue-700', dotColor: 'bg-blue-500', semantic: 'info' },
-    Completed: { label: 'Selesai', variant: 'default', textColor: 'text-emerald-700', dotColor: 'bg-emerald-500', semantic: 'success' },
-    Rejected: { label: 'Ditolak', variant: 'destructive', textColor: 'text-red-700', dotColor: 'bg-red-500', semantic: 'destructive' },
-    Rescheduled: { label: 'Dijadwalkan Ulang', variant: 'outline', textColor: 'text-blue-700', dotColor: 'bg-blue-500', semantic: 'info' },
-    Cancelled: { label: 'Dibatalkan', variant: 'destructive', textColor: 'text-red-700', dotColor: 'bg-red-500', semantic: 'destructive' },
-    'No Show': { label: 'Tidak Hadir', variant: 'destructive', textColor: 'text-red-700', dotColor: 'bg-red-500', semantic: 'destructive' },
+    Pending: {
+        label: 'Menunggu Verifikasi',
+        variant: 'outline',
+        textColor: 'text-amber-700',
+        dotColor: 'bg-amber-500',
+        semantic: 'warning',
+    },
+    Approved: {
+        label: 'Disetujui',
+        variant: 'default',
+        textColor: 'text-emerald-700',
+        dotColor: 'bg-emerald-500',
+        semantic: 'success',
+    },
+    'In Progress': {
+        label: 'Sedang Berlangsung',
+        variant: 'default',
+        textColor: 'text-blue-700',
+        dotColor: 'bg-blue-500',
+        semantic: 'info',
+    },
+    Completed: {
+        label: 'Selesai',
+        variant: 'default',
+        textColor: 'text-emerald-700',
+        dotColor: 'bg-emerald-500',
+        semantic: 'success',
+    },
+    Rejected: {
+        label: 'Ditolak',
+        variant: 'destructive',
+        textColor: 'text-red-700',
+        dotColor: 'bg-red-500',
+        semantic: 'destructive',
+    },
+    Rescheduled: {
+        label: 'Dijadwalkan Ulang',
+        variant: 'outline',
+        textColor: 'text-blue-700',
+        dotColor: 'bg-blue-500',
+        semantic: 'info',
+    },
+    Cancelled: {
+        label: 'Dibatalkan',
+        variant: 'destructive',
+        textColor: 'text-red-700',
+        dotColor: 'bg-red-500',
+        semantic: 'destructive',
+    },
+    'No Show': {
+        label: 'Tidak Hadir',
+        variant: 'destructive',
+        textColor: 'text-red-700',
+        dotColor: 'bg-red-500',
+        semantic: 'destructive',
+    },
 };
 
 export function appointmentStatusLabel(status: string): string {
@@ -24,22 +80,29 @@ export function appointmentStatusLabel(status: string): string {
 }
 
 export function appointmentStatusVariant(status: string) {
-    return APPOINTMENT_STATUS[status as AppointmentStatus]?.variant ?? 'secondary';
+    return (
+        APPOINTMENT_STATUS[status as AppointmentStatus]?.variant ?? 'secondary'
+    );
 }
 
 export function appointmentStatusConfig(status: string): StatusConfig {
-    return APPOINTMENT_STATUS[status as AppointmentStatus] ?? {
-        label: status,
-        variant: 'secondary',
-        textColor: 'text-[#404751]',
-        dotColor: 'bg-gray-400',
-        semantic: 'neutral',
-    };
+    return (
+        APPOINTMENT_STATUS[status as AppointmentStatus] ?? {
+            label: status,
+            variant: 'secondary',
+            textColor: 'text-[#404751]',
+            dotColor: 'bg-gray-400',
+            semantic: 'neutral',
+        }
+    );
 }
 
 export function filterStaffByService<
     T extends { id: string; name: string; services?: { id: string }[] },
 >(staff: T[], serviceId: string): T[] {
-    if (!serviceId) return [];
+    if (!serviceId) {
+return [];
+}
+
     return staff.filter((s) => s.services?.some((sv) => sv.id === serviceId));
 }

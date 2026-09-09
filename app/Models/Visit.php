@@ -153,7 +153,9 @@ class Visit extends Model
         return $query->where(function (Builder $q) use ($search) {
             $q->where('notes', 'like', "%{$search}%")
                 ->orWhere('institution_name', 'like', "%{$search}%")
-                ->orWhereHas('visitor', fn (Builder $vq) => $vq->where('name', 'like', "%{$search}%"));
+                ->orWhereHas('visitor', fn (Builder $visitorQuery) => $visitorQuery->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('service', fn (Builder $serviceQuery) => $serviceQuery->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('staff', fn (Builder $staffQuery) => $staffQuery->where('name', 'like', "%{$search}%"));
         });
     }
 }

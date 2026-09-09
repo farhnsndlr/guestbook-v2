@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import React, { useId, useMemo, useRef, useState } from 'react';
 import { CircleCheck, Info } from 'lucide-react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
     Dialog,
@@ -10,6 +10,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Tooltip,
     TooltipContent,
@@ -76,6 +83,7 @@ export default function GuestbookCreate({
     // Realtime live clock for current guestbook submission
     const [currentTime, setCurrentTime] = React.useState(() => {
         const d = new Date();
+
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} WIB`;
     });
 
@@ -122,6 +130,7 @@ export default function GuestbookCreate({
                 `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} WIB`,
             );
         }, 1000);
+
         return () => clearInterval(timer);
     }, []);
 
@@ -174,9 +183,11 @@ export default function GuestbookCreate({
             setClientErrors((prev) => {
                 const next = { ...prev };
                 delete next[field];
+
                 return next;
             });
         }
+
         if (errors[field as keyof typeof errors]) {
             clearErrors(field as keyof typeof errors);
         }
@@ -188,15 +199,19 @@ export default function GuestbookCreate({
         if (!data.nama_lengkap.trim()) {
             newErrors.nama_lengkap = 'Nama lengkap wajib diisi.';
         }
+
         if (!data.jenis_kelamin) {
             newErrors.jenis_kelamin = 'Jenis kelamin wajib dipilih.';
         }
+
         if (!data.alamat.trim()) {
             newErrors.alamat = 'Alamat tempat tinggal wajib diisi.';
         }
+
         if (!data.jenis_identitas) {
             newErrors.jenis_identitas = 'Jenis identitas wajib dipilih.';
         }
+
         if (!data.nomor_identitas.trim()) {
             newErrors.nomor_identitas = 'Nomor identitas wajib diisi.';
         } else if (/[^0-9]/.test(data.nomor_identitas)) {
@@ -206,33 +221,41 @@ export default function GuestbookCreate({
             newErrors.nomor_identitas =
                 'Nomor identitas harus terdiri dari 16 digit angka.';
         }
+
         if (!data.telepon.trim()) {
             newErrors.telepon = 'Nomor telepon wajib diisi.';
         } else if (/[^0-9]/.test(data.telepon)) {
             newErrors.telepon = 'Nomor telepon hanya boleh berisi angka (0–9).';
         }
+
         if (!data.email.trim()) {
             newErrors.email = 'Alamat email wajib diisi.';
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
             newErrors.email = 'Format alamat email tidak valid.';
         }
+
         if (!data.instansi.trim()) {
             newErrors.instansi = 'Nama instansi wajib diisi.';
         }
+
         if (!data.jabatan.trim()) {
             newErrors.jabatan = 'Jabatan wajib diisi.';
         }
+
         if (!data.layanan_id) {
             newErrors.layanan_id = 'Layanan wajib dipilih.';
         }
+
         if (data.catatan.length > 5000) {
             newErrors.catatan = 'Keperluan maksimal 5000 karakter.';
         }
+
         if (!data.surat_tugas) {
             newErrors.surat_tugas = 'Surat tugas wajib diunggah.';
         }
 
         setClientErrors(newErrors);
+
         return Object.keys(newErrors).length === 0;
     };
 
@@ -262,6 +285,7 @@ export default function GuestbookCreate({
             'November',
             'Desember',
         ];
+
         return `${days[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
     }, []);
 
@@ -270,13 +294,13 @@ export default function GuestbookCreate({
         if (!data.layanan_id) {
             return [];
         }
+
         return staff.filter((s) =>
             s.services?.some((srv) => srv.id === data.layanan_id),
         );
     }, [data.layanan_id, staff]);
 
-    const handleServiceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const newServiceId = e.target.value;
+    const handleServiceChange = (newServiceId: string) => {
         clearFieldError('layanan_id');
         clearFieldError('pegawai_id');
         setData((prev) => ({
@@ -295,15 +319,19 @@ export default function GuestbookCreate({
 
     const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
         if (scheduleStatus.isClosed) {
             toast.error(
                 scheduleStatus.reason ||
                     'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.',
             );
+
             return;
         }
 
-        if (processing) return;
+        if (processing) {
+return;
+}
 
         if (validateForm()) {
             setIsConfirmOpen(true);
@@ -317,10 +345,13 @@ export default function GuestbookCreate({
                 scheduleStatus.reason ||
                     'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.',
             );
+
             return;
         }
 
-        if (processing) return;
+        if (processing) {
+return;
+}
 
         post('/guestbook', {
             forceFormData: true,
@@ -328,9 +359,11 @@ export default function GuestbookCreate({
                 setIsConfirmOpen(false);
                 setClientErrors({});
                 reset();
+
                 if (fileInputRef.current) {
                     fileInputRef.current.value = '';
                 }
+
                 toast.success('Buku tamu berhasil diisi.');
             },
             onError: () => {
@@ -610,35 +643,27 @@ export default function GuestbookCreate({
                                                 *
                                             </span>
                                         </label>
-                                        <select
-                                            className="form-control"
-                                            id="jenis_kelamin"
+                                        <Select
                                             name="jenis_kelamin"
                                             value={data.jenis_kelamin}
-                                            aria-invalid={Boolean(
-                                                mergedErrors.jenis_kelamin,
-                                            )}
-                                            aria-describedby={
-                                                mergedErrors.jenis_kelamin
-                                                    ? 'jenis_kelamin-error'
-                                                    : undefined
-                                            }
-                                            onChange={(e) => {
-                                                clearFieldError(
-                                                    'jenis_kelamin',
-                                                );
-                                                setData(
-                                                    'jenis_kelamin',
-                                                    e.target.value,
-                                                );
+                                            onValueChange={(value) => {
+                                                clearFieldError('jenis_kelamin');
+                                                setData('jenis_kelamin', value);
                                             }}
                                         >
-                                            <option disabled value="">
-                                                -- Pilih Jenis Kelamin --
-                                            </option>
-                                            <option value="L">Laki-laki</option>
-                                            <option value="P">Perempuan</option>
-                                        </select>
+                                            <SelectTrigger
+                                                id="jenis_kelamin"
+                                                className="form-control"
+                                                aria-invalid={Boolean(mergedErrors.jenis_kelamin)}
+                                                aria-describedby={mergedErrors.jenis_kelamin ? 'jenis_kelamin-error' : undefined}
+                                            >
+                                                <SelectValue placeholder="-- Pilih Jenis Kelamin --" />
+                                            </SelectTrigger>
+                                            <SelectContent align="start">
+                                                <SelectItem value="L">Laki-laki</SelectItem>
+                                                <SelectItem value="P">Perempuan</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                         {mergedErrors.jenis_kelamin && (
                                             <span
                                                 id="jenis_kelamin-error"
@@ -712,40 +737,32 @@ export default function GuestbookCreate({
                                                 *
                                             </span>
                                         </label>
-                                        <select
-                                            className="form-control"
-                                            id="jenis_identitas"
+                                        <Select
                                             name="jenis_identitas"
                                             value={data.jenis_identitas}
-                                            aria-invalid={Boolean(
-                                                mergedErrors.jenis_identitas,
-                                            )}
-                                            aria-describedby={
-                                                mergedErrors.jenis_identitas
-                                                    ? 'jenis_identitas-error'
-                                                    : undefined
-                                            }
-                                            onChange={(e) => {
-                                                const val = e.target.value;
-                                                clearFieldError(
-                                                    'jenis_identitas',
-                                                );
-                                                clearFieldError(
-                                                    'nomor_identitas',
-                                                );
+                                            onValueChange={(value) => {
+                                                clearFieldError('jenis_identitas');
+                                                clearFieldError('nomor_identitas');
                                                 setData((prev) => ({
                                                     ...prev,
-                                                    jenis_identitas: val,
+                                                    jenis_identitas: value,
                                                     nomor_identitas: '',
                                                 }));
                                             }}
                                         >
-                                            <option value="">
-                                                Pilih Jenis Identitas
-                                            </option>
-                                            <option value="NIK">NIK</option>
-                                            <option value="NUPTK">NUPTK</option>
-                                        </select>
+                                            <SelectTrigger
+                                                id="jenis_identitas"
+                                                className="form-control"
+                                                aria-invalid={Boolean(mergedErrors.jenis_identitas)}
+                                                aria-describedby={mergedErrors.jenis_identitas ? 'jenis_identitas-error' : undefined}
+                                            >
+                                                <SelectValue placeholder="Pilih Jenis Identitas" />
+                                            </SelectTrigger>
+                                            <SelectContent align="start">
+                                                <SelectItem value="NIK">NIK</SelectItem>
+                                                <SelectItem value="NUPTK">NUPTK</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                         {mergedErrors.jenis_identitas && (
                                             <span
                                                 id="jenis_identitas-error"
@@ -817,6 +834,7 @@ export default function GuestbookCreate({
                                             onChange={(e) => {
                                                 const val = e.target.value;
                                                 setData('nomor_identitas', val);
+
                                                 if (!val) {
                                                     clearFieldError(
                                                         'nomor_identitas',
@@ -1043,6 +1061,7 @@ export default function GuestbookCreate({
                                             onChange={(e) => {
                                                 const val = e.target.value;
                                                 setData('telepon', val);
+
                                                 if (!val) {
                                                     clearFieldError('telepon');
                                                 } else if (/[^0-9]/.test(val)) {
@@ -1094,33 +1113,27 @@ export default function GuestbookCreate({
                                                 </span>
                                             </label>
                                         </div>
-                                        <select
-                                            className="form-control"
-                                            id="layanan"
+                                        <Select
                                             name="layanan_id"
                                             value={data.layanan_id}
-                                            aria-invalid={Boolean(
-                                                mergedErrors.layanan_id,
-                                            )}
-                                            aria-describedby={
-                                                mergedErrors.layanan_id
-                                                    ? 'layanan_id-error'
-                                                    : undefined
-                                            }
-                                            onChange={handleServiceChange}
+                                            onValueChange={handleServiceChange}
                                         >
-                                            <option value="">
-                                                -- Pilih Layanan --
-                                            </option>
-                                            {services.map((srv) => (
-                                                <option
-                                                    key={srv.id}
-                                                    value={srv.id}
-                                                >
-                                                    {srv.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            <SelectTrigger
+                                                id="layanan"
+                                                className="form-control"
+                                                aria-invalid={Boolean(mergedErrors.layanan_id)}
+                                                aria-describedby={mergedErrors.layanan_id ? 'layanan_id-error' : undefined}
+                                            >
+                                                <SelectValue placeholder="-- Pilih Layanan --" />
+                                            </SelectTrigger>
+                                            <SelectContent align="start">
+                                                {services.map((service) => (
+                                                    <SelectItem key={service.id} value={service.id}>
+                                                        {service.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                         {mergedErrors.layanan_id && (
                                             <span
                                                 id="layanan_id-error"
@@ -1174,47 +1187,37 @@ export default function GuestbookCreate({
                                                 </Tooltip>
                                             </span>
                                         </div>
-                                        <select
-                                            className="form-control"
-                                            id="pegawai"
+                                        <Select
                                             name="pegawai_id"
-                                            disabled={
-                                                !data.layanan_id ||
-                                                filteredStaff.length === 0
-                                            }
+                                            disabled={!data.layanan_id || filteredStaff.length === 0}
                                             value={data.pegawai_id}
-                                            aria-invalid={Boolean(
-                                                mergedErrors.pegawai_id,
-                                            )}
-                                            aria-describedby={
-                                                mergedErrors.pegawai_id
-                                                    ? 'pegawai_id-error'
-                                                    : undefined
-                                            }
-                                            onChange={(e) => {
+                                            onValueChange={(value) => {
                                                 clearFieldError('pegawai_id');
-                                                setData(
-                                                    'pegawai_id',
-                                                    e.target.value,
-                                                );
+                                                setData('pegawai_id', value);
                                             }}
                                         >
-                                            <option value="">
-                                                {data.layanan_id
-                                                    ? filteredStaff.length > 0
-                                                        ? '-- Pilih Pegawai --'
-                                                        : '-- Belum ada pegawai tersedia --'
-                                                    : 'Pilih layanan terlebih dahulu untuk melihat pegawai yang tersedia'}
-                                            </option>
-                                            {filteredStaff.map((st) => (
-                                                <option
-                                                    key={st.id}
-                                                    value={st.id}
-                                                >
-                                                    {st.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            <SelectTrigger
+                                                id="pegawai"
+                                                className="form-control"
+                                                aria-invalid={Boolean(mergedErrors.pegawai_id)}
+                                                aria-describedby={mergedErrors.pegawai_id ? 'pegawai_id-error' : undefined}
+                                            >
+                                                <SelectValue
+                                                    placeholder={data.layanan_id
+                                                        ? filteredStaff.length > 0
+                                                            ? '-- Pilih Pegawai --'
+                                                            : '-- Belum ada pegawai tersedia --'
+                                                        : 'Pilih layanan terlebih dahulu'}
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent align="start">
+                                                {filteredStaff.map((staffMember) => (
+                                                    <SelectItem key={staffMember.id} value={staffMember.id}>
+                                                        {staffMember.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                         {data.layanan_id &&
                                             filteredStaff.length === 0 && (
                                                 <p className="mt-2 rounded-lg bg-[#00609b]/5 p-3 text-[12px] leading-relaxed text-[#404751]">

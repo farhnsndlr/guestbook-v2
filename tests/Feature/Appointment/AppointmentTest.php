@@ -159,7 +159,7 @@ test('staff must provide the selected service', function () {
         'visitor_id' => $visitor->id,
         'staff_id' => $staff->id,
         'service_id' => $otherService->id,
-        'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        'scheduled_at' => validAppointmentDate(),
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
     ]);
 
@@ -173,25 +173,43 @@ test('administrator can view appointment list with filters', function () {
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
     [$visitor, $staff, $service] = createAppointmentData();
 
-    Appointment::factory()->create([
+    $pendingAppointment = Appointment::factory()->create([
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
-        'scheduled_at' => now()->addDay(), 'status' => 'Pending',
+        'scheduled_at' => today('Asia/Jakarta')->setHour(12), 'status' => 'Pending',
     ]);
-    Appointment::factory()->approved()->create([
+    $approvedAppointment = Appointment::factory()->approved()->create([
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
-        'scheduled_at' => now()->addDays(2),
+        'scheduled_at' => today('Asia/Jakarta')->addDays(2)->setHour(12),
     ]);
 
     $response = $this->actingAs($admin)->get(route('appointments.index'));
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('appointments/index')
-        ->has('appointments.data', 2),
+        ->where('filters.date', today('Asia/Jakarta')->toDateString())
+        ->has('appointments.data', 1),
     );
 
-    $filtered = $this->actingAs($admin)->get(route('appointments.index', ['status' => 'Pending']));
+    $date = today('Asia/Jakarta')->toDateString();
+    $filtered = $this->actingAs($admin)->get(route('appointments.index', ['date' => $date, 'status' => 'Pending']));
     $filtered->assertOk();
     $filtered->assertInertia(fn (Assert $page) => $page->has('appointments.data', 1));
+
+    $this->actingAs($admin)->get(route('appointments.index', [
+        'start_date' => today('Asia/Jakarta')->toDateString(),
+        'end_date' => today('Asia/Jakarta')->addDays(3)->toDateString(),
+        'status' => 'Pending',
+        'service_id' => $service->id,
+    ]))->assertInertia(fn (Assert $page) => $page
+        ->where('filters.date', '')
+        ->where('filters.start_date', today('Asia/Jakarta')->toDateString())
+        ->where('filters.end_date', today('Asia/Jakarta')->addDays(3)->toDateString())
+        ->has('appointments.data', 1));
+
+    $this->actingAs($admin)->get(route('appointments.index', [
+        'start_date' => now()->addDays(2)->toDateString(),
+        'end_date' => now()->addDay()->toDateString(),
+    ]))->assertSessionHasErrors(['start_date', 'end_date']);
 });
 
 test('administrator can update an appointment', function () {

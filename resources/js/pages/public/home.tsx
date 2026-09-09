@@ -17,7 +17,12 @@ type Props = {
     scheduleSummary: string;
 };
 
-export default function Home({ isClosed, closedReason, closedMessage, scheduleSummary }: Props) {
+export default function Home({
+    isClosed,
+    closedReason,
+    closedMessage,
+    scheduleSummary,
+}: Props) {
     const { auth } = usePage<{ auth?: Auth }>().props;
     const [isClosedModalOpen, setIsClosedModalOpen] = useState(false);
     const [isRequirementModalOpen, setIsRequirementModalOpen] = useState(false);
@@ -28,6 +33,7 @@ export default function Home({ isClosed, closedReason, closedMessage, scheduleSu
     const handleStartVisit = () => {
         if (isClosed) {
             setIsClosedModalOpen(true);
+
             return;
         }
 
@@ -35,7 +41,7 @@ export default function Home({ isClosed, closedReason, closedMessage, scheduleSu
     };
 
     return (
-        <div className="min-h-screen lg:h-screen lg:max-h-screen w-full flex flex-col justify-between relative bg-[#f0f2f5] text-[#0d1c2e] p-4 sm:p-6 md:p-8 lg:p-10 box-border overflow-y-auto lg:overflow-hidden select-none font-sans">
+        <div className="relative box-border flex min-h-screen w-full flex-col justify-between overflow-y-auto bg-[#f0f2f5] p-4 font-sans text-[#0d1c2e] select-none sm:p-6 md:p-8 lg:h-screen lg:max-h-screen lg:overflow-hidden lg:p-10">
             <Head>
                 <title>Portal Layanan Buku Tamu - Kemdiktisaintek</title>
                 <link
@@ -49,84 +55,96 @@ export default function Home({ isClosed, closedReason, closedMessage, scheduleSu
             <div className="neo-bg-shape-2" aria-hidden="true" />
             <div className="neo-bg-shape-3" aria-hidden="true" />
 
-            <main className="flex-1 w-full max-w-[1100px] mx-auto flex flex-col justify-between z-10 relative h-full">
+            <main className="relative z-10 mx-auto flex h-full w-full max-w-[1100px] flex-1 flex-col justify-between">
                 {/* Section 1 & 2: Brand and Header */}
-                <div className="flex flex-col items-center justify-center gap-3 sm:gap-4 md:gap-5 pt-1 w-full">
+                <div className="flex w-full flex-col items-center justify-center gap-3 pt-1 sm:gap-4 md:gap-5">
                     {/* Brand */}
-                    <div className="flex flex-col items-center gap-2.5 sm:gap-3 text-center w-full">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-20 lg:h-20 neo-raised rounded-full flex items-center justify-center p-2 bg-[#f0f2f5]">
+                    <div className="flex w-full flex-col items-center gap-2.5 text-center sm:gap-3">
+                        <div className="neo-raised flex h-16 w-16 items-center justify-center rounded-full bg-[#f0f2f5] p-2 sm:h-20 sm:w-20 lg:h-20 lg:w-20">
                             <img
                                 alt="Logo Kemdiktisaintek"
-                                className="w-full h-full object-contain rounded-full"
+                                className="h-full w-full rounded-full object-contain"
                                 src="/logo-kemdiktisaintek.webp"
                             />
                         </div>
                         <div>
-                            <h1 className="text-[18px] leading-[24px] sm:text-[22px] sm:leading-[30px] lg:text-[26px] lg:leading-[34px] font-bold text-[#067ac1] tracking-tight">
+                            <h1 className="text-[18px] leading-[24px] font-bold tracking-tight text-[#067ac1] sm:text-[22px] sm:leading-[30px] lg:text-[26px] lg:leading-[34px]">
                                 Direktorat Sumber Daya
                             </h1>
-                            <p className="text-[12px] leading-[16px] sm:text-[14px] sm:leading-[20px] lg:text-[14px] text-[#404751] mt-0.5 font-normal">
-                                Kementerian Pendidikan Tinggi, Sains, dan Teknologi
+                            <p className="mt-0.5 text-[12px] leading-[16px] font-normal text-[#404751] sm:text-[14px] sm:leading-[20px] lg:text-[14px]">
+                                Kementerian Pendidikan Tinggi, Sains, dan
+                                Teknologi
                             </p>
                         </div>
                     </div>
 
                     {/* Header Text */}
-                    <div className="text-center max-w-xl mx-auto">
-                        <h2 className="text-[20px] leading-[28px] sm:text-[26px] sm:leading-[34px] lg:text-[34px] lg:leading-[42px] font-bold text-[#0d1c2e] tracking-tight">
+                    <div className="mx-auto max-w-xl text-center">
+                        <h2 className="text-[20px] leading-[28px] font-bold tracking-tight text-[#0d1c2e] sm:text-[26px] sm:leading-[34px] lg:text-[34px] lg:leading-[42px]">
                             Portal Layanan Buku Tamu
                         </h2>
-                        <p className="text-[12px] sm:text-[13px] lg:text-[14px] leading-relaxed text-[#404751] mt-1">
-                            Portal Layanan buku tamu digital untuk Direktorat Sumber Daya, <br />Kementerian Pendidikan Tinggi, Sains, dan Teknologi
+                        <p className="mt-1 text-[12px] leading-relaxed text-[#404751] sm:text-[13px] lg:text-[14px]">
+                            Portal Layanan buku tamu digital untuk Direktorat
+                            Sumber Daya, <br />
+                            Kementerian Pendidikan Tinggi, Sains, dan Teknologi
                         </p>
                     </div>
                 </div>
 
                 {/* Section 3: Service Cards */}
-                <div className="flex flex-col md:flex-row gap-4 sm:gap-6 lg:gap-8 w-full justify-center items-stretch my-auto py-3 sm:py-4">
+                <div className="my-auto flex w-full flex-col items-stretch justify-center gap-4 py-3 sm:gap-6 sm:py-4 md:flex-row lg:gap-8">
                     {/* Card 1: Kunjungan Langsung */}
-                    <div className="flex-1 bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-6 lg:p-7 flex flex-col justify-between border border-white/40 items-center text-center transition-transform duration-200 hover:-translate-y-0.5">
+                    <div className="neo-raised flex flex-1 flex-col items-center justify-between rounded-2xl border border-white/40 bg-[#f0f2f5] p-5 text-center transition-transform duration-200 hover:-translate-y-0.5 sm:rounded-3xl sm:p-6 lg:p-7">
                         <div className="flex flex-col items-center">
-                            <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 neo-recessed rounded-full flex items-center justify-center mb-3 sm:mb-4 lg:mb-4 text-[#067ac1] mx-auto">
-                                <span className="material-symbols-outlined !text-3xl sm:!text-4xl" data-icon="directions_walk">
+                            <div className="neo-recessed mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full text-[#067ac1] sm:mb-4 sm:h-14 sm:w-14 lg:mb-4 lg:h-16 lg:w-16">
+                                <span
+                                    className="material-symbols-outlined !text-3xl sm:!text-4xl"
+                                    data-icon="directions_walk"
+                                >
                                     directions_walk
                                 </span>
                             </div>
-                            <h3 className="text-[16px] sm:text-[18px] lg:text-[20px] leading-snug font-semibold text-[#0d1c2e] mb-1.5 sm:mb-2">
+                            <h3 className="mb-1.5 text-[16px] leading-snug font-semibold text-[#0d1c2e] sm:mb-2 sm:text-[18px] lg:text-[20px]">
                                 Kunjungan Langsung
                             </h3>
-                            <p className="text-[12px] sm:text-[13px] lg:text-[14px] leading-relaxed text-[#404751] mb-4 sm:mb-6">
-                                Bagi pengunjung tanpa janji temu <br />atau kunjungan langsung ke lokasi.
+                            <p className="mb-4 text-[12px] leading-relaxed text-[#404751] sm:mb-6 sm:text-[13px] lg:text-[14px]">
+                                Bagi pengunjung tanpa janji temu <br />
+                                atau kunjungan langsung ke lokasi.
                             </p>
                         </div>
                         <button
                             type="button"
                             onClick={handleStartVisit}
-                            className="w-full inline-block text-center py-3 sm:py-3.5 lg:py-4 px-6 bg-[#067ac1] text-white neo-raised rounded-xl text-[11px] sm:text-[12px] leading-[16px] tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase"
+                            className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-block w-full rounded-xl bg-[#067ac1] px-6 py-3 text-center text-[11px] leading-[16px] font-semibold tracking-[0.05em] text-white uppercase transition-all duration-200 sm:py-3.5 sm:text-[12px] lg:py-4"
                         >
                             Isi Buku Tamu
                         </button>
                     </div>
 
                     {/* Card 2: Janji Temu */}
-                    <div className="flex-1 bg-[#f0f2f5] neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-6 lg:p-7 flex flex-col justify-between border border-white/40 relative overflow-hidden items-center text-center transition-transform duration-200 hover:-translate-y-0.5">
-                        <div className="absolute top-0 right-0 w-28 h-28 sm:w-32 sm:h-32 bg-[#fdab0c]/10 rounded-bl-full pointer-events-none" />
+                    <div className="neo-raised relative flex flex-1 flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/40 bg-[#f0f2f5] p-5 text-center transition-transform duration-200 hover:-translate-y-0.5 sm:rounded-3xl sm:p-6 lg:p-7">
+                        <div className="pointer-events-none absolute top-0 right-0 h-28 w-28 rounded-bl-full bg-[#fdab0c]/10 sm:h-32 sm:w-32" />
                         <div className="flex flex-col items-center">
-                            <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 neo-recessed rounded-full flex items-center justify-center mb-3 sm:mb-4 lg:mb-4 text-[#fdab0c] mx-auto">
-                                <span className="material-symbols-outlined !text-3xl sm:!text-4xl" data-icon="calendar_month">
+                            <div className="neo-recessed mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full text-[#fdab0c] sm:mb-4 sm:h-14 sm:w-14 lg:mb-4 lg:h-16 lg:w-16">
+                                <span
+                                    className="material-symbols-outlined !text-3xl sm:!text-4xl"
+                                    data-icon="calendar_month"
+                                >
                                     calendar_month
                                 </span>
                             </div>
-                            <h3 className="text-[16px] sm:text-[18px] lg:text-[20px] leading-snug font-semibold text-[#0d1c2e] mb-1.5 sm:mb-2">
+                            <h3 className="mb-1.5 text-[16px] leading-snug font-semibold text-[#0d1c2e] sm:mb-2 sm:text-[18px] lg:text-[20px]">
                                 Janji Temu
                             </h3>
-                            <p className="text-[12px] sm:text-[13px] lg:text-[14px] leading-relaxed text-[#404751] mb-4 sm:mb-6">
-                                Bagi tamu yang telah memiliki jadwal pertemuan. Masuk untuk melihat detail jadwal, atau daftar untuk mengajukan janji temu baru.
+                            <p className="mb-4 text-[12px] leading-relaxed text-[#404751] sm:mb-6 sm:text-[13px] lg:text-[14px]">
+                                Bagi tamu yang telah memiliki jadwal pertemuan.
+                                Masuk untuk melihat detail jadwal, atau daftar
+                                untuk mengajukan janji temu baru.
                             </p>
                         </div>
                         <Link
                             href={appointmentHref}
-                            className="w-full inline-block text-center py-3 sm:py-3.5 lg:py-4 px-6 bg-[#f0f2f5] text-[#067ac1] neo-raised rounded-xl text-[11px] sm:text-[12px] leading-[16px] tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase border border-white/50"
+                            className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-block w-full rounded-xl border border-white/50 bg-[#f0f2f5] px-6 py-3 text-center text-[11px] leading-[16px] font-semibold tracking-[0.05em] text-[#067ac1] uppercase transition-all duration-200 sm:py-3.5 sm:text-[12px] lg:py-4"
                         >
                             Masuk atau Daftar
                         </Link>
@@ -135,45 +153,57 @@ export default function Home({ isClosed, closedReason, closedMessage, scheduleSu
 
                 {/* Section 4: Timeline */}
                 <div className="w-full py-3 sm:py-4">
-                    <div className="flex items-center justify-between relative max-w-2xl mx-auto">
-                        <div className="absolute top-1/2 left-0 w-full h-[2px] -translate-y-1/2 neo-recessed rounded-full bg-[#f0f2f5] z-0" />
+                    <div className="relative mx-auto flex max-w-2xl items-center justify-between">
+                        <div className="neo-recessed absolute top-1/2 left-0 z-0 h-[2px] w-full -translate-y-1/2 rounded-full bg-[#f0f2f5]" />
                         <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2">
-                            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full neo-raised bg-[#f0f2f5] flex items-center justify-center border border-white/50 text-[#067ac1]">
-                                <span className="material-symbols-outlined !text-lg sm:!text-xl" data-icon="touch_app">
+                            <div className="neo-raised flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#067ac1] sm:h-11 sm:w-11">
+                                <span
+                                    className="material-symbols-outlined !text-lg sm:!text-xl"
+                                    data-icon="touch_app"
+                                >
                                     touch_app
                                 </span>
                             </div>
-                            <span className="text-[10px] sm:text-[11px] lg:text-[12px] leading-tight tracking-[0.03em] font-semibold text-[#404751] text-center">
+                            <span className="text-center text-[10px] leading-tight font-semibold tracking-[0.03em] text-[#404751] sm:text-[11px] lg:text-[12px]">
                                 Pilih Keperluan
                             </span>
                         </div>
                         <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2">
-                            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full neo-raised bg-[#f0f2f5] flex items-center justify-center border border-white/50 text-[#067ac1]">
-                                <span className="material-symbols-outlined !text-lg sm:!text-xl" data-icon="verified_user">
+                            <div className="neo-raised flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#067ac1] sm:h-11 sm:w-11">
+                                <span
+                                    className="material-symbols-outlined !text-lg sm:!text-xl"
+                                    data-icon="verified_user"
+                                >
                                     verified_user
                                 </span>
                             </div>
-                            <span className="text-[10px] sm:text-[11px] lg:text-[12px] leading-tight tracking-[0.03em] font-semibold text-[#404751] text-center">
+                            <span className="text-center text-[10px] leading-tight font-semibold tracking-[0.03em] text-[#404751] sm:text-[11px] lg:text-[12px]">
                                 Verifikasi
                             </span>
                         </div>
                         <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2">
-                            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full neo-raised bg-[#f0f2f5] flex items-center justify-center border border-white/50 text-[#067ac1]">
-                                <span className="material-symbols-outlined !text-lg sm:!text-xl" data-icon="support_agent">
+                            <div className="neo-raised flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#067ac1] sm:h-11 sm:w-11">
+                                <span
+                                    className="material-symbols-outlined !text-lg sm:!text-xl"
+                                    data-icon="support_agent"
+                                >
                                     support_agent
                                 </span>
                             </div>
-                            <span className="text-[10px] sm:text-[11px] lg:text-[12px] leading-tight tracking-[0.03em] font-semibold text-[#404751] text-center">
+                            <span className="text-center text-[10px] leading-tight font-semibold tracking-[0.03em] text-[#404751] sm:text-[11px] lg:text-[12px]">
                                 Pelayanan
                             </span>
                         </div>
                         <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2">
-                            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full neo-raised bg-[#f0f2f5] flex items-center justify-center border border-white/50 text-[#fdab0c]">
-                                <span className="material-symbols-outlined !text-lg sm:!text-xl" data-icon="thumb_up">
+                            <div className="neo-raised flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#fdab0c] sm:h-11 sm:w-11">
+                                <span
+                                    className="material-symbols-outlined !text-lg sm:!text-xl"
+                                    data-icon="thumb_up"
+                                >
                                     thumb_up
                                 </span>
                             </div>
-                            <span className="text-[10px] sm:text-[11px] lg:text-[12px] leading-tight tracking-[0.03em] font-semibold text-[#404751] text-center">
+                            <span className="text-center text-[10px] leading-tight font-semibold tracking-[0.03em] text-[#404751] sm:text-[11px] lg:text-[12px]">
                                 Umpan Balik
                             </span>
                         </div>
@@ -181,22 +211,33 @@ export default function Home({ isClosed, closedReason, closedMessage, scheduleSu
                 </div>
 
                 {/* Section 5: Footer */}
-                <footer className="w-full text-center pt-4 sm:pt-6 pb-2 sm:pb-3">
-                    <p className="text-[10px] sm:text-[11px] lg:text-[12px] tracking-[0.03em] font-medium text-[#404751]/70">
-                        © 2026 Direktorat Sumber Daya - Kementerian Pendidikan Tinggi, Sains, dan Teknologi                    </p>
+                <footer className="w-full pt-4 pb-2 text-center sm:pt-6 sm:pb-3">
+                    <p className="text-[10px] font-medium tracking-[0.03em] text-[#404751]/70 sm:text-[11px] lg:text-[12px]">
+                        © 2026 Direktorat Sumber Daya - Kementerian Pendidikan
+                        Tinggi, Sains, dan Teknologi{' '}
+                    </p>
                 </footer>
             </main>
 
-            <Dialog open={isRequirementModalOpen} onOpenChange={setIsRequirementModalOpen}>
+            <Dialog
+                open={isRequirementModalOpen}
+                onOpenChange={setIsRequirementModalOpen}
+            >
                 <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
                     <DialogHeader className="space-y-2 text-center sm:text-center">
-                        <DialogTitle className="text-[20px] font-bold text-[#00609b]">Persyaratan Kunjungan</DialogTitle>
+                        <DialogTitle className="text-[20px] font-bold text-[#00609b]">
+                            Persyaratan Kunjungan
+                        </DialogTitle>
                         <DialogDescription className="text-[14px] leading-relaxed text-[#404751]">
-                            Kunjungan langsung memerlukan surat tugas. Pastikan Anda telah memiliki dan mempersiapkan dokumen surat tugas sebelum melanjutkan pendaftaran.
+                            Kunjungan langsung memerlukan surat tugas. Pastikan
+                            Anda telah memiliki dan mempersiapkan dokumen surat
+                            tugas sebelum melanjutkan pendaftaran.
                         </DialogDescription>
                     </DialogHeader>
                     <p className="text-center text-[13px] leading-relaxed text-[#404751]/80">
-                        Jika Anda tidak memiliki surat tugas, silakan mendatangi Front Desk di lantai utama gedung untuk mendapatkan informasi lebih lanjut.
+                        Jika Anda tidak memiliki surat tugas, silakan mendatangi
+                        Front Desk di lantai utama gedung untuk mendapatkan
+                        informasi lebih lanjut.
                     </p>
                     <DialogFooter className="mt-3 w-full gap-3 sm:flex-row">
                         <button
@@ -217,26 +258,49 @@ export default function Home({ isClosed, closedReason, closedMessage, scheduleSu
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={isClosedModalOpen} onOpenChange={setIsClosedModalOpen}>
-                <DialogContent className="bg-[#f8f9ff] rounded-2xl border border-white/60 p-6 sm:p-8 max-w-[420px] text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
+            <Dialog
+                open={isClosedModalOpen}
+                onOpenChange={setIsClosedModalOpen}
+            >
+                <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
                     <div className="flex flex-col items-center text-center">
-                        <div className="size-12 rounded-full bg-[#f0f2f5] border border-white/70 shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff] p-2 flex items-center justify-center mb-4 text-[#ba1a1a]">
-                            <span className="material-symbols-outlined text-2xl">event_busy</span>
+                        <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a] shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff]">
+                            <span className="material-symbols-outlined text-2xl">
+                                event_busy
+                            </span>
                         </div>
-                        <DialogHeader className="flex flex-col items-center text-center space-y-2">
-                            <DialogTitle className="text-[20px] font-bold text-[#00609b]">Layanan Kunjungan Ditutup</DialogTitle>
-                            <DialogDescription className="text-[14px] text-[#404751] leading-relaxed">{closedReason}</DialogDescription>
+                        <DialogHeader className="flex flex-col items-center space-y-2 text-center">
+                            <DialogTitle className="text-[20px] font-bold text-[#00609b]">
+                                Layanan Kunjungan Ditutup
+                            </DialogTitle>
+                            <DialogDescription className="text-[14px] leading-relaxed text-[#404751]">
+                                {closedReason}
+                            </DialogDescription>
                         </DialogHeader>
-                        <div className="w-full bg-[#f0f2f5] border border-white/80 shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff] rounded-xl p-3.5 mt-4 text-left">
-                            <span className="text-[11px] font-semibold text-[#00609b] uppercase tracking-wider block mb-1.5">Jadwal Layanan</span>
-                            <p className="text-center text-[13px] font-semibold text-[#067ac1]">{scheduleSummary}</p>
+                        <div className="mt-4 w-full rounded-xl border border-white/80 bg-[#f0f2f5] p-3.5 text-left shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff]">
+                            <span className="mb-1.5 block text-[11px] font-semibold tracking-wider text-[#00609b] uppercase">
+                                Jadwal Layanan
+                            </span>
+                            <p className="text-center text-[13px] font-semibold text-[#067ac1]">
+                                {scheduleSummary}
+                            </p>
                         </div>
-                        <p className="text-[12px] text-[#404751]/80 mt-4 leading-relaxed">{closedMessage}</p>
-                        <DialogFooter className="mt-6 w-full flex flex-row justify-center gap-3">
-                            <button type="button" onClick={() => setIsClosedModalOpen(false)} className="flex-1 bg-[#f8f9ff] text-[#00609b] rounded-lg border border-white/70 shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] py-2.5 px-4 font-semibold text-[14px]">
+                        <p className="mt-4 text-[12px] leading-relaxed text-[#404751]/80">
+                            {closedMessage}
+                        </p>
+                        <DialogFooter className="mt-6 flex w-full flex-row justify-center gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setIsClosedModalOpen(false)}
+                                className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff]"
+                            >
                                 Kembali
                             </button>
-                            <button type="button" onClick={() => router.visit('/janji-temu')} className="flex-1 bg-[#067ac1] text-white rounded-lg shadow-[2px_2px_5px_#045282] py-2.5 px-4 font-semibold text-[14px] hover:bg-[#00609b] active:shadow-inner">
+                            <button
+                                type="button"
+                                onClick={() => router.visit('/janji-temu')}
+                                className="flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white shadow-[2px_2px_5px_#045282] hover:bg-[#00609b] active:shadow-inner"
+                            >
                                 Ajukan Janji Temu
                             </button>
                         </DialogFooter>

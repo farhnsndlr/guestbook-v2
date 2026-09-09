@@ -17,6 +17,24 @@ class VisitManagementService
     {
         $query = Visit::query()->with(['visitor:id,name,phone', 'staff:id,name', 'service:id,code,name', 'appointment:id,status']);
 
+        if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
+            $query->where(function ($dateQuery) use ($filters) {
+                $dateQuery->whereBetween('queue_date', [$filters['start_date'], $filters['end_date']])
+                    ->orWhere(function ($createdDateQuery) use ($filters) {
+                        $createdDateQuery->whereNull('queue_date')
+                            ->whereDate('created_at', '>=', $filters['start_date'])
+                            ->whereDate('created_at', '<=', $filters['end_date']);
+                    });
+            });
+        } elseif (! empty($filters['date'])) {
+            $query->where(function ($dateQuery) use ($filters) {
+                $dateQuery->whereDate('queue_date', $filters['date'])
+                    ->orWhere(function ($createdDateQuery) use ($filters) {
+                        $createdDateQuery->whereNull('queue_date')
+                            ->whereDate('created_at', $filters['date']);
+                    });
+            });
+        }
         if (! empty($filters['search'])) {
             $query->search($filters['search']);
         }
@@ -25,6 +43,9 @@ class VisitManagementService
         }
         if (! empty($filters['visit_source'])) {
             $query->where('visit_source', $filters['visit_source']);
+        }
+        if (! empty($filters['service_id'])) {
+            $query->where('service_id', $filters['service_id']);
         }
         if (! empty($filters['staff_id'])) {
             $query->where('staff_id', $filters['staff_id']);

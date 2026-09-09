@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Http\Requests\Appointment\DisposeAppointmentRequest;
+use App\Http\Requests\Appointment\IndexAppointmentRequest;
 use App\Http\Requests\Appointment\StoreAppointmentRequest;
 use App\Http\Requests\Appointment\UpdateAppointmentRequest;
 use App\Models\Appointment;
@@ -37,14 +38,14 @@ class AppointmentController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): Response
+    public function index(IndexAppointmentRequest $request): Response
     {
         $this->authorize('viewAny', Appointment::class);
 
         $user = $request->user();
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
-        $filters = $request->only(['search', 'status', 'staff_id', 'sort_by', 'sort_direction']);
+        $filters = $request->safe()->only(['date', 'start_date', 'end_date', 'search', 'status', 'service_id', 'staff_id', 'sort_by', 'sort_direction']);
 
         // Visitor-specific: scope to own appointments, render visitor page.
         // An RV without a linked Visitor profile is denied — never a global fallback.
@@ -69,6 +70,12 @@ class AppointmentController extends Controller
             ]);
         }
 
+        if (empty($filters['start_date']) && empty($filters['end_date'])) {
+            $filters['date'] = $filters['date'] ?? Carbon::today('Asia/Jakarta')->toDateString();
+        } else {
+            unset($filters['date']);
+        }
+
         // Staff see only appointments assigned to their own Staff profile.
         // A Staff user without a linked profile matches nothing → empty list.
         if ($isStaffPortal) {
@@ -82,9 +89,14 @@ class AppointmentController extends Controller
             'staff' => $isStaffPortal
                 ? []
                 : Staff::active()->orderBy('name')->get(['id', 'name']),
+            'services' => Service::active()->orderBy('name')->get(['id', 'name']),
             'filters' => [
+                'date' => $filters['date'] ?? '',
+                'start_date' => $filters['start_date'] ?? '',
+                'end_date' => $filters['end_date'] ?? '',
                 'search' => $filters['search'] ?? '',
                 'status' => $filters['status'] ?? '',
+                'service_id' => $filters['service_id'] ?? '',
                 'staff_id' => $filters['staff_id'] ?? '',
                 'sort_by' => $filters['sort_by'] ?? 'scheduled_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'asc',

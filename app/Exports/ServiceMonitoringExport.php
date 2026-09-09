@@ -4,103 +4,101 @@ namespace App\Exports;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithColumnFormatting;
-use Maatwebsite\Excel\Concerns\WithStyles;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Color;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use Maatwebsite\Excel\Concerns\Export;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class ServiceMonitoringExport implements FromArray, ShouldAutoSize, WithColumnFormatting, WithStyles
+class ServiceMonitoringExport implements Export, WithMultipleSheets
 {
     /**
      * @param  Collection<int, array<string, mixed>>  $services
+     * @param  Collection<int, array<string, mixed>>  $activities
      * @param  array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string}  $filters
+     * @param  array<string, mixed>  $summary
      */
     public function __construct(
         private Collection $services,
+        private Collection $activities,
         private array $filters,
+        private array $summary,
         private string $serviceName,
     ) {}
 
-    /** @return array<int, array<int, int|float|string|null>> */
-    public function array(): array
+    /** @return array<int, ArraySheet> */
+    public function sheets(): array
     {
-        $rows = [
-            ['LAPORAN MONITORING LAYANAN'],
-            ['DIREKTORAT SUMBER DAYA'],
-            array_fill(0, 9, null),
-            ['Periode:', $this->period()],
-            ['Layanan:', $this->serviceName],
-            array_fill(0, 9, null),
-            ['No', 'Layanan', 'Kode Layanan', 'Kunjungan Langsung', 'Janji Temu', 'Total Aktivitas', 'Rating Rata-rata', 'Jumlah Feedback', 'Status Evaluasi'],
+        return [
+            new ArraySheet('Ringkasan', $this->summaryRows(), 4),
+            new ArraySheet('Aktivitas Layanan', $this->activityRows()),
+            new ArraySheet('Rating Layanan', $this->ratingRows()),
+            new ArraySheet('Detail Aktivitas', $this->detailRows()),
         ];
+    }
 
-        foreach ($this->services as $index => $service) {
-            $rows[] = [
-                $index + 1,
-                $service['name'],
-                $service['code'],
-                $service['direct_visits'],
-                $service['appointments'],
-                $service['total_activity'],
-                $service['rating_average'],
-                $service['feedback_count'],
-                $this->evaluationLabel((string) $service['evaluation']),
-            ];
+    /** @return array<int, array<int, int|float|string|null>> */
+    private function summaryRows(): array
+    {
+        return [
+            ['RINGKASAN MONITORING LAYANAN'],
+            ['Periode Monitoring', $this->period()],
+            ['Layanan', $this->serviceName],
+            ['Informasi', 'Nilai'],
+            ['Tanggal Mulai', $this->date($this->filters['start_date'])],
+            ['Tanggal Akhir', $this->date($this->filters['end_date'])],
+            ['Total Aktivitas', $this->summary['total_activity']],
+            ['Total Kunjungan Langsung', $this->summary['direct_visits']],
+            ['Total Janji Temu', $this->summary['appointments']],
+            ['Total Layanan Memiliki Aktivitas', $this->summary['active_services']],
+            ['Total Feedback', $this->summary['feedback_count']],
+            ['Rata-rata Rating', $this->summary['average_rating'] ?? '-'],
+        ];
+    }
+
+    /** @return array<int, array<int, int|float|string|null>> */
+    private function activityRows(): array
+    {
+        $rows = [['No.', 'Nama Layanan', 'Total Kunjungan Langsung', 'Total Janji Temu', 'Total Aktivitas']];
+
+        foreach ($this->services->sortByDesc('total_activity')->values() as $index => $service) {
+            $rows[] = [$index + 1, $service['name'], $service['direct_visits'], $service['appointments'], $service['total_activity']];
         }
 
         return $rows;
     }
 
-    /** @return array<string, string> */
-    public function columnFormats(): array
+    /** @return array<int, array<int, int|float|string|null>> */
+    private function ratingRows(): array
     {
-        return ['G' => NumberFormat::FORMAT_NUMBER_00];
+        $rows = [['No.', 'Nama Layanan', 'Jumlah Feedback', 'Rata-rata Rating']];
+        $services = $this->services->sortBy(fn (array $service): array => [$service['feedback_count'] === 0 ? 1 : 0, $service['rating_average'] ?? PHP_FLOAT_MAX, $service['name']])->values();
+
+        foreach ($services as $index => $service) {
+            $rows[] = [$index + 1, $service['name'], $service['feedback_count'], $service['rating_average'] ?? '-'];
+        }
+
+        return $rows;
     }
 
-    /** @return array<int|string, array<string, mixed>> */
-    public function styles(Worksheet $sheet): array
+    /** @return array<int, array<int, int|float|string|null>> */
+    private function detailRows(): array
     {
-        $lastRow = max(7, 7 + $this->services->count());
-        $sheet->mergeCells('A1:I1');
-        $sheet->mergeCells('A2:I2');
-        $sheet->getStyle("A1:I{$lastRow}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
-        $sheet->getStyle("A7:I{$lastRow}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->setColor(new Color('FFCBD5E1'));
-        $sheet->getStyle('A7:I7')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF1E5F74');
-        $sheet->getStyle('A7:I7')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
-        $sheet->getStyle("A7:I{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getStyle("B8:B{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT)->setWrapText(true);
-        $sheet->getStyle("I8:I{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-        $sheet->getRowDimension(1)->setRowHeight(24);
-        $sheet->getRowDimension(7)->setRowHeight(30);
+        $rows = [['Tanggal', 'Jenis Aktivitas', 'Layanan', 'Status']];
 
-        return [
-            1 => ['font' => ['bold' => true, 'size' => 16], 'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]],
-            2 => ['font' => ['bold' => true, 'size' => 12], 'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]],
-            'A4:A5' => ['font' => ['bold' => true]],
-        ];
+        foreach ($this->activities as $activity) {
+            $rows[] = [$this->date($activity['date']), $activity['type'], $activity['service'], $activity['status']];
+        }
+
+        return $rows;
     }
 
     private function period(): string
     {
-        $format = fn (string $date): string => Carbon::parse($date)->locale('id')->translatedFormat('j F Y');
-
-        return $format($this->filters['start_date']).' – '.$format($this->filters['end_date']);
+        return $this->filters['start_date'] === $this->filters['end_date']
+            ? $this->date($this->filters['start_date'])
+            : $this->date($this->filters['start_date']).' sampai '.$this->date($this->filters['end_date']);
     }
 
-    private function evaluationLabel(string $evaluation): string
+    private function date(string $date): string
     {
-        return match ($evaluation) {
-            'no_data' => 'Belum Ada Data',
-            'insufficient_data' => 'Data Belum Cukup',
-            'attention' => 'Perlu Evaluasi',
-            'good' => 'Baik',
-            default => $evaluation,
-        };
+        return Carbon::parse($date)->locale('id')->translatedFormat('j F Y');
     }
 }

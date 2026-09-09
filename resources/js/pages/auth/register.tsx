@@ -1,10 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
-import { useEmailValidation } from '@/hooks/use-email-validation';
-import PasswordInput from '@/components/password-input';
 import { Check, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Spinner } from '@/components/ui/spinner';
+import { useEmailValidation } from '@/hooks/use-email-validation';
 import { login } from '@/routes';
 import { google } from '@/routes/auth';
 import { store } from '@/routes/register';
@@ -19,41 +19,61 @@ export default function Register({ passwordRules }: Props) {
         email: '',
         phone: '',
         password: '',
-        password_confirmation: ''
+        password_confirmation: '',
     });
 
-    const [focusedFields, setFocusedFields] = useState<Record<string, boolean>>({});
-    const { emailError, isEmailValid, setEmailTouched } = useEmailValidation(data.email, errors.email);
+    const [focusedFields, setFocusedFields] = useState<Record<string, boolean>>(
+        {},
+    );
+    const { emailError, isEmailValid, setEmailTouched } = useEmailValidation(
+        data.email,
+        errors.email,
+    );
 
     const handleFocus = (field: string) => {
-        setFocusedFields(prev => ({ ...prev, [field]: true }));
+        setFocusedFields((prev) => ({ ...prev, [field]: true }));
     };
 
     const handleBlur = (field: string) => {
-        setFocusedFields(prev => ({ ...prev, [field]: false }));
+        setFocusedFields((prev) => ({ ...prev, [field]: false }));
     };
 
-const allRequirementsMet = data.password.length >= 8;
+    const allRequirementsMet = data.password.length >= 8;
 
-    const isConfirmationMatching = data.password.length > 0 && data.password_confirmation.length > 0 && data.password === data.password_confirmation;
+    const isConfirmationMatching =
+        data.password.length > 0 &&
+        data.password_confirmation.length > 0 &&
+        data.password === data.password_confirmation;
 
     const translatedErrors = useMemo(() => {
         const result: Record<string, string> = {};
 
         if (errors.name) {
-            if (errors.name.includes('required')) result.name = 'Nama lengkap wajib diisi.';
-            else result.name = errors.name;
+            if (errors.name.includes('required')) {
+result.name = 'Nama lengkap wajib diisi.';
+} else {
+result.name = errors.name;
+}
         }
 
         if (errors.phone) {
-            if (errors.phone.includes('required')) result.phone = 'Nomor telepon wajib diisi.';
-            else result.phone = errors.phone;
+            if (errors.phone.includes('required')) {
+result.phone = 'Nomor telepon wajib diisi.';
+} else {
+result.phone = errors.phone;
+}
         }
 
         if (errors.password) {
-            if (errors.password.includes('required') || errors.password.includes('validation.required')) {
+            if (
+                errors.password.includes('required') ||
+                errors.password.includes('validation.required')
+            ) {
                 result.password = 'Kata sandi wajib diisi.';
-            } else if (errors.password.includes('match') || errors.password.includes('confirmation')) {
+            } else if (
+                errors.password.includes('match') ||
+                errors.password.includes('confirmation')
+            ) {
                 result.password = 'Konfirmasi kata sandi tidak sesuai.';
             } else if (
                 errors.password.includes('least') ||
@@ -68,20 +88,39 @@ const allRequirementsMet = data.password.length >= 8;
         }
 
         if (errors.password_confirmation) {
-            if (errors.password_confirmation.includes('required') || errors.password_confirmation.includes('validation.required')) {
-                result.password_confirmation = 'Konfirmasi kata sandi wajib diisi.';
-            } else if (errors.password_confirmation.includes('match') || errors.password_confirmation.includes('confirmation')) {
-                result.password_confirmation = 'Konfirmasi kata sandi tidak sesuai.';
+            if (
+                errors.password_confirmation.includes('required') ||
+                errors.password_confirmation.includes('validation.required')
+            ) {
+                result.password_confirmation =
+                    'Konfirmasi kata sandi wajib diisi.';
+            } else if (
+                errors.password_confirmation.includes('match') ||
+                errors.password_confirmation.includes('confirmation')
+            ) {
+                result.password_confirmation =
+                    'Konfirmasi kata sandi tidak sesuai.';
             } else {
                 result.password_confirmation = errors.password_confirmation;
             }
         }
 
-        if (Object.keys(errors).length > 0 && Object.keys(result).length === 0) {
-            if (Object.values(errors).some(e => typeof e === 'string' && (e.includes('match') || e.includes('confirmation')))) {
-                result.password_confirmation = 'Konfirmasi kata sandi tidak sesuai.';
+        if (
+            Object.keys(errors).length > 0 &&
+            Object.keys(result).length === 0
+        ) {
+            if (
+                Object.values(errors).some(
+                    (e) =>
+                        typeof e === 'string' &&
+                        (e.includes('match') || e.includes('confirmation')),
+                )
+            ) {
+                result.password_confirmation =
+                    'Konfirmasi kata sandi tidak sesuai.';
             } else {
-                result.general = 'Terjadi kendala saat membuat akun. Silakan coba lagi.';
+                result.general =
+                    'Terjadi kendala saat membuat akun. Silakan coba lagi.';
             }
         }
 
@@ -92,6 +131,7 @@ const allRequirementsMet = data.password.length >= 8;
         if (data.phone && /[^0-9]/.test(data.phone)) {
             return 'Nomor telepon hanya boleh berisi angka (0–9).';
         }
+
         return translatedErrors.phone;
     }, [data.phone, translatedErrors.phone]);
 
@@ -112,14 +152,11 @@ const allRequirementsMet = data.password.length >= 8;
         <>
             <Head title="Daftar Akun" />
             {translatedErrors.general && (
-                <div className="mb-6 p-4 rounded-xl bg-red-50 text-red-600 text-sm border border-red-100 text-center font-medium shadow-sm">
+                <div className="mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600 shadow-sm">
                     {translatedErrors.general}
                 </div>
             )}
-            <form
-                onSubmit={submit}
-                className="flex flex-col gap-5"
-            >
+            <form onSubmit={submit} className="flex flex-col gap-5">
                 <div className="grid gap-5">
                     <div className="grid gap-2">
                         <div className="relative">
@@ -132,18 +169,26 @@ const allRequirementsMet = data.password.length >= 8;
                                 autoComplete="name"
                                 name="name"
                                 value={data.name}
-                                onChange={(e) => setData('name', e.target.value)}
+                                onChange={(e) =>
+                                    setData('name', e.target.value)
+                                }
                                 onFocus={() => handleFocus('name')}
                                 onBlur={() => handleBlur('name')}
-                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${translatedErrors.name ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
-                                aria-invalid={translatedErrors.name ? 'true' : 'false'}
-                                aria-describedby={translatedErrors.name ? 'name-error' : undefined}
+                                className={`peer neo-sunken w-full rounded-xl border bg-card px-4 pt-6 pb-2 text-sm text-foreground transition-all focus:ring-2 focus:ring-ring focus:outline-none ${translatedErrors.name ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
+                                aria-invalid={
+                                    translatedErrors.name ? 'true' : 'false'
+                                }
+                                aria-describedby={
+                                    translatedErrors.name
+                                        ? 'name-error'
+                                        : undefined
+                                }
                             />
                             <label
                                 htmlFor="name"
-                                className={`absolute left-4 transition-all duration-200 pointer-events-none ${
+                                className={`pointer-events-none absolute left-4 transition-all duration-200 ${
                                     focusedFields.name || data.name
-                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        ? 'top-2 text-[10px] font-semibold text-muted-foreground/70'
                                         : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
@@ -151,7 +196,10 @@ const allRequirementsMet = data.password.length >= 8;
                             </label>
                         </div>
                         {translatedErrors.name && (
-                            <p id="name-error" className="text-sm font-medium text-destructive mt-1">
+                            <p
+                                id="name-error"
+                                className="mt-1 text-sm font-medium text-destructive"
+                            >
                                 {translatedErrors.name}
                             </p>
                         )}
@@ -167,18 +215,25 @@ const allRequirementsMet = data.password.length >= 8;
                                 autoComplete="email"
                                 name="email"
                                 value={data.email}
-                                onChange={(e) => setData('email', e.target.value)}
+                                onChange={(e) =>
+                                    setData('email', e.target.value)
+                                }
                                 onFocus={() => handleFocus('email')}
-                                onBlur={() => { handleBlur('email'); setEmailTouched(); }}
-                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${emailError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
+                                onBlur={() => {
+                                    handleBlur('email');
+                                    setEmailTouched();
+                                }}
+                                className={`peer neo-sunken w-full rounded-xl border bg-card px-4 pt-6 pb-2 text-sm text-foreground transition-all focus:ring-2 focus:ring-ring focus:outline-none ${emailError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={emailError ? 'true' : 'false'}
-                                aria-describedby={emailError ? 'email-error' : undefined}
+                                aria-describedby={
+                                    emailError ? 'email-error' : undefined
+                                }
                             />
                             <label
                                 htmlFor="email"
-                                className={`absolute left-4 transition-all duration-200 pointer-events-none ${
+                                className={`pointer-events-none absolute left-4 transition-all duration-200 ${
                                     focusedFields.email || data.email
-                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        ? 'top-2 text-[10px] font-semibold text-muted-foreground/70'
                                         : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
@@ -186,7 +241,10 @@ const allRequirementsMet = data.password.length >= 8;
                             </label>
                         </div>
                         {emailError && (
-                            <p id="email-error" className="text-sm font-medium text-destructive mt-1">
+                            <p
+                                id="email-error"
+                                className="mt-1 text-sm font-medium text-destructive"
+                            >
                                 {emailError}
                             </p>
                         )}
@@ -203,18 +261,22 @@ const allRequirementsMet = data.password.length >= 8;
                                 autoComplete="tel"
                                 name="phone"
                                 value={data.phone}
-                                onChange={(e) => setData('phone', e.target.value)}
+                                onChange={(e) =>
+                                    setData('phone', e.target.value)
+                                }
                                 onFocus={() => handleFocus('phone')}
                                 onBlur={() => handleBlur('phone')}
-                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${phoneError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
+                                className={`peer neo-sunken w-full rounded-xl border bg-card px-4 pt-6 pb-2 text-sm text-foreground transition-all focus:ring-2 focus:ring-ring focus:outline-none ${phoneError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={phoneError ? 'true' : 'false'}
-                                aria-describedby={phoneError ? 'phone-error' : undefined}
+                                aria-describedby={
+                                    phoneError ? 'phone-error' : undefined
+                                }
                             />
                             <label
                                 htmlFor="phone"
-                                className={`absolute left-4 transition-all duration-200 pointer-events-none ${
+                                className={`pointer-events-none absolute left-4 transition-all duration-200 ${
                                     focusedFields.phone || data.phone
-                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        ? 'top-2 text-[10px] font-semibold text-muted-foreground/70'
                                         : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
@@ -222,7 +284,11 @@ const allRequirementsMet = data.password.length >= 8;
                             </label>
                         </div>
                         {phoneError && (
-                            <p id="phone-error" role="alert" className="text-sm font-medium text-destructive mt-1">
+                            <p
+                                id="phone-error"
+                                role="alert"
+                                className="mt-1 text-sm font-medium text-destructive"
+                            >
                                 {phoneError}
                             </p>
                         )}
@@ -230,42 +296,57 @@ const allRequirementsMet = data.password.length >= 8;
 
                     <div className="grid gap-2">
                         <div>
-                        <div className="relative">
-                            <PasswordInput
-                                id="password"
-                                required
-                                tabIndex={4}
-                                autoComplete="new-password"
-                                name="password"
-                                passwordrules={passwordRules}
-                                value={data.password}
-                                onChange={(e) => setData('password', e.target.value)}
-                                onFocus={() => handleFocus('password')}
-                                onBlur={() => handleBlur('password')}
-                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-ring transition-all ${translatedErrors.password ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
-                                aria-invalid={translatedErrors.password ? 'true' : 'false'}
-                                aria-describedby={translatedErrors.password ? 'password-error' : undefined}
-                                inputClassName="pb-2 pt-6"
-                            />
-                            <label
-                                htmlFor="password"
-                                className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
-                                    focusedFields.password || data.password
-                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
-                                        : 'top-3.5 text-sm text-muted-foreground/60'
-                                }`}
-                            >
-                                Kata Sandi
-                            </label>
-                        </div>
-                        {!translatedErrors.password && (
-                            <p className={`text-xs font-medium mt-1.5 pl-1 transition-colors ${allRequirementsMet ? 'text-emerald-600' : 'text-muted-foreground/60'}`}>
-                                Kata sandi minimal 8 karakter.
-                            </p>
-                        )}
+                            <div className="relative">
+                                <PasswordInput
+                                    id="password"
+                                    required
+                                    tabIndex={4}
+                                    autoComplete="new-password"
+                                    name="password"
+                                    passwordrules={passwordRules}
+                                    value={data.password}
+                                    onChange={(e) =>
+                                        setData('password', e.target.value)
+                                    }
+                                    onFocus={() => handleFocus('password')}
+                                    onBlur={() => handleBlur('password')}
+                                    className={`peer neo-sunken w-full rounded-xl border bg-card text-sm text-foreground transition-all focus-within:ring-2 focus-within:ring-ring ${translatedErrors.password ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
+                                    aria-invalid={
+                                        translatedErrors.password
+                                            ? 'true'
+                                            : 'false'
+                                    }
+                                    aria-describedby={
+                                        translatedErrors.password
+                                            ? 'password-error'
+                                            : undefined
+                                    }
+                                    inputClassName="pb-2 pt-6"
+                                />
+                                <label
+                                    htmlFor="password"
+                                    className={`pointer-events-none absolute left-4 z-10 transition-all duration-200 ${
+                                        focusedFields.password || data.password
+                                            ? 'top-2 text-[10px] font-semibold text-muted-foreground/70'
+                                            : 'top-3.5 text-sm text-muted-foreground/60'
+                                    }`}
+                                >
+                                    Kata Sandi
+                                </label>
+                            </div>
+                            {!translatedErrors.password && (
+                                <p
+                                    className={`mt-1.5 pl-1 text-xs font-medium transition-colors ${allRequirementsMet ? 'text-emerald-600' : 'text-muted-foreground/60'}`}
+                                >
+                                    Kata sandi minimal 8 karakter.
+                                </p>
+                            )}
                         </div>
                         {translatedErrors.password && (
-                            <p id="password-error" className="text-sm font-medium text-destructive mt-1">
+                            <p
+                                id="password-error"
+                                className="mt-1 text-sm font-medium text-destructive"
+                            >
                                 {translatedErrors.password}
                             </p>
                         )}
@@ -273,42 +354,65 @@ const allRequirementsMet = data.password.length >= 8;
 
                     <div className="grid gap-2">
                         <div>
-                        <div className="relative">
-                            <PasswordInput
-                                id="password_confirmation"
-                                required
-                                tabIndex={5}
-                                autoComplete="new-password"
-                                name="password_confirmation"
-                                passwordrules={passwordRules}
-                                value={data.password_confirmation}
-                                onChange={(e) => setData('password_confirmation', e.target.value)}
-                                onFocus={() => handleFocus('password_confirmation')}
-                                onBlur={() => handleBlur('password_confirmation')}
-                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-ring transition-all ${translatedErrors.password_confirmation ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
-                                aria-invalid={translatedErrors.password_confirmation ? 'true' : 'false'}
-                                aria-describedby={translatedErrors.password_confirmation ? 'password_confirmation-error' : undefined}
-                                inputClassName="pb-2 pt-6"
-                            />
-                            <label
-                                htmlFor="password_confirmation"
-                                className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
-                                    focusedFields.password_confirmation || data.password_confirmation
-                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
-                                        : 'top-3.5 text-sm text-muted-foreground/60'
-                                }`}
-                            >
-                                Konfirmasi Kata Sandi
-                            </label>
-                        </div>
-                        {data.password_confirmation.length > 0 && !isConfirmationMatching && !translatedErrors.password_confirmation && (
-                            <div className="mt-1.5 text-xs font-medium text-destructive flex items-center gap-1 pl-1">
-                                Konfirmasi kata sandi tidak sesuai.
+                            <div className="relative">
+                                <PasswordInput
+                                    id="password_confirmation"
+                                    required
+                                    tabIndex={5}
+                                    autoComplete="new-password"
+                                    name="password_confirmation"
+                                    passwordrules={passwordRules}
+                                    value={data.password_confirmation}
+                                    onChange={(e) =>
+                                        setData(
+                                            'password_confirmation',
+                                            e.target.value,
+                                        )
+                                    }
+                                    onFocus={() =>
+                                        handleFocus('password_confirmation')
+                                    }
+                                    onBlur={() =>
+                                        handleBlur('password_confirmation')
+                                    }
+                                    className={`peer neo-sunken w-full rounded-xl border bg-card text-sm text-foreground transition-all focus-within:ring-2 focus-within:ring-ring ${translatedErrors.password_confirmation ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
+                                    aria-invalid={
+                                        translatedErrors.password_confirmation
+                                            ? 'true'
+                                            : 'false'
+                                    }
+                                    aria-describedby={
+                                        translatedErrors.password_confirmation
+                                            ? 'password_confirmation-error'
+                                            : undefined
+                                    }
+                                    inputClassName="pb-2 pt-6"
+                                />
+                                <label
+                                    htmlFor="password_confirmation"
+                                    className={`pointer-events-none absolute left-4 z-10 transition-all duration-200 ${
+                                        focusedFields.password_confirmation ||
+                                        data.password_confirmation
+                                            ? 'top-2 text-[10px] font-semibold text-muted-foreground/70'
+                                            : 'top-3.5 text-sm text-muted-foreground/60'
+                                    }`}
+                                >
+                                    Konfirmasi Kata Sandi
+                                </label>
                             </div>
-                        )}
+                            {data.password_confirmation.length > 0 &&
+                                !isConfirmationMatching &&
+                                !translatedErrors.password_confirmation && (
+                                    <div className="mt-1.5 flex items-center gap-1 pl-1 text-xs font-medium text-destructive">
+                                        Konfirmasi kata sandi tidak sesuai.
+                                    </div>
+                                )}
                         </div>
                         {translatedErrors.password_confirmation && (
-                            <p id="password_confirmation-error" className="text-sm font-medium text-destructive mt-1">
+                            <p
+                                id="password_confirmation-error"
+                                className="mt-1 text-sm font-medium text-destructive"
+                            >
                                 {translatedErrors.password_confirmation}
                             </p>
                         )}
@@ -316,12 +420,12 @@ const allRequirementsMet = data.password.length >= 8;
 
                     <button
                         type="submit"
-                        className="mt-4 w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                         tabIndex={6}
                         disabled={processing || !isFormValid}
                         data-test="register-user-button"
                     >
-                        {processing && <Spinner className="w-4 h-4" />}
+                        {processing && <Spinner className="h-4 w-4" />}
                         {processing ? 'Mendaftarkan...' : 'Daftar'}
                     </button>
 
@@ -329,26 +433,30 @@ const allRequirementsMet = data.password.length >= 8;
                         <div className="absolute inset-0 flex items-center">
                             <div className="w-full border-t border-border" />
                         </div>
-                        <div className="relative bg-card px-3 text-xs uppercase tracking-wider text-muted-foreground/80 font-medium">
+                        <div className="relative bg-card px-3 text-xs font-medium tracking-wider text-muted-foreground/80 uppercase">
                             atau
                         </div>
                     </div>
 
                     <a
                         href={google().url}
-                        className="flex w-full items-center justify-center gap-3 h-[52px] px-6 bg-card text-foreground neo-raised rounded-xl text-sm font-semibold hover:text-primary hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] w-full items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 text-sm font-semibold text-foreground transition-all duration-200 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         tabIndex={7}
                         aria-label="Lanjutkan dengan Google"
                         data-test="google-register-button"
                     >
-                        <GoogleIcon className="w-5 h-5 shrink-0" />
+                        <GoogleIcon className="h-5 w-5 shrink-0" />
                         <span>Lanjutkan dengan Google</span>
                     </a>
                 </div>
 
-                <div className="text-center text-sm text-muted-foreground mt-4">
+                <div className="mt-4 text-center text-sm text-muted-foreground">
                     Sudah memiliki akun?{' '}
-                    <TextLink href={login()} tabIndex={8} className="font-semibold text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-ring rounded-sm px-1 py-0.5">
+                    <TextLink
+                        href={login()}
+                        tabIndex={8}
+                        className="rounded-sm px-1 py-0.5 font-semibold text-primary hover:underline focus:ring-2 focus:ring-ring focus:outline-none"
+                    >
                         Masuk
                     </TextLink>
                 </div>

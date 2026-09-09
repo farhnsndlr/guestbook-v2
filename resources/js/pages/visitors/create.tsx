@@ -16,24 +16,30 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 
-export default function VisitorCreate({ layout_variant }: { layout_variant: 'admin' | 'staff' }) {
-    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
-        name: '',
-        gender: '',
-        phone: '',
-        email: '',
-        address: '',
-        institution_name: '',
-        identification_type: '',
-        identification_number: '',
-        is_active: true,
-    });
+export default function VisitorCreate({
+    layout_variant,
+}: {
+    layout_variant: 'admin' | 'staff';
+}) {
+    const { data, setData, post, processing, errors, setError, clearErrors } =
+        useForm({
+            name: '',
+            gender: '',
+            phone: '',
+            email: '',
+            address: '',
+            institution_name: '',
+            identification_type: '',
+            identification_number: '',
+            is_active: true,
+        });
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
         if (data.phone && /[^0-9]/.test(data.phone)) {
             setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+
             return;
         }
 
@@ -47,7 +53,8 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
         });
     };
 
-    const inputClass = 'h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60';
+    const inputClass =
+        'h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60';
     const labelClass = 'text-sm font-semibold text-muted-foreground';
 
     return (
@@ -56,18 +63,22 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/visitors"
                             aria-label="Kembali ke Pengunjung"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
+                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-foreground">Tambah Pengunjung</h1>
-                            <p className="mt-0.5 text-sm text-muted-foreground">Tambahkan data pengunjung baru</p>
+                            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                                Tambah Pengunjung
+                            </h1>
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                                Tambahkan data pengunjung baru
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -75,7 +86,7 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     {/* Informasi Dasar */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <User className="h-4 w-4 text-primary" />
                             Informasi Dasar
@@ -83,14 +94,17 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label htmlFor="name" className={labelClass}>
-                                    Nama <span className="text-destructive">*</span>
+                                    Nama{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="name"
                                     type="text"
                                     placeholder="Nama lengkap"
                                     value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('name', e.target.value)
+                                    }
                                     className={inputClass}
                                 />
                                 <InputError message={errors.name} />
@@ -100,13 +114,25 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                 <Label htmlFor="gender" className={labelClass}>
                                     Jenis Kelamin
                                 </Label>
-                                <Select value={data.gender} onValueChange={(val) => setData('gender', val)}>
-                                    <SelectTrigger id="gender" className={inputClass}>
+                                <Select
+                                    value={data.gender}
+                                    onValueChange={(val) =>
+                                        setData('gender', val)
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id="gender"
+                                        className={inputClass}
+                                    >
                                         <SelectValue placeholder="Pilih..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="L">Laki-laki</SelectItem>
-                                        <SelectItem value="P">Perempuan</SelectItem>
+                                        <SelectItem value="L">
+                                            Laki-laki
+                                        </SelectItem>
+                                        <SelectItem value="P">
+                                            Perempuan
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.gender} />
@@ -114,7 +140,8 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
 
                             <div className="space-y-1.5 sm:col-span-2">
                                 <Label htmlFor="phone" className={labelClass}>
-                                    Nomor Telepon <span className="text-destructive">*</span>
+                                    Nomor Telepon{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="phone"
@@ -126,10 +153,14 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                     onChange={(e) => {
                                         const val = e.target.value;
                                         setData('phone', val);
+
                                         if (!val) {
                                             clearErrors('phone');
                                         } else if (/[^0-9]/.test(val)) {
-                                            setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+                                            setError(
+                                                'phone',
+                                                'Nomor telepon hanya boleh berisi angka (0–9).',
+                                            );
                                         } else {
                                             clearErrors('phone');
                                         }
@@ -143,14 +174,17 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                     </section>
 
                     {/* Identitas */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <BadgeCheck className="h-4 w-4 text-primary" />
                             Identitas
                         </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label htmlFor="identification_type" className={labelClass}>
+                                <Label
+                                    htmlFor="identification_type"
+                                    className={labelClass}
+                                >
                                     Jenis Identitas
                                 </Label>
                                 <Select
@@ -163,19 +197,29 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                         }));
                                     }}
                                 >
-                                    <SelectTrigger id="identification_type" className={inputClass}>
+                                    <SelectTrigger
+                                        id="identification_type"
+                                        className={inputClass}
+                                    >
                                         <SelectValue placeholder="Pilih..." />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="NIK">NIK</SelectItem>
-                                        <SelectItem value="NUPTK">NUPTK</SelectItem>
+                                        <SelectItem value="NUPTK">
+                                            NUPTK
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
-                                <InputError message={errors.identification_type} />
+                                <InputError
+                                    message={errors.identification_type}
+                                />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="identification_number" className={labelClass}>
+                                <Label
+                                    htmlFor="identification_number"
+                                    className={labelClass}
+                                >
                                     Nomor Identitas
                                 </Label>
                                 <Input
@@ -191,7 +235,9 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                     onChange={(e) =>
                                         setData(
                                             'identification_number',
-                                            e.target.value.replace(/\D/g, '').slice(0, 16),
+                                            e.target.value
+                                                .replace(/\D/g, '')
+                                                .slice(0, 16),
                                         )
                                     }
                                     aria-required="true"
@@ -202,7 +248,9 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                     }
                                     className={`${inputClass} font-mono`}
                                 />
-                                <InputError message={errors.identification_number} />
+                                <InputError
+                                    message={errors.identification_number}
+                                />
                                 {data.identification_type ? (
                                     <p
                                         id="identification_number-hint"
@@ -223,14 +271,17 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                     </section>
 
                     {/* Instansi & Alamat */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <Building2 className="h-4 w-4 text-primary" />
                             Instansi &amp; Alamat
                         </h2>
                         <div className="space-y-4">
                             <div className="space-y-1.5">
-                                <Label htmlFor="institution_name" className={labelClass}>
+                                <Label
+                                    htmlFor="institution_name"
+                                    className={labelClass}
+                                >
                                     Instansi
                                 </Label>
                                 <Input
@@ -238,7 +289,12 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                     type="text"
                                     placeholder="Nama instansi"
                                     value={data.institution_name}
-                                    onChange={(e) => setData('institution_name', e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'institution_name',
+                                            e.target.value,
+                                        )
+                                    }
                                     className={inputClass}
                                 />
                                 <InputError message={errors.institution_name} />
@@ -252,9 +308,11 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                     id="address"
                                     placeholder="Alamat lengkap"
                                     value={data.address}
-                                    onChange={(e) => setData('address', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('address', e.target.value)
+                                    }
                                     rows={3}
-                                    className="w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y"
+                                    className="w-full resize-y rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
                                 <InputError message={errors.address} />
                             </div>
@@ -268,7 +326,9 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                                     type="email"
                                     placeholder="Alamat email"
                                     value={data.email}
-                                    onChange={(e) => setData('email', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('email', e.target.value)
+                                    }
                                     className={inputClass}
                                 />
                                 <InputError message={errors.email} />
@@ -280,16 +340,20 @@ export default function VisitorCreate({ layout_variant }: { layout_variant: 'adm
                     <section className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href="/visitors"
-                            className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-foreground"
+                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
                             Batal
                         </Link>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed disabled:opacity-50"
+                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                         >
-                            {processing ? <Spinner className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
+                            {processing ? (
+                                <Spinner className="mr-2 h-4 w-4" />
+                            ) : (
+                                <Plus className="mr-2 h-4 w-4" />
+                            )}
                             {processing ? 'Menyimpan...' : 'Simpan Pengunjung'}
                         </Button>
                     </section>

@@ -17,7 +17,11 @@ type Props = {
     layout_variant: 'admin' | 'staff';
 };
 
-export default function Profile({ mustVerifyEmail, status, layout_variant }: Props) {
+export default function Profile({
+    mustVerifyEmail,
+    status,
+    layout_variant,
+}: Props) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const user = auth.user;
     const initials = (user.name ?? '')
@@ -32,7 +36,7 @@ export default function Profile({ mustVerifyEmail, status, layout_variant }: Pro
             <Head title="Profil" />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4 sm:p-6 md:p-8">
-                <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card p-5">
                     <div className="flex flex-col gap-3">
                         <h1 className="text-2xl font-bold tracking-tight text-foreground">
                             Profil
@@ -41,7 +45,7 @@ export default function Profile({ mustVerifyEmail, status, layout_variant }: Pro
                             Kelola informasi akun dan keamanan Anda.
                         </p>
                         <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-card text-lg font-semibold text-primary neo-sunken">
+                            <div className="neo-sunken flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-card text-lg font-semibold text-primary">
                                 {initials || 'U'}
                             </div>
                             <div className="min-w-0">
@@ -61,7 +65,7 @@ export default function Profile({ mustVerifyEmail, status, layout_variant }: Pro
                     </div>
                 </section>
 
-                <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card p-5">
                     <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                         <UserPen className="h-4 w-4 text-primary" />
                         Informasi Pribadi
@@ -80,7 +84,9 @@ export default function Profile({ mustVerifyEmail, status, layout_variant }: Pro
                                         className="text-sm font-semibold text-muted-foreground"
                                     >
                                         Nama Lengkap{' '}
-                                        <span className="text-destructive">*</span>
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </Label>
                                     <Input
                                         id="name"
@@ -98,7 +104,10 @@ export default function Profile({ mustVerifyEmail, status, layout_variant }: Pro
                                         htmlFor="email"
                                         className="text-sm font-semibold text-muted-foreground"
                                     >
-                                        Email <span className="text-destructive">*</span>
+                                        Email{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </Label>
                                     <Input
                                         id="email"
@@ -112,35 +121,38 @@ export default function Profile({ mustVerifyEmail, status, layout_variant }: Pro
                                     <InputError message={errors.email} />
                                 </div>
 
-                                {mustVerifyEmail && user.email_verified_at === null && (
-                                    <div className="rounded-lg border border-border bg-card px-4 py-3 text-sm neo-sunken">
-                                        <div className="flex items-start gap-2">
-                                            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                                            <div>
-                                                <p className="text-amber-800">
-                                                    Alamat email Anda belum
-                                                    diverifikasi.
-                                                </p>
-                                                <Link
-                                                    href={send()}
-                                                    method="post"
-                                                    as="button"
-                                                    className="mt-1 font-semibold text-primary underline underline-offset-2 hover:text-primary/80"
-                                                >
-                                                    Kirim ulang email verifikasi
-                                                </Link>
-                                                {status ===
-                                                    'verification-link-sent' && (
-                                                    <p className="mt-2 font-medium text-emerald-600">
-                                                        Tautan verifikasi baru
-                                                        telah dikirim ke alamat
-                                                        email Anda.
+                                {mustVerifyEmail &&
+                                    user.email_verified_at === null && (
+                                        <div className="neo-sunken rounded-lg border border-border bg-card px-4 py-3 text-sm">
+                                            <div className="flex items-start gap-2">
+                                                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                                                <div>
+                                                    <p className="text-amber-800">
+                                                        Alamat email Anda belum
+                                                        diverifikasi.
                                                     </p>
-                                                )}
+                                                    <Link
+                                                        href={send()}
+                                                        method="post"
+                                                        as="button"
+                                                        className="mt-1 font-semibold text-primary underline underline-offset-2 hover:text-primary/80"
+                                                    >
+                                                        Kirim ulang email
+                                                        verifikasi
+                                                    </Link>
+                                                    {status ===
+                                                        'verification-link-sent' && (
+                                                        <p className="mt-2 font-medium text-emerald-600">
+                                                            Tautan verifikasi
+                                                            baru telah dikirim
+                                                            ke alamat email
+                                                            Anda.
+                                                        </p>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                )}
+                                    )}
 
                                 <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                                     <Button

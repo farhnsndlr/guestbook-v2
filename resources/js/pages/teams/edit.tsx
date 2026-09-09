@@ -153,7 +153,7 @@ export default function TeamEdit({ team }: Props) {
                                     <textarea
                                         id="description"
                                         rows={3}
-                                        className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
                                         placeholder="Deskripsi singkat tanggung jawab tim..."
                                         value={data.description}
                                         onChange={(e) =>
@@ -172,19 +172,22 @@ export default function TeamEdit({ team }: Props) {
                                         id="is_active"
                                         checked={data.is_active}
                                         onCheckedChange={(checked) =>
-                                            setData('is_active', Boolean(checked))
+                                            setData(
+                                                'is_active',
+                                                Boolean(checked),
+                                            )
                                         }
                                     />
                                     <Label
                                         htmlFor="is_active"
-                                        className="text-sm font-medium leading-none cursor-pointer"
+                                        className="cursor-pointer text-sm leading-none font-medium"
                                     >
                                         Status aktif
                                     </Label>
                                 </div>
 
                                 {/* Actions */}
-                                <div className="flex items-center justify-end gap-3 pt-4 border-t">
+                                <div className="flex items-center justify-end gap-3 border-t pt-4">
                                     <Button
                                         type="button"
                                         variant="outline"
@@ -192,10 +195,7 @@ export default function TeamEdit({ team }: Props) {
                                     >
                                         <Link href="/teams">Batal</Link>
                                     </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={processing}
-                                    >
+                                    <Button type="submit" disabled={processing}>
                                         {processing && <Spinner />}
                                         Simpan
                                     </Button>

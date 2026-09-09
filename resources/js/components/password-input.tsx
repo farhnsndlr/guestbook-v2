@@ -9,21 +9,27 @@ export default function PasswordInput({
     inputClassName,
     ref,
     ...props
-}: Omit<ComponentProps<'input'>, 'type'> & { inputClassName?: string, ref?: Ref<HTMLInputElement> }) {
+}: Omit<ComponentProps<'input'>, 'type'> & {
+    inputClassName?: string;
+    ref?: Ref<HTMLInputElement>;
+}) {
     const [showPassword, setShowPassword] = useState(false);
 
     return (
-        <div className={cn("relative w-full", className)}>
+        <div className={cn('relative w-full', className)}>
             <input
                 type={showPassword ? 'text' : 'password'}
-                className={cn("w-full h-full bg-transparent border-none px-4 py-3 text-sm focus:outline-none focus:ring-0 placeholder:text-muted-foreground/60 pr-12", inputClassName)}
+                className={cn(
+                    'h-full w-full border-none bg-transparent px-4 py-3 pr-12 text-sm placeholder:text-muted-foreground/60 focus:ring-0 focus:outline-none',
+                    inputClassName,
+                )}
                 ref={ref}
                 {...props}
             />
             <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-0 flex items-center justify-center px-4 text-muted-foreground/60 hover:text-primary transition-colors focus:outline-none"
+                className="absolute inset-y-0 right-0 flex items-center justify-center px-4 text-muted-foreground/60 transition-colors hover:text-primary focus:outline-none"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 tabIndex={-1}
             >

@@ -65,14 +65,14 @@ test('queue uses lifecycle status and operational ordering without renumbering',
             ->where('queue.items.3.queue_number', 1));
 });
 
-test('queue follows selected visit date across all lifecycle statuses', function () {
+test('queue follows the single selected dashboard date across all lifecycle statuses', function () {
     $user = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE->value);
     $staff = Staff::factory()->create();
     queueVisit($staff->id, 1, '2026-09-05', 'Completed');
     $waiting = queueVisit($staff->id, 2, '2026-09-06');
     $completed = queueVisit($staff->id, 3, '2026-09-06', 'Completed');
 
-    $this->actingAs($user)->get(route('dashboard', ['date' => '2026-09-05', 'visit_date' => '2026-09-06']))
+    $this->actingAs($user)->get(route('dashboard', ['date' => '2026-09-06']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('queue.total', 2)
             ->where('queue.items.0.id', $waiting->id)
@@ -135,13 +135,13 @@ test('walk-in visit filter defaults to Jakarta today and uses selected queue dat
 
     $this->actingAs($frontOffice)->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('visitDate', '2026-09-06')
+            ->where('activeDate', '2026-09-06')
             ->has('latestVisits', 1)
             ->where('latestVisits.0.id', $today->id));
 
-    $this->get(route('dashboard', ['visit_date' => '2026-09-05']))
+    $this->get(route('dashboard', ['date' => '2026-09-05']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('visitDate', '2026-09-05')
+            ->where('activeDate', '2026-09-05')
             ->has('latestVisits', 1));
 });
 

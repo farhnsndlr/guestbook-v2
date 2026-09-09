@@ -13,8 +13,12 @@ class AppointmentService
      * Get paginated appointments with optional filters and sorting.
      *
      * @param  array{
+     *     date?: string|null,
+     *     start_date?: string|null,
+     *     end_date?: string|null,
      *     search?: string|null,
      *     status?: string|null,
+     *     service_id?: string|null,
      *     staff_id?: string|null,
      *     visitor_id?: string|null,
      *     sort_by?: string|null,
@@ -25,12 +29,23 @@ class AppointmentService
     {
         $query = Appointment::query()->with(['visitor:id,name,phone', 'staff:id,name', 'service:id,code,name']);
 
+        if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
+            $query->whereDate('scheduled_at', '>=', $filters['start_date'])
+                ->whereDate('scheduled_at', '<=', $filters['end_date']);
+        } elseif (! empty($filters['date'])) {
+            $query->whereDate('scheduled_at', $filters['date']);
+        }
+
         if (! empty($filters['search'])) {
             $query->search($filters['search']);
         }
 
         if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['service_id'])) {
+            $query->where('service_id', $filters['service_id']);
         }
 
         if (! empty($filters['staff_id'])) {

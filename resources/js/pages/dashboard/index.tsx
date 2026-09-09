@@ -1,15 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
-    AlertTriangle,
     ArrowRight,
     CalendarDays,
-    CalendarIcon,
-    ChevronLeft,
-    ChevronRight,
     CheckCheck,
     CheckCircle,
-    CircleDot,
     Clock,
     ClipboardCheck,
     Clock3,
@@ -17,29 +12,37 @@ import {
     MessageSquare,
     Play,
     Plus,
-    Star,
-    UserRoundX,
     Users,
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { appointmentStatusConfig } from '@/lib/appointment-status';
-import { visitStatusConfig } from '@/lib/visit-status';
-import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import MeetingCalendar from '@/components/dashboard/meeting-calendar';
-import { Spinner } from '@/components/ui/spinner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import MeetingCalendar from '@/components/dashboard/meeting-calendar';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { approve as approveAppointment, reject as rejectAppointment, reschedule as rescheduleAppointment, show as showAppointment } from '@/routes/appointments';
-import { show as showVisit, verify as verifyVisit } from '@/routes/visits';
-import { index as appointmentsIndex } from '@/routes/appointments';
-import { index as feedbackIndex, show as showFeedback } from '@/routes/feedback';
-import { create as createVisit, index as visitsIndex } from '@/routes/visits';
-import type { Appointment, Auth, Feedback, FeedbackByTeam, Visit } from '@/types';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { cn } from '@/lib/utils';
+import { visitStatusConfig } from '@/lib/visit-status';
+import {
+    approve as approveAppointment,
+    reject as rejectAppointment,
+    reschedule as rescheduleAppointment,
+    show as showAppointment,
+} from '@/routes/appointments';
+import { index as appointmentsIndex } from '@/routes/appointments';
+import {
+    index as feedbackIndex,
+    show as showFeedback,
+} from '@/routes/feedback';
+import { show as showVisit, verify as verifyVisit } from '@/routes/visits';
+import { create as createVisit, index as visitsIndex } from '@/routes/visits';
+import type {
+    Appointment,
+    Auth,
+    Feedback,
+    Visit,
+} from '@/types';
 
 type Props = {
     summary: {
@@ -56,18 +59,12 @@ type Props = {
     latestAppointments: Appointment[];
     latestVisits: Visit[];
     latestFeedback: Feedback[];
-    feedbackByTeam?: FeedbackByTeam[] | null;
     can: {
         create_visit: boolean;
-    };
-    monitoringInsight?: {
-        attention_count: number;
-        filters: { start_date: string; end_date: string };
     };
     staff_profile_linked: boolean;
     layout_variant: 'admin' | 'staff' | 'front_office';
     activeDate: string;
-    visitDate: string;
     queue: {
         total: number;
         items: Array<{
@@ -95,13 +92,6 @@ type KpiCardProps = {
     value: number;
 };
 
-type OpStatusProps = {
-    accent: 'blue' | 'green' | 'red';
-    icon: React.ComponentType<{ className?: string }>;
-    label: string;
-    value: number;
-};
-
 const kpiCards: KpiCardProps[] = [
     { label: 'Kunjungan', value: 0, icon: Users, accent: 'blue' },
     { label: 'Janji Temu', value: 0, icon: CalendarDays, accent: 'blue' },
@@ -110,28 +100,12 @@ const kpiCards: KpiCardProps[] = [
     { label: 'Ditolak', value: 0, icon: XCircle, accent: 'red' },
 ];
 
-const opStatus: OpStatusProps[] = [
-    { label: 'Walk-in', value: 0, icon: Users, accent: 'blue' },
-    { label: 'Dilayani', value: 0, icon: CircleDot, accent: 'green' },
-    { label: 'Tidak Hadir', value: 0, icon: UserRoundX, accent: 'red' },
-];
-
 const accentConfig = {
     blue: { dot: 'bg-primary', icon: 'text-primary' },
     amber: { dot: 'bg-amber-500', icon: 'text-amber-500' },
     green: { dot: 'bg-green-500', icon: 'text-green-500' },
     red: { dot: 'bg-red-500', icon: 'text-red-500' },
 };
-
-function formatDateTime(
-    iso: string | null | undefined,
-    options: Intl.DateTimeFormatOptions,
-): string {
-    if (! iso) return '-';
-    const value = new Date(iso);
-    if (Number.isNaN(value.getTime())) return iso;
-    return value.toLocaleDateString('id-ID', options);
-}
 
 function formatFullDate(date: Date): string {
     return date.toLocaleDateString('id-ID', {
@@ -143,9 +117,16 @@ function formatFullDate(date: Date): string {
 }
 
 function formatShortDate(iso: string | null | undefined): string {
-    if (! iso) return '-';
+    if (!iso) {
+return '-';
+}
+
     const value = new Date(iso);
-    if (Number.isNaN(value.getTime())) return iso;
+
+    if (Number.isNaN(value.getTime())) {
+return iso;
+}
+
     return value.toLocaleDateString('id-ID', {
         day: 'numeric',
         month: 'short',
@@ -158,36 +139,25 @@ function KpiCard({ accent, icon: Icon, label, value }: KpiCardProps) {
     const colors = accentConfig[accent];
 
     return (
-        <div className="rounded-xl border border-border bg-card p-3 neo-raised transition-[box-shadow,transform] duration-150 ease-out hover:shadow-neo-subtle">
+        <div className="neo-raised hover:shadow-neo-subtle rounded-xl border border-border bg-card p-3 transition-[box-shadow,transform] duration-150 ease-out">
             <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
-                    <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">{value}</p>
+                    <p className="truncate text-xs font-medium text-muted-foreground">
+                        {label}
+                    </p>
+                    <p className="mt-0.5 text-xl font-semibold text-foreground tabular-nums">
+                        {value}
+                    </p>
                 </div>
-                <div className={cn(
-                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card neo-sunken',
-                    colors.icon,
-                )}>
+                <div
+                    className={cn(
+                        'neo-sunken flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card',
+                        colors.icon,
+                    )}
+                >
                     <Icon className="h-5 w-5" />
                 </div>
             </div>
-        </div>
-    );
-}
-
-function OpStatusItem({ accent, icon: Icon, label, value }: OpStatusProps) {
-    const colors = accentConfig[accent];
-
-    return (
-        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2.5 neo-sunken transition-[background-color,border-color] duration-150">
-            <span className="flex min-w-0 items-center gap-2">
-                <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', colors.dot)} />
-                <span className="truncate text-xs text-muted-foreground">{label}</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-                <span className="text-sm font-semibold tabular-nums text-foreground">{value}</span>
-                <Icon className={cn('h-3.5 w-3.5', colors.icon)} />
-            </span>
         </div>
     );
 }
@@ -203,10 +173,12 @@ function StatusDot({ variant }: { variant: string }) {
     };
 
     return (
-        <span className={cn(
-            'mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full',
-            dotColors[variant] ?? 'bg-gray-400',
-        )} />
+        <span
+            className={cn(
+                'mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full',
+                dotColors[variant] ?? 'bg-gray-400',
+            )}
+        />
     );
 }
 
@@ -250,7 +222,7 @@ function SectionCard({
     return (
         <section
             className={cn(
-                'rounded-xl border border-border bg-card p-4 neo-raised',
+                'neo-raised rounded-xl border border-border bg-card p-4',
                 className,
             )}
         >
@@ -260,7 +232,7 @@ function SectionCard({
                     {title}
                     {unreadCount && unreadCount > 0 ? (
                         <span
-                            className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold tabular-nums text-white"
+                            className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
                             aria-label={`${unreadCount} notifikasi belum dibaca`}
                         >
                             {unreadCount}
@@ -274,9 +246,15 @@ function SectionCard({
     );
 }
 
-function EmptyState({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
+function EmptyState({
+    icon: Icon,
+    title,
+}: {
+    icon: React.ComponentType<{ className?: string }>;
+    title: string;
+}) {
     return (
-        <div className="flex min-h-24 flex-col items-center justify-center rounded-xl border border-border bg-card py-6 text-center neo-sunken">
+        <div className="neo-sunken flex min-h-24 flex-col items-center justify-center rounded-xl border border-border bg-card py-6 text-center">
             <Icon className="mb-1.5 h-4 w-4 text-muted-foreground/40" />
             <p className="text-xs text-muted-foreground">{title}</p>
         </div>
@@ -291,60 +269,98 @@ const quickBtnSoftRed = `${quickBtnBase} border border-red-100 bg-red-50 text-re
 
 function AppointmentCard({ apt }: { apt: Appointment }) {
     const [processing, setProcessing] = useState<string | null>(null);
-    const [confirmOpen, setConfirmOpen] = useState<'approve' | 'reject' | 'complete' | null>(null);
+    const [confirmOpen, setConfirmOpen] = useState<
+        'approve' | 'reject' | 'complete' | null
+    >(null);
     const [rescheduleOpen, setRescheduleOpen] = useState(false);
-    const [scheduledAt, setScheduledAt] = useState(() => apt.scheduled_at.slice(0, 16));
+    const [scheduledAt, setScheduledAt] = useState(() =>
+        apt.scheduled_at.slice(0, 16),
+    );
 
     const runAction = (action: 'approve' | 'reject' | 'start' | 'complete') => {
         if (processing) {
             return;
         }
+
         setProcessing(action);
         setConfirmOpen(null);
 
         if (action === 'start') {
-            router.post(`/appointments/${apt.id}/start`, {}, {
-                preserveScroll: true,
-                onSuccess: () => toast.success('Pertemuan janji temu telah dimulai.'),
-                onError: () => toast.error('Gagal memulai pertemuan janji temu.'),
-                onFinish: () => setProcessing(null),
-            });
+            router.post(
+                `/appointments/${apt.id}/start`,
+                {},
+                {
+                    preserveScroll: true,
+                    onSuccess: () =>
+                        toast.success('Pertemuan janji temu telah dimulai.'),
+                    onError: () =>
+                        toast.error('Gagal memulai pertemuan janji temu.'),
+                    onFinish: () => setProcessing(null),
+                },
+            );
+
             return;
         }
 
         if (action === 'complete') {
-            router.post(`/appointments/${apt.id}/complete`, {}, {
-                preserveScroll: true,
-                onSuccess: () => toast.success('Pertemuan janji temu telah selesai. Feedback telah diaktifkan untuk pengunjung.'),
-                onError: () => toast.error('Gagal menyelesaikan pertemuan janji temu.'),
-                onFinish: () => setProcessing(null),
-            });
+            router.post(
+                `/appointments/${apt.id}/complete`,
+                {},
+                {
+                    preserveScroll: true,
+                    onSuccess: () =>
+                        toast.success(
+                            'Pertemuan janji temu telah selesai. Feedback telah diaktifkan untuk pengunjung.',
+                        ),
+                    onError: () =>
+                        toast.error(
+                            'Gagal menyelesaikan pertemuan janji temu.',
+                        ),
+                    onFinish: () => setProcessing(null),
+                },
+            );
+
             return;
         }
 
-        const post = action === 'approve' ? approveAppointment : rejectAppointment;
-        router.post(post({ appointment: apt.id }).url, action === 'reject' ? { reason: 'Ditolak dari dashboard.' } : {}, {
-            preserveScroll: true,
-            onSuccess: () => toast.success(action === 'approve' ? 'Janji temu disetujui.' : 'Janji temu ditolak.'),
-            onError: () => toast.error('Gagal memproses janji temu.'),
-            onFinish: () => setProcessing(null),
-        });
+        const post =
+            action === 'approve' ? approveAppointment : rejectAppointment;
+        router.post(
+            post({ appointment: apt.id }).url,
+            action === 'reject' ? { reason: 'Ditolak dari dashboard.' } : {},
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    toast.success(
+                        action === 'approve'
+                            ? 'Janji temu disetujui.'
+                            : 'Janji temu ditolak.',
+                    ),
+                onError: () => toast.error('Gagal memproses janji temu.'),
+                onFinish: () => setProcessing(null),
+            },
+        );
     };
 
     const runReschedule = () => {
         if (processing) {
             return;
         }
+
         setProcessing('reschedule');
-        router.post(rescheduleAppointment({ appointment: apt.id }).url, { scheduled_at: scheduledAt }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setRescheduleOpen(false);
-                toast.success('Janji temu dijadwal ulang.');
+        router.post(
+            rescheduleAppointment({ appointment: apt.id }).url,
+            { scheduled_at: scheduledAt },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setRescheduleOpen(false);
+                    toast.success('Janji temu dijadwal ulang.');
+                },
+                onError: () => toast.error('Gagal menjadwal ulang janji temu.'),
+                onFinish: () => setProcessing(null),
             },
-            onError: () => toast.error('Gagal menjadwal ulang janji temu.'),
-            onFinish: () => setProcessing(null),
-        });
+        );
     };
 
     const caps = apt.capabilities;
@@ -353,21 +369,30 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
     const isWaitingSchedule = isApproved && !caps?.can_start;
 
     return (
-        <div className="rounded-xl border border-border bg-card p-3 neo-raised">
+        <div className="neo-raised rounded-xl border border-border bg-card p-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-sm font-semibold text-foreground">{apt.visitor?.name ?? '-'}</p>
+                        <p className="truncate text-sm font-semibold text-foreground">
+                            {apt.visitor?.name ?? '-'}
+                        </p>
                         {apt.visitor?.institution_name && (
                             <span className="truncate rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                                 {apt.visitor.institution_name}
                             </span>
                         )}
                     </div>
-                    <p className="truncate text-xs text-muted-foreground mt-0.5">{apt.service?.name ?? '-'}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
-                        <Clock3 className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-                        <span>Jadwal: <strong className="font-semibold text-foreground">{formatShortDate(apt.scheduled_at)} WIB</strong></span>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {apt.service?.name ?? '-'}
+                    </p>
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Clock3 className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+                        <span>
+                            Jadwal:{' '}
+                            <strong className="font-semibold text-foreground">
+                                {formatShortDate(apt.scheduled_at)} WIB
+                            </strong>
+                        </span>
                     </div>
                 </div>
 
@@ -407,7 +432,10 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
                             type="button"
                             onClick={() => runAction('start')}
                             disabled={processing !== null}
-                            className={cn(quickBtnPrimary, 'bg-emerald-600 hover:bg-emerald-700')}
+                            className={cn(
+                                quickBtnPrimary,
+                                'bg-emerald-600 hover:bg-emerald-700',
+                            )}
                         >
                             <Play className="mr-1 h-3 w-3 fill-current" />
                             Mulai Pertemuan
@@ -419,7 +447,10 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
                             type="button"
                             onClick={() => setConfirmOpen('complete')}
                             disabled={processing !== null}
-                            className={cn(quickBtnPrimary, 'bg-emerald-600 hover:bg-emerald-700')}
+                            className={cn(
+                                quickBtnPrimary,
+                                'bg-emerald-600 hover:bg-emerald-700',
+                            )}
                         >
                             <CheckCircle className="mr-1 h-3 w-3" />
                             Selesaikan Pertemuan
@@ -457,7 +488,10 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
 
                 <Link
                     href={showAppointment({ appointment: apt.id }).url}
-                    className={cn(quickBtnNeutral, 'h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground')}
+                    className={cn(
+                        quickBtnNeutral,
+                        'h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground',
+                    )}
                 >
                     Detail
                 </Link>
@@ -468,7 +502,9 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
                 onOpenChange={(open) => !open && setConfirmOpen(null)}
                 title="Setujui Janji Temu?"
                 description={`Apakah Anda yakin ingin menyetujui janji temu dari ${apt.visitor?.name ?? 'pengunjung'}?\n\nLayanan: ${apt.service?.name ?? '-'}\nJadwal: ${formatShortDate(apt.scheduled_at)}`}
-                confirmText={processing === 'approve' ? 'Menyetujui...' : 'Setujui'}
+                confirmText={
+                    processing === 'approve' ? 'Menyetujui...' : 'Setujui'
+                }
                 loading={processing === 'approve'}
                 onConfirm={() => runAction('approve')}
             />
@@ -489,7 +525,11 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
                 onOpenChange={(open) => !open && setConfirmOpen(null)}
                 title="Akhiri Pertemuan?"
                 description="Apakah Anda yakin ingin mengakhiri pertemuan ini? Pengunjung akan menerima email untuk memberikan feedback setelah pertemuan selesai."
-                confirmText={processing === 'complete' ? 'Menyelesaikan...' : 'Ya, Akhiri Pertemuan'}
+                confirmText={
+                    processing === 'complete'
+                        ? 'Menyelesaikan...'
+                        : 'Ya, Akhiri Pertemuan'
+                }
                 loading={processing === 'complete'}
                 onConfirm={() => runAction('complete')}
             />
@@ -499,7 +539,9 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
                 onOpenChange={setRescheduleOpen}
                 title="Jadwalkan Ulang Janji Temu"
                 description={`Pilih jadwal baru untuk ${apt.visitor?.name ?? 'pengunjung'} (${apt.service?.name ?? '-'}).`}
-                confirmText={processing === 'reschedule' ? 'Menyimpan...' : 'Simpan'}
+                confirmText={
+                    processing === 'reschedule' ? 'Menyimpan...' : 'Simpan'
+                }
                 loading={processing === 'reschedule'}
                 onConfirm={runReschedule}
             >
@@ -526,26 +568,37 @@ function VisitCard({ visit }: { visit: Visit }) {
         if (processing) {
             return;
         }
+
         setProcessing(true);
         setConfirmOpen(false);
-        router.post(verifyVisit({ visit: visit.id }).url, {}, {
-            preserveScroll: true,
-            onSuccess: () => toast.success('Kunjungan diverifikasi.'),
-            onError: () => toast.error('Gagal memverifikasi kunjungan.'),
-            onFinish: () => setProcessing(false),
-        });
+        router.post(
+            verifyVisit({ visit: visit.id }).url,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => toast.success('Kunjungan diverifikasi.'),
+                onError: () => toast.error('Gagal memverifikasi kunjungan.'),
+                onFinish: () => setProcessing(false),
+            },
+        );
     };
 
     return (
         <div className="rounded-xl border border-border bg-card px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">{visit.visitor?.name ?? '-'}</p>
-                    <p className="truncate text-xs text-muted-foreground">{visit.service?.name ?? '-'}</p>
+                    <p className="truncate text-sm font-medium text-foreground">
+                        {visit.visitor?.name ?? '-'}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                        {visit.service?.name ?? '-'}
+                    </p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                     <VisitStatusBadge status={visit.visit_status} />
-                    <span className="text-xs text-muted-foreground/70">{formatShortDate(visit.arrived_at ?? visit.created_at)}</span>
+                    <span className="text-xs text-muted-foreground/70">
+                        {formatShortDate(visit.arrived_at ?? visit.created_at)}
+                    </span>
                 </div>
             </div>
             {caps?.can_verify ? (
@@ -576,15 +629,6 @@ function VisitCard({ visit }: { visit: Visit }) {
 
 const RECENT_ITEMS_PER_PAGE = 1;
 
-function jakartaToday(): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Jakarta',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date());
-}
-
 function formatVisitDate(date: string): string {
     return new Intl.DateTimeFormat('id-ID', {
         timeZone: 'Asia/Jakarta',
@@ -592,32 +636,6 @@ function formatVisitDate(date: string): string {
         month: 'long',
         year: 'numeric',
     }).format(new Date(`${date}T00:00:00+07:00`));
-}
-
-function shiftDate(date: string, days: number): string {
-    const value = new Date(`${date}T00:00:00Z`);
-    value.setUTCDate(value.getUTCDate() + days);
-
-    return value.toISOString().slice(0, 10);
-}
-
-function VisitDateNavigation({ value, loading, onChange }: { value: string; loading: boolean; onChange: (date: string) => void }) {
-    const isToday = value === jakartaToday();
-
-    return (
-        <div className="mb-3 rounded-xl border border-border bg-card p-2 neo-sunken">
-            <p className="mb-2 break-words text-center text-xs font-medium text-muted-foreground">{isToday ? 'Hari Ini · ' : ''}{formatVisitDate(value)}</p>
-            <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem_2.75rem] gap-1.5">
-                <button type="button" disabled={loading} onClick={() => onChange(shiftDate(value, -1))} aria-label="Hari sebelumnya" className="flex min-h-11 items-center justify-center rounded-lg bg-card text-primary neo-raised disabled:opacity-50"><ChevronLeft className="size-4" /></button>
-                <button type="button" disabled={loading || isToday} onClick={() => onChange(jakartaToday())} className="min-h-11 truncate rounded-lg bg-card px-2 text-xs font-semibold text-primary neo-raised disabled:opacity-50">Hari Ini</button>
-                <button type="button" disabled={loading} onClick={() => onChange(shiftDate(value, 1))} aria-label="Hari berikutnya" className="flex min-h-11 items-center justify-center rounded-lg bg-card text-primary neo-raised disabled:opacity-50"><ChevronRight className="size-4" /></button>
-                <label className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-card text-primary neo-raised" aria-label="Pilih tanggal">
-                    <CalendarIcon className="size-4" />
-                    <input type="date" value={value} disabled={loading} onChange={(event) => event.target.value && onChange(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
-                </label>
-            </div>
-        </div>
-    );
 }
 
 function DashboardCardPagination({
@@ -654,7 +672,7 @@ function DashboardCardPagination({
                 type="button"
                 onClick={() => onPageChange(currentPage - 1)}
                 disabled={currentPage === 1}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold text-muted-foreground transition-[color,box-shadow,opacity] duration-150 hover:text-primary hover:shadow-neo-subtle active:neo-recessed disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
+                className="hover:shadow-neo-subtle active:neo-recessed flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold text-muted-foreground transition-[color,box-shadow,opacity] duration-150 hover:text-primary disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
                 aria-label="Halaman sebelumnya"
             >
                 ‹
@@ -667,10 +685,10 @@ function DashboardCardPagination({
                     onClick={() => onPageChange(page)}
                     aria-current={page === currentPage ? 'page' : undefined}
                     className={cn(
-                        'flex h-7 min-w-7 items-center justify-center rounded-lg border px-1.5 text-xs font-semibold tabular-nums transition-[color,background-color,box-shadow] duration-150 active:neo-recessed',
+                        'active:neo-recessed flex h-7 min-w-7 items-center justify-center rounded-lg border px-1.5 text-xs font-semibold tabular-nums transition-[color,background-color,box-shadow] duration-150',
                         page === currentPage
-                            ? 'border-primary/20 bg-primary/10 text-primary neo-sunken'
-                            : 'border-border bg-card text-muted-foreground hover:text-primary hover:shadow-neo-subtle',
+                            ? 'neo-sunken border-primary/20 bg-primary/10 text-primary'
+                            : 'hover:shadow-neo-subtle border-border bg-card text-muted-foreground hover:text-primary',
                     )}
                 >
                     {page}
@@ -681,7 +699,7 @@ function DashboardCardPagination({
                 type="button"
                 onClick={() => onPageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold text-muted-foreground transition-[color,box-shadow,opacity] duration-150 hover:text-primary hover:shadow-neo-subtle active:neo-recessed disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
+                className="hover:shadow-neo-subtle active:neo-recessed flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-sm font-semibold text-muted-foreground transition-[color,box-shadow,opacity] duration-150 hover:text-primary disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
                 aria-label="Halaman berikutnya"
             >
                 ›
@@ -693,17 +711,11 @@ function DashboardCardPagination({
 function RecentDashboardCards({
     appointments,
     visits,
-    visitDate,
-    onVisitDateChange,
-    visitDateLoading,
-    stacked = false,
+    selectedDate,
 }: {
     appointments: Appointment[];
     visits: Visit[];
-    visitDate: string;
-    onVisitDateChange: (date: string) => void;
-    visitDateLoading: boolean;
-    stacked?: boolean;
+    selectedDate: string;
 }) {
     const [appointmentPage, setAppointmentPage] = useState(1);
     const [visitPage, setVisitPage] = useState(1);
@@ -731,10 +743,10 @@ function RecentDashboardCards({
     );
 
     return (
-        <div className={cn('grid min-w-0 gap-4', !stacked && 'lg:grid-cols-2')}>
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
             <SectionCard
-                className="flex h-64 min-w-0 flex-col"
-                title="Janji Temu Terbaru"
+                className="min-w-0"
+                title="Janji Temu"
                 action={
                     <Link
                         href={appointmentsIndex().url}
@@ -745,10 +757,14 @@ function RecentDashboardCards({
                     </Link>
                 }
             >
+                <p className="mb-3 text-xs font-medium text-muted-foreground">
+                    {formatVisitDate(selectedDate)}
+                </p>
                 {appointments.length === 0 ? (
-                    <div className="flex min-h-0 flex-1 flex-col justify-center">
-                        <EmptyState title="Belum Ada Janji Temu" icon={CalendarDays} />
-                    </div>
+                    <EmptyState
+                        title="Belum ada Janji Temu pada tanggal ini"
+                        icon={CalendarDays}
+                    />
                 ) : (
                     <div className="flex min-h-0 flex-1 flex-col">
                         <div className="space-y-2 overflow-hidden">
@@ -770,7 +786,7 @@ function RecentDashboardCards({
             </SectionCard>
 
             <SectionCard
-                className="flex min-h-64 min-w-0 flex-col"
+                className="min-w-0"
                 title="Kunjungan Langsung"
                 action={
                     <Link
@@ -782,12 +798,14 @@ function RecentDashboardCards({
                     </Link>
                 }
             >
-                <VisitDateNavigation value={visitDate} loading={visitDateLoading} onChange={onVisitDateChange} />
+                <p className="mb-3 text-xs font-medium text-muted-foreground">
+                    {formatVisitDate(selectedDate)}
+                </p>
                 {visits.length === 0 ? (
-                    <div className="flex min-h-0 flex-1 flex-col justify-center">
-                        <EmptyState title={`Tidak ada kunjungan langsung pada ${formatVisitDate(visitDate)}`} icon={ClipboardCheck} />
-                        {visitDate !== jakartaToday() ? <button type="button" onClick={() => onVisitDateChange(jakartaToday())} className="mt-2 min-h-11 text-xs font-semibold text-primary">Kembali ke Hari Ini</button> : null}
-                    </div>
+                    <EmptyState
+                        title="Belum ada Kunjungan Langsung pada tanggal ini"
+                        icon={ClipboardCheck}
+                    />
                 ) : (
                     <div className="flex min-h-0 flex-1 flex-col">
                         <div className="space-y-2 overflow-hidden">
@@ -813,43 +831,39 @@ export default function Dashboard({
     latestAppointments,
     latestVisits,
     latestFeedback,
-    feedbackByTeam,
     can,
-    monitoringInsight,
     staff_profile_linked,
     layout_variant,
     activeDate,
-    visitDate,
     queue,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
-    const [visitDateLoading, setVisitDateLoading] = useState(false);
 
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits },
         { ...kpiCards[1], value: summary.total_appointments },
         { ...kpiCards[3], value: summary.completed },
-        { label: 'Perlu Perhatian', value: monitoringInsight?.attention_count ?? 0, icon: AlertTriangle, accent: 'amber' as const },
-    ];
-
-    const opMetrics = [
-        { ...opStatus[0], value: summary.walk_in ?? summary.walk_in_today },
-        { ...opStatus[1], value: summary.in_service },
-        { ...opStatus[2], value: summary.no_show },
+        { ...kpiCards[2], value: summary.waiting },
     ];
 
     const today = formatFullDate(new Date(`${activeDate}T00:00:00`));
     const changeActiveDate = (date: string) => {
-        router.get('/dashboard', { date, visit_date: visitDate }, { preserveScroll: true, preserveState: true, only: ['summary', 'latestAppointments', 'latestFeedback', 'monitoringInsight', 'activeDate', 'queue'] });
-    };
-    const changeVisitDate = (date: string) => {
-        setVisitDateLoading(true);
-        router.get('/dashboard', { date: activeDate, visit_date: date }, {
-            preserveScroll: true,
-            preserveState: true,
-            only: ['latestVisits', 'visitDate', 'queue'],
-            onFinish: () => setVisitDateLoading(false),
-        });
+        router.get(
+            '/dashboard',
+            { date },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: [
+                    'summary',
+                    'latestAppointments',
+                    'latestVisits',
+                    'latestFeedback',
+                    'activeDate',
+                    'queue',
+                ],
+            },
+        );
     };
 
     return (
@@ -858,19 +872,21 @@ export default function Dashboard({
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                             <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                                 Selamat Datang, {auth.user.name}
                             </h1>
-                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">{today}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                {today}
+                            </p>
                         </div>
 
                         {can.create_visit ? (
                             <Link
                                 href={createVisit().url}
-                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed sm:text-sm hover:bg-primary/90"
+                                className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:text-sm"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Kunjungan
@@ -880,96 +896,203 @@ export default function Dashboard({
                 </section>
 
                 {!staff_profile_linked ? (
-                    <section className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-12 text-center neo-sunken sm:px-6 sm:py-16">
-                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-amber-500 neo-raised">
+                    <section className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-12 text-center sm:px-6 sm:py-16">
+                        <div className="neo-raised mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-amber-500">
                             <AlertCircle className="h-6 w-6" />
                         </div>
-                        <h3 className="text-sm font-semibold text-foreground">Profil Pegawai Belum Terhubung</h3>
+                        <h3 className="text-sm font-semibold text-foreground">
+                            Profil Pegawai Belum Terhubung
+                        </h3>
                         <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                            Akun Anda belum terhubung dengan data pegawai. Hubungi administrator untuk menghubungkan akun Anda dengan profil pegawai.
+                            Akun Anda belum terhubung dengan data pegawai.
+                            Hubungi administrator untuk menghubungkan akun Anda
+                            dengan profil pegawai.
                         </p>
                     </section>
                 ) : (
-                <>
-                {/* Ringkasan hari ini */}
-                <section className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-                    {primaryMetrics.map((metric) => (
-                        <KpiCard key={metric.label} {...metric} />
-                    ))}
-                </section>
-
-                <section className="min-w-0 rounded-xl border border-border bg-card p-3 neo-raised sm:p-4">
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                        <h2 className="text-sm font-semibold text-foreground">Antrean Kunjungan Langsung</h2>
-                        <span className="shrink-0 text-xs font-medium text-muted-foreground">{queue.total} Antrean</span>
-                    </div>
-                    {queue.items.length === 0 ? (
-                        <div className="rounded-xl p-4 text-center neo-sunken">
-                            <p className="text-sm font-semibold">{layout_variant === 'staff' ? 'Belum Ada Antrean untuk Anda' : 'Belum Ada Antrean'}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">Belum terdapat kunjungan langsung pada tanggal ini.</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-2">
-                            {queue.items.map((item) => {
-                                const status = visitStatusConfig(item.status);
-                                const isInService = item.status === 'In Service';
-                                const isCompleted = item.status === 'Completed';
-                                const StatusIcon = isCompleted ? CheckCircle : isInService ? Play : Clock;
-
-                                return (
-                                    <article key={item.id} className={cn(
-                                        'min-w-0 rounded-xl border p-3 transition-colors',
-                                        isInService && 'border-blue-400 bg-blue-50/60 ring-1 ring-blue-200 dark:bg-blue-950/20',
-                                        isCompleted && 'border-border bg-muted/30 opacity-75',
-                                        !isInService && !isCompleted && 'border-border bg-card',
-                                    )}>
-                                        <div className="flex flex-wrap items-start justify-between gap-2">
-                                            <span className={cn('rounded-lg px-2.5 py-1 text-lg font-bold tabular-nums', isCompleted ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary')}>{item.queue_code}</span>
-                                            <span className={cn('inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold', status.textColor)}>
-                                                <StatusIcon className="size-3.5" aria-hidden="true" />
-                                                {status.label}
-                                            </span>
-                                        </div>
-                                        <p className="mt-2 break-words text-sm font-semibold text-foreground">{item.visitor_name}</p>
-                                        <p className="mt-0.5 break-words text-xs text-muted-foreground">{item.service_name}</p>
-                                        {item.staff_name ? <p className="mt-0.5 break-words text-xs text-muted-foreground">Penanggung Jawab: {item.staff_name}</p> : null}
-                                        {item.priority && item.status === 'Waiting' ? <p className="mt-1 text-xs font-medium text-amber-700">Prioritas Janji Temu</p> : null}
-                                        <Link href={showVisit({ visit: item.id }).url} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary neo-raised active:neo-recessed sm:w-auto">
-                                            <Eye className="size-4" aria-hidden="true" />
-                                            Lihat Detail
-                                        </Link>
-                                    </article>
-                                );
-                            })}
-                        </div>
-                    )}
-                </section>
-
-                {layout_variant === 'admin' ? (
-                    <section className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(17rem,2fr)]">
-                        <div className="min-w-0">
-                            <MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} />
-                        </div>
-                        <aside className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-3 neo-raised sm:p-4">
-                            <div className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-600" /><h2 className="text-sm font-semibold">Perlu Perhatian</h2></div>
-                            {monitoringInsight ? (
-                                <div className="rounded-xl border border-border bg-card p-3 neo-sunken">
-                                    <p className="text-xs font-semibold">Monitoring Layanan</p>
-                                    <p className="mt-1 text-sm text-muted-foreground">{monitoringInsight.attention_count > 0 ? `${monitoringInsight.attention_count} layanan memerlukan evaluasi` : 'Semua layanan berada dalam kondisi terkendali.'}</p>
-                                    <Link href={`/monitoring-layanan?start_date=${monitoringInsight.filters.start_date}&end_date=${monitoringInsight.filters.end_date}`} className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-primary">Lihat Monitoring <ArrowRight className="h-3.5 w-3.5" /></Link>
-                                </div>
-                            ) : null}
-                            <div><p className="mb-2 text-xs font-semibold">Status Operasional</p><div className="space-y-2">{opMetrics.map((metric) => <OpStatusItem key={metric.label} {...metric} />)}</div><p className="mt-2 text-[11px] text-muted-foreground">Menunggu {summary.waiting} • Ditolak {summary.rejected}</p></div>
-                        </aside>
-                    </section>
-                ) : (
                     <>
-                        <section className="rounded-xl border border-border bg-card p-3 neo-sunken"><div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">{opMetrics.map((metric) => <OpStatusItem key={metric.label} {...metric} />)}</div></section>
-                        {layout_variant === 'staff' ? <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2"><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} visitDate={visitDate} onVisitDateChange={changeVisitDate} visitDateLoading={visitDateLoading} stacked /></div> : <><MeetingCalendar activeDate={activeDate} onDateChange={changeActiveDate} /><RecentDashboardCards appointments={latestAppointments} visits={latestVisits} visitDate={visitDate} onVisitDateChange={changeVisitDate} visitDateLoading={visitDateLoading} /></>}
-                        {layout_variant !== 'front_office' && <SectionCard title="Feedback Terbaru" action={<Link href={feedbackIndex().url} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">Lihat<ArrowRight className="h-3 w-3" /></Link>}>{latestFeedback.length === 0 ? <EmptyState title="Belum Ada Feedback" icon={MessageSquare} /> : <div className="space-y-2">{latestFeedback.map((feedback) => <Link key={feedback.id} href={showFeedback({ feedback: feedback.id }).url} className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{feedback.visit?.visitor?.name ?? '-'}</p><p className="line-clamp-1 text-xs text-muted-foreground">{feedback.comment || 'Tanpa komentar'}</p></div><span className="text-xs text-muted-foreground">{feedback.rating}/5</span></Link>)}</div>}</SectionCard>}
+                        {/* Ringkasan hari ini */}
+                        <section className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+                            {primaryMetrics.map((metric) => (
+                                <KpiCard key={metric.label} {...metric} />
+                            ))}
+                        </section>
+
+                        <section className="neo-raised min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
+                            <div className="mb-2 flex items-center justify-between gap-3">
+                                <h2 className="text-sm font-semibold text-foreground">
+                                    Antrean Kunjungan Langsung
+                                </h2>
+                                <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                                    {queue.total} Antrean
+                                </span>
+                            </div>
+                            {queue.items.length === 0 ? (
+                                <div className="neo-sunken rounded-xl p-4 text-center">
+                                    <p className="text-sm font-semibold">
+                                        {layout_variant === 'staff'
+                                            ? 'Belum Ada Antrean untuk Anda'
+                                            : 'Belum Ada Antrean'}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        Belum terdapat kunjungan langsung pada
+                                        tanggal ini.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    {queue.items.map((item) => {
+                                        const status = visitStatusConfig(
+                                            item.status,
+                                        );
+                                        const isInService =
+                                            item.status === 'In Service';
+                                        const isCompleted =
+                                            item.status === 'Completed';
+                                        const StatusIcon = isCompleted
+                                            ? CheckCircle
+                                            : isInService
+                                              ? Play
+                                              : Clock;
+
+                                        return (
+                                            <article
+                                                key={item.id}
+                                                className={cn(
+                                                    'min-w-0 rounded-xl border p-3 transition-colors',
+                                                    isInService &&
+                                                        'border-blue-400 bg-blue-50/60 ring-1 ring-blue-200 dark:bg-blue-950/20',
+                                                    isCompleted &&
+                                                        'border-border bg-muted/30 opacity-75',
+                                                    !isInService &&
+                                                        !isCompleted &&
+                                                        'border-border bg-card',
+                                                )}
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <span
+                                                        className={cn(
+                                                            'rounded-lg px-2.5 py-1 text-lg font-bold tabular-nums',
+                                                            isCompleted
+                                                                ? 'bg-muted text-muted-foreground'
+                                                                : 'bg-primary/10 text-primary',
+                                                        )}
+                                                    >
+                                                        {item.queue_code}
+                                                    </span>
+                                                    <span
+                                                        className={cn(
+                                                            'inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
+                                                            status.textColor,
+                                                        )}
+                                                    >
+                                                        <StatusIcon
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                        {status.label}
+                                                    </span>
+                                                </div>
+                                                <p className="mt-2 text-sm font-semibold break-words text-foreground">
+                                                    {item.visitor_name}
+                                                </p>
+                                                <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                                                    {item.service_name}
+                                                </p>
+                                                {item.staff_name ? (
+                                                    <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                                                        Penanggung Jawab:{' '}
+                                                        {item.staff_name}
+                                                    </p>
+                                                ) : null}
+                                                {item.priority &&
+                                                item.status === 'Waiting' ? (
+                                                    <p className="mt-1 text-xs font-medium text-amber-700">
+                                                        Prioritas Janji Temu
+                                                    </p>
+                                                ) : null}
+                                                <Link
+                                                    href={
+                                                        showVisit({
+                                                            visit: item.id,
+                                                        }).url
+                                                    }
+                                                    className="neo-raised active:neo-recessed mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary sm:w-auto"
+                                                >
+                                                    <Eye
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                    Lihat Detail
+                                                </Link>
+                                            </article>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </section>
+
+                        <MeetingCalendar
+                            activeDate={activeDate}
+                            onDateChange={changeActiveDate}
+                        />
+
+                        <RecentDashboardCards
+                            appointments={latestAppointments}
+                            visits={latestVisits}
+                            selectedDate={activeDate}
+                        />
+
+                        {layout_variant === 'staff' ? (
+                            <SectionCard
+                                title="Feedback Terbaru"
+                                action={
+                                    <Link
+                                        href={feedbackIndex().url}
+                                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                                    >
+                                        Lihat
+                                        <ArrowRight className="size-3" />
+                                    </Link>
+                                }
+                            >
+                                {latestFeedback.length === 0 ? (
+                                    <EmptyState
+                                        title="Belum Ada Feedback"
+                                        icon={MessageSquare}
+                                    />
+                                ) : (
+                                    <div className="space-y-2">
+                                        {latestFeedback.map((feedback) => (
+                                            <Link
+                                                key={feedback.id}
+                                                href={
+                                                    showFeedback({
+                                                        feedback: feedback.id,
+                                                    }).url
+                                                }
+                                                className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"
+                                            >
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate text-sm font-medium">
+                                                        {feedback.visit?.visitor
+                                                            ?.name ?? '-'}
+                                                    </p>
+                                                    <p className="line-clamp-1 text-xs text-muted-foreground">
+                                                        {feedback.comment ||
+                                                            'Tanpa komentar'}
+                                                    </p>
+                                                </div>
+                                                <span className="text-xs text-muted-foreground">
+                                                    {feedback.rating}/5
+                                                </span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+                            </SectionCard>
+                        ) : null}
                     </>
-                )}
-                </>
                 )}
             </div>
         </AdminDashboardLayout>

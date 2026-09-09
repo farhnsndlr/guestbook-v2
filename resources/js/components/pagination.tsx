@@ -16,7 +16,10 @@ export function Pagination({
     total,
     className = '',
 }: PaginationProps) {
-    if (links.length <= 3 && (total === undefined || total <= (links.length - 2))) {
+    if (
+        links.length <= 3 &&
+        (total === undefined || total <= links.length - 2)
+    ) {
         return null;
     }
 
@@ -55,7 +58,7 @@ export function Pagination({
                         return (
                             <span
                                 key={index}
-                                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-border bg-card px-2 text-xs text-muted-foreground/40 neo-sunken sm:min-h-0 sm:min-w-[2rem] sm:px-3 sm:py-1.5"
+                                className="neo-sunken inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-border bg-card px-2 text-xs text-muted-foreground/40 sm:min-h-0 sm:min-w-[2rem] sm:px-3 sm:py-1.5"
                                 dangerouslySetInnerHTML={{ __html: cleanLabel }}
                             />
                         );
@@ -69,8 +72,8 @@ export function Pagination({
                             preserveState
                             className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg px-2 text-xs font-medium transition-all sm:min-h-0 sm:min-w-[2rem] sm:px-3 sm:py-1.5 ${
                                 link.active
-                                    ? 'bg-primary text-primary-foreground neo-raised'
-                                    : 'border border-border bg-card text-muted-foreground hover:text-primary hover:shadow-neo-subtle active:neo-recessed'
+                                    ? 'neo-raised bg-primary text-primary-foreground'
+                                    : 'hover:shadow-neo-subtle active:neo-recessed border border-border bg-card text-muted-foreground hover:text-primary'
                             }`}
                             dangerouslySetInnerHTML={{ __html: cleanLabel }}
                         />

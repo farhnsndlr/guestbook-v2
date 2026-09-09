@@ -37,12 +37,12 @@ export default function ServiceCreate() {
 
             <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex items-center gap-3.5">
                         <Link
                             href="/services"
                             aria-label="Kembali ke Manajemen Layanan"
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                            className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
@@ -51,14 +51,19 @@ export default function ServiceCreate() {
                                 Tambah Layanan Baru
                             </h1>
                             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                Tambahkan data master jenis layanan publik Direktorat Sumber Daya.
+                                Tambahkan data master jenis layanan publik
+                                Direktorat Sumber Daya.
                             </p>
                         </div>
                     </div>
                 </section>
 
-                <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                <form
+                    onSubmit={handleSubmit}
+                    className="flex flex-col gap-5"
+                    noValidate
+                >
+                    <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <Layers className="h-4 w-4 text-primary" />
                             Informasi Layanan
@@ -69,9 +74,10 @@ export default function ServiceCreate() {
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="code"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Kode Layanan <span className="text-destructive">*</span>
+                                    Kode Layanan{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="code"
@@ -79,14 +85,18 @@ export default function ServiceCreate() {
                                     placeholder="Contoh: BEASISWA, UJI-KOMPETENSI, PAK"
                                     value={data.code}
                                     onChange={(e) =>
-                                        setData('code', e.target.value.toUpperCase())
+                                        setData(
+                                            'code',
+                                            e.target.value.toUpperCase(),
+                                        )
                                     }
                                     required
                                     className="font-mono uppercase"
                                     aria-invalid={Boolean(errors.code)}
                                 />
                                 <p className="text-[11px] text-muted-foreground">
-                                    Gunakan format huruf kapital singkat dan unik sebagai identifikasi sistem.
+                                    Gunakan format huruf kapital singkat dan
+                                    unik sebagai identifikasi sistem.
                                 </p>
                                 <InputError message={errors.code} />
                             </div>
@@ -95,16 +105,19 @@ export default function ServiceCreate() {
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="name"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Nama Layanan <span className="text-destructive">*</span>
+                                    Nama Layanan{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="name"
                                     type="text"
                                     placeholder="Contoh: Layanan Beasiswa"
                                     value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('name', e.target.value)
+                                    }
                                     required
                                     aria-invalid={Boolean(errors.name)}
                                 />
@@ -115,9 +128,12 @@ export default function ServiceCreate() {
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="description"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Deskripsi Layanan <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                    Deskripsi Layanan{' '}
+                                    <span className="text-xs font-normal text-muted-foreground/70">
+                                        (Opsional)
+                                    </span>
                                 </Label>
                                 <Textarea
                                     id="description"
@@ -137,27 +153,32 @@ export default function ServiceCreate() {
                             <div className="pt-2">
                                 <label
                                     htmlFor="is_active"
-                                    className={`flex items-start gap-3 rounded-xl border p-4 transition-colors cursor-pointer ${
+                                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
                                         data.is_active
-                                            ? 'border-primary/40 bg-primary/5 neo-sunken'
-                                            : 'border-border bg-card neo-raised'
+                                            ? 'neo-sunken border-primary/40 bg-primary/5'
+                                            : 'neo-raised border-border bg-card'
                                     }`}
                                 >
                                     <Checkbox
                                         id="is_active"
                                         checked={data.is_active}
                                         onCheckedChange={(checked) =>
-                                            setData('is_active', Boolean(checked))
+                                            setData(
+                                                'is_active',
+                                                Boolean(checked),
+                                            )
                                         }
                                         className="mt-0.5"
                                     />
                                     <div className="space-y-0.5 leading-none">
-                                        <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                                        <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                                             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                                             Status Layanan Aktif
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            Layanan aktif dapat dipilih oleh pengunjung pada form Janji Temu dan Kunjungan Langsung.
+                                            Layanan aktif dapat dipilih oleh
+                                            pengunjung pada form Janji Temu dan
+                                            Kunjungan Langsung.
                                         </p>
                                     </div>
                                 </label>
@@ -170,16 +191,18 @@ export default function ServiceCreate() {
                                 type="button"
                                 variant="outline"
                                 asChild
-                                className="h-11 rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-foreground"
+                                className="neo-raised active:neo-recessed h-11 rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
                             >
                                 <Link href="/services">Batal</Link>
                             </Button>
                             <Button
                                 type="submit"
                                 disabled={processing}
-                                className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90"
+                                className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                             >
-                                {processing && <Spinner className="mr-2 h-4 w-4" />}
+                                {processing && (
+                                    <Spinner className="mr-2 h-4 w-4" />
+                                )}
                                 Simpan Layanan
                             </Button>
                         </div>

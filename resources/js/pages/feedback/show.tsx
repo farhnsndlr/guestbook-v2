@@ -1,5 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, MessageSquare, MoreVertical, Star, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    MessageSquare,
+    MoreVertical,
+    Star,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
@@ -11,21 +17,48 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import type { Feedback } from '@/types';
 import { cn } from '@/lib/utils';
+import type { Feedback } from '@/types';
 
-type Props = { feedback: Feedback; can: { delete: boolean }; layout_variant: 'admin' | 'staff' };
+type Props = {
+    feedback: Feedback;
+    can: { delete: boolean };
+    layout_variant: 'admin' | 'staff';
+};
 
-function InfoItem({ label, value, primary = false }: { label: string; value: string | React.ReactNode; primary?: boolean }) {
+function InfoItem({
+    label,
+    value,
+    primary = false,
+}: {
+    label: string;
+    value: string | React.ReactNode;
+    primary?: boolean;
+}) {
     return (
         <div className="min-w-0 space-y-1">
-            <span className="text-xs font-medium text-muted-foreground">{label}</span>
-            <p className={cn('break-words text-foreground', primary ? 'text-base font-semibold' : 'text-sm')}>{value || '—'}</p>
+            <span className="text-xs font-medium text-muted-foreground">
+                {label}
+            </span>
+            <p
+                className={cn(
+                    'break-words text-foreground',
+                    primary ? 'text-base font-semibold' : 'text-sm',
+                )}
+            >
+                {value || '—'}
+            </p>
         </div>
     );
 }
 
-function SectionTitle({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
+function SectionTitle({
+    icon: Icon,
+    children,
+}: {
+    icon: React.ComponentType<{ className?: string }>;
+    children: React.ReactNode;
+}) {
     return (
         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
             <Icon className="h-4 w-4 text-primary" />
@@ -35,11 +68,23 @@ function SectionTitle({ icon: Icon, children }: { icon: React.ComponentType<{ cl
 }
 
 function formatDate(iso: string | null | undefined): string {
-    if (!iso) return '—';
+    if (!iso) {
+return '—';
+}
+
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return '—';
+
+    if (isNaN(d.getTime())) {
+return '—';
+}
+
     return (
-        d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+        d.toLocaleDateString('id-ID', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        }) +
         ' · ' +
         d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) +
         ' WIB'
@@ -54,7 +99,10 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
         setIsDeleting(true);
         router.delete(`/feedback/${feedback.id}`, {
             onSuccess: () => toast.success('Feedback dihapus.'),
-            onError: () => { toast.error('Gagal menghapus feedback.'); setIsDeleting(false); },
+            onError: () => {
+                toast.error('Gagal menghapus feedback.');
+                setIsDeleting(false);
+            },
         });
     };
 
@@ -62,26 +110,36 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
-            <Head title={`Feedback - ${feedback.visit?.visitor?.name ?? 'Detail'}`} />
+            <Head
+                title={`Feedback - ${feedback.visit?.visitor?.name ?? 'Detail'}`}
+            />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-wrap items-center gap-3">
                         <Link
                             href="/feedback"
                             aria-label="Kembali ke Feedback"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
+                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Feedback</p>
+                            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                Feedback
+                            </p>
                             <h1 className="truncate text-lg font-semibold text-foreground">
-                                {feedback.visit?.visitor?.name ?? 'Detail Masukan'}
+                                {feedback.visit?.visitor?.name ??
+                                    'Detail Masukan'}
                             </h1>
                             <p className="truncate text-xs text-muted-foreground">
-                                {[feedback.visit?.visitor?.institution_name, feedback.visit?.service?.name].filter(Boolean).join(' · ') || '—'}
+                                {[
+                                    feedback.visit?.visitor?.institution_name,
+                                    feedback.visit?.service?.name,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ') || '—'}
                             </p>
                         </div>
                         {can.delete && (
@@ -97,9 +155,14 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
                                             <MoreVertical className="h-4 w-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="bg-card border-border neo-raised">
+                                    <DropdownMenuContent
+                                        align="end"
+                                        className="neo-raised border-border bg-card"
+                                    >
                                         <DropdownMenuItem
-                                            onClick={() => setDeleteModalOpen(true)}
+                                            onClick={() =>
+                                                setDeleteModalOpen(true)
+                                            }
                                             className="flex cursor-pointer items-center gap-2 text-sm text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
                                         >
                                             <Trash2 className="h-4 w-4" />
@@ -115,21 +178,35 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
                 {/* Summary columns */}
                 <div className="grid gap-4 lg:grid-cols-2">
                     {/* Informasi Pengunjung */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
-                        <SectionTitle icon={MessageSquare}>Informasi Pengunjung</SectionTitle>
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                        <SectionTitle icon={MessageSquare}>
+                            Informasi Pengunjung
+                        </SectionTitle>
                         {feedback.visit?.visitor ? (
                             <div className="grid gap-4 sm:grid-cols-1">
                                 <InfoItem
                                     label="Nama"
                                     primary
                                     value={
-                                        <Link href={`/visitors/${feedback.visit.visitor.id}`} className="text-primary hover:underline">
+                                        <Link
+                                            href={`/visitors/${feedback.visit.visitor.id}`}
+                                            className="text-primary hover:underline"
+                                        >
                                             {feedback.visit.visitor.name}
                                         </Link>
                                     }
                                 />
-                                <InfoItem label="Instansi" value={feedback.visit.visitor.institution_name || '—'} />
-                                <InfoItem label="Nomor Telepon" value={feedback.visit.visitor.phone || '—'} />
+                                <InfoItem
+                                    label="Instansi"
+                                    value={
+                                        feedback.visit.visitor
+                                            .institution_name || '—'
+                                    }
+                                />
+                                <InfoItem
+                                    label="Nomor Telepon"
+                                    value={feedback.visit.visitor.phone || '—'}
+                                />
                             </div>
                         ) : (
                             <p className="text-sm text-muted-foreground">—</p>
@@ -137,52 +214,82 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
                     </section>
 
                     {/* Feedback */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <SectionTitle icon={Star}>Feedback</SectionTitle>
                         <div className="grid gap-4 sm:grid-cols-1">
                             <div className="space-y-1">
-                                <span className="text-xs font-medium text-muted-foreground">Rating</span>
+                                <span className="text-xs font-medium text-muted-foreground">
+                                    Rating
+                                </span>
                                 <div className="flex items-center gap-2">
-                                    <span className="flex gap-0.5" aria-hidden="true">
+                                    <span
+                                        className="flex gap-0.5"
+                                        aria-hidden="true"
+                                    >
                                         {Array.from({ length: 5 }, (_, i) => (
                                             <Star
                                                 key={i}
                                                 className={cn(
                                                     'h-5 w-5',
-                                                    i < feedback.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/25',
+                                                    i < feedback.rating
+                                                        ? 'fill-amber-400 text-amber-400'
+                                                        : 'text-muted-foreground/25',
                                                 )}
                                             />
                                         ))}
                                     </span>
-                                    <span className="text-sm font-medium text-foreground" aria-label={`Rating ${feedback.rating} dari 5`}>
+                                    <span
+                                        className="text-sm font-medium text-foreground"
+                                        aria-label={`Rating ${feedback.rating} dari 5`}
+                                    >
                                         {feedback.rating} dari 5
                                     </span>
                                 </div>
                             </div>
-                            <InfoItem label="Layanan" value={visit?.service?.name ?? '—'} />
-                            <InfoItem label="Kode Layanan" value={visit?.service?.code || '—'} />
-                            <InfoItem label="Pegawai" value={visit?.staff?.name ?? '—'} />
-                            <InfoItem label="Tanggal Feedback" value={formatDate(feedback.submitted_at)} />
+                            <InfoItem
+                                label="Layanan"
+                                value={visit?.service?.name ?? '—'}
+                            />
+                            <InfoItem
+                                label="Kode Layanan"
+                                value={visit?.service?.code || '—'}
+                            />
+                            <InfoItem
+                                label="Pegawai"
+                                value={visit?.staff?.name ?? '—'}
+                            />
+                            <InfoItem
+                                label="Tanggal Feedback"
+                                value={formatDate(feedback.submitted_at)}
+                            />
                         </div>
                     </section>
                 </div>
 
                 {/* Komentar */}
-                <section className="rounded-xl border border-border bg-card p-5 neo-raised">
-                    <h2 className="mb-4 text-sm font-semibold text-foreground">Komentar</h2>
-                    <div className="whitespace-pre-wrap break-words rounded-xl border border-border bg-card px-4 py-3 neo-sunken">
+                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <h2 className="mb-4 text-sm font-semibold text-foreground">
+                        Komentar
+                    </h2>
+                    <div className="neo-sunken rounded-xl border border-border bg-card px-4 py-3 break-words whitespace-pre-wrap">
                         {feedback.comment ? (
-                            <p className="text-sm leading-relaxed text-foreground">{feedback.comment}</p>
+                            <p className="text-sm leading-relaxed text-foreground">
+                                {feedback.comment}
+                            </p>
                         ) : (
-                            <p className="text-sm italic text-muted-foreground/60">Tanpa komentar</p>
+                            <p className="text-sm text-muted-foreground/60 italic">
+                                Tanpa komentar
+                            </p>
                         )}
                     </div>
                 </section>
 
                 {/* Konteks Kunjungan */}
                 {visit && (
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
-                        <h2 className="mb-4 text-sm font-semibold text-foreground">Konteks Kunjungan</h2>
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                        <h2 className="mb-4 text-sm font-semibold text-foreground">
+                            Konteks Kunjungan
+                        </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <InfoItem
                                 label="Tanggal Kunjungan"
@@ -191,7 +298,10 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
                             <InfoItem
                                 label="Kunjungan"
                                 value={
-                                    <Link href={`/visits/${visit.id}`} className="text-primary hover:underline">
+                                    <Link
+                                        href={`/visits/${visit.id}`}
+                                        className="text-primary hover:underline"
+                                    >
                                         Lihat Detail Kunjungan
                                     </Link>
                                 }

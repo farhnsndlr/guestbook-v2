@@ -107,7 +107,8 @@ test('admin sees operational dashboard', function () {
         ->component('dashboard/index')
         ->has('summary')
         ->has('latestVisits')
-        ->has('monitoringInsight')
-        ->where('monitoringInsight.attention_count', 0)
+        ->missing('analytics')
+        ->missing('monitoringInsight')
+        ->missing('feedbackByTeam')
     );
 });

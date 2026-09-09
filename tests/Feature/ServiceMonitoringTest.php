@@ -46,14 +46,25 @@ it('filters period and service and calculates summary without hiding inactive se
         ->where('summary.direct_visits', 1)
         ->where('summary.appointments', 1)
         ->where('summary.active_services', 1)
-        ->has('services.data', 1)
-        ->where('services.data.0.total_activity', 2)
-        ->where('services.data.0.feedback_count', 1)
-        ->where('services.data.0.rating_average', 4),
+        ->where('summary.average_rating', 4)
+        ->where('summary.feedback_count', 1)
+        ->where('summary.rating_distribution.4', 1)
+        ->has('activityServices', 1)
+        ->where('activityServices.0.total_activity', 2)
+        ->has('ratedServices', 1)
+        ->where('ratedServices.0.rating_average', 4)
+        ->where('ratedServices.0.has_limited_data', true)
+        ->where('unratedServicesCount', 0)
+        ->where('mostPopularService.id', $target->id)
+        ->where('lowestRatedService.id', $target->id)
+        ->has('insights', 2)
+        ->missing('services')
+        ->missing('evaluationSummary')
+        ->missing('priorities'),
     );
 });
 
-it('categorizes evaluation alerts and limits priorities to attention services using active filters', function () {
+it('returns visual rankings without evaluation table payload', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
     $attention = Service::factory()->create(['name' => 'Prioritas Beasiswa']);
@@ -70,36 +81,39 @@ it('categorizes evaluation alerts and limits priorities to attention services us
     $this->actingAs($admin)->get(route('service-monitoring.index', [
         'start_date' => '2026-09-01', 'end_date' => '2026-09-05', 'search' => 'Beasiswa',
     ]))->assertInertia(fn (Assert $page) => $page
-        ->where('evaluationSummary.attention.count', 1)
-        ->where('evaluationSummary.insufficient_data.count', 1)
-        ->where('evaluationSummary.good.count', 1)
-        ->where('evaluationSummary.no_data.count', 1)
-        ->has('priorities', 1)
-        ->where('priorities.0.id', $attention->id)
-        ->where('priorities.0.evaluation', 'attention')
-        ->where('priorities.0.evaluation_reason', 'Rating rata-rata layanan berada di bawah standar evaluasi.'),
+        ->has('activityServices', 3)
+        ->where('ratedServices.0.id', $attention->id)
+        ->where('ratedServices.0.rating_average', 2)
+        ->has('insights', 3)
+        ->missing('evaluationSummary')
+        ->missing('priorities')
+        ->missing('services'),
     );
 
     $this->actingAs($admin)->get(route('service-monitoring.index', [
         'start_date' => '2026-09-01', 'end_date' => '2026-09-05', 'service_id' => $good->id,
     ]))->assertInertia(fn (Assert $page) => $page
-        ->where('evaluationSummary.attention.count', 0)
-        ->where('evaluationSummary.good.count', 1)
-        ->has('priorities', 0),
+        ->has('activityServices', 1)
+        ->where('activityServices.0.id', $good->id),
     );
 });
 
-it('handles no activity and feedback and paginates services', function () {
+it('handles no activity and feedback with compact empty payload', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
     Service::factory()->count(11)->create();
 
     $this->actingAs($admin)->get(route('service-monitoring.index', ['start_date' => '2026-09-01', 'end_date' => '2026-09-30']))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('services.data', 10)
-            ->where('services.last_page', 2)
-            ->where('services.data.0.evaluation', 'no_data')
-            ->where('services.data.0.rating_average', null),
+            ->where('summary.total_activity', 0)
+            ->where('summary.average_rating', null)
+            ->has('activityServices', 0)
+            ->has('ratedServices', 0)
+            ->where('unratedServicesCount', 11)
+            ->where('mostPopularService', null)
+            ->where('lowestRatedService', null)
+            ->has('insights', 1)
+            ->missing('services'),
         );
 });
 
@@ -131,15 +145,18 @@ it('exports all matching services using date service and search filters without 
         'sort' => 'name_asc',
     ]));
 
-    $response->assertOk()->assertDownload('monitoring-layanan-2026-09-01-sampai-2026-09-05.xlsx');
-    $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet();
+    $response->assertOk()->assertDownload('Monitoring-Layanan-2026-09-01_sampai_2026-09-05.xlsx');
+    $spreadsheet = IOFactory::load($response->baseResponse->getFile()->getPathname());
+    $summary = $spreadsheet->getSheetByName('Ringkasan');
+    $activity = $spreadsheet->getSheetByName('Aktivitas Layanan');
 
-    expect($sheet->getCell('B5')->getValue())->toBe('Layanan Beasiswa Target')
-        ->and($sheet->getCell('B8')->getValue())->toBe('Layanan Beasiswa Target')
-        ->and($sheet->getCell('D8')->getValue())->toBe(1)
-        ->and($sheet->getCell('E8')->getValue())->toBe(1)
-        ->and($sheet->getCell('F8')->getValue())->toBe(2)
-        ->and($sheet->getCell('B9')->getValue())->toBeNull();
+    expect($summary?->getCell('B3')->getValue())->toBe('Layanan Beasiswa Target')
+        ->and($summary?->getCell('B7')->getValue())->toBe(2)
+        ->and($activity?->getCell('B2')->getValue())->toBe('Layanan Beasiswa Target')
+        ->and($activity?->getCell('C2')->getValue())->toBe(1)
+        ->and($activity?->getCell('D2')->getValue())->toBe(1)
+        ->and($activity?->getCell('E2')->getValue())->toBe(2)
+        ->and($activity?->getCell('B3')->getValue())->toBeNull();
 });
 
 it('exports more than one page of matching services', function () {
@@ -151,9 +168,48 @@ it('exports more than one page of matching services', function () {
         'start_date' => '2026-09-01',
         'end_date' => '2026-09-30',
     ]));
-    $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet();
+    $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getSheetByName('Aktivitas Layanan');
 
-    expect($sheet->getHighestDataRow())->toBe(18);
+    expect($sheet?->getHighestDataRow())->toBe(12);
+});
+
+it('exports four filtered sheets without personal visitor data', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    $service = Service::factory()->create(['name' => 'Layanan Aman']);
+    $visit = Visit::factory()->for($service)->walkIn()->create(['arrived_at' => '2026-09-03 03:00:00']);
+    Feedback::factory()->for($visit)->create(['rating' => 2, 'submitted_at' => '2026-09-03 04:00:00']);
+    Appointment::factory()->for($service)->create(['scheduled_at' => '2026-10-03 03:00:00']);
+
+    $response = $this->actingAs($admin)->get(route('service-monitoring.export', [
+        'start_date' => '2026-09-03',
+        'end_date' => '2026-09-03',
+        'service_id' => $service->id,
+    ]));
+
+    $response->assertDownload('Monitoring-Layanan-2026-09-03.xlsx');
+    $spreadsheet = IOFactory::load($response->baseResponse->getFile()->getPathname());
+    $detail = $spreadsheet->getSheetByName('Detail Aktivitas');
+    $rating = $spreadsheet->getSheetByName('Rating Layanan');
+    $serialized = collect($spreadsheet->getAllSheets())->flatMap(fn ($sheet) => $sheet->toArray())->flatten()->implode(' ');
+
+    expect($spreadsheet->getSheetNames())->toBe(['Ringkasan', 'Aktivitas Layanan', 'Rating Layanan', 'Detail Aktivitas'])
+        ->and($detail?->getHighestDataRow())->toBe(2)
+        ->and($detail?->getCell('B2')->getValue())->toBe('Kunjungan Langsung')
+        ->and($rating?->getCell('C2')->getValue())->toBe(1)
+        ->and($rating?->getCell('D2')->getValue())->toBe(2.0)
+        ->and($serialized)->not->toContain('Email', 'Telepon', 'Alamat');
+});
+
+it('rejects manipulated export filters before querying data', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $this->actingAs($admin)->get(route('service-monitoring.export', [
+        'start_date' => '2026-09-30',
+        'end_date' => '2026-09-01',
+        'service_id' => User::factory()->create()->id,
+    ]))->assertSessionHasErrors(['start_date', 'end_date', 'service_id']);
 });
 
 it('validates inverted date ranges', function () {

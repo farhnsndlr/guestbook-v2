@@ -39,7 +39,11 @@ export function ConfirmationDialog({
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
-                    {description && <DialogDescription className="whitespace-pre-wrap">{description}</DialogDescription>}
+                    {description && (
+                        <DialogDescription className="whitespace-pre-wrap">
+                            {description}
+                        </DialogDescription>
+                    )}
                 </DialogHeader>
                 {children && <div className="py-2">{children}</div>}
                 <DialogFooter className="mt-4 gap-2">

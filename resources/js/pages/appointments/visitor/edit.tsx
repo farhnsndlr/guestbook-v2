@@ -19,7 +19,12 @@ const inputClass =
     'w-full bg-card neo-sunken rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all';
 const errorClass = 'border-destructive/50 focus:ring-destructive/20';
 
-export default function VisitorAppointmentEdit({ appointment, staff, services, can }: Props) {
+export default function VisitorAppointmentEdit({
+    appointment,
+    staff,
+    services,
+    can,
+}: Props) {
     const { data, setData, put, processing, errors, clearErrors } = useForm({
         staff_id: appointment.staff_id,
         service_id: appointment.service_id,
@@ -36,9 +41,11 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
     const handleServiceChange = (val: string) => {
         clearErrors();
         const validStaff = filterStaffByService(staff, val);
+
         if (data.staff_id && !validStaff.some((s) => s.id === data.staff_id)) {
             setData('staff_id', '');
         }
+
         setData('service_id', val);
     };
 
@@ -57,41 +64,50 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
         <VisitorDashboardLayout>
             <Head title="Ubah Janji Temu" />
 
-            <div className="w-full min-w-0 max-w-3xl mx-auto flex flex-col p-3 sm:p-6 md:p-8">
-                <div className="bg-card neo-raised rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 border border-border flex-1">
+            <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col p-3 sm:p-6 md:p-8">
+                <div className="neo-raised flex-1 rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8">
                     {/* Back + header */}
-                    <div className="flex items-start mb-6 relative">
-                        <div className="shrink-0 -ml-2 -mt-1 relative z-10">
+                    <div className="relative mb-6 flex items-start">
+                        <div className="relative z-10 -mt-1 -ml-2 shrink-0">
                             <Link
                                 href={`/appointments/${appointment.id}`}
-                                className="inline-flex w-10 h-10 items-center justify-center rounded-full bg-card text-muted-foreground hover:text-primary neo-raised hover:shadow-neo-subtle active:neo-recessed transition-all focus:outline-none focus:ring-2 focus:ring-ring"
+                                className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-muted-foreground transition-all hover:text-primary focus:ring-2 focus:ring-ring focus:outline-none"
                                 aria-label="Kembali ke Detail Janji Temu"
                             >
-                                <ArrowLeft className="w-4 h-4" />
+                                <ArrowLeft className="h-4 w-4" />
                             </Link>
                         </div>
-                        <div className="flex-1 space-y-1 pt-1 -ml-8 pr-2 text-center">
-                            <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+                        <div className="-ml-8 flex-1 space-y-1 pt-1 pr-2 text-center">
+                            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                                 Ubah Janji Temu
                             </h2>
-                            <p className="text-sm text-muted-foreground px-4">
-                                Perbarui jadwal atau informasi janji temu Anda sebelum diverifikasi.
+                            <p className="px-4 text-sm text-muted-foreground">
+                                Perbarui jadwal atau informasi janji temu Anda
+                                sebelum diverifikasi.
                             </p>
                         </div>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                    <form
+                        onSubmit={handleSubmit}
+                        className="flex flex-col gap-5"
+                    >
                         {/* Layanan */}
                         <div className="grid gap-2">
                             <label htmlFor="service_id" className={labelClass}>
-                                Layanan <span className="text-destructive">*</span>
+                                Layanan{' '}
+                                <span className="text-destructive">*</span>
                             </label>
                             <select
                                 id="service_id"
                                 value={data.service_id}
-                                onChange={(e) => handleServiceChange(e.target.value)}
+                                onChange={(e) =>
+                                    handleServiceChange(e.target.value)
+                                }
                                 disabled={processing}
-                                aria-invalid={errors.service_id ? 'true' : 'false'}
+                                aria-invalid={
+                                    errors.service_id ? 'true' : 'false'
+                                }
                                 className={`${inputClass} ${errors.service_id ? errorClass : 'border-border'}`}
                             >
                                 <option value="">Pilih layanan...</option>
@@ -102,14 +118,17 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
                                 ))}
                             </select>
                             {errors.service_id && (
-                                <p className="text-sm font-medium text-destructive mt-1">{errors.service_id}</p>
+                                <p className="mt-1 text-sm font-medium text-destructive">
+                                    {errors.service_id}
+                                </p>
                             )}
                         </div>
 
                         {/* Pegawai */}
                         <div className="grid gap-2">
                             <label htmlFor="staff_id" className={labelClass}>
-                                Pegawai yang Dituju <span className="text-destructive">*</span>
+                                Pegawai yang Dituju{' '}
+                                <span className="text-destructive">*</span>
                             </label>
                             <select
                                 id="staff_id"
@@ -119,15 +138,17 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
                                     clearErrors();
                                 }}
                                 disabled={!data.service_id || processing}
-                                aria-invalid={errors.staff_id ? 'true' : 'false'}
-                                className={`${inputClass} ${errors.staff_id ? errorClass : 'border-border'} disabled:opacity-50 disabled:cursor-not-allowed`}
+                                aria-invalid={
+                                    errors.staff_id ? 'true' : 'false'
+                                }
+                                className={`${inputClass} ${errors.staff_id ? errorClass : 'border-border'} disabled:cursor-not-allowed disabled:opacity-50`}
                             >
                                 <option value="">
                                     {!data.service_id
                                         ? 'Silakan pilih layanan terlebih dahulu.'
                                         : filteredStaff.length === 0
-                                        ? 'Belum ada pegawai yang tersedia untuk layanan ini.'
-                                        : 'Pilih pegawai...'}
+                                          ? 'Belum ada pegawai yang tersedia untuk layanan ini.'
+                                          : 'Pilih pegawai...'}
                                 </option>
                                 {filteredStaff.map((s) => (
                                     <option key={s.id} value={s.id}>
@@ -136,7 +157,9 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
                                 ))}
                             </select>
                             {errors.staff_id && (
-                                <p className="text-sm font-medium text-destructive mt-1">{errors.staff_id}</p>
+                                <p className="mt-1 text-sm font-medium text-destructive">
+                                    {errors.staff_id}
+                                </p>
                             )}
                         </div>
 
@@ -156,14 +179,19 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
                         {/* Tujuan */}
                         <div className="grid gap-2">
                             <label htmlFor="purpose" className={labelClass}>
-                                Tujuan / Keperluan <span className="text-xs text-muted-foreground/60">(Opsional)</span>
+                                Tujuan / Keperluan{' '}
+                                <span className="text-xs text-muted-foreground/60">
+                                    (Opsional)
+                                </span>
                             </label>
                             <input
                                 id="purpose"
                                 type="text"
                                 placeholder="Misal: Konsultasi akademik"
                                 value={data.purpose}
-                                onChange={(e) => setData('purpose', e.target.value)}
+                                onChange={(e) =>
+                                    setData('purpose', e.target.value)
+                                }
                                 disabled={processing}
                                 className={`${inputClass} border-border`}
                             />
@@ -172,16 +200,21 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
                         {/* Keterangan */}
                         <div className="grid gap-2">
                             <label htmlFor="description" className={labelClass}>
-                                Keterangan <span className="text-xs text-muted-foreground/60">(Opsional)</span>
+                                Keterangan{' '}
+                                <span className="text-xs text-muted-foreground/60">
+                                    (Opsional)
+                                </span>
                             </label>
                             <textarea
                                 id="description"
                                 rows={3}
                                 placeholder="Detail keperluan..."
                                 value={data.description}
-                                onChange={(e) => setData('description', e.target.value)}
+                                onChange={(e) =>
+                                    setData('description', e.target.value)
+                                }
                                 disabled={processing}
-                                className={`${inputClass} border-border resize-none`}
+                                className={`${inputClass} resize-none border-border`}
                             />
                         </div>
 
@@ -189,17 +222,19 @@ export default function VisitorAppointmentEdit({ appointment, staff, services, c
                         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                             <Link
                                 href={`/appointments/${appointment.id}`}
-                                className="flex-1 flex items-center justify-center h-[52px] px-6 bg-card text-muted-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 hover:text-foreground"
+                                className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] flex-1 items-center justify-center rounded-xl bg-card px-6 text-sm font-semibold tracking-[0.05em] text-muted-foreground transition-all duration-200 hover:text-foreground"
                             >
                                 Batal
                             </Link>
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="flex-1 flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90"
+                                className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                {processing && <Spinner className="w-4 h-4" />}
-                                {processing ? 'MENYIMPAN...' : 'SIMPAN PERUBAHAN'}
+                                {processing && <Spinner className="h-4 w-4" />}
+                                {processing
+                                    ? 'MENYIMPAN...'
+                                    : 'SIMPAN PERUBAHAN'}
                             </button>
                         </div>
                     </form>

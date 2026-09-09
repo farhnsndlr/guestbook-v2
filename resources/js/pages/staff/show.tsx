@@ -95,31 +95,31 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
 
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-1 items-center gap-3.5">
                             <Link
                                 href="/staff"
                                 aria-label="Kembali ke Daftar Pegawai"
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary transition-colors"
+                                className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div className="min-w-0 flex-1">
-                                <h1 className="break-words text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                <h1 className="text-xl font-bold tracking-tight break-words text-foreground sm:text-2xl">
                                     {staff.name}
                                 </h1>
-                                <p className="break-words text-xs text-muted-foreground sm:text-sm mt-0.5">
+                                <p className="mt-0.5 text-xs break-words text-muted-foreground sm:text-sm">
                                     {staff.email}
                                 </p>
                             </div>
                             {staff.is_active ? (
-                                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700 neo-raised">
+                                <span className="neo-raised inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700">
                                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                                     Aktif
                                 </span>
                             ) : (
-                                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground neo-raised">
+                                <span className="neo-raised inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground">
                                     <XCircle className="h-3.5 w-3.5" />
                                     Tidak Aktif
                                 </span>
@@ -130,7 +130,7 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                             {can.update && (
                                 <Link
                                     href={`/staff/${staff.id}/edit`}
-                                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                    className="neo-raised active:neo-recessed inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                                 >
                                     <Pencil className="h-4 w-4" />
                                     Ubah Data
@@ -140,7 +140,7 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => setDeleteModalOpen(true)}
-                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-4 text-xs font-semibold text-destructive hover:bg-destructive/20 transition-colors"
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-4 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/20"
                                 >
                                     <Trash2 className="h-4 w-4" />
                                     Hapus
@@ -153,39 +153,39 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                 {/* Details Grid */}
                 <div className="grid gap-5 md:grid-cols-3">
                     {/* Profil Pegawai */}
-                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised md:col-span-2 space-y-4">
+                    <section className="neo-raised space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6 md:col-span-2">
                         <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                             <User className="h-4 w-4 text-primary" />
                             Informasi Profil Pegawai
                         </h2>
 
                         <div className="grid gap-3.5 sm:grid-cols-2">
-                            <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <div className="neo-sunken rounded-xl border border-border bg-card p-3.5">
+                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     Jabatan
                                 </p>
-                                <p className="text-sm font-medium text-foreground mt-1 flex items-center gap-1.5">
-                                    <Briefcase className="h-4 w-4 text-primary shrink-0" />
+                                <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-foreground">
+                                    <Briefcase className="h-4 w-4 shrink-0 text-primary" />
                                     {staff.position?.name ?? '—'}
                                 </p>
                             </div>
 
-                            <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken">
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <div className="neo-sunken rounded-xl border border-border bg-card p-3.5">
+                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     Nomor Telepon
                                 </p>
-                                <p className="text-sm font-mono font-medium text-foreground mt-1 flex items-center gap-1.5">
-                                    <Phone className="h-4 w-4 text-primary shrink-0" />
+                                <p className="mt-1 flex items-center gap-1.5 font-mono text-sm font-medium text-foreground">
+                                    <Phone className="h-4 w-4 shrink-0 text-primary" />
                                     {staff.phone || '—'}
                                 </p>
                             </div>
 
-                            <div className="rounded-xl border border-border bg-card p-3.5 neo-sunken sm:col-span-2">
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <div className="neo-sunken rounded-xl border border-border bg-card p-3.5 sm:col-span-2">
+                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     Alamat Email
                                 </p>
-                                <p className="text-sm font-medium text-foreground mt-1 flex items-center gap-1.5">
-                                    <Mail className="h-4 w-4 text-primary shrink-0" />
+                                <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-foreground">
+                                    <Mail className="h-4 w-4 shrink-0 text-primary" />
                                     {staff.email}
                                 </p>
                             </div>
@@ -193,39 +193,43 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                     </section>
 
                     {/* Metadata Card */}
-                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised space-y-4">
+                    <section className="neo-raised space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                             <Shield className="h-4 w-4 text-primary" />
                             Metadata Sistem
                         </h2>
 
                         <div className="space-y-3.5 text-xs">
-                            <div className="rounded-xl border border-border bg-card p-3 neo-sunken">
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <div className="neo-sunken rounded-xl border border-border bg-card p-3">
+                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     ID Pegawai
                                 </p>
-                                <p className="font-mono text-xs text-foreground mt-1 truncate">
+                                <p className="mt-1 truncate font-mono text-xs text-foreground">
                                     {staff.id}
                                 </p>
                             </div>
 
-                            <div className="rounded-xl border border-border bg-card p-3 neo-sunken">
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <div className="neo-sunken rounded-xl border border-border bg-card p-3">
+                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     Dibuat Pada
                                 </p>
-                                <p className="text-xs text-foreground mt-1 flex items-center gap-1.5">
+                                <p className="mt-1 flex items-center gap-1.5 text-xs text-foreground">
                                     <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                                    {new Date(staff.created_at).toLocaleString('id-ID')}
+                                    {new Date(staff.created_at).toLocaleString(
+                                        'id-ID',
+                                    )}
                                 </p>
                             </div>
 
-                            <div className="rounded-xl border border-border bg-card p-3 neo-sunken">
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <div className="neo-sunken rounded-xl border border-border bg-card p-3">
+                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     Terakhir Diperbarui
                                 </p>
-                                <p className="text-xs text-foreground mt-1 flex items-center gap-1.5">
+                                <p className="mt-1 flex items-center gap-1.5 text-xs text-foreground">
                                     <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                                    {new Date(staff.updated_at).toLocaleString('id-ID')}
+                                    {new Date(staff.updated_at).toLocaleString(
+                                        'id-ID',
+                                    )}
                                 </p>
                             </div>
                         </div>
@@ -234,11 +238,12 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
 
                 {/* Layanan yang Ditangani */}
                 {staff.is_active && (
-                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised space-y-4">
+                    <section className="neo-raised space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <div className="flex items-center justify-between">
                             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <ClipboardList className="h-4 w-4 text-primary" />
-                                Layanan yang Ditangani ({staff.services?.length ?? 0})
+                                Layanan yang Ditangani (
+                                {staff.services?.length ?? 0})
                             </h2>
                         </div>
 
@@ -247,21 +252,23 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                                 {staff.services.map((svc) => (
                                     <div
                                         key={svc.id}
-                                        className="flex items-center justify-between rounded-xl border border-border bg-card p-3.5 neo-sunken"
+                                        className="neo-sunken flex items-center justify-between rounded-xl border border-border bg-card p-3.5"
                                     >
                                         <div>
                                             <p className="text-sm font-semibold text-foreground">
                                                 {svc.name}
                                             </p>
-                                            <p className="font-mono text-xs text-muted-foreground mt-0.5">
+                                            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                                                 {svc.code}
                                             </p>
                                         </div>
                                         {can.update && (
                                             <button
                                                 type="button"
-                                                onClick={() => handleRemoveService(svc.id)}
-                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
+                                                onClick={() =>
+                                                    handleRemoveService(svc.id)
+                                                }
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive transition-colors hover:bg-destructive/20"
                                                 title="Hapus Layanan"
                                             >
                                                 <X className="h-4 w-4" />
@@ -271,9 +278,10 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                                 ))}
                             </div>
                         ) : (
-                            <div className="rounded-xl border border-border bg-card p-6 text-center neo-sunken">
+                            <div className="neo-sunken rounded-xl border border-border bg-card p-6 text-center">
                                 <p className="text-xs text-muted-foreground">
-                                    Belum ada penugasan layanan untuk pegawai ini.
+                                    Belum ada penugasan layanan untuk pegawai
+                                    ini.
                                 </p>
                             </div>
                         )}
@@ -281,16 +289,19 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                         {can.update && unassignedServices.length > 0 && (
                             <form
                                 onSubmit={handleAssignService}
-                                className="flex flex-col gap-3 pt-3 border-t border-border sm:flex-row sm:items-end"
+                                className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-end"
                             >
                                 <div className="flex-1 space-y-1.5">
-                                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    <label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                         Tambah Penugasan Layanan
                                     </label>
                                     <Select
                                         value={assignForm.data.service_id}
                                         onValueChange={(val) =>
-                                            assignForm.setData('service_id', val)
+                                            assignForm.setData(
+                                                'service_id',
+                                                val,
+                                            )
                                         }
                                     >
                                         <SelectTrigger className="h-11 w-full rounded-xl border border-border bg-card text-sm">
@@ -314,7 +325,7 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                                         assignForm.processing ||
                                         !assignForm.data.service_id
                                     }
-                                    className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90 transition-colors"
+                                    className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                                 >
                                     {assignForm.processing ? (
                                         <Spinner className="mr-2 h-4 w-4" />
@@ -343,4 +354,3 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
         </AdminDashboardLayout>
     );
 }
-

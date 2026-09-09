@@ -22,14 +22,9 @@ class ServiceMonitoringController extends Controller
         $filters = $this->monitoring->normalizeFilters($request->validated());
         $user = $request->user();
 
-        $evaluationSummary = $this->monitoring->evaluationSummary($filters);
-
         return Inertia::render('service-monitoring/index', [
             'summary' => $this->monitoring->summary($filters),
-            'evaluationSummary' => $evaluationSummary,
-            'priorities' => $evaluationSummary['attention']['services']->take(5)->values(),
-            'services' => $this->monitoring->performance($filters),
-            'serviceOptions' => Service::query()->orderBy('name')->get(['id', 'code', 'name']),
+            ...$this->monitoring->visualizations($filters),
             'filters' => $filters,
             'layout_variant' => $user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin',
         ]);
@@ -41,10 +36,18 @@ class ServiceMonitoringController extends Controller
         $serviceName = $filters['service_id']
             ? Service::query()->findOrFail($filters['service_id'])->name
             : 'Semua Layanan';
-        $filename = "monitoring-layanan-{$filters['start_date']}-sampai-{$filters['end_date']}.xlsx";
+        $filename = $filters['start_date'] === $filters['end_date']
+            ? "Monitoring-Layanan-{$filters['start_date']}.xlsx"
+            : "Monitoring-Layanan-{$filters['start_date']}_sampai_{$filters['end_date']}.xlsx";
 
         return Excel::download(
-            new ServiceMonitoringExport($this->monitoring->performanceForExport($filters), $filters, $serviceName),
+            new ServiceMonitoringExport(
+                $this->monitoring->performanceForExport($filters),
+                $this->monitoring->activityDetailsForExport($filters),
+                $filters,
+                $this->monitoring->summary($filters),
+                $serviceName,
+            ),
             $filename,
         );
     }

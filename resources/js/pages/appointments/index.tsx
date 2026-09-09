@@ -4,16 +4,18 @@ import {
     CalendarPlus,
     CalendarSearch,
     Eye,
+    ListFilter,
     Pencil,
     Plus,
     Search,
     Trash2,
-MoreVertical,
+    MoreVertical,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
+import { TimeFilter } from '@/components/time-filter';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -31,31 +33,48 @@ import {
 } from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
-import type { Appointment, AppointmentFilters, PaginatedData, Staff as StaffType } from '@/types';
 import { cn } from '@/lib/utils';
+import type {
+    Appointment,
+    AppointmentFilters,
+    PaginatedData,
+    Service,
+    Staff as StaffType,
+} from '@/types';
 
 // Live filter statuses. Rescheduled is historical/transient, never a live filter.
-const APPOINTMENT_STATUS_KEYS = ['Pending', 'Approved', 'In Progress', 'Completed', 'Rejected', 'Cancelled', 'No Show'] as const;
+const APPOINTMENT_STATUS_KEYS = [
+    'Pending',
+    'Approved',
+    'In Progress',
+    'Completed',
+    'Rejected',
+    'Cancelled',
+    'No Show',
+] as const;
 
 type Props = {
     appointments: PaginatedData<Appointment>;
     staff: StaffType[];
+    services: Service[];
     filters: AppointmentFilters;
     can: {
         create: boolean;
         update: boolean;
         delete: boolean;
     };
-    layout_variant: 'admin' | 'staff';
+    layout_variant: 'admin' | 'staff' | 'front_office';
 };
 
 function initials(name?: string | null): string {
-    return (name ?? '')
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? '')
-        .join('') || '?';
+    return (
+        (name ?? '')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() ?? '')
+            .join('') || '?'
+    );
 }
 
 function StatusDot({ variant }: { variant: string }) {
@@ -69,10 +88,12 @@ function StatusDot({ variant }: { variant: string }) {
     };
 
     return (
-        <span className={cn(
-            'mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full',
-            dotColors[variant] ?? 'bg-gray-400',
-        )} />
+        <span
+            className={cn(
+                'mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full',
+                dotColors[variant] ?? 'bg-gray-400',
+            )}
+        />
     );
 }
 
@@ -110,16 +131,31 @@ function RowActions({
                     <MoreVertical className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-card border-border neo-raised">
-                <DropdownMenuItem asChild className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10">
-                    <Link href={`/appointments/${appointment.id}`} className="flex items-center gap-2">
+            <DropdownMenuContent
+                align="end"
+                className="neo-raised border-border bg-card"
+            >
+                <DropdownMenuItem
+                    asChild
+                    className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10"
+                >
+                    <Link
+                        href={`/appointments/${appointment.id}`}
+                        className="flex items-center gap-2"
+                    >
                         <Eye className="h-4 w-4" />
                         Lihat Detail
                     </Link>
                 </DropdownMenuItem>
                 {canUpdate && (
-                    <DropdownMenuItem asChild className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10">
-                        <Link href={`/appointments/${appointment.id}/edit`} className="flex items-center gap-2">
+                    <DropdownMenuItem
+                        asChild
+                        className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10"
+                    >
+                        <Link
+                            href={`/appointments/${appointment.id}/edit`}
+                            className="flex items-center gap-2"
+                        >
                             <Pencil className="h-4 w-4" />
                             Ubah
                         </Link>
@@ -139,10 +175,16 @@ function RowActions({
     );
 }
 
-function VisitorIdentity({ visitor, linkToVisitor }: { visitor?: Appointment['visitor']; linkToVisitor: boolean }) {
+function VisitorIdentity({
+    visitor,
+    linkToVisitor,
+}: {
+    visitor?: Appointment['visitor'];
+    linkToVisitor: boolean;
+}) {
     return (
         <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary neo-sunken">
+            <div className="neo-sunken flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
                 {initials(visitor?.name)}
             </div>
             {linkToVisitor ? (
@@ -163,17 +205,50 @@ function VisitorIdentity({ visitor, linkToVisitor }: { visitor?: Appointment['vi
 
 function formatSchedule(iso: string): { date: string; time: string } {
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return { date: iso, time: '' };
+
+    if (isNaN(d.getTime())) {
+return { date: iso, time: '' };
+}
+
     return {
-        date: d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
-        time: d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        date: d.toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+        }),
+        time: d.toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+        }),
     };
 }
 
-export default function AppointmentIndex({ appointments, staff, filters, can, layout_variant }: Props) {
+export default function AppointmentIndex({
+    appointments,
+    staff,
+    services,
+    filters,
+    can,
+    layout_variant,
+}: Props) {
     const isStaffPortal = layout_variant === 'staff';
+    const [date, setDate] = useState(
+        filters.date ?? new Date().toLocaleDateString('en-CA'),
+    );
+    const [timeMode, setTimeMode] = useState<'day' | 'period'>(
+        filters.start_date && filters.end_date ? 'period' : 'day',
+    );
+    const [startDate, setStartDate] = useState(
+        filters.start_date ?? filters.date ?? date,
+    );
+    const [endDate, setEndDate] = useState(
+        filters.end_date ?? filters.date ?? date,
+    );
     const [search, setSearch] = useState(filters.search ?? '');
     const [statusFilter, setStatusFilter] = useState(filters.status ?? 'all');
+    const [serviceFilter, setServiceFilter] = useState(
+        filters.service_id ?? 'all',
+    );
     const [staffFilter, setStaffFilter] = useState(filters.staff_id ?? 'all');
     const [selected, setSelected] = useState<Appointment | null>(null);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -182,19 +257,53 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
     const applyFilters = (newFilters: Partial<AppointmentFilters>) => {
         const query: Record<string, string> = {};
         const merged = {
+            date: timeMode === 'day' ? date : undefined,
+            start_date: timeMode === 'period' ? startDate : undefined,
+            end_date: timeMode === 'period' ? endDate : undefined,
             search,
             status: statusFilter,
+            service_id: serviceFilter,
             staff_id: isStaffPortal ? 'all' : staffFilter,
             sort_by: filters.sort_by,
             sort_direction: filters.sort_direction,
             ...newFilters,
         };
 
-        if (merged.search) query.search = merged.search;
-        if (merged.status && merged.status !== 'all') query.status = merged.status;
-        if (merged.staff_id && merged.staff_id !== 'all') query.staff_id = merged.staff_id;
-        if (merged.sort_by) query.sort_by = merged.sort_by;
-        if (merged.sort_direction) query.sort_direction = merged.sort_direction;
+        if (merged.date) {
+query.date = merged.date;
+}
+
+        if (merged.start_date) {
+query.start_date = merged.start_date;
+}
+
+        if (merged.end_date) {
+query.end_date = merged.end_date;
+}
+
+        if (merged.search) {
+query.search = merged.search;
+}
+
+        if (merged.status && merged.status !== 'all') {
+query.status = merged.status;
+}
+
+        if (merged.service_id && merged.service_id !== 'all') {
+query.service_id = merged.service_id;
+}
+
+        if (merged.staff_id && merged.staff_id !== 'all') {
+query.staff_id = merged.staff_id;
+}
+
+        if (merged.sort_by) {
+query.sort_by = merged.sort_by;
+}
+
+        if (merged.sort_direction) {
+query.sort_direction = merged.sort_direction;
+}
 
         router.get('/appointments', query, {
             preserveState: true,
@@ -219,15 +328,23 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
 
     const handleSortChange = (field: string) => {
         const isCurrent = filters.sort_by === field;
-        const newDirection = isCurrent && filters.sort_direction === 'asc' ? 'desc' : 'asc';
+        const newDirection =
+            isCurrent && filters.sort_direction === 'asc' ? 'desc' : 'asc';
         applyFilters({ sort_by: field, sort_direction: newDirection });
     };
 
     const resetFilters = () => {
         setSearch('');
         setStatusFilter('all');
+        setServiceFilter('all');
         setStaffFilter('all');
-        router.get('/appointments', {}, { preserveState: true, replace: true });
+        router.get(
+            '/appointments',
+            timeMode === 'day'
+                ? { date }
+                : { start_date: startDate, end_date: endDate },
+            { preserveState: true, replace: true },
+        );
     };
 
     const handleDeleteClick = (apt: Appointment) => {
@@ -236,7 +353,10 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
     };
 
     const handleConfirmDelete = () => {
-        if (!selected) return;
+        if (!selected) {
+return;
+}
+
         setIsDeleting(true);
         router.delete(`/appointments/${selected.id}`, {
             preserveScroll: true,
@@ -251,13 +371,37 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
     };
 
     const hasFilter = Boolean(
-        filters.search
-        || (filters.status && filters.status !== 'all')
-        || (!isStaffPortal && filters.staff_id && filters.staff_id !== 'all'),
+        filters.search ||
+        (filters.status && filters.status !== 'all') ||
+        (filters.service_id && filters.service_id !== 'all') ||
+        (!isStaffPortal && filters.staff_id && filters.staff_id !== 'all'),
+    );
+
+    const changeDate = (newDate: string) => {
+        setDate(newDate);
+        applyFilters({ date: newDate });
+    };
+
+    const moveDate = (days: number) => {
+        const newDate = new Date(`${date}T00:00:00`);
+        newDate.setDate(newDate.getDate() + days);
+        changeDate(newDate.toLocaleDateString('en-CA'));
+    };
+
+    const formattedDate = new Date(`${date}T00:00:00`).toLocaleDateString(
+        'id-ID',
+        {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        },
     );
 
     const sortArrow = (field: string) => {
-        if (filters.sort_by !== field) return null;
+        if (filters.sort_by !== field) {
+return null;
+}
+
         return filters.sort_direction === 'asc' ? '↑' : '↓';
     };
 
@@ -267,7 +411,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -283,7 +427,7 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                         {can.create && (
                             <Link
                                 href="/appointments/create"
-                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed sm:text-sm hover:bg-primary/90"
+                                className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:text-sm"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Janji Temu
@@ -292,28 +436,70 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                     </div>
                 </section>
 
-                {/* Toolbar */}
-                <section className="rounded-xl border border-border bg-card p-3 neo-sunken">
-                    <form onSubmit={handleSearchSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <section className="neo-sunken rounded-xl border border-border bg-card p-3 sm:p-4">
+                    <form onSubmit={handleSearchSubmit} className="space-y-3">
+                        <div className="relative">
+                            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="search"
                                 aria-label="Cari janji temu"
                                 placeholder="Cari nama tamu, instansi, atau layanan..."
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="h-10 rounded-lg border border-border bg-card pl-9 text-sm text-foreground placeholder:text-muted-foreground/60"
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                className="h-11 rounded-lg border border-border bg-card pl-9 text-sm"
                             />
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Select value={statusFilter} onValueChange={handleStatusChange}>
-                                <SelectTrigger aria-label="Filter status" className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[150px] sm:flex-initial">
+                        <TimeFilter
+                            mode={timeMode}
+                            date={date}
+                            startDate={startDate}
+                            endDate={endDate}
+                            onModeChange={(mode) => {
+                                setTimeMode(mode);
+
+                                if (mode === 'day') {
+changeDate(date);
+} else {
+applyFilters({
+                                        date: undefined,
+                                        start_date: startDate,
+                                        end_date: endDate,
+                                    });
+}
+                            }}
+                            onDayChange={changeDate}
+                            onPeriodChange={(start, end) => {
+                                setStartDate(start);
+                                setEndDate(end);
+
+                                if (start && end && start <= end) {
+applyFilters({
+                                        date: undefined,
+                                        start_date: start,
+                                        end_date: end,
+                                    });
+}
+                            }}
+                        />
+
+                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                            <Select
+                                value={statusFilter}
+                                onValueChange={handleStatusChange}
+                            >
+                                <SelectTrigger
+                                    aria-label="Filter status"
+                                    className="h-11 w-full sm:w-44"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">Semua Status</SelectItem>
+                                    <SelectItem value="all">
+                                        Semua Status
+                                    </SelectItem>
                                     {APPOINTMENT_STATUS_KEYS.map((key) => (
                                         <SelectItem key={key} value={key}>
                                             {appointmentStatusConfig(key).label}
@@ -321,68 +507,134 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                                     ))}
                                 </SelectContent>
                             </Select>
-
-                            {!isStaffPortal && (
-                                <Select value={staffFilter} onValueChange={handleStaffChange}>
-                                    <SelectTrigger aria-label="Filter pegawai" className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[150px] sm:flex-initial">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Semua Pegawai</SelectItem>
-                                        {staff.map((s) => (
-                                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            )}
-
-                            <Button
-                                type="submit"
-                                className="h-10 rounded-lg bg-primary px-4 text-sm text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90"
-                            >
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="h-11 gap-2"
+                                    >
+                                        <ListFilter className="size-4" />
+                                        Filter lainnya
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="start"
+                                    className="w-[min(20rem,calc(100vw-2rem))] space-y-3 p-3"
+                                >
+                                    <div>
+                                        <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+                                            Layanan
+                                        </p>
+                                        <Select
+                                            value={serviceFilter}
+                                            onValueChange={(value) => {
+                                                setServiceFilter(value);
+                                                applyFilters({
+                                                    service_id:
+                                                        value !== 'all'
+                                                            ? value
+                                                            : undefined,
+                                                });
+                                            }}
+                                        >
+                                            <SelectTrigger className="h-11 w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">
+                                                    Semua Layanan
+                                                </SelectItem>
+                                                {services.map((service) => (
+                                                    <SelectItem
+                                                        key={service.id}
+                                                        value={service.id}
+                                                    >
+                                                        {service.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    {!isStaffPortal ? (
+                                        <div>
+                                            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+                                                Pegawai
+                                            </p>
+                                            <Select
+                                                value={staffFilter}
+                                                onValueChange={
+                                                    handleStaffChange
+                                                }
+                                            >
+                                                <SelectTrigger className="h-11 w-full">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="all">
+                                                        Semua Pegawai
+                                                    </SelectItem>
+                                                    {staff.map((member) => (
+                                                        <SelectItem
+                                                            key={member.id}
+                                                            value={member.id}
+                                                        >
+                                                            {member.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    ) : null}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <Button type="submit" className="h-11">
                                 Cari
                             </Button>
-
-                            {hasFilter && (
+                            {hasFilter ? (
                                 <Button
                                     type="button"
                                     variant="ghost"
+                                    className="h-11"
                                     onClick={resetFilters}
-                                    className="h-10 rounded-lg px-3 text-sm text-muted-foreground hover:bg-primary/5 hover:text-primary"
                                 >
-                                    Reset
+                                    Reset Filter
                                 </Button>
-                            )}
+                            ) : null}
                         </div>
                     </form>
                 </section>
 
                 {/* Data Surface */}
                 {appointments.data.length === 0 ? (
-                    <section className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center neo-sunken">
-                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/45 neo-raised">
-                            {hasFilter ? <CalendarSearch className="h-6 w-6" /> : <Calendar className="h-6 w-6" />}
+                    <section className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-6 text-center">
+                        <div className="neo-raised mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/45">
+                            {hasFilter ? (
+                                <CalendarSearch className="h-6 w-6" />
+                            ) : (
+                                <Calendar className="h-6 w-6" />
+                            )}
                         </div>
                         <h3 className="text-sm font-semibold text-foreground">
-                            {hasFilter ? 'Janji Temu Tidak Ditemukan' : 'Belum Ada Janji Temu'}
+                            {hasFilter
+                                ? 'Janji Temu Tidak Ditemukan'
+                                : 'Belum Ada Janji Temu'}
                         </h3>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            {hasFilter
-                                ? 'Tidak ada janji temu yang sesuai dengan pencarian atau filter.'
-                                : 'Belum ada janji temu yang tersedia.'}
+                            Belum ada janji temu pada periode aktif.
                         </p>
                         {hasFilter ? (
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-medium text-primary neo-raised active:neo-recessed"
+                                className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-medium text-primary"
                             >
                                 Reset Filter
                             </button>
                         ) : can.create ? (
                             <Link
                                 href="/appointments/create"
-                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90"
+                                className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                             >
                                 <CalendarPlus className="h-3.5 w-3.5" />
                                 Tambah Janji Temu
@@ -390,71 +642,116 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                         ) : null}
                     </section>
                 ) : (
-                    <section className="overflow-hidden rounded-xl border border-border bg-card neo-sunken">
+                    <section className="neo-sunken overflow-hidden rounded-xl border border-border bg-card">
                         {/* Desktop Table */}
                         <div className="hidden lg:block">
                             <table className="w-full text-left text-sm">
                                 <thead>
-                                    <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
-                                        <th className="px-4 py-3 font-semibold">Pengunjung</th>
-                                        <th className="px-4 py-3 font-semibold">Instansi</th>
-                                        <th className="px-4 py-3 font-semibold">Layanan</th>
-                                        {!isStaffPortal && <th className="hidden px-4 py-3 font-semibold xl:table-cell">Pegawai</th>}
+                                    <tr className="border-b border-border text-xs tracking-wide text-muted-foreground uppercase">
+                                        <th className="px-4 py-3 font-semibold">
+                                            Pengunjung
+                                        </th>
+                                        <th className="px-4 py-3 font-semibold">
+                                            Instansi
+                                        </th>
+                                        <th className="px-4 py-3 font-semibold">
+                                            Layanan
+                                        </th>
+                                        {!isStaffPortal && (
+                                            <th className="hidden px-4 py-3 font-semibold xl:table-cell">
+                                                Pegawai
+                                            </th>
+                                        )}
                                         <th
                                             className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
-                                            onClick={() => handleSortChange('scheduled_at')}
+                                            onClick={() =>
+                                                handleSortChange('scheduled_at')
+                                            }
                                         >
                                             <span className="flex items-center gap-1">
-                                                Jadwal {sortArrow('scheduled_at')}
+                                                Jadwal{' '}
+                                                {sortArrow('scheduled_at')}
                                             </span>
                                         </th>
                                         <th
                                             className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
-                                            onClick={() => handleSortChange('status')}
+                                            onClick={() =>
+                                                handleSortChange('status')
+                                            }
                                         >
                                             <span className="flex items-center gap-1">
                                                 Status {sortArrow('status')}
                                             </span>
                                         </th>
-                                        <th className="px-4 py-3 text-right font-semibold">Aksi</th>
+                                        <th className="px-4 py-3 text-right font-semibold">
+                                            Aksi
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-white/30">
                                     {appointments.data.map((a) => {
-                                        const schedule = formatSchedule(a.scheduled_at);
+                                        const schedule = formatSchedule(
+                                            a.scheduled_at,
+                                        );
+
                                         return (
-                                            <tr key={a.id} className="hover:bg-primary/[0.02]">
+                                            <tr
+                                                key={a.id}
+                                                className="hover:bg-primary/[0.02]"
+                                            >
                                                 <td className="px-4 py-3">
-                                                    <VisitorIdentity visitor={a.visitor} linkToVisitor={!isStaffPortal} />
+                                                    <VisitorIdentity
+                                                        visitor={a.visitor}
+                                                        linkToVisitor={
+                                                            !isStaffPortal
+                                                        }
+                                                    />
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     <span className="truncate text-sm text-muted-foreground">
-                                                        {a.visitor?.institution_name || '—'}
+                                                        {a.visitor
+                                                            ?.institution_name ||
+                                                            '—'}
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <p className="truncate text-sm font-medium text-foreground">{a.service?.name ?? '-'}</p>
+                                                    <p className="truncate text-sm font-medium text-foreground">
+                                                        {a.service?.name ?? '-'}
+                                                    </p>
                                                     {a.service?.code && (
-                                                        <p className="text-xs text-muted-foreground">{a.service.code}</p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {a.service.code}
+                                                        </p>
                                                     )}
                                                 </td>
                                                 {!isStaffPortal && (
                                                     <td className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
-                                                        {a.staff?.name ?? <span className="italic text-muted-foreground/70">Belum ditugaskan</span>}
+                                                        {a.staff?.name ?? (
+                                                            <span className="text-muted-foreground/70 italic">
+                                                                Belum ditugaskan
+                                                            </span>
+                                                        )}
                                                     </td>
                                                 )}
                                                 <td className="px-4 py-3 text-xs text-muted-foreground">
-                                                    <p className="text-foreground">{schedule.date}</p>
+                                                    <p className="text-foreground">
+                                                        {schedule.date}
+                                                    </p>
                                                     <p>{schedule.time}</p>
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <StatusBadge status={a.status} />
+                                                    <StatusBadge
+                                                        status={a.status}
+                                                    />
                                                 </td>
                                                 <td className="px-4 py-3 text-right">
                                                     <RowActions
                                                         appointment={a}
-                                                        canUpdate={can.update} canDelete={can.delete}
-                                                        onDelete={handleDeleteClick}
+                                                        canUpdate={can.update}
+                                                        canDelete={can.delete}
+                                                        onDelete={
+                                                            handleDeleteClick
+                                                        }
                                                     />
                                                 </td>
                                             </tr>
@@ -468,37 +765,57 @@ export default function AppointmentIndex({ appointments, staff, filters, can, la
                         <div className="divide-y divide-white/30 lg:hidden">
                             {appointments.data.map((a) => {
                                 const schedule = formatSchedule(a.scheduled_at);
+
                                 return (
-                                    <div key={a.id} className="flex items-start justify-between gap-3 p-4">
+                                    <div
+                                        key={a.id}
+                                        className="flex items-start justify-between gap-3 p-4"
+                                    >
                                         <div className="min-w-0 flex-1">
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary neo-sunken">
+                                                <div className="neo-sunken flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
                                                     {initials(a.visitor?.name)}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <Link href={`/appointments/${a.id}`} className="block truncate text-sm font-semibold text-foreground">
+                                                    <Link
+                                                        href={`/appointments/${a.id}`}
+                                                        className="block truncate text-sm font-semibold text-foreground"
+                                                    >
                                                         {a.visitor?.name ?? '-'}
                                                     </Link>
                                                     <p className="truncate text-xs text-muted-foreground">
-                                                        {a.visitor?.institution_name || 'Tanpa instansi'}
+                                                        {a.visitor
+                                                            ?.institution_name ||
+                                                            'Tanpa instansi'}
                                                     </p>
                                                 </div>
                                             </div>
                                             <div className="mt-2 space-y-0.5">
-                                                <p className="truncate text-sm font-medium text-foreground">{a.service?.name ?? '-'}</p>
+                                                <p className="truncate text-sm font-medium text-foreground">
+                                                    {a.service?.name ?? '-'}
+                                                </p>
                                                 {!isStaffPortal && (
-                                                    <p className="truncate text-xs text-muted-foreground">{a.staff?.name ?? 'Belum ditugaskan'}</p>
+                                                    <p className="truncate text-xs text-muted-foreground">
+                                                        {a.staff?.name ??
+                                                            'Belum ditugaskan'}
+                                                    </p>
                                                 )}
-                                                <p className="text-xs text-muted-foreground">{schedule.date} · {schedule.time}</p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {schedule.date} ·{' '}
+                                                    {schedule.time}
+                                                </p>
                                             </div>
                                             <div className="mt-2">
-                                                <StatusBadge status={a.status} />
+                                                <StatusBadge
+                                                    status={a.status}
+                                                />
                                             </div>
                                         </div>
                                         <div className="shrink-0">
                                             <RowActions
                                                 appointment={a}
-                                                canUpdate={can.update} canDelete={can.delete}
+                                                canUpdate={can.update}
+                                                canDelete={can.delete}
                                                 onDelete={handleDeleteClick}
                                             />
                                         </div>

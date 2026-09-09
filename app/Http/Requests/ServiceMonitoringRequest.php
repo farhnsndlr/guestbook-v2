@@ -24,4 +24,13 @@ class ServiceMonitoringRequest extends FormRequest
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'start_date.before_or_equal' => 'Tanggal mulai tidak boleh setelah tanggal selesai.',
+            'end_date.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+        ];
+    }
 }

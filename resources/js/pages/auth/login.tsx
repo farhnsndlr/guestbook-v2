@@ -23,11 +23,16 @@ export default function Login({ status, canResetPassword }: Props) {
     });
 
     const [emailFocused, setEmailFocused] = useState(false);
-    const { emailError, setEmailTouched } = useEmailValidation(data.email, errors.email);
+    const { emailError, setEmailTouched } = useEmailValidation(
+        data.email,
+        errors.email,
+    );
     const [passwordFocused, setPasswordFocused] = useState(false);
 
     // Form validity for disabled button state
-    const isFormValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()) && data.password !== '';
+    const isFormValid =
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()) &&
+        data.password !== '';
 
     const updateCredential = (field: 'email' | 'password', value: string) => {
         setData(field, value);
@@ -49,26 +54,37 @@ export default function Login({ status, canResetPassword }: Props) {
             errors.email?.toLowerCase().includes('match') ||
             errors.password?.toLowerCase().includes('match')
         ) {
-            result.general = 'Kombinasi email atau kata sandi tidak cocok. Silakan periksa kembali.';
+            result.general =
+                'Kombinasi email atau kata sandi tidak cocok. Silakan periksa kembali.';
         }
 
         // Handle Rate limiting
-        if (errors.email?.includes('Too many login attempts') || errors.email?.includes('throttle')) {
-            result.general = 'Percobaan masuk terlalu banyak. Silakan tunggu beberapa saat sebelum mencoba kembali.';
+        if (
+            errors.email?.includes('Too many login attempts') ||
+            errors.email?.includes('throttle')
+        ) {
+            result.general =
+                'Percobaan masuk terlalu banyak. Silakan tunggu beberapa saat sebelum mencoba kembali.';
         }
 
         // Email errors handled by useEmailValidation hook, we just catch the general fallbacks
         if (errors.email && !result.general && emailError === errors.email) {
             // Unhandled email error
-            result.general = 'Terjadi kendala saat memproses permintaan. Silakan coba lagi beberapa saat.';
+            result.general =
+                'Terjadi kendala saat memproses permintaan. Silakan coba lagi beberapa saat.';
         }
 
-        if (errors.password && !result.general && errors.password.includes('required')) {
+        if (
+            errors.password &&
+            !result.general &&
+            errors.password.includes('required')
+        ) {
             result.password = 'Kata sandi wajib diisi.';
         } else if (errors.password && !result.general) {
             // Prevent exact password-specific errors from leaking
             if (!result.general) {
-                result.general = 'Terjadi kendala saat memproses permintaan. Silakan coba lagi beberapa saat.';
+                result.general =
+                    'Terjadi kendala saat memproses permintaan. Silakan coba lagi beberapa saat.';
             }
         }
 
@@ -80,7 +96,7 @@ export default function Login({ status, canResetPassword }: Props) {
 
         // Client-side validation before sending request
         if (!isFormValid) {
-             return;
+            return;
         }
 
         post(store().url);
@@ -91,15 +107,12 @@ export default function Login({ status, canResetPassword }: Props) {
             <Head title="Masuk" />
 
             {translatedErrors.general && (
-                <div className="mb-6 p-4 rounded-xl bg-red-50 text-red-600 text-sm border border-red-100 text-center font-medium shadow-sm">
+                <div className="mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600 shadow-sm">
                     {translatedErrors.general}
                 </div>
             )}
 
-            <form
-                onSubmit={submit}
-                className="flex flex-col gap-5"
-            >
+            <form onSubmit={submit} className="flex flex-col gap-5">
                 <div className="grid gap-5">
                     <div className="grid gap-2">
                         <div className="relative">
@@ -112,21 +125,25 @@ export default function Login({ status, canResetPassword }: Props) {
                                 tabIndex={1}
                                 autoComplete="email"
                                 value={data.email}
-                                onChange={(e) => updateCredential('email', e.target.value)}
+                                onChange={(e) =>
+                                    updateCredential('email', e.target.value)
+                                }
                                 onFocus={() => setEmailFocused(true)}
                                 onBlur={() => {
                                     setEmailFocused(false);
                                     setEmailTouched();
                                 }}
-                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border px-4 pb-2 pt-6 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all ${emailError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
+                                className={`peer neo-sunken w-full rounded-xl border bg-card px-4 pt-6 pb-2 text-sm text-foreground transition-all focus:ring-2 focus:ring-ring focus:outline-none ${emailError ? 'border-destructive focus:ring-destructive/20' : 'border-border'}`}
                                 aria-invalid={emailError ? 'true' : 'false'}
-                                aria-describedby={emailError ? 'email-error' : undefined}
+                                aria-describedby={
+                                    emailError ? 'email-error' : undefined
+                                }
                             />
                             <label
                                 htmlFor="email"
-                                className={`absolute left-4 transition-all duration-200 pointer-events-none ${
+                                className={`pointer-events-none absolute left-4 transition-all duration-200 ${
                                     emailFocused || data.email
-                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        ? 'top-2 text-[10px] font-semibold text-muted-foreground/70'
                                         : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
@@ -134,7 +151,10 @@ export default function Login({ status, canResetPassword }: Props) {
                             </label>
                         </div>
                         {emailError && !translatedErrors.general && (
-                            <p id="email-error" className="text-sm font-medium text-destructive mt-1">
+                            <p
+                                id="email-error"
+                                className="mt-1 text-sm font-medium text-destructive"
+                            >
                                 {emailError}
                             </p>
                         )}
@@ -149,19 +169,27 @@ export default function Login({ status, canResetPassword }: Props) {
                                 tabIndex={2}
                                 autoComplete="current-password"
                                 value={data.password}
-                                onChange={(e) => updateCredential('password', e.target.value)}
+                                onChange={(e) =>
+                                    updateCredential('password', e.target.value)
+                                }
                                 onFocus={() => setPasswordFocused(true)}
                                 onBlur={() => setPasswordFocused(false)}
-                                className={`peer w-full bg-card text-foreground neo-sunken rounded-xl border text-sm focus-within:ring-2 focus-within:ring-ring transition-all ${translatedErrors.password ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
+                                className={`peer neo-sunken w-full rounded-xl border bg-card text-sm text-foreground transition-all focus-within:ring-2 focus-within:ring-ring ${translatedErrors.password ? 'border-destructive focus-within:ring-destructive/20' : 'border-border'}`}
                                 inputClassName="pb-2 pt-6"
-                                aria-invalid={translatedErrors.password ? 'true' : 'false'}
-                                aria-describedby={translatedErrors.password ? 'password-error' : undefined}
+                                aria-invalid={
+                                    translatedErrors.password ? 'true' : 'false'
+                                }
+                                aria-describedby={
+                                    translatedErrors.password
+                                        ? 'password-error'
+                                        : undefined
+                                }
                             />
                             <label
                                 htmlFor="password"
-                                className={`absolute left-4 transition-all duration-200 pointer-events-none z-10 ${
+                                className={`pointer-events-none absolute left-4 z-10 transition-all duration-200 ${
                                     passwordFocused || data.password
-                                        ? 'top-2 text-[10px] text-muted-foreground/70 font-semibold'
+                                        ? 'top-2 text-[10px] font-semibold text-muted-foreground/70'
                                         : 'top-3.5 text-sm text-muted-foreground/60'
                                 }`}
                             >
@@ -169,11 +197,11 @@ export default function Login({ status, canResetPassword }: Props) {
                             </label>
                         </div>
 
-                        <div className="flex justify-end mt-0.5">
+                        <div className="mt-0.5 flex justify-end">
                             {canResetPassword && (
                                 <TextLink
                                     href={request()}
-                                    className="text-xs text-primary hover:underline transition-colors focus:outline-none focus:ring-2 focus:ring-ring rounded-sm"
+                                    className="rounded-sm text-xs text-primary transition-colors hover:underline focus:ring-2 focus:ring-ring focus:outline-none"
                                     tabIndex={5}
                                 >
                                     Lupa kata sandi?
@@ -182,38 +210,54 @@ export default function Login({ status, canResetPassword }: Props) {
                         </div>
 
                         {translatedErrors.password && (
-                            <p id="password-error" className="text-sm font-medium text-destructive mt-1">
+                            <p
+                                id="password-error"
+                                className="mt-1 text-sm font-medium text-destructive"
+                            >
                                 {translatedErrors.password}
                             </p>
                         )}
                     </div>
 
-                    <div className="flex items-center space-x-3 mt-1">
-                        <label className="relative flex items-center cursor-pointer" htmlFor="remember">
+                    <div className="mt-1 flex items-center space-x-3">
+                        <label
+                            className="relative flex cursor-pointer items-center"
+                            htmlFor="remember"
+                        >
                             <input
                                 type="checkbox"
                                 id="remember"
                                 name="remember"
                                 tabIndex={3}
                                 className="peer sr-only"
-                                onChange={(e) => setData('remember', e.target.checked)}
+                                onChange={(e) =>
+                                    setData('remember', e.target.checked)
+                                }
                                 checked={data.remember}
                             />
-                            <div className="w-5 h-5 rounded-md bg-card neo-sunken border border-border flex items-center justify-center text-transparent peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:shadow-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring transition-all">
-                                <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                            <div className="neo-sunken flex h-5 w-5 items-center justify-center rounded-md border border-border bg-card text-transparent transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:shadow-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                                <Check
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={3}
+                                />
                             </div>
                         </label>
-                        <label htmlFor="remember" className="text-sm text-muted-foreground select-none cursor-pointer">Ingat saya</label>
+                        <label
+                            htmlFor="remember"
+                            className="cursor-pointer text-sm text-muted-foreground select-none"
+                        >
+                            Ingat saya
+                        </label>
                     </div>
 
                     <button
                         type="submit"
-                        className="mt-4 w-full flex items-center justify-center gap-2 h-[52px] px-6 bg-primary text-primary-foreground neo-raised rounded-xl text-sm tracking-[0.05em] font-semibold hover:bg-primary/90 hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                         tabIndex={4}
                         disabled={processing || !isFormValid}
                         data-test="login-button"
                     >
-                        {processing && <Spinner className="w-4 h-4" />}
+                        {processing && <Spinner className="h-4 w-4" />}
                         {processing ? 'Memproses...' : 'Masuk'}
                     </button>
 
@@ -221,33 +265,37 @@ export default function Login({ status, canResetPassword }: Props) {
                         <div className="absolute inset-0 flex items-center">
                             <div className="w-full border-t border-border" />
                         </div>
-                        <div className="relative bg-card px-3 text-xs uppercase tracking-wider text-muted-foreground/80 font-medium">
+                        <div className="relative bg-card px-3 text-xs font-medium tracking-wider text-muted-foreground/80 uppercase">
                             atau
                         </div>
                     </div>
 
                     <a
                         href={google().url}
-                        className="flex w-full items-center justify-center gap-3 h-[52px] px-6 bg-card text-foreground neo-raised rounded-xl text-sm font-semibold hover:text-primary hover:shadow-neo-subtle active:neo-recessed transition-all duration-200 border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] w-full items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 text-sm font-semibold text-foreground transition-all duration-200 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         tabIndex={5}
                         aria-label="Lanjutkan dengan Google"
                         data-test="google-login-button"
                     >
-                        <GoogleIcon className="w-5 h-5 shrink-0" />
+                        <GoogleIcon className="h-5 w-5 shrink-0" />
                         <span>Lanjutkan dengan Google</span>
                     </a>
                 </div>
 
-                <div className="text-center text-sm text-muted-foreground mt-4">
+                <div className="mt-4 text-center text-sm text-muted-foreground">
                     Belum memiliki akun?{' '}
-                    <TextLink href={register()} tabIndex={6} className="font-semibold text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-ring rounded-sm px-1 py-0.5">
+                    <TextLink
+                        href={register()}
+                        tabIndex={6}
+                        className="rounded-sm px-1 py-0.5 font-semibold text-primary hover:underline focus:ring-2 focus:ring-ring focus:outline-none"
+                    >
                         Daftar
                     </TextLink>
                 </div>
             </form>
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-emerald-600 mt-4">
+                <div className="mt-4 mb-4 text-center text-sm font-medium text-emerald-600">
                     {status}
                 </div>
             )}

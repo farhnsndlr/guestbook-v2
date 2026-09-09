@@ -216,9 +216,11 @@ class Appointment extends Model
         return $query->where(function (Builder $q) use ($search) {
             $q->where('purpose', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%")
-                ->orWhereHas('visitor', function (Builder $vq) use ($search) {
-                    $vq->where('name', 'like', "%{$search}%");
-                });
+                ->orWhereHas('visitor', function (Builder $visitorQuery) use ($search) {
+                    $visitorQuery->where('name', 'like', "%{$search}%")
+                        ->orWhere('institution_name', 'like', "%{$search}%");
+                })
+                ->orWhereHas('service', fn (Builder $serviceQuery) => $serviceQuery->where('name', 'like', "%{$search}%"));
         });
     }
 

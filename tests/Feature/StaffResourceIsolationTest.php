@@ -38,6 +38,7 @@ function isolationSetup(): array
     $staffB->services()->attach($service->id);
 
     $appointmentB = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => $visitor->id,
         'staff_id' => $staffB->id,
         'service_id' => $service->id,
@@ -45,6 +46,7 @@ function isolationSetup(): array
     ]);
 
     $visitB = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => $visitor->id,
         'staff_id' => $staffB->id,
         'service_id' => $service->id,
@@ -127,21 +129,25 @@ test('staff visitor detail exposes only history assigned to that staff', functio
     ]);
 
     $appointmentA = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => $visitor->id,
         'staff_id' => $staffA->id,
         'service_id' => $service->id,
     ]);
     $appointmentB = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => $visitor->id,
         'staff_id' => $staffB->id,
         'service_id' => $service->id,
     ]);
     $visitA = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => $visitor->id,
         'staff_id' => $staffA->id,
         'service_id' => $service->id,
     ]);
     $visitB = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => $visitor->id,
         'staff_id' => $staffB->id,
         'service_id' => $service->id,
@@ -200,6 +206,7 @@ test('staff sees only own appointments in the list', function () {
     $userA = isolationStaffUser($staffA);
 
     $appointmentA = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,
@@ -221,6 +228,7 @@ test('appointment index query parameters cannot bypass staff ownership', functio
     $userA = isolationStaffUser($staffA);
 
     $appointmentA = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,
@@ -269,6 +277,7 @@ test('staff can view and mutate own appointment', function () {
     $userA = isolationStaffUser($staffA);
 
     $appointmentA = Appointment::factory()->create([
+        'scheduled_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,
@@ -287,6 +296,7 @@ test('staff sees only own visits in the list', function () {
     $userA = isolationStaffUser($staffA);
 
     $visitA = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,
@@ -309,6 +319,7 @@ test('staff cannot find staff b visit through search', function () {
     $userA = isolationStaffUser($staffA);
 
     $visitA = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,
@@ -377,6 +388,7 @@ test('pagination cannot expose staff b visits', function () {
 
     // Create 12 own visits so pagination actually spills onto page 2.
     Visit::factory()->count(12)->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,
         'visit_source' => 'Walk-in',
@@ -420,6 +432,7 @@ test('staff can view and mutate own visit', function () {
     $userA = isolationStaffUser($staffA);
 
     $visitA = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,
@@ -460,6 +473,7 @@ test('staff cannot delete any visit, including own', function () {
     $userA = isolationStaffUser($staffA);
 
     $visitA = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,
@@ -499,6 +513,7 @@ test('staff cannot administratively update own visit', function () {
     $userA = isolationStaffUser($staffA);
 
     $visitA = Visit::factory()->create([
+        'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
         'staff_id' => $staffA->id,
         'service_id' => $staffA->services->first()->id,

@@ -13,7 +13,8 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3.5 text-center text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                    Tautan verifikasi baru telah dikirimkan ke alamat email yang Anda gunakan saat pendaftaran.
+                    Tautan verifikasi baru telah dikirimkan ke alamat email yang
+                    Anda gunakan saat pendaftaran.
                 </div>
             )}
 
@@ -24,20 +25,21 @@ export default function VerifyEmail({ status }: { status?: string }) {
                             <Button
                                 disabled={processing}
                                 variant="secondary"
-                                className="w-full h-11 rounded-xl text-sm font-medium"
+                                className="h-11 w-full rounded-xl text-sm font-medium"
                             >
                                 {processing && <Spinner />}
                                 Kirim Ulang Email Verifikasi
                             </Button>
 
-                            <p className="text-xs text-muted-foreground leading-relaxed">
-                                Belum menerima email? Periksa juga folder Spam atau Junk pada kotak masuk Anda.
+                            <p className="text-xs leading-relaxed text-muted-foreground">
+                                Belum menerima email? Periksa juga folder Spam
+                                atau Junk pada kotak masuk Anda.
                             </p>
                         </div>
 
                         <TextLink
                             href={logout()}
-                            className="mx-auto block text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                            className="mx-auto block text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                         >
                             Keluar
                         </TextLink>

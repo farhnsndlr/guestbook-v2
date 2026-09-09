@@ -5,8 +5,8 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { FeedbackByTeam } from '@/types';
 import { cn } from '@/lib/utils';
+import type { FeedbackByTeam } from '@/types';
 
 type Props = {
     data: FeedbackByTeam[] | null;
@@ -29,6 +29,7 @@ export default function FeedbackByTeamChart({ data }: Props) {
                 if (a.average_rating !== b.average_rating) {
                     return a.average_rating - b.average_rating;
                 }
+
                 return b.count - a.count;
             });
         }
@@ -38,6 +39,7 @@ export default function FeedbackByTeamChart({ data }: Props) {
                 if (b.average_rating !== a.average_rating) {
                     return b.average_rating - a.average_rating;
                 }
+
                 return b.count - a.count;
             });
         }
@@ -46,6 +48,7 @@ export default function FeedbackByTeamChart({ data }: Props) {
             if (b.count !== a.count) {
                 return b.count - a.count;
             }
+
             return a.average_rating - b.average_rating;
         });
     }, [data, sortMode]);
@@ -70,48 +73,67 @@ export default function FeedbackByTeamChart({ data }: Props) {
                         >
                             <BarChart3 className="h-4 w-4" />
                         </span>
-                        <span className="truncate">Evaluasi Kualitas Layanan</span>
+                        <span className="truncate">
+                            Evaluasi Kualitas Layanan
+                        </span>
                     </h2>
                     <p className="mt-1 pl-10 text-xs text-muted-foreground sm:pl-[42px]">
-                        Perbandingan penilaian layanan berdasarkan feedback pengunjung.
+                        Perbandingan penilaian layanan berdasarkan feedback
+                        pengunjung.
                     </p>
                 </div>
 
                 {data && data.length > 0 && (
                     <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-                        <label htmlFor="sort-feedback" className="text-xs text-muted-foreground hidden sm:inline">
+                        <label
+                            htmlFor="sort-feedback"
+                            className="hidden text-xs text-muted-foreground sm:inline"
+                        >
                             Urutan:
                         </label>
                         <select
                             id="sort-feedback"
                             value={sortMode}
-                            onChange={(e) => setSortMode(e.target.value as SortMode)}
-                            className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
+                            onChange={(e) =>
+                                setSortMode(e.target.value as SortMode)
+                            }
+                            className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus:border-primary focus:ring-1 focus:ring-primary/20 focus:outline-none"
                             aria-label="Pilih urutan evaluasi"
                         >
                             <option value="rating_asc">Rating Terendah</option>
-                            <option value="rating_desc">Rating Tertinggi</option>
-                            <option value="count_desc">Feedback Terbanyak</option>
+                            <option value="rating_desc">
+                                Rating Tertinggi
+                            </option>
+                            <option value="count_desc">
+                                Feedback Terbanyak
+                            </option>
                         </select>
                     </div>
                 )}
             </div>
 
             {data === null ? (
-                <div className="neo-subtle flex min-h-[260px] flex-1 flex-col items-center justify-center rounded-xl bg-secondary/30 p-6 text-center">
-                    <BarChart3 className="mb-2 h-7 w-7 text-muted-foreground/40" aria-hidden="true" />
+                <div className="neo-subtle flex min-h-32 flex-1 flex-col items-center justify-center rounded-xl bg-secondary/30 p-4 text-center">
+                    <BarChart3
+                        className="mb-2 h-7 w-7 text-muted-foreground/40"
+                        aria-hidden="true"
+                    />
                     <p className="text-xs font-medium text-muted-foreground">
                         Data evaluasi feedback tidak dapat dimuat.
                     </p>
                 </div>
             ) : chartData.length === 0 ? (
-                <div className="neo-subtle flex min-h-[260px] flex-1 flex-col items-center justify-center rounded-xl bg-secondary/30 p-6 text-center">
-                    <BarChart3 className="mb-2 h-8 w-8 text-muted-foreground/40" aria-hidden="true" />
+                <div className="neo-subtle flex min-h-32 flex-1 flex-col items-center justify-center rounded-xl bg-secondary/30 p-4 text-center">
+                    <BarChart3
+                        className="mb-2 h-8 w-8 text-muted-foreground/40"
+                        aria-hidden="true"
+                    />
                     <p className="text-xs font-semibold text-foreground">
                         Belum Ada Data Evaluasi
                     </p>
                     <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                        Data penilaian dari feedback pengunjung akan ditampilkan di sini untuk evaluasi kualitas layanan.
+                        Data penilaian dari feedback pengunjung akan ditampilkan
+                        di sini untuk evaluasi kualitas layanan.
                     </p>
                 </div>
             ) : (
@@ -128,7 +150,7 @@ export default function FeedbackByTeamChart({ data }: Props) {
                         <div className="ml-1.5 flex min-w-0 flex-1 sm:ml-2.5">
                             {/* Y-Axis Ticks */}
                             <div
-                                className="flex h-44 w-6 shrink-0 flex-col justify-between pr-1.5 text-right text-[10px] font-medium leading-none text-muted-foreground tabular-nums sm:h-52 sm:w-7"
+                                className="flex h-44 w-6 shrink-0 flex-col justify-between pr-1.5 text-right text-[10px] leading-none font-medium text-muted-foreground tabular-nums sm:h-52 sm:w-7"
                                 aria-hidden="true"
                             >
                                 {yAxisTicks.map((tick) => (
@@ -162,11 +184,23 @@ export default function FeedbackByTeamChart({ data }: Props) {
                                     >
                                         {chartData.map((item) => {
                                             const ratingPercent = Math.min(
-                                                Math.max((item.average_rating / 5.0) * 100, 5),
+                                                Math.max(
+                                                    (item.average_rating /
+                                                        5.0) *
+                                                        100,
+                                                    5,
+                                                ),
                                                 100,
                                             );
-                                            const isNeedsEvaluation = item.average_rating < 3.0;
-                                            const dist = item.distribution ?? { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+                                            const isNeedsEvaluation =
+                                                item.average_rating < 3.0;
+                                            const dist = item.distribution ?? {
+                                                1: 0,
+                                                2: 0,
+                                                3: 0,
+                                                4: 0,
+                                                5: 0,
+                                            };
 
                                             return (
                                                 <li
@@ -188,42 +222,58 @@ export default function FeedbackByTeamChart({ data }: Props) {
                                                                 role="progressbar"
                                                                 tabIndex={0}
                                                                 aria-label={`${item.team}: Rata-rata ${item.average_rating.toFixed(2)} dari ${item.count} ulasan`}
-                                                                aria-valuemin={0}
-                                                                aria-valuemax={5}
-                                                                aria-valuenow={item.average_rating}
+                                                                aria-valuemin={
+                                                                    0
+                                                                }
+                                                                aria-valuemax={
+                                                                    5
+                                                                }
+                                                                aria-valuenow={
+                                                                    item.average_rating
+                                                                }
                                                             >
                                                                 {/* Floating Label above Bar */}
-                                                                <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center whitespace-nowrap text-center">
+                                                                <div className="absolute -top-7 left-1/2 flex -translate-x-1/2 flex-col items-center text-center whitespace-nowrap">
                                                                     <span
                                                                         className={cn(
                                                                             'text-xs font-semibold tabular-nums',
                                                                             isNeedsEvaluation
-                                                                                ? 'text-rose-600 dark:text-rose-400 font-bold'
+                                                                                ? 'font-bold text-rose-600 dark:text-rose-400'
                                                                                 : 'text-foreground',
                                                                         )}
                                                                     >
-                                                                        {item.average_rating.toFixed(1)}
+                                                                        {item.average_rating.toFixed(
+                                                                            1,
+                                                                        )}
                                                                     </span>
                                                                     <span className="text-[10px] text-muted-foreground tabular-nums">
-                                                                        {item.count} ulasan
+                                                                        {
+                                                                            item.count
+                                                                        }{' '}
+                                                                        ulasan
                                                                     </span>
                                                                 </div>
                                                             </div>
                                                         </TooltipTrigger>
                                                         <TooltipContent
                                                             side="top"
-                                                            className="rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md min-w-[200px]"
+                                                            className="min-w-[200px] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md"
                                                         >
                                                             <div className="space-y-2">
                                                                 <div className="border-b border-border/50 pb-1.5">
-                                                                    <p className="font-semibold text-xs text-foreground leading-snug">
-                                                                        {item.team}
+                                                                    <p className="text-xs leading-snug font-semibold text-foreground">
+                                                                        {
+                                                                            item.team
+                                                                        }
                                                                     </p>
                                                                 </div>
 
                                                                 <div className="space-y-1 text-xs">
                                                                     <div className="flex items-center justify-between gap-3">
-                                                                        <span className="text-muted-foreground">Rata-rata Rating</span>
+                                                                        <span className="text-muted-foreground">
+                                                                            Rata-rata
+                                                                            Rating
+                                                                        </span>
                                                                         <span
                                                                             className={cn(
                                                                                 'font-semibold tabular-nums',
@@ -232,39 +282,72 @@ export default function FeedbackByTeamChart({ data }: Props) {
                                                                                     : 'text-foreground',
                                                                             )}
                                                                         >
-                                                                            {item.average_rating.toFixed(2)} / 5.0
+                                                                            {item.average_rating.toFixed(
+                                                                                2,
+                                                                            )}{' '}
+                                                                            /
+                                                                            5.0
                                                                         </span>
                                                                     </div>
                                                                     <div className="flex items-center justify-between gap-3">
-                                                                        <span className="text-muted-foreground">Total Feedback</span>
-                                                                        <span className="font-medium tabular-nums text-foreground">
-                                                                            {item.count} ulasan
+                                                                        <span className="text-muted-foreground">
+                                                                            Total
+                                                                            Feedback
+                                                                        </span>
+                                                                        <span className="font-medium text-foreground tabular-nums">
+                                                                            {
+                                                                                item.count
+                                                                            }{' '}
+                                                                            ulasan
                                                                         </span>
                                                                     </div>
                                                                     {isNeedsEvaluation && (
-                                                                        <div className="mt-1 rounded bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
-                                                                            Perlu evaluasi layanan
+                                                                        <div className="mt-1 rounded bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                                                                            Perlu
+                                                                            evaluasi
+                                                                            layanan
                                                                         </div>
                                                                     )}
                                                                 </div>
 
                                                                 {/* Distribution Table */}
                                                                 <div className="border-t border-border/50 pt-2">
-                                                                    <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                                                                        Distribusi Nilai
+                                                                    <p className="mb-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+                                                                        Distribusi
+                                                                        Nilai
                                                                     </p>
                                                                     <div className="space-y-0.5 text-[11px]">
-                                                                        {[5, 4, 3, 2, 1].map((star) => (
-                                                                            <div
-                                                                                key={star}
-                                                                                className="flex items-center justify-between text-muted-foreground"
-                                                                            >
-                                                                                <span>Nilai {star}</span>
-                                                                                <span className="font-mono text-foreground tabular-nums">
-                                                                                    {dist[star as keyof typeof dist] ?? 0}
-                                                                                </span>
-                                                                            </div>
-                                                                        ))}
+                                                                        {[
+                                                                            5,
+                                                                            4,
+                                                                            3,
+                                                                            2,
+                                                                            1,
+                                                                        ].map(
+                                                                            (
+                                                                                star,
+                                                                            ) => (
+                                                                                <div
+                                                                                    key={
+                                                                                        star
+                                                                                    }
+                                                                                    className="flex items-center justify-between text-muted-foreground"
+                                                                                >
+                                                                                    <span>
+                                                                                        Nilai{' '}
+                                                                                        {
+                                                                                            star
+                                                                                        }
+                                                                                    </span>
+                                                                                    <span className="font-mono text-foreground tabular-nums">
+                                                                                        {dist[
+                                                                                            star as keyof typeof dist
+                                                                                        ] ??
+                                                                                            0}
+                                                                                    </span>
+                                                                                </div>
+                                                                            ),
+                                                                        )}
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -310,8 +393,9 @@ export default function FeedbackByTeamChart({ data }: Props) {
                                 <span>Perlu Evaluasi (&lt; 3.0)</span>
                             </span>
                         </div>
-                        <span className="text-[11px] text-muted-foreground/70 hidden sm:inline">
-                            Arahkan kursor pada batang untuk melihat distribusi nilai
+                        <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">
+                            Arahkan kursor pada batang untuk melihat distribusi
+                            nilai
                         </span>
                     </div>
                 </div>
@@ -319,5 +403,3 @@ export default function FeedbackByTeamChart({ data }: Props) {
         </section>
     );
 }
-
-

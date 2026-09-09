@@ -153,12 +153,35 @@ test('administrator can view visit list with filters', function () {
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
     [$visitor, $staff, $service] = visitSetup();
 
-    Visit::factory()->walkIn()->create(['visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id]);
-    Visit::factory()->walkIn()->create(['visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id]);
+    Visit::factory()->walkIn()->create(['visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id, 'created_at' => today('Asia/Jakarta')]);
+    Visit::factory()->walkIn()->create(['visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id, 'created_at' => today('Asia/Jakarta')->subDay()]);
 
-    $response = $this->actingAs($admin)->get(route('visits.index'));
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->component('visits/index')->has('visits.data', 2));
+    $this->actingAs($admin)->get(route('visits.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('visits/index')
+            ->where('filters.date', today('Asia/Jakarta')->toDateString())
+            ->has('visits.data', 1),
+        );
+
+    $this->actingAs($admin)->get(route('visits.index', ['date' => today('Asia/Jakarta')->subDay()->toDateString()]))
+        ->assertInertia(fn (Assert $page) => $page->has('visits.data', 1));
+
+    $this->actingAs($admin)->get(route('visits.index', [
+        'start_date' => today('Asia/Jakarta')->subDay()->toDateString(),
+        'end_date' => today('Asia/Jakarta')->toDateString(),
+        'visit_status' => 'Created',
+        'service_id' => $service->id,
+    ]))->assertInertia(fn (Assert $page) => $page
+        ->where('filters.date', '')
+        ->where('filters.start_date', today('Asia/Jakarta')->subDay()->toDateString())
+        ->where('filters.end_date', today('Asia/Jakarta')->toDateString())
+        ->has('visits.data', 2));
+
+    $this->actingAs($admin)->get(route('visits.index', [
+        'start_date' => today('Asia/Jakarta')->toDateString(),
+        'end_date' => today('Asia/Jakarta')->subDay()->toDateString(),
+    ]))->assertSessionHasErrors(['start_date', 'end_date']);
 });
 
 test('administrator can soft delete visit', function () {

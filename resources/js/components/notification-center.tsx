@@ -23,7 +23,7 @@ function UnreadBadge({ count }: { count: number }) {
     }
 
     return (
-        <span className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-5 font-bold tabular-nums text-destructive-foreground ring-2 ring-card">
+        <span className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-5 font-bold text-destructive-foreground tabular-nums ring-2 ring-card">
             {count > 99 ? '99+' : count}
         </span>
     );
@@ -39,7 +39,13 @@ function NotificationButton({ count }: { count: number }) {
     );
 }
 
-function NotificationList({ data, close }: { data: NotificationData; close: () => void }) {
+function NotificationList({
+    data,
+    close,
+}: {
+    data: NotificationData;
+    close: () => void;
+}) {
     const [processing, setProcessing] = useState(false);
 
     const markAllRead = () => {
@@ -48,31 +54,48 @@ function NotificationList({ data, close }: { data: NotificationData; close: () =
         }
 
         setProcessing(true);
-        router.post('/notifications/read-all', {}, {
-            preserveScroll: true,
-            onSuccess: close,
-            onError: () => toast.error('Gagal menandai notifikasi.'),
-            onFinish: () => setProcessing(false),
-        });
+        router.post(
+            '/notifications/read-all',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: close,
+                onError: () => toast.error('Gagal menandai notifikasi.'),
+                onFinish: () => setProcessing(false),
+            },
+        );
     };
 
     const openNotification = (item: NotificationItem) => {
         setProcessing(true);
-        router.post(item.read_url, {}, {
-            onError: () => toast.error('Notifikasi tidak dapat dibuka.'),
-            onFinish: () => setProcessing(false),
-        });
+        router.post(
+            item.read_url,
+            {},
+            {
+                onError: () => toast.error('Notifikasi tidak dapat dibuka.'),
+                onFinish: () => setProcessing(false),
+            },
+        );
     };
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
                 <div>
-                    <h2 className="font-semibold text-foreground">Notifikasi</h2>
-                    <p className="text-xs text-muted-foreground">{data.unread_count} belum dibaca</p>
+                    <h2 className="font-semibold text-foreground">
+                        Notifikasi
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                        {data.unread_count} belum dibaca
+                    </p>
                 </div>
                 {data.unread_count > 0 ? (
-                    <button type="button" disabled={processing} onClick={markAllRead} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-primary hover:bg-primary/5 disabled:opacity-50">
+                    <button
+                        type="button"
+                        disabled={processing}
+                        onClick={markAllRead}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-primary hover:bg-primary/5 disabled:opacity-50"
+                    >
                         <CheckCheck className="size-4" />
                         Tandai semua dibaca
                     </button>
@@ -82,19 +105,39 @@ function NotificationList({ data, close }: { data: NotificationData; close: () =
             {data.items.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
                     <BellOff className="mb-3 size-7 text-muted-foreground/50" />
-                    <p className="text-sm font-semibold">Belum ada notifikasi</p>
-                    <p className="mt-1 max-w-64 text-xs leading-relaxed text-muted-foreground">Anda akan menerima pemberitahuan terbaru di sini.</p>
+                    <p className="text-sm font-semibold">
+                        Belum ada notifikasi
+                    </p>
+                    <p className="mt-1 max-w-64 text-xs leading-relaxed text-muted-foreground">
+                        Anda akan menerima pemberitahuan terbaru di sini.
+                    </p>
                 </div>
             ) : (
                 <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto overscroll-contain">
                     {data.items.map((item) => (
                         <li key={item.id}>
-                            <button type="button" disabled={processing} onClick={() => openNotification(item)} className={`flex min-h-20 w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-primary/5 disabled:opacity-60 ${item.read_at ? 'bg-card' : 'bg-primary/[0.07]'}`}>
-                                <span className={`mt-1.5 size-2 shrink-0 rounded-full ${item.read_at ? 'bg-muted-foreground/30' : 'bg-primary'}`} aria-hidden="true" />
+                            <button
+                                type="button"
+                                disabled={processing}
+                                onClick={() => openNotification(item)}
+                                className={`flex min-h-20 w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-primary/5 disabled:opacity-60 ${item.read_at ? 'bg-card' : 'bg-primary/[0.07]'}`}
+                            >
+                                <span
+                                    className={`mt-1.5 size-2 shrink-0 rounded-full ${item.read_at ? 'bg-muted-foreground/30' : 'bg-primary'}`}
+                                    aria-hidden="true"
+                                />
                                 <span className="min-w-0 flex-1">
-                                    <span className={`block break-words text-sm ${item.read_at ? 'font-medium' : 'font-bold'}`}>{item.title}</span>
-                                    <span className="mt-0.5 line-clamp-2 block break-words text-xs leading-relaxed text-muted-foreground">{item.message}</span>
-                                    <span className="mt-1 block text-[11px] text-muted-foreground/80">{item.created_at_human}</span>
+                                    <span
+                                        className={`block text-sm break-words ${item.read_at ? 'font-medium' : 'font-bold'}`}
+                                    >
+                                        {item.title}
+                                    </span>
+                                    <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed break-words text-muted-foreground">
+                                        {item.message}
+                                    </span>
+                                    <span className="mt-1 block text-[11px] text-muted-foreground/80">
+                                        {item.created_at_human}
+                                    </span>
                                 </span>
                             </button>
                         </li>
@@ -105,7 +148,11 @@ function NotificationList({ data, close }: { data: NotificationData; close: () =
     );
 }
 
-export default function NotificationCenter({ data }: { data: NotificationData }) {
+export default function NotificationCenter({
+    data,
+}: {
+    data: NotificationData;
+}) {
     const [desktopOpen, setDesktopOpen] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -114,10 +161,20 @@ export default function NotificationCenter({ data }: { data: NotificationData })
             <div className="hidden md:block">
                 <DropdownMenu open={desktopOpen} onOpenChange={setDesktopOpen}>
                     <DropdownMenuTrigger asChild>
-                        <button type="button" aria-label="Buka notifikasi"><NotificationButton count={data.unread_count} /></button>
+                        <button type="button" aria-label="Buka notifikasi">
+                            <NotificationButton count={data.unread_count} />
+                        </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" side="right" sideOffset={12} className="flex max-h-[min(32rem,calc(100vh-2rem))] w-[22rem] flex-col overflow-hidden rounded-xl border-border bg-card p-0 shadow-xl">
-                        <NotificationList data={data} close={() => setDesktopOpen(false)} />
+                    <DropdownMenuContent
+                        align="end"
+                        side="right"
+                        sideOffset={12}
+                        className="flex max-h-[min(32rem,calc(100vh-2rem))] w-[22rem] flex-col overflow-hidden rounded-xl border-border bg-card p-0 shadow-xl"
+                    >
+                        <NotificationList
+                            data={data}
+                            close={() => setDesktopOpen(false)}
+                        />
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
@@ -125,14 +182,24 @@ export default function NotificationCenter({ data }: { data: NotificationData })
             <div className="md:hidden">
                 <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                     <SheetTrigger asChild>
-                        <button type="button" aria-label="Buka notifikasi"><NotificationButton count={data.unread_count} /></button>
+                        <button type="button" aria-label="Buka notifikasi">
+                            <NotificationButton count={data.unread_count} />
+                        </button>
                     </SheetTrigger>
-                    <SheetContent side="bottom" className="h-[min(85svh,42rem)] gap-0 overflow-hidden rounded-t-2xl border-border bg-card p-0 pb-[env(safe-area-inset-bottom)] [&>button]:size-11 [&>button]:top-2.5 [&>button]:right-2.5">
+                    <SheetContent
+                        side="bottom"
+                        className="h-[min(85svh,42rem)] gap-0 overflow-hidden rounded-t-2xl border-border bg-card p-0 pb-[env(safe-area-inset-bottom)] [&>button]:top-2.5 [&>button]:right-2.5 [&>button]:size-11"
+                    >
                         <SheetHeader className="sr-only">
                             <SheetTitle>Notifikasi</SheetTitle>
-                            <SheetDescription>Pemberitahuan terbaru untuk akun Anda.</SheetDescription>
+                            <SheetDescription>
+                                Pemberitahuan terbaru untuk akun Anda.
+                            </SheetDescription>
                         </SheetHeader>
-                        <NotificationList data={data} close={() => setMobileOpen(false)} />
+                        <NotificationList
+                            data={data}
+                            close={() => setMobileOpen(false)}
+                        />
                     </SheetContent>
                 </Sheet>
             </div>

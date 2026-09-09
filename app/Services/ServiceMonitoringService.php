@@ -12,6 +12,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ServiceMonitoringService
 {
@@ -26,7 +27,7 @@ class ServiceMonitoringService
         $today = Carbon::today(self::TIMEZONE);
 
         return [
-            'start_date' => $filters['start_date'] ?? $today->copy()->startOfMonth()->toDateString(),
+            'start_date' => $filters['start_date'] ?? $today->toDateString(),
             'end_date' => $filters['end_date'] ?? $today->toDateString(),
             'service_id' => $filters['service_id'] ?? null,
             'search' => $filters['search'] ?? '',
@@ -76,6 +77,41 @@ class ServiceMonitoringService
         return $groups->all();
     }
 
+    /**
+     * @param  array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string}  $filters
+     * @return Collection<int, array{date: string, type: string, service: string, status: string}>
+     */
+    public function activityDetailsForExport(array $filters): Collection
+    {
+        [$start, $end] = $this->bounds($filters);
+        $serviceIds = $this->filteredServiceIds($filters);
+        $visits = Visit::query()
+            ->whereNull('appointment_id')
+            ->whereIn('service_id', $serviceIds)
+            ->whereBetween('arrived_at', [$start, $end])
+            ->with('service:id,name')
+            ->get(['service_id', 'arrived_at', 'visit_status'])
+            ->map(fn (Visit $visit): array => [
+                'date' => $visit->arrived_at->timezone(self::TIMEZONE)->toDateString(),
+                'type' => 'Kunjungan Langsung',
+                'service' => $visit->service?->name ?? '-',
+                'status' => (string) $visit->visit_status,
+            ]);
+        $appointments = Appointment::query()
+            ->whereIn('service_id', $serviceIds)
+            ->whereBetween('scheduled_at', [$start, $end])
+            ->with('service:id,name')
+            ->get(['service_id', 'scheduled_at', 'status'])
+            ->map(fn (Appointment $appointment): array => [
+                'date' => $appointment->scheduled_at->timezone(self::TIMEZONE)->toDateString(),
+                'type' => 'Janji Temu',
+                'service' => $appointment->service?->name ?? '-',
+                'status' => (string) $appointment->status,
+            ]);
+
+        return $visits->concat($appointments)->sortBy('date')->values();
+    }
+
     /** @param array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string} $filters */
     public function summary(array $filters): array
     {
@@ -93,6 +129,111 @@ class ServiceMonitoringService
             'direct_visits' => $directVisits,
             'appointments' => $appointments,
             'active_services' => $activeServices,
+            ...$this->feedbackSummary($filters),
+        ];
+    }
+
+    /** @param array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string} $filters */
+    public function visualizations(array $filters): array
+    {
+        $services = $this->performanceForExport($filters);
+
+        $popularServices = $services->where('total_activity', '>', 0)->sortByDesc('total_activity')->values();
+
+        $ratingServices = $services->sortBy([
+            ['feedback_count', 'desc'],
+            ['rating_average', 'asc'],
+        ])->sortBy(fn (array $service): int => $service['feedback_count'] === 0 ? 1 : 0)->values()->map(fn (array $service) => [
+            'id' => $service['id'],
+            'name' => $service['name'],
+            'rating_average' => $service['rating_average'],
+            'feedback_count' => $service['feedback_count'],
+            'has_limited_data' => $service['feedback_count'] > 0 && $service['feedback_count'] < 3,
+        ]);
+        $ratedServices = $ratingServices->where('feedback_count', '>', 0)->values();
+        $unratedServicesCount = $ratingServices->where('feedback_count', 0)->count();
+        $lowestRated = $ratedServices->first();
+        $mostPopular = $popularServices->first();
+        $insights = collect();
+
+        if ($mostPopular) {
+            $insights->push(['type' => 'activity', 'message' => "{$mostPopular['name']} menjadi layanan dengan aktivitas tertinggi pada periode ini."]);
+        }
+        if ($lowestRated) {
+            $insights->push(['type' => 'warning', 'message' => "{$lowestRated['name']} memiliki rating terendah dibandingkan layanan lainnya."]);
+        }
+        if ($unratedServicesCount > 0) {
+            $insights->push(['type' => 'feedback', 'message' => "{$unratedServicesCount} layanan belum memiliki feedback dari pengunjung."]);
+        }
+
+        return [
+            'activityServices' => $popularServices->map(fn (array $service) => [
+                'id' => $service['id'], 'name' => $service['name'], 'direct_visits' => $service['direct_visits'],
+                'appointments' => $service['appointments'], 'total_activity' => $service['total_activity'],
+            ]),
+            'ratedServices' => $ratedServices,
+            'unratedServicesCount' => $unratedServicesCount,
+            'mostPopularService' => $mostPopular ? [
+                'id' => $mostPopular['id'], 'name' => $mostPopular['name'], 'direct_visits' => $mostPopular['direct_visits'],
+                'appointments' => $mostPopular['appointments'], 'total_activity' => $mostPopular['total_activity'],
+            ] : null,
+            'lowestRatedService' => $lowestRated,
+            'insights' => $insights->take(3),
+        ];
+    }
+
+    /** @param array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string} $filters */
+    public function trend(array $filters): array
+    {
+        [$start, $end] = $this->bounds($filters);
+        $days = Carbon::parse($filters['start_date'])->diffInDays(Carbon::parse($filters['end_date'])) + 1;
+        $grouping = $days <= 31 ? 'day' : ($days <= 120 ? 'week' : 'month');
+        $dateExpression = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%%Y-%%m-%%d', %s)"
+            : 'DATE(%s)';
+        $aggregate = function (Builder $query, string $column) use ($start, $end, $dateExpression): Collection {
+            $expression = sprintf($dateExpression, $column);
+
+            return $query->whereBetween($column, [$start, $end])
+                ->selectRaw("{$expression} as activity_date, count(*) as total")
+                ->groupByRaw($expression)
+                ->pluck('total', 'activity_date');
+        };
+        $service = fn (Builder $query) => $query->when($filters['service_id'], fn (Builder $query, string $id) => $query->where('service_id', $id));
+        $visits = $aggregate($service(Visit::query())->whereNull('appointment_id'), 'arrived_at');
+        $appointments = $aggregate($service(Appointment::query()), 'scheduled_at');
+        $buckets = [];
+
+        foreach (Carbon::parse($filters['start_date'])->toPeriod(Carbon::parse($filters['end_date'])) as $date) {
+            $key = match ($grouping) {
+                'week' => $date->copy()->startOfWeek()->toDateString(),
+                'month' => $date->format('Y-m'),
+                default => $date->toDateString(),
+            };
+            $buckets[$key] ??= ['label' => $grouping === 'month' ? $date->locale('id')->isoFormat('MMM Y') : $date->locale('id')->isoFormat('D MMM'), 'direct_visits' => 0, 'appointments' => 0];
+            $day = $date->toDateString();
+            $buckets[$key]['direct_visits'] += (int) ($visits[$day] ?? 0);
+            $buckets[$key]['appointments'] += (int) ($appointments[$day] ?? 0);
+        }
+
+        return ['grouping' => $grouping, 'items' => array_values($buckets)];
+    }
+
+    /** @return array{average_rating: ?float, feedback_count: int, rating_distribution: array<int, int>} */
+    private function feedbackSummary(array $filters): array
+    {
+        [$start, $end] = $this->bounds($filters);
+        $query = Feedback::query()->whereBetween('submitted_at', [$start, $end])
+            ->when($filters['service_id'], fn (Builder $query, string $id) => $query->where(fn (Builder $query) => $query
+                ->whereHas('visit', fn (Builder $visit) => $visit->where('service_id', $id))
+                ->orWhereHas('appointment', fn (Builder $appointment) => $appointment->where('service_id', $id))));
+        $aggregate = (clone $query)->selectRaw('count(*) as feedback_count, avg(rating) as average_rating')->first();
+        $distribution = (clone $query)->selectRaw('rating, count(*) as total')->groupBy('rating')->pluck('total', 'rating');
+
+        return [
+            'average_rating' => $aggregate?->average_rating === null ? null : round((float) $aggregate->average_rating, 2),
+            'feedback_count' => (int) ($aggregate?->feedback_count ?? 0),
+            'rating_distribution' => collect(range(1, 5))->mapWithKeys(fn (int $rating) => [$rating => (int) ($distribution[$rating] ?? 0)])->all(),
         ];
     }
 
@@ -150,6 +291,15 @@ class ServiceMonitoringService
     private function bounds(array $filters): array
     {
         return [Carbon::parse($filters['start_date'], self::TIMEZONE)->startOfDay()->utc(), Carbon::parse($filters['end_date'], self::TIMEZONE)->endOfDay()->utc()];
+    }
+
+    /** @return Collection<int, string> */
+    private function filteredServiceIds(array $filters): Collection
+    {
+        return Service::query()
+            ->when($filters['service_id'], fn (Builder $query, string $id) => $query->whereKey($id))
+            ->search($filters['search'])
+            ->pluck('id');
     }
 
     private function sort(Builder $query, string $sort): void

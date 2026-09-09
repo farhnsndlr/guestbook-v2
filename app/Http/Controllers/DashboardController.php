@@ -10,21 +10,16 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\DashboardService;
-use App\Services\ServiceMonitoringService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
 class DashboardController extends Controller
 {
-    public function __construct(
-        protected DashboardService $dashboard,
-        protected ServiceMonitoringService $monitoring,
-    ) {}
+    public function __construct(protected DashboardService $dashboard) {}
 
     /**
      * Show the operational dashboard.
@@ -76,10 +71,12 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d'],
             'visit_date' => ['nullable', 'date_format:Y-m-d'],
+            'start_date' => ['nullable', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'preset' => ['nullable', 'string', 'in:today,7_days,this_month,3_months,this_year,custom'],
             'employee_id' => ['prohibited'],
         ]);
-        $activeDate = Carbon::parse($validated['date'] ?? Carbon::today('Asia/Jakarta')->toDateString(), 'Asia/Jakarta');
-        $visitDate = Carbon::parse($validated['visit_date'] ?? $validated['date'] ?? Carbon::today('Asia/Jakarta')->toDateString(), 'Asia/Jakarta');
+        $activeDate = Carbon::parse($validated['date'] ?? $validated['visit_date'] ?? Carbon::today('Asia/Jakarta')->toDateString(), 'Asia/Jakarta');
 
         $layoutVariant = match (true) {
             $user->hasRole(RoleName::STAFF->value) => 'staff',
@@ -90,10 +87,9 @@ class DashboardController extends Controller
         $dashboardProps = [
             'summary' => $this->dashboard->summary($user, $activeDate),
             'latestAppointments' => $this->dashboard->latestAppointments($user, $activeDate),
-            'latestVisits' => $this->dashboard->latestVisits($user, $visitDate),
-            'queue' => $this->dashboard->queue($user, $visitDate),
+            'latestVisits' => $this->dashboard->latestVisits($user, $activeDate),
+            'queue' => $this->dashboard->queue($user, $activeDate),
             'activeDate' => $activeDate->toDateString(),
-            'visitDate' => $visitDate->toDateString(),
             'latestFeedback' => $user->hasRole(RoleName::FRONT_OFFICE->value)
                 ? collect()
                 : $this->dashboard->latestFeedback($user, $activeDate),
@@ -103,26 +99,6 @@ class DashboardController extends Controller
             'staff_profile_linked' => $this->staffProfileLinked($user),
             'layout_variant' => $layoutVariant,
         ];
-
-        if ($user->can(PermissionName::MONITORING_VIEW->value)) {
-            $filters = $this->monitoring->normalizeFilters([
-                'start_date' => $activeDate->toDateString(),
-                'end_date' => $activeDate->toDateString(),
-            ]);
-            $dashboardProps['monitoringInsight'] = [
-                'attention_count' => $this->monitoring->evaluationSummary($filters)['attention']['count'],
-                'filters' => $filters,
-            ];
-        }
-
-        if ($user->hasRole(RoleName::ADMINISTRATOR->value)) {
-            try {
-                $dashboardProps['feedbackByTeam'] = $this->dashboard->feedbackByTeam($user);
-            } catch (Throwable $exception) {
-                report($exception);
-                $dashboardProps['feedbackByTeam'] = null;
-            }
-        }
 
         return Inertia::render('dashboard/index', $dashboardProps);
     }

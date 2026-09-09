@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
+use App\Http\Requests\Visit\IndexVisitRequest;
 use App\Http\Requests\Visit\StoreVisitRequest;
 use App\Http\Requests\Visit\UpdateVisitRequest;
 use App\Models\Service;
@@ -15,6 +16,7 @@ use App\Services\NotificationService;
 use App\Services\QrCodeService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,11 +35,16 @@ class VisitController extends Controller
         protected QrCodeService $qrCodeService,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(IndexVisitRequest $request): Response
     {
         $this->authorize('viewAny', Visit::class);
 
-        $filters = $request->only(['search', 'visit_status', 'visit_source', 'staff_id', 'sort_by', 'sort_direction']);
+        $filters = $request->safe()->only(['date', 'start_date', 'end_date', 'search', 'visit_status', 'visit_source', 'service_id', 'staff_id', 'sort_by', 'sort_direction']);
+        if (empty($filters['start_date']) && empty($filters['end_date'])) {
+            $filters['date'] = $filters['date'] ?? Carbon::today('Asia/Jakarta')->toDateString();
+        } else {
+            unset($filters['date']);
+        }
 
         // Staff see only visits assigned to their own Staff profile.
         // A Staff user without a linked profile matches nothing → empty list.
@@ -55,10 +62,15 @@ class VisitController extends Controller
             'staff' => $isStaffPortal
                 ? []
                 : Staff::active()->orderBy('name')->get(['id', 'name']),
+            'services' => Service::active()->orderBy('name')->get(['id', 'name']),
             'filters' => [
+                'date' => $filters['date'] ?? '',
+                'start_date' => $filters['start_date'] ?? '',
+                'end_date' => $filters['end_date'] ?? '',
                 'search' => $filters['search'] ?? '',
                 'visit_status' => $filters['visit_status'] ?? '',
                 'visit_source' => $filters['visit_source'] ?? '',
+                'service_id' => $filters['service_id'] ?? '',
                 'staff_id' => $filters['staff_id'] ?? '',
                 'sort_by' => $filters['sort_by'] ?? 'created_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',

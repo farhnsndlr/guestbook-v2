@@ -14,8 +14,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { Position, User } from '@/types';
 
@@ -69,19 +69,20 @@ export default function UserEdit({
     roleOptions,
     layout_variant,
 }: Props) {
-    const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
-        name: user.name,
-        email: user.email,
-        role: current_role,
-        staff_id: user.staff?.id ?? '',
-        password: '',
-        password_confirmation: '',
-        position_id: user.staff?.position_id ?? '',
-        phone: user.staff?.phone ?? user.visitor?.phone ?? '',
-        address: user.visitor?.address ?? '',
-        institution_name: user.visitor?.institution_name ?? '',
-        gender: user.visitor?.gender ?? '',
-    });
+    const { data, setData, put, processing, errors, setError, clearErrors } =
+        useForm({
+            name: user.name,
+            email: user.email,
+            role: current_role,
+            staff_id: user.staff?.id ?? '',
+            password: '',
+            password_confirmation: '',
+            position_id: user.staff?.position_id ?? '',
+            phone: user.staff?.phone ?? user.visitor?.phone ?? '',
+            address: user.visitor?.address ?? '',
+            institution_name: user.visitor?.institution_name ?? '',
+            gender: user.visitor?.gender ?? '',
+        });
 
     const isStaff = data.role === 'Staff';
     const isVisitor = data.role === 'Registered Visitor';
@@ -94,11 +95,13 @@ export default function UserEdit({
 
         if (data.phone && /[^0-9]/.test(data.phone)) {
             setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+
             return;
         }
 
         if (isStaff && !data.position_id) {
             setError('position_id', 'Jabatan wajib dipilih.');
+
             return;
         }
 
@@ -117,12 +120,12 @@ export default function UserEdit({
             <Head title={`Ubah Pengguna - ${user.name}`} />
 
             <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
-                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex items-center gap-3.5">
                         <Link
                             href={`/users/${user.id}`}
                             aria-label="Kembali ke Detail Pengguna"
-                            className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-primary transition-colors"
+                            className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
@@ -131,7 +134,8 @@ export default function UserEdit({
                                 Ubah Pengguna
                             </h1>
                             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                Perbarui data akun, hak akses, dan profil {user.name}.
+                                Perbarui data akun, hak akses, dan profil{' '}
+                                {user.name}.
                             </p>
                         </div>
                     </div>
@@ -142,7 +146,7 @@ export default function UserEdit({
                     className="flex flex-col gap-5"
                     noValidate
                 >
-                    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                    <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <UserPen className="h-4 w-4 text-primary" />
                             Informasi Akun
@@ -152,15 +156,18 @@ export default function UserEdit({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="name"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Nama Lengkap <span className="text-destructive">*</span>
+                                    Nama Lengkap{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="name"
                                     type="text"
                                     value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('name', e.target.value)
+                                    }
                                     aria-invalid={Boolean(errors.name)}
                                     className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
@@ -170,15 +177,18 @@ export default function UserEdit({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="email"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Alamat Email <span className="text-destructive">*</span>
+                                    Alamat Email{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     value={data.email}
-                                    onChange={(e) => setData('email', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('email', e.target.value)
+                                    }
                                     aria-invalid={Boolean(errors.email)}
                                     className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                 />
@@ -188,9 +198,10 @@ export default function UserEdit({
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="role"
-                                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                 >
-                                    Peran / Hak Akses <span className="text-destructive">*</span>
+                                    Peran / Hak Akses{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
                                 <Select
                                     value={data.role}
@@ -205,7 +216,11 @@ export default function UserEdit({
                                     </SelectTrigger>
                                     <SelectContent>
                                         {roleOptions
-                                            .filter((r) => !isAdminTarget || r === 'Administrator')
+                                            .filter(
+                                                (r) =>
+                                                    !isAdminTarget ||
+                                                    r === 'Administrator',
+                                            )
                                             .map((r) => (
                                                 <SelectItem key={r} value={r}>
                                                     {roleLabels[r] ?? r}
@@ -215,7 +230,8 @@ export default function UserEdit({
                                 </Select>
                                 {isAdminTarget && (
                                     <p className="text-xs text-muted-foreground/70">
-                                        Peran Administrator tidak dapat diubah demi menjaga integritas sistem.
+                                        Peran Administrator tidak dapat diubah
+                                        demi menjaga integritas sistem.
                                     </p>
                                 )}
                                 <InputError message={errors.role} />
@@ -225,20 +241,28 @@ export default function UserEdit({
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="password"
-                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
-                                        Kata Sandi Baru <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                        Kata Sandi Baru{' '}
+                                        <span className="text-xs font-normal text-muted-foreground/70">
+                                            (Opsional)
+                                        </span>
                                     </Label>
                                     <div className="rounded-xl border border-border bg-card">
                                         <PasswordInput
                                             id="password"
                                             value={data.password}
                                             onChange={(e) =>
-                                                setData('password', e.target.value)
+                                                setData(
+                                                    'password',
+                                                    e.target.value,
+                                                )
                                             }
                                             autoComplete="new-password"
                                             placeholder="Kosongkan jika tidak diubah"
-                                            aria-invalid={Boolean(errors.password)}
+                                            aria-invalid={Boolean(
+                                                errors.password,
+                                            )}
                                             className="w-full"
                                         />
                                     </div>
@@ -248,7 +272,7 @@ export default function UserEdit({
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="password_confirmation"
-                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
                                         Konfirmasi Kata Sandi
                                     </Label>
@@ -257,22 +281,29 @@ export default function UserEdit({
                                             id="password_confirmation"
                                             value={data.password_confirmation}
                                             onChange={(e) =>
-                                                setData('password_confirmation', e.target.value)
+                                                setData(
+                                                    'password_confirmation',
+                                                    e.target.value,
+                                                )
                                             }
                                             autoComplete="new-password"
                                             placeholder="Ulangi kata sandi baru"
-                                            aria-invalid={Boolean(errors.password_confirmation)}
+                                            aria-invalid={Boolean(
+                                                errors.password_confirmation,
+                                            )}
                                             className="w-full"
                                         />
                                     </div>
-                                    <InputError message={errors.password_confirmation} />
+                                    <InputError
+                                        message={errors.password_confirmation}
+                                    />
                                 </div>
                             </div>
                         </div>
                     </section>
 
                     {isStaff && (
-                        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                        <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <Building2 className="h-4 w-4 text-primary" />
                                 Profil &amp; Tim Pegawai
@@ -282,9 +313,12 @@ export default function UserEdit({
                                 <div className="space-y-1.5 sm:col-span-2">
                                     <Label
                                         htmlFor="position_id"
-                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
-                                        Jabatan <span className="text-destructive">*</span>
+                                        Jabatan{' '}
+                                        <span className="text-destructive">
+                                            *
+                                        </span>
                                     </Label>
                                     <Select
                                         value={data.position_id}
@@ -301,7 +335,10 @@ export default function UserEdit({
                                         </SelectTrigger>
                                         <SelectContent>
                                             {positions.map((p) => (
-                                                <SelectItem key={p.id} value={p.id}>
+                                                <SelectItem
+                                                    key={p.id}
+                                                    value={p.id}
+                                                >
                                                     {p.name}
                                                 </SelectItem>
                                             ))}
@@ -313,9 +350,12 @@ export default function UserEdit({
                                 <div className="space-y-1.5 sm:col-span-2">
                                     <Label
                                         htmlFor="phone"
-                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
-                                        Nomor Telepon <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                        Nomor Telepon{' '}
+                                        <span className="text-xs font-normal text-muted-foreground/70">
+                                            (Opsional)
+                                        </span>
                                     </Label>
                                     <Input
                                         id="phone"
@@ -327,10 +367,14 @@ export default function UserEdit({
                                         onChange={(e) => {
                                             const val = e.target.value;
                                             setData('phone', val);
+
                                             if (!val) {
                                                 clearErrors('phone');
                                             } else if (/[^0-9]/.test(val)) {
-                                                setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+                                                setError(
+                                                    'phone',
+                                                    'Nomor telepon hanya boleh berisi angka (0–9).',
+                                                );
                                             } else {
                                                 clearErrors('phone');
                                             }
@@ -345,7 +389,7 @@ export default function UserEdit({
                     )}
 
                     {isVisitor && (
-                        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 neo-raised">
+                        <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
                             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <Building2 className="h-4 w-4 text-primary" />
                                 Profil Pengunjung
@@ -355,9 +399,12 @@ export default function UserEdit({
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="phone"
-                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
-                                        Nomor Telepon <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                        Nomor Telepon{' '}
+                                        <span className="text-xs font-normal text-muted-foreground/70">
+                                            (Opsional)
+                                        </span>
                                     </Label>
                                     <Input
                                         id="phone"
@@ -369,10 +416,14 @@ export default function UserEdit({
                                         onChange={(e) => {
                                             const val = e.target.value;
                                             setData('phone', val);
+
                                             if (!val) {
                                                 clearErrors('phone');
                                             } else if (/[^0-9]/.test(val)) {
-                                                setError('phone', 'Nomor telepon hanya boleh berisi angka (0–9).');
+                                                setError(
+                                                    'phone',
+                                                    'Nomor telepon hanya boleh berisi angka (0–9).',
+                                                );
                                             } else {
                                                 clearErrors('phone');
                                             }
@@ -386,13 +437,15 @@ export default function UserEdit({
                                 <div className="space-y-1.5">
                                     <Label
                                         htmlFor="gender"
-                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
                                         Jenis Kelamin
                                     </Label>
                                     <Select
                                         value={data.gender}
-                                        onValueChange={(v) => setData('gender', v)}
+                                        onValueChange={(v) =>
+                                            setData('gender', v)
+                                        }
                                     >
                                         <SelectTrigger
                                             id="gender"
@@ -401,8 +454,12 @@ export default function UserEdit({
                                             <SelectValue placeholder="Pilih Jenis Kelamin..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="L">Laki-laki</SelectItem>
-                                            <SelectItem value="P">Perempuan</SelectItem>
+                                            <SelectItem value="L">
+                                                Laki-laki
+                                            </SelectItem>
+                                            <SelectItem value="P">
+                                                Perempuan
+                                            </SelectItem>
                                         </SelectContent>
                                     </Select>
                                     <InputError message={errors.gender} />
@@ -411,7 +468,7 @@ export default function UserEdit({
                                 <div className="space-y-1.5 sm:col-span-2">
                                     <Label
                                         htmlFor="institution_name"
-                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
                                         Instansi / Lembaga
                                     </Label>
@@ -420,17 +477,26 @@ export default function UserEdit({
                                         type="text"
                                         placeholder="Nama instansi atau institusi"
                                         value={data.institution_name}
-                                        onChange={(e) => setData('institution_name', e.target.value)}
-                                        aria-invalid={Boolean(errors.institution_name)}
+                                        onChange={(e) =>
+                                            setData(
+                                                'institution_name',
+                                                e.target.value,
+                                            )
+                                        }
+                                        aria-invalid={Boolean(
+                                            errors.institution_name,
+                                        )}
                                         className="h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                     />
-                                    <InputError message={errors.institution_name} />
+                                    <InputError
+                                        message={errors.institution_name}
+                                    />
                                 </div>
 
                                 <div className="space-y-1.5 sm:col-span-2">
                                     <Label
                                         htmlFor="address"
-                                        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
                                         Alamat
                                     </Label>
@@ -438,7 +504,9 @@ export default function UserEdit({
                                         id="address"
                                         placeholder="Alamat domisili atau instansi"
                                         value={data.address}
-                                        onChange={(e) => setData('address', e.target.value)}
+                                        onChange={(e) =>
+                                            setData('address', e.target.value)
+                                        }
                                         aria-invalid={Boolean(errors.address)}
                                         className="min-h-[80px] w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60"
                                     />
@@ -451,14 +519,14 @@ export default function UserEdit({
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href={`/users/${user.id}`}
-                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                         >
                             Kembali
                         </Link>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                         >
                             {processing ? (
                                 <Spinner className="mr-2 h-4 w-4" />

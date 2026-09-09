@@ -83,7 +83,7 @@ export default function TeamShow({ team, can }: Props) {
                             <h1 className="text-2xl font-bold tracking-tight">
                                 {team.name}
                             </h1>
-                            <p className="text-sm text-muted-foreground font-mono">
+                            <p className="font-mono text-sm text-muted-foreground">
                                 Kode: {team.code}
                             </p>
                         </div>
@@ -126,7 +126,7 @@ export default function TeamShow({ team, can }: Props) {
                         <CardContent className="space-y-6">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-1">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">
+                                    <span className="text-xs font-medium text-muted-foreground uppercase">
                                         Kode Tim
                                     </span>
                                     <p className="font-mono text-base font-semibold text-foreground">
@@ -135,7 +135,7 @@ export default function TeamShow({ team, can }: Props) {
                                 </div>
 
                                 <div className="space-y-1">
-                                    <span className="text-xs font-medium uppercase text-muted-foreground">
+                                    <span className="text-xs font-medium text-muted-foreground uppercase">
                                         Status Operasional
                                     </span>
                                     <div>
@@ -161,7 +161,7 @@ export default function TeamShow({ team, can }: Props) {
                             </div>
 
                             <div className="space-y-1 border-t pt-4">
-                                <span className="text-xs font-medium uppercase text-muted-foreground">
+                                <span className="text-xs font-medium text-muted-foreground uppercase">
                                     Nama Lengkap Tim
                                 </span>
                                 <p className="text-base font-medium text-foreground">
@@ -170,7 +170,7 @@ export default function TeamShow({ team, can }: Props) {
                             </div>
 
                             <div className="space-y-1 border-t pt-4">
-                                <span className="text-xs font-medium uppercase text-muted-foreground">
+                                <span className="text-xs font-medium text-muted-foreground uppercase">
                                     Deskripsi
                                 </span>
                                 <p className="text-sm leading-relaxed text-muted-foreground">
@@ -193,19 +193,19 @@ export default function TeamShow({ team, can }: Props) {
                         </CardHeader>
                         <CardContent className="space-y-4 text-sm">
                             <div className="flex items-start gap-3">
-                                <Hash className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
+                                <Hash className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                                 <div className="space-y-0.5 overflow-hidden">
                                     <p className="text-xs font-medium text-muted-foreground">
                                         UUID
                                     </p>
-                                    <p className="font-mono text-xs text-foreground truncate">
+                                    <p className="truncate font-mono text-xs text-foreground">
                                         {team.id}
                                     </p>
                                 </div>
                             </div>
 
                             <div className="flex items-start gap-3 border-t pt-3">
-                                <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
+                                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                                 <div className="space-y-0.5">
                                     <p className="text-xs font-medium text-muted-foreground">
                                         Dibuat
@@ -219,7 +219,7 @@ export default function TeamShow({ team, can }: Props) {
                             </div>
 
                             <div className="flex items-start gap-3 border-t pt-3">
-                                <Clock className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
+                                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                                 <div className="space-y-0.5">
                                     <p className="text-xs font-medium text-muted-foreground">
                                         Terakhir Diperbarui

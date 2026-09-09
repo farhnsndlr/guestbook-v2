@@ -7,7 +7,13 @@ import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
@@ -22,15 +28,22 @@ type Props = {
 };
 
 function initials(name?: string | null): string {
-    return (name ?? '')
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? '')
-        .join('') || '?';
+    return (
+        (name ?? '')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() ?? '')
+            .join('') || '?'
+    );
 }
 
-export default function AppointmentEdit({ appointment, staff, services, layout_variant }: Props) {
+export default function AppointmentEdit({
+    appointment,
+    staff,
+    services,
+    layout_variant,
+}: Props) {
     const { data, setData, put, processing, errors } = useForm({
         staff_id: appointment.staff_id,
         service_id: appointment.service_id,
@@ -47,9 +60,11 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
     const handleServiceChange = (val: string) => {
         // If the currently selected staff is no longer valid for the new service, clear it
         const validStaff = filterStaffByService(staff, val);
+
         if (data.staff_id && !validStaff.some((s) => s.id === data.staff_id)) {
             setData('staff_id', '');
         }
+
         setData('service_id', val);
     };
 
@@ -61,9 +76,11 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
         });
     };
 
-    const inputClass = 'h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60';
+    const inputClass =
+        'h-11 w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60';
     const labelClass = 'text-sm font-semibold text-muted-foreground';
-    const textareaClass = 'w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y';
+    const textareaClass =
+        'w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y';
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -71,18 +88,22 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/appointments"
                             aria-label="Kembali ke Janji Temu"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground neo-raised active:neo-recessed hover:text-primary"
+                            className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-foreground">Ubah Janji Temu</h1>
-                            <p className="mt-0.5 text-sm text-muted-foreground">Perbarui informasi janji temu.</p>
+                            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                                Ubah Janji Temu
+                            </h1>
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                                Perbarui informasi janji temu.
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -90,12 +111,12 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     {/* Informasi Pengunjung */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <User className="h-4 w-4 text-primary" />
                             Informasi Pengunjung
                         </h2>
-                        <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 neo-sunken">
+                        <div className="neo-sunken flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
                                 {initials(appointment.visitor?.name)}
                             </div>
@@ -104,30 +125,47 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
                                     {appointment.visitor?.name ?? '—'}
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground/70">
-                                    {[appointment.visitor?.institution_name, appointment.visitor?.phone].filter(Boolean).join(' · ') || '—'}
+                                    {[
+                                        appointment.visitor?.institution_name,
+                                        appointment.visitor?.phone,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ') || '—'}
                                 </p>
                             </div>
                         </div>
                     </section>
 
                     {/* Detail Janji Temu */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <CalendarDays className="h-4 w-4 text-primary" />
                             Detail Janji Temu
                         </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label htmlFor="service_id" className={labelClass}>
-                                    Layanan <span className="text-destructive">*</span>
+                                <Label
+                                    htmlFor="service_id"
+                                    className={labelClass}
+                                >
+                                    Layanan{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
-                                <Select value={data.service_id} onValueChange={handleServiceChange}>
-                                    <SelectTrigger id="service_id" className={inputClass}>
+                                <Select
+                                    value={data.service_id}
+                                    onValueChange={handleServiceChange}
+                                >
+                                    <SelectTrigger
+                                        id="service_id"
+                                        className={inputClass}
+                                    >
                                         <SelectValue placeholder="Pilih layanan..." />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {services.map((s) => (
-                                            <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>
+                                            <SelectItem key={s.id} value={s.id}>
+                                                {s.name} ({s.code})
+                                            </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -135,21 +173,50 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="staff_id" className={labelClass}>
-                                    Pegawai <span className="text-destructive">*</span>
+                                <Label
+                                    htmlFor="staff_id"
+                                    className={labelClass}
+                                >
+                                    Pegawai{' '}
+                                    <span className="text-destructive">*</span>
                                 </Label>
-                                <Select value={data.staff_id} onValueChange={(val) => setData('staff_id', val)} disabled={!data.service_id}>
-                                    <SelectTrigger id="staff_id" className={inputClass}>
-                                        <SelectValue placeholder={!data.service_id ? 'Pilih layanan terlebih dahulu.' : 'Pilih pegawai...'} />
+                                <Select
+                                    value={data.staff_id}
+                                    onValueChange={(val) =>
+                                        setData('staff_id', val)
+                                    }
+                                    disabled={!data.service_id}
+                                >
+                                    <SelectTrigger
+                                        id="staff_id"
+                                        className={inputClass}
+                                    >
+                                        <SelectValue
+                                            placeholder={
+                                                !data.service_id
+                                                    ? 'Pilih layanan terlebih dahulu.'
+                                                    : 'Pilih pegawai...'
+                                            }
+                                        />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {!data.service_id ? (
-                                            <div className="px-2 py-4 text-sm text-muted-foreground text-center">Pilih layanan terlebih dahulu.</div>
+                                            <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                                Pilih layanan terlebih dahulu.
+                                            </div>
                                         ) : filteredStaff.length === 0 ? (
-                                            <div className="px-2 py-4 text-sm text-muted-foreground text-center">Belum ada pegawai yang tersedia untuk layanan ini.</div>
+                                            <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                                Belum ada pegawai yang tersedia
+                                                untuk layanan ini.
+                                            </div>
                                         ) : (
                                             filteredStaff.map((s) => (
-                                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                                <SelectItem
+                                                    key={s.id}
+                                                    value={s.id}
+                                                >
+                                                    {s.name}
+                                                </SelectItem>
                                             ))
                                         )}
                                     </SelectContent>
@@ -160,7 +227,7 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
                     </section>
 
                     {/* Jadwal & Keterangan */}
-                    <section className="rounded-xl border border-border bg-card p-5 neo-raised">
+                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <CalendarPlus className="h-4 w-4 text-primary" />
                             Jadwal &amp; Keterangan
@@ -169,7 +236,9 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
                             <div>
                                 <DateTimePicker
                                     value={data.scheduled_at}
-                                    onChange={(val) => setData('scheduled_at', val)}
+                                    onChange={(val) =>
+                                        setData('scheduled_at', val)
+                                    }
                                     disabled={processing}
                                     error={errors.scheduled_at}
                                 />
@@ -177,28 +246,41 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
 
                             <div className="space-y-1.5">
                                 <Label htmlFor="purpose" className={labelClass}>
-                                    Tujuan <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                    Tujuan{' '}
+                                    <span className="text-xs font-normal text-muted-foreground/70">
+                                        (Opsional)
+                                    </span>
                                 </Label>
                                 <Input
                                     id="purpose"
                                     type="text"
                                     placeholder="Tujuan singkat janji temu"
                                     value={data.purpose}
-                                    onChange={(e) => setData('purpose', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('purpose', e.target.value)
+                                    }
                                     className={inputClass}
                                 />
                                 <InputError message={errors.purpose} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="description" className={labelClass}>
-                                    Keterangan <span className="text-xs font-normal text-muted-foreground/70">(Opsional)</span>
+                                <Label
+                                    htmlFor="description"
+                                    className={labelClass}
+                                >
+                                    Keterangan{' '}
+                                    <span className="text-xs font-normal text-muted-foreground/70">
+                                        (Opsional)
+                                    </span>
                                 </Label>
                                 <Textarea
                                     id="description"
                                     placeholder="Keterangan detail keperluan..."
                                     value={data.description}
-                                    onChange={(e) => setData('description', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('description', e.target.value)
+                                    }
                                     rows={3}
                                     className={textareaClass}
                                 />
@@ -211,16 +293,20 @@ export default function AppointmentEdit({ appointment, staff, services, layout_v
                     <section className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href={`/appointments/${appointment.id}`}
-                            className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground neo-raised active:neo-recessed hover:text-foreground"
+                            className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
                             Batal
                         </Link>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground neo-raised hover:bg-primary/90 active:neo-recessed disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            {processing ? <Spinner className="mr-2 h-4 w-4" /> : <CalendarPlus className="mr-2 h-4 w-4" />}
+                            {processing ? (
+                                <Spinner className="mr-2 h-4 w-4" />
+                            ) : (
+                                <CalendarPlus className="mr-2 h-4 w-4" />
+                            )}
                             {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
                         </Button>
                     </section>

@@ -56,6 +56,7 @@ function calVisit(Staff $staff, Service $service, array $overrides = []): Visit
         'service_id' => $service->id,
         'visit_status' => 'Created',
         'arrived_at' => now()->startOfMonth()->addDays(5)->setTime(13, 30),
+        'queue_date' => now()->startOfMonth()->addDays(5)->toDateString(),
     ], $overrides));
 }
 
@@ -114,7 +115,7 @@ test('appointment rejected dan cancelled tidak muncul sebagai event aktif', func
         ->not->toContain($noShow->id);
 });
 
-test('visit completed tidak muncul sebagai event aktif', function () {
+test('kalender menandai aktivitas visit termasuk yang selesai', function () {
     [$user, $staff] = calStaffUser('Staff Tujuan');
     $service = calService();
     $staff->services()->attach($service->id);
@@ -127,7 +128,7 @@ test('visit completed tidak muncul sebagai event aktif', function () {
     $ids = collect($events)->pluck('id')->all();
 
     expect($ids)->toContain($active->id)
-        ->not->toContain($completed->id);
+        ->toContain($completed->id);
 });
 
 test('appointment yang dijadwalkan ulang muncul pada tanggal baru saja', function () {

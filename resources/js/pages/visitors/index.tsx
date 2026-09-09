@@ -8,7 +8,7 @@ import {
     Trash2,
     Users,
     XCircle,
-MoreVertical,
+    MoreVertical,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -30,8 +30,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import type { PaginatedData, Visitor, VisitorFilters } from '@/types';
 import { cn } from '@/lib/utils';
+import type { PaginatedData, Visitor, VisitorFilters } from '@/types';
 
 type Props = {
     visitors: PaginatedData<Visitor>;
@@ -46,12 +46,14 @@ type Props = {
 };
 
 function initials(name: string): string {
-    return name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? '')
-        .join('') || '?';
+    return (
+        name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() ?? '')
+            .join('') || '?'
+    );
 }
 
 function ActiveBadge({ active }: { active: boolean }) {
@@ -95,16 +97,31 @@ function RowActions({
                     <MoreVertical className="h-4 w-4" />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-card border-border neo-raised">
-                <DropdownMenuItem asChild className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10">
-                    <Link href={`/visitors/${visitor.id}`} className="flex items-center gap-2">
+            <DropdownMenuContent
+                align="end"
+                className="neo-raised border-border bg-card"
+            >
+                <DropdownMenuItem
+                    asChild
+                    className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10"
+                >
+                    <Link
+                        href={`/visitors/${visitor.id}`}
+                        className="flex items-center gap-2"
+                    >
                         <Eye className="h-4 w-4" />
                         Lihat
                     </Link>
                 </DropdownMenuItem>
                 {canUpdate && (
-                    <DropdownMenuItem asChild className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10">
-                        <Link href={`/visitors/${visitor.id}/edit`} className="flex items-center gap-2">
+                    <DropdownMenuItem
+                        asChild
+                        className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10"
+                    >
+                        <Link
+                            href={`/visitors/${visitor.id}/edit`}
+                            className="flex items-center gap-2"
+                        >
                             <Pencil className="h-4 w-4" />
                             Ubah
                         </Link>
@@ -127,7 +144,7 @@ function RowActions({
 function VisitorIdentity({ visitor }: { visitor: Visitor }) {
     return (
         <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary neo-sunken">
+            <div className="neo-sunken flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
                 {initials(visitor.name)}
             </div>
             <div className="min-w-0">
@@ -138,14 +155,21 @@ function VisitorIdentity({ visitor }: { visitor: Visitor }) {
                     {visitor.name}
                 </Link>
                 <p className="truncate text-xs text-muted-foreground/70">
-                    {[visitor.institution_name, visitor.phone].filter(Boolean).join(' · ') || '—'}
+                    {[visitor.institution_name, visitor.phone]
+                        .filter(Boolean)
+                        .join(' · ') || '—'}
                 </p>
             </div>
         </div>
     );
 }
 
-export default function VisitorIndex({ visitors, filters, can, layout_variant }: Props) {
+export default function VisitorIndex({
+    visitors,
+    filters,
+    can,
+    layout_variant,
+}: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(
         filters.is_active !== undefined ? String(filters.is_active) : 'all',
@@ -156,7 +180,9 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
     );
 
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-    const [selectedVisitor, setSelectedVisitor] = useState<Visitor | null>(null);
+    const [selectedVisitor, setSelectedVisitor] = useState<Visitor | null>(
+        null,
+    );
     const [isDeleting, setIsDeleting] = useState(false);
 
     const applyFilters = (overrides?: Partial<typeof filters>) => {
@@ -164,11 +190,17 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
             search: search || undefined,
             is_active: statusFilter !== 'all' ? statusFilter : undefined,
             sort_by: sortBy !== 'created_at' ? sortBy : undefined,
-            sort_direction: sortDirection !== 'desc' ? sortDirection : undefined,
+            sort_direction:
+                sortDirection !== 'desc' ? sortDirection : undefined,
             ...overrides,
         };
-        Object.keys(query).forEach((k) => query[k] === undefined && delete query[k]);
-        router.get('/visitors', query as any, { preserveState: true, replace: true });
+        Object.keys(query).forEach(
+            (k) => query[k] === undefined && delete query[k],
+        );
+        router.get('/visitors', query as any, {
+            preserveState: true,
+            replace: true,
+        });
     };
 
     const handleSearchSubmit = (e: React.FormEvent) => {
@@ -182,7 +214,8 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
     };
 
     const handleSortChange = (field: string) => {
-        const nextDirection = sortBy === field && sortDirection === 'asc' ? 'desc' : 'asc';
+        const nextDirection =
+            sortBy === field && sortDirection === 'asc' ? 'desc' : 'asc';
         setSortBy(field);
         setSortDirection(nextDirection);
         applyFilters({ sort_by: field, sort_direction: nextDirection });
@@ -202,7 +235,9 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
     };
 
     const handleConfirmDelete = () => {
-        if (!selectedVisitor) return;
+        if (!selectedVisitor) {
+return;
+}
 
         setIsDeleting(true);
         router.delete(`/visitors/${selectedVisitor.id}`, {
@@ -228,21 +263,22 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="rounded-xl border border-border bg-card px-4 py-4 neo-raised">
+                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                                 Pengunjung
                             </h1>
                             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                Kelola data master pengunjung dan riwayat kunjungan.
+                                Kelola data master pengunjung dan riwayat
+                                kunjungan.
                             </p>
                         </div>
 
                         {can.create && (
                             <Link
                                 href="/visitors/create"
-                                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed sm:text-sm hover:bg-primary/90"
+                                className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:text-sm"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Pengunjung
@@ -252,10 +288,13 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
                 </section>
 
                 {/* Toolbar */}
-                <section className="rounded-xl border border-border bg-card p-3 neo-sunken">
-                    <form onSubmit={handleSearchSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <section className="neo-sunken rounded-xl border border-border bg-card p-3">
+                    <form
+                        onSubmit={handleSearchSubmit}
+                        className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                    >
                         <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="search"
                                 aria-label="Cari pengunjung"
@@ -267,20 +306,30 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <Select value={statusFilter} onValueChange={handleStatusChange}>
-                                <SelectTrigger aria-label="Filter status" className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[130px] sm:flex-initial">
+                            <Select
+                                value={statusFilter}
+                                onValueChange={handleStatusChange}
+                            >
+                                <SelectTrigger
+                                    aria-label="Filter status"
+                                    className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[130px] sm:flex-initial"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">Semua Status</SelectItem>
+                                    <SelectItem value="all">
+                                        Semua Status
+                                    </SelectItem>
                                     <SelectItem value="1">Aktif</SelectItem>
-                                    <SelectItem value="0">Tidak Aktif</SelectItem>
+                                    <SelectItem value="0">
+                                        Tidak Aktif
+                                    </SelectItem>
                                 </SelectContent>
                             </Select>
 
                             <Button
                                 type="submit"
-                                className="h-10 rounded-lg bg-primary px-4 text-sm text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90"
+                                className="neo-raised active:neo-recessed h-10 rounded-lg bg-primary px-4 text-sm text-primary-foreground hover:bg-primary/90"
                             >
                                 Cari
                             </Button>
@@ -301,12 +350,14 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
 
                 {/* Data Surface */}
                 {visitors.data.length === 0 ? (
-                    <section className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center neo-sunken">
-                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/50 neo-raised">
+                    <section className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center">
+                        <div className="neo-raised mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/50">
                             <Users className="h-6 w-6" />
                         </div>
                         <h3 className="text-sm font-semibold text-foreground">
-                            {hasFilter ? 'Pengunjung Tidak Ditemukan' : 'Belum Ada Pengunjung'}
+                            {hasFilter
+                                ? 'Pengunjung Tidak Ditemukan'
+                                : 'Belum Ada Pengunjung'}
                         </h3>
                         <p className="mt-1 text-xs text-muted-foreground">
                             {hasFilter
@@ -317,14 +368,14 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-medium text-primary neo-raised active:neo-recessed"
+                                className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-medium text-primary"
                             >
                                 Reset Filter
                             </button>
                         ) : can.create ? (
                             <Link
                                 href="/visitors/create"
-                                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground neo-raised active:neo-recessed hover:bg-primary/90"
+                                className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Pengunjung
@@ -332,46 +383,63 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
                         ) : null}
                     </section>
                 ) : (
-                    <section className="overflow-hidden rounded-xl border border-border bg-card neo-sunken">
+                    <section className="neo-sunken overflow-hidden rounded-xl border border-border bg-card">
                         {/* Desktop Table */}
                         <div className="hidden lg:block">
                             <table className="w-full text-left text-sm">
                                 <thead>
-                                    <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+                                    <tr className="border-b border-border text-xs tracking-wide text-muted-foreground uppercase">
                                         <th
                                             className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
-                                            onClick={() => handleSortChange('name')}
+                                            onClick={() =>
+                                                handleSortChange('name')
+                                            }
                                         >
                                             <span className="flex items-center gap-1">
                                                 Nama
                                                 {sortBy === 'name' && (
                                                     <span className="text-primary">
-                                                        {sortDirection === 'asc' ? '↑' : '↓'}
+                                                        {sortDirection === 'asc'
+                                                            ? '↑'
+                                                            : '↓'}
                                                     </span>
                                                 )}
                                             </span>
                                         </th>
-                                        <th className="px-4 py-3 font-semibold">Instansi</th>
-                                        <th className="px-4 py-3 font-semibold">Telepon</th>
+                                        <th className="px-4 py-3 font-semibold">
+                                            Instansi
+                                        </th>
+                                        <th className="px-4 py-3 font-semibold">
+                                            Telepon
+                                        </th>
                                         <th
                                             className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
-                                            onClick={() => handleSortChange('is_active')}
+                                            onClick={() =>
+                                                handleSortChange('is_active')
+                                            }
                                         >
                                             <span className="flex items-center gap-1">
                                                 Status
                                                 {sortBy === 'is_active' && (
                                                     <span className="text-primary">
-                                                        {sortDirection === 'asc' ? '↑' : '↓'}
+                                                        {sortDirection === 'asc'
+                                                            ? '↑'
+                                                            : '↓'}
                                                     </span>
                                                 )}
                                             </span>
                                         </th>
-                                        <th className="px-4 py-3 text-right font-semibold">Aksi</th>
+                                        <th className="px-4 py-3 text-right font-semibold">
+                                            Aksi
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
                                     {visitors.data.map((v) => (
-                                        <tr key={v.id} className="hover:bg-primary/[0.02]">
+                                        <tr
+                                            key={v.id}
+                                            className="hover:bg-primary/[0.02]"
+                                        >
                                             <td className="px-4 py-3">
                                                 <VisitorIdentity visitor={v} />
                                             </td>
@@ -380,9 +448,13 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
                                                     {v.institution_name || '—'}
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 text-xs text-muted-foreground">{v.phone}</td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">
+                                                {v.phone}
+                                            </td>
                                             <td className="px-4 py-3">
-                                                <ActiveBadge active={v.is_active} />
+                                                <ActiveBadge
+                                                    active={v.is_active}
+                                                />
                                             </td>
                                             <td className="px-4 py-3 text-right">
                                                 <RowActions
@@ -401,21 +473,30 @@ export default function VisitorIndex({ visitors, filters, can, layout_variant }:
                         {/* Mobile List */}
                         <div className="divide-y divide-border lg:hidden">
                             {visitors.data.map((v) => (
-                                <div key={v.id} className="flex items-start justify-between gap-3 p-4">
+                                <div
+                                    key={v.id}
+                                    className="flex items-start justify-between gap-3 p-4"
+                                >
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-3">
-                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary neo-sunken">
+                                            <div className="neo-sunken flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
                                                 {initials(v.name)}
                                             </div>
                                             <div className="min-w-0">
-                                                <Link href={`/visitors/${v.id}`} className="block truncate text-sm font-semibold text-foreground">
+                                                <Link
+                                                    href={`/visitors/${v.id}`}
+                                                    className="block truncate text-sm font-semibold text-foreground"
+                                                >
                                                     {v.name}
                                                 </Link>
-                                                <p className="truncate text-xs text-muted-foreground">{v.phone}</p>
+                                                <p className="truncate text-xs text-muted-foreground">
+                                                    {v.phone}
+                                                </p>
                                             </div>
                                         </div>
                                         <p className="mt-2 truncate text-xs text-muted-foreground">
-                                            {v.institution_name || 'Tanpa instansi'}
+                                            {v.institution_name ||
+                                                'Tanpa instansi'}
                                         </p>
                                         <div className="mt-2">
                                             <ActiveBadge active={v.is_active} />

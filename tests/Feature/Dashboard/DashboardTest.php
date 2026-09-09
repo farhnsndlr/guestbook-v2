@@ -238,7 +238,7 @@ test('dashboard shows latest feedback', function () {
     $response->assertInertia(fn (Assert $page) => $page->has('latestFeedback', 1));
 });
 
-test('administrator receives service quality evaluation aggregated with ratings and distribution', function () {
+test('administrator dashboard excludes service quality analytics', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
 
     $posLow = Position::factory()->create(['name' => 'Tim Pelayanan Kurang']);
@@ -254,16 +254,7 @@ test('administrator receives service quality evaluation aggregated with ratings 
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('feedbackByTeam', 2)
-            ->where('feedbackByTeam.0.team', 'Tim Pelayanan Kurang')
-            ->where('feedbackByTeam.0.count', 2)
-            ->where('feedbackByTeam.0.average_rating', 2)
-            ->where('feedbackByTeam.0.distribution.1', 1)
-            ->where('feedbackByTeam.0.distribution.3', 1)
-            ->where('feedbackByTeam.1.team', 'Tim Pelayanan Unggul')
-            ->where('feedbackByTeam.1.count', 3)
-            ->where('feedbackByTeam.1.average_rating', 5)
-            ->where('feedbackByTeam.1.distribution.5', 3),
+            ->missing('feedbackByTeam'),
         );
 });
 
@@ -299,10 +290,7 @@ test('administrator feedback aggregation excludes soft deleted records', functio
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('feedbackByTeam', 1)
-            ->where('feedbackByTeam.0.team', 'Jabatan Valid')
-            ->where('feedbackByTeam.0.count', 1)
-            ->where('feedbackByTeam.0.average_rating', 4),
+            ->missing('feedbackByTeam'),
         );
 });
 
@@ -311,7 +299,7 @@ test('administrator receives an empty feedback aggregation when no feedback exis
 
     $this->actingAs($admin)
         ->get(route('dashboard'))
-        ->assertInertia(fn (Assert $page) => $page->where('feedbackByTeam', []));
+        ->assertInertia(fn (Assert $page) => $page->missing('feedbackByTeam'));
 });
 
 test('staff does not receive or execute the feedback by team aggregation', function () {
@@ -355,7 +343,7 @@ test('administrator receives global dashboard data', function () {
         ->has('latestAppointments', 2)
         ->has('latestVisits', 2)
         ->has('latestFeedback', 2)
-        ->has('feedbackByTeam', 2),
+        ->missing('feedbackByTeam'),
     );
 });
 

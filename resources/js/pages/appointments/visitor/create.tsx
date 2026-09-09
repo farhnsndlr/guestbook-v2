@@ -1,5 +1,4 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
 import {
     CalendarPlus,
     CheckCircle,
@@ -8,11 +7,12 @@ import {
     Upload,
     X,
 } from 'lucide-react';
-import VisitorConfirmModal from '@/components/visitor-confirm-modal';
+import { useMemo, useState } from 'react';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Spinner } from '@/components/ui/spinner';
-import { store } from '@/routes/appointments';
+import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
+import { store } from '@/routes/appointments';
 import type { Service, Staff as StaffType, Visitor } from '@/types';
 type Props = {
     services: Service[];
@@ -24,7 +24,10 @@ function filterStaffByService(
     staff: StaffType[],
     serviceId: string,
 ): StaffType[] {
-    if (!serviceId) return [];
+    if (!serviceId) {
+return [];
+}
+
     return staff.filter(
         (s) =>
             s.services &&
@@ -68,13 +71,25 @@ export default function CreateVisitorAppointment({
     const selectedService = services.find((s) => s.id === data.service_id);
     const selectedStaff = staff.find((s) => s.id === data.staff_id);
     const isScheduledAtValid = useMemo(() => {
-        if (!data.scheduled_at) return false;
+        if (!data.scheduled_at) {
+return false;
+}
+
         const [d] = data.scheduled_at.replace(' ', 'T').split('T');
-        if (!d) return false;
+
+        if (!d) {
+return false;
+}
+
         const [y, m, day] = d.split('-').map(Number);
-        if (isNaN(y) || isNaN(m) || isNaN(day)) return false;
+
+        if (isNaN(y) || isNaN(m) || isNaN(day)) {
+return false;
+}
+
         const date = new Date(y, m - 1, day);
         const dayOfWeek = date.getDay();
+
         return dayOfWeek >= 1 && dayOfWeek <= 4;
     }, [data.scheduled_at]);
 
@@ -85,9 +100,16 @@ export default function CreateVisitorAppointment({
         isScheduledAtValid &&
         letterFile !== null;
     const formatDateTime = (iso: string) => {
-        if (!iso) return '';
+        if (!iso) {
+return '';
+}
+
         const d = new Date(iso);
-        if (isNaN(d.getTime())) return iso;
+
+        if (isNaN(d.getTime())) {
+return iso;
+}
+
         return d.toLocaleDateString('id-ID', {
             weekday: 'long',
             year: 'numeric',
@@ -99,15 +121,21 @@ export default function CreateVisitorAppointment({
     };
     const handleOpenConfirm = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!isFormValid) return;
+
+        if (!isFormValid) {
+return;
+}
+
         setServerError(null);
         setConfirmOpen(true);
     };
     const handleConfirmSubmit = () => {
         setConfirmOpen(false);
+
         if (letterFile) {
             setData('letter', letterFile as any);
         }
+
         post(store().url, {
             forceFormData: true,
             onSuccess: () => {
@@ -127,18 +155,31 @@ export default function CreateVisitorAppointment({
         });
     };
     const validateLetterFile = (file: File): string | null => {
-        if (file.type !== 'application/pdf') return 'File harus berformat PDF.';
-        if (file.size > 10 * 1024 * 1024) return 'Ukuran file maksimal 10 MB.';
+        if (file.type !== 'application/pdf') {
+return 'File harus berformat PDF.';
+}
+
+        if (file.size > 10 * 1024 * 1024) {
+return 'Ukuran file maksimal 10 MB.';
+}
+
         return null;
     };
     const handleLetterSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (!file) return;
+
+        if (!file) {
+return;
+}
+
         const err = validateLetterFile(file);
+
         if (err) {
             setLetterError(err);
+
             return;
         }
+
         setLetterError(null);
         setLetterFile(file);
         e.target.value = '';
@@ -148,26 +189,38 @@ export default function CreateVisitorAppointment({
         setLetterError(null);
     };
     const formatFileSize = (bytes: number) => {
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        if (bytes < 1024) {
+return bytes + ' B';
+}
+
+        if (bytes < 1024 * 1024) {
+return (bytes / 1024).toFixed(1) + ' KB';
+}
+
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     };
     // Map backend English errors to Indonesian
     const translatedErrors = useMemo(() => {
         const result: Record<string, string> = {};
+
         for (const [key, msg] of Object.entries(errors)) {
             const m = String(msg);
-            if (key === 'letter')
-                result[key] = 'Surat tugas wajib dilampirkan.';
-            else if (m.includes('required'))
-                result[key] = 'Kolom ini wajib diisi.';
-            else if (m.includes('after:now'))
-                result[key] =
+
+            if (key === 'letter') {
+result[key] = 'Surat tugas wajib dilampirkan.';
+} else if (m.includes('required')) {
+result[key] = 'Kolom ini wajib diisi.';
+} else if (m.includes('after:now')) {
+result[key] =
                     'Jadwal pertemuan harus berada di masa mendatang.';
-            else result[key] = m;
+} else {
+result[key] = m;
+}
         }
+
         return result;
     }, [errors]);
+
     return (
         <VisitorDashboardLayout>
             <Head title="Ajukan Janji Temu" />

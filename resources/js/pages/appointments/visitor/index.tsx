@@ -1,9 +1,9 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { CalendarPlus, ChevronRight, Clock, History, User } from 'lucide-react';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { index, show } from '@/routes/appointments';
 import { create as createVisitorAppointment } from '@/routes/appointments/visitor';
-import { appointmentStatusConfig } from '@/lib/appointment-status';
 import type { Appointment, PaginatedData } from '@/types';
 
 type Props = {
@@ -26,7 +26,11 @@ export default function VisitorAppointmentsIndex({
 
     const formatDate = (iso: string) => {
         const d = new Date(iso);
-        if (isNaN(d.getTime())) return iso;
+
+        if (isNaN(d.getTime())) {
+return iso;
+}
+
         return d.toLocaleDateString('id-ID', {
             weekday: 'long',
             year: 'numeric',
@@ -37,7 +41,11 @@ export default function VisitorAppointmentsIndex({
 
     const formatTime = (iso: string) => {
         const d = new Date(iso);
-        if (isNaN(d.getTime())) return '';
+
+        if (isNaN(d.getTime())) {
+return '';
+}
+
         return (
             d.toLocaleTimeString('id-ID', {
                 hour: '2-digit',
@@ -94,7 +102,9 @@ export default function VisitorAppointmentsIndex({
                             <option value="">Semua Status</option>
                             <option value="Pending">Menunggu Verifikasi</option>
                             <option value="Approved">Disetujui</option>
-                            <option value="In Progress">Sedang Berlangsung</option>
+                            <option value="In Progress">
+                                Sedang Berlangsung
+                            </option>
                             <option value="Completed">Selesai</option>
                             <option value="Rejected">Ditolak</option>
                             <option value="Cancelled">Dibatalkan</option>
@@ -233,8 +243,8 @@ export default function VisitorAppointmentsIndex({
                             <div className="mt-6 flex items-center justify-center gap-1">
                                 {appointments.links?.map(
                                     (link: any, i: number) => {
-                                        if (!link.url)
-                                            return (
+                                        if (!link.url) {
+return (
                                                 <span
                                                     key={i}
                                                     className="inline-flex h-8 w-8 items-center justify-center text-xs text-muted-foreground/30 select-none"
@@ -243,6 +253,8 @@ export default function VisitorAppointmentsIndex({
                                                     }}
                                                 />
                                             );
+}
+
                                         return (
                                             <Link
                                                 key={i}

@@ -220,7 +220,8 @@ class Appointment extends Model
                     $visitorQuery->where('name', 'like', "%{$search}%")
                         ->orWhere('institution_name', 'like', "%{$search}%");
                 })
-                ->orWhereHas('service', fn (Builder $serviceQuery) => $serviceQuery->where('name', 'like', "%{$search}%"));
+                ->orWhereHas('service', fn (Builder $serviceQuery) => $serviceQuery->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('staff', fn (Builder $staffQuery) => $staffQuery->where('name', 'like', "%{$search}%"));
         });
     }
 

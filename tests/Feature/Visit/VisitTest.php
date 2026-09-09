@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Enums\StaffAttendanceStatus;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -31,6 +33,11 @@ function visitSetup(): array
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create([
+        'staff_id' => $staff->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => StaffAttendanceStatus::Present,
+    ]);
 
     return [$visitor, $staff, $service];
 }

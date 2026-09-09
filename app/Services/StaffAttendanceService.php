@@ -15,18 +15,22 @@ class StaffAttendanceService
     /**
      * @return Collection<int, Staff>
      */
-    public function getAvailableStaff(Carbon|string $date): Collection
+    public function getAvailableStaff(Carbon|string $date, ?string $serviceId = null): Collection
     {
         $attendanceDate = Carbon::parse($date)->setTimezone('Asia/Jakarta')->toDateString();
 
         return Staff::query()
             ->active()
+            ->when($serviceId, fn ($query) => $query->whereHas(
+                'services',
+                fn ($serviceQuery) => $serviceQuery->whereKey($serviceId),
+            ))
             ->whereHas('attendances', fn ($query) => $query
                 ->whereDate('attendance_date', $attendanceDate)
                 ->where('status', StaffAttendanceStatus::Present->value))
-            ->with(['services:id,code,name'])
+            ->with(['user:id,name,email', 'services:id,code,name'])
             ->orderBy('name')
-            ->get(['id', 'name', 'email']);
+            ->get(['id', 'user_id', 'name', 'email']);
     }
 
     public function isAvailableForService(Staff $staff, string $serviceId, Carbon|string $date): bool
@@ -51,6 +55,7 @@ class StaffAttendanceService
         return Staff::query()
             ->active()
             ->with([
+                'user:id,name',
                 'position:id,name',
                 'services:id,code,name',
                 'attendances' => fn ($query) => $query

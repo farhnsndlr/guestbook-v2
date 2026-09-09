@@ -20,6 +20,7 @@ class StoreVisitRequest extends FormRequest
             'staff_id' => ['required', 'string', 'exists:staff,id'],
             'service_id' => ['required', 'string', 'exists:services,id'],
             'visit_source' => ['required', 'string', 'in:Walk-in,Appointment'],
+            'visit_date' => ['nullable', 'date_format:Y-m-d'],
             'institution_name' => ['nullable', 'string', 'max:255'],
             'visitor_position' => ['nullable', 'string', 'max:255'],
             'institution_type' => ['nullable', 'string', 'max:255'],

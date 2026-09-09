@@ -23,8 +23,8 @@ class UpdateStaffAttendanceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'status.required' => 'Status absensi wajib dipilih.',
-            'status.enum' => 'Status absensi tidak valid.',
+            'status.required' => 'Status kehadiran wajib dipilih.',
+            'status.enum' => 'Status kehadiran tidak valid.',
         ];
     }
 }

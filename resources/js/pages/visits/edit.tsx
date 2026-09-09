@@ -71,7 +71,7 @@ export default function VisitEdit({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         put(`/visits/${visit.id}`, {
-            onSuccess: () => toast.success('Kunjungan berhasil diperbarui.'),
+            onSuccess: () => toast.success('Kunjungan langsung berhasil diperbarui.'),
             onError: () => toast.error('Periksa kembali formulir yang diisi.'),
         });
     };
@@ -84,7 +84,7 @@ export default function VisitEdit({
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
-            <Head title={`Ubah Kunjungan - ${visit.visitor?.name}`} />
+            <Head title={`Ubah Kunjungan Langsung - ${visit.visitor?.name}`} />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
@@ -92,17 +92,17 @@ export default function VisitEdit({
                     <div className="flex items-center gap-3">
                         <Link
                             href="/visits"
-                            aria-label="Kembali ke Kunjungan"
+                            aria-label="Kembali ke Kunjungan Langsung"
                             className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                                Ubah Kunjungan
+                                Ubah Kunjungan Langsung
                             </h1>
                             <p className="mt-0.5 text-sm text-muted-foreground">
-                                Perbarui informasi kunjungan.
+                                Perbarui informasi kunjungan langsung.
                             </p>
                         </div>
                     </div>
@@ -136,11 +136,11 @@ export default function VisitEdit({
                         </div>
                     </section>
 
-                    {/* Detail Kunjungan */}
+                    {/* Detail Kunjungan Langsung */}
                     <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <ClipboardList className="h-4 w-4 text-primary" />
-                            Detail Kunjungan
+                            Detail Kunjungan Langsung
                         </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">

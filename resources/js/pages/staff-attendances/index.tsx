@@ -208,8 +208,8 @@ return;
         const options = {
             preserveScroll: true,
             onSuccess: () =>
-                toast.success(`Absensi ${item.name} berhasil diperbarui.`),
-            onError: () => toast.error('Gagal memperbarui absensi pegawai.'),
+                toast.success(`Kehadiran ${item.name} berhasil diperbarui.`),
+            onError: () => toast.error('Gagal memperbarui kehadiran pegawai.'),
             onFinish: () => setProcessingStaffId(null),
         };
 
@@ -230,14 +230,14 @@ router.post(
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
-            <Head title="Absensi Pegawai" />
+            <Head title="Kehadiran Pegawai" />
             <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-5 p-3 sm:p-4 md:p-6">
                 <header className="rounded-xl border border-border bg-card px-4 py-5 shadow-sm sm:px-6">
                     <p className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
                         Manajemen Pegawai
                     </p>
                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                        Absensi Pegawai
+                        Kehadiran Pegawai
                     </h1>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">
                         Kelola kehadiran pegawai untuk mendukung pelayanan dan
@@ -294,7 +294,7 @@ router.post(
                 </section>
 
                 <section
-                    aria-label="Ringkasan absensi"
+                    aria-label="Ringkasan kehadiran pegawai"
                     className="grid grid-cols-3 gap-2 sm:gap-4"
                 >
                     {[
@@ -382,7 +382,7 @@ router.post(
                     <Empty
                         icon={Search}
                         title="Pegawai tidak ditemukan"
-                        text="Belum ada pegawai yang sesuai dengan layanan, pencarian, atau status absensi yang dipilih."
+                        text="Belum ada pegawai yang sesuai dengan layanan, pencarian, atau status kehadiran yang dipilih."
                         onReset={resetFilters}
                     />
                 ) : (
@@ -579,7 +579,7 @@ router.post(
             >
                 <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>Riwayat Absensi</DialogTitle>
+                        <DialogTitle>Riwayat Kehadiran</DialogTitle>
                         <DialogDescription>
                             {historyStaff?.name}
                         </DialogDescription>

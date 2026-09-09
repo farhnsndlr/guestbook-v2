@@ -71,6 +71,63 @@ class Visitor extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(function (self $visitor): void {
+            if ($visitor->user_id) {
+                if ($visitor->wasChanged(['name', 'email'])) {
+                    $syncData = [
+                        'name' => $visitor->name,
+                    ];
+                    if ($visitor->email) {
+                        $syncData['email'] = $visitor->email;
+                    }
+
+                    if ($visitor->relationLoaded('user') && $visitor->user) {
+                        $visitor->user->updateQuietly($syncData);
+                    } else {
+                        User::where('id', $visitor->user_id)->update($syncData);
+                    }
+                } elseif ($visitor->wasChanged('user_id')) {
+                    $user = $visitor->relationLoaded('user') && $visitor->user
+                        ? $visitor->user
+                        : User::find($visitor->user_id);
+
+                    if ($user) {
+                        $visitor->updateQuietly([
+                            'name' => $user->name,
+                            'email' => $user->email ?: $visitor->email,
+                        ]);
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Get visitor name, falling back to linked user name if loaded.
+     */
+    public function getNameAttribute(?string $value): ?string
+    {
+        if ($this->relationLoaded('user') && $this->user?->name) {
+            return $this->user->name;
+        }
+
+        return $value;
+    }
+
+    /**
+     * Get visitor email, falling back to linked user email if loaded.
+     */
+    public function getEmailAttribute(?string $value): ?string
+    {
+        if ($this->relationLoaded('user') && $this->user?->email) {
+            return $this->user->email;
+        }
+
+        return $value;
+    }
+
     /**
      * Get the user account associated with this visitor.
      */
@@ -132,7 +189,11 @@ class Visitor extends Model
             $q->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")
                 ->orWhere('phone', 'like', "%{$search}%")
-                ->orWhere('identification_number', 'like', "%{$search}%");
+                ->orWhere('identification_number', 'like', "%{$search}%")
+                ->orWhereHas('user', function (Builder $uq) use ($search) {
+                    $uq->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
         });
     }
 }

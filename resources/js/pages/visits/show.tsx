@@ -329,9 +329,9 @@ export default function VisitShow({
     const handleConfirmDelete = () => {
         setIsDeleting(true);
         router.delete(`/visits/${visit.id}`, {
-            onSuccess: () => toast.success('Kunjungan dihapus.'),
+            onSuccess: () => toast.success('Kunjungan langsung dihapus.'),
             onError: () => {
-                toast.error('Gagal menghapus kunjungan.');
+                toast.error('Gagal menghapus kunjungan langsung.');
                 setIsDeleting(false);
             },
         });
@@ -405,7 +405,7 @@ export default function VisitShow({
                   }
                 : {})}
         >
-            <Head title={`Kunjungan - ${visit.visitor?.name}`} />
+            <Head title={`Kunjungan Langsung - ${visit.visitor?.name}`} />
 
             <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
@@ -414,17 +414,17 @@ export default function VisitShow({
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                             <Link
                                 href="/visits"
-                                aria-label="Kembali ke Kunjungan"
+                                aria-label="Kembali ke Kunjungan Langsung"
                                 className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                    Kunjungan
+                                    Kunjungan Langsung
                                 </p>
                                 <h1 className="text-lg font-semibold break-words text-foreground">
-                                    {visit.visitor?.name ?? 'Kunjungan'}
+                                    {visit.visitor?.name ?? 'Kunjungan Langsung'}
                                 </h1>
                                 <p className="text-xs break-words text-muted-foreground">
                                     {[
@@ -588,10 +588,10 @@ export default function VisitShow({
                             )}
                         </section>
 
-                        {/* Informasi Kunjungan */}
+                        {/* Informasi Kunjungan Langsung */}
                         <section className="neo-raised rounded-xl border border-border bg-card p-5">
                             <SectionTitle icon={FileText}>
-                                Informasi Kunjungan
+                                Informasi Kunjungan Langsung
                             </SectionTitle>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <InfoItem
@@ -627,7 +627,7 @@ export default function VisitShow({
                                     }
                                 />
                                 <InfoItem
-                                    label="Waktu Kunjungan"
+                                    label="Waktu Kunjungan Langsung"
                                     value={formatDate(visit.created_at)}
                                 />
                                 {visit.visitor_position && (
@@ -888,7 +888,7 @@ export default function VisitShow({
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Hapus Kunjungan"
+                title="Hapus Kunjungan Langsung"
                 description={`Apakah Anda yakin ingin menghapus kunjungan dengan "${visit.visitor?.name}"?`}
                 confirmText="Hapus"
                 variant="destructive"
@@ -910,7 +910,7 @@ export default function VisitShow({
             <ConfirmationDialog
                 open={verifyOpen}
                 onOpenChange={setVerifyOpen}
-                title="Verifikasi Kunjungan?"
+                title="Verifikasi Kunjungan Langsung?"
                 description={`Apakah Anda yakin ingin memverifikasi kunjungan ini?\n\nPengunjung: ${visit.visitor?.name}\nLayanan: ${visit.service?.name}`}
                 confirmText={
                     pendingAction === 'verify'

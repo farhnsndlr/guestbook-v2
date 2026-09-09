@@ -53,6 +53,27 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(function (self $user): void {
+            if ($user->wasChanged('name')) {
+                $syncData = ['name' => $user->name];
+
+                if ($user->relationLoaded('staff') && $user->staff) {
+                    $user->staff->updateQuietly($syncData);
+                } else {
+                    Staff::where('user_id', $user->id)->update($syncData);
+                }
+
+                if ($user->relationLoaded('visitor') && $user->visitor) {
+                    $user->visitor->updateQuietly($syncData);
+                } else {
+                    Visitor::where('user_id', $user->id)->update($syncData);
+                }
+            }
+        });
+    }
+
     /**
      * Get the visitor profile associated with this user.
      */

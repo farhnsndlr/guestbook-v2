@@ -296,7 +296,7 @@ return;
             onSuccess: () => {
                 setDeleteModalOpen(false);
                 setSelected(null);
-                toast.success('Kunjungan berhasil dihapus.');
+                toast.success('Kunjungan langsung berhasil dihapus.');
             },
             onError: () => toast.error('Gagal menghapus kunjungan.'),
             onFinish: () => setIsDeleting(false),
@@ -352,7 +352,7 @@ return;
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
-            <Head title="Kunjungan" />
+            <Head title="Kunjungan Langsung" />
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
@@ -360,7 +360,7 @@ return;
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                                Kunjungan
+                                Kunjungan Langsung
                             </h1>
                             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                                 {isStaffPortal
@@ -375,7 +375,7 @@ return;
                                 className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:text-sm"
                             >
                                 <Plus className="h-3.5 w-3.5" />
-                                Tambah Kunjungan
+                                Tambah Kunjungan Langsung
                             </Link>
                         )}
                     </div>
@@ -393,7 +393,7 @@ return;
                             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="search"
-                                aria-label="Cari kunjungan"
+                                aria-label="Cari kunjungan langsung"
                                 placeholder="Cari nama pengunjung, layanan, atau pegawai..."
                                 value={search}
                                 onChange={(event) =>
@@ -615,8 +615,8 @@ applyFilters({
                         </div>
                         <h3 className="text-sm font-semibold text-foreground">
                             {hasFilter
-                                ? 'Kunjungan Tidak Ditemukan'
-                                : 'Belum Ada Kunjungan'}
+                                ? 'Kunjungan Langsung Tidak Ditemukan'
+                                : 'Belum Ada Kunjungan Langsung'}
                         </h3>
                         <p className="mt-1 text-xs text-muted-foreground">
                             Belum ada kunjungan pada periode aktif.
@@ -635,7 +635,7 @@ applyFilters({
                                 className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus className="h-3.5 w-3.5" />
-                                Tambah Kunjungan
+                                Tambah Kunjungan Langsung
                             </Link>
                         ) : null}
                     </section>
@@ -824,7 +824,7 @@ applyFilters({
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Hapus Kunjungan"
+                title="Hapus Kunjungan Langsung"
                 description={`Hapus kunjungan "${selected?.visitor?.name}"?`}
                 confirmText="Hapus"
                 variant="destructive"

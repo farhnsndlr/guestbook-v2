@@ -42,7 +42,15 @@ class UserManagementController extends Controller
         if (! empty($filters['search'])) {
             $query->where(function ($q) use ($filters) {
                 $q->where('name', 'like', "%{$filters['search']}%")
-                    ->orWhere('email', 'like', "%{$filters['search']}%");
+                    ->orWhere('email', 'like', "%{$filters['search']}%")
+                    ->orWhereHas('staff', function ($sq) use ($filters) {
+                        $sq->where('name', 'like', "%{$filters['search']}%")
+                            ->orWhere('email', 'like', "%{$filters['search']}%");
+                    })
+                    ->orWhereHas('visitor', function ($vq) use ($filters) {
+                        $vq->where('name', 'like', "%{$filters['search']}%")
+                            ->orWhere('email', 'like', "%{$filters['search']}%");
+                    });
             });
         }
 

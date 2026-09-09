@@ -39,7 +39,7 @@ class StaffAttendanceController extends Controller
             $request->user(),
         );
 
-        return back()->with('success', 'Absensi pegawai berhasil dicatat.');
+        return back()->with('success', 'Kehadiran pegawai berhasil dicatat.');
     }
 
     public function update(UpdateStaffAttendanceRequest $request, StaffAttendance $attendance): RedirectResponse
@@ -50,6 +50,6 @@ class StaffAttendanceController extends Controller
             $request->user(),
         );
 
-        return back()->with('success', 'Status absensi pegawai berhasil diperbarui.');
+        return back()->with('success', 'Status kehadiran pegawai berhasil diperbarui.');
     }
 }

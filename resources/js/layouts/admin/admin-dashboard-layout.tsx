@@ -51,8 +51,8 @@ const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
-    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
-    { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran' },
+    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan Langsung' },
+    { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran Pegawai' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
@@ -60,8 +60,8 @@ const frontOfficePrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
-    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
-    { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran' },
+    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan Langsung' },
+    { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran Pegawai' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
@@ -69,7 +69,7 @@ const frontOfficePrimaryNavigation: NavigationItem[] = [
 const staffPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
     { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
-    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan' },
+    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan Langsung' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 

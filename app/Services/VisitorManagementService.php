@@ -140,6 +140,13 @@ class VisitorManagementService
                 'is_active' => $data['is_active'] ?? $visitor->is_active,
             ]);
 
+            if ($visitor->user && ($visitor->wasChanged('name') || $visitor->wasChanged('email'))) {
+                $visitor->user->update(array_filter([
+                    'name' => $visitor->name,
+                    'email' => $visitor->email,
+                ]));
+            }
+
             return $visitor->fresh();
         });
     }

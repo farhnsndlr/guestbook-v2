@@ -32,7 +32,10 @@ class UserEnrollmentService
                 }
 
                 $user->syncRoles(RoleName::STAFF->value);
-                $staff->update(['user_id' => $user->id]);
+                $staff->update([
+                    'user_id' => $user->id,
+                    'name' => $user->name,
+                ]);
 
                 return $user->fresh();
             });
@@ -163,8 +166,11 @@ class UserEnrollmentService
 
             if ($user->staff) {
                 $staffAttributes = array_intersect_key($data, array_flip([
-                    'phone', 'position_id',
+                    'name', 'phone', 'position_id',
                 ]));
+                if (! isset($staffAttributes['name'])) {
+                    $staffAttributes['name'] = $user->name;
+                }
                 $cleanStaffAttributes = array_filter($staffAttributes, fn ($v) => $v !== null);
 
                 if (! empty($cleanStaffAttributes)) {
@@ -176,6 +182,9 @@ class UserEnrollmentService
                 $attributes = array_intersect_key($data, array_flip([
                     'name', 'phone', 'address', 'institution_name', 'gender',
                 ]));
+                if (! isset($attributes['name'])) {
+                    $attributes['name'] = $user->name;
+                }
                 $attributes['user_id'] = $user->id;
                 $user->visitor->update($attributes);
             }

@@ -14,6 +14,7 @@ use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
 use App\Services\NotificationService;
 use App\Services\QrCodeService;
+use App\Services\StaffAttendanceService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
 use Carbon\Carbon;
@@ -33,6 +34,7 @@ class VisitController extends Controller
         protected VisitWorkflowService $workflowService,
         protected NotificationService $notificationService,
         protected QrCodeService $qrCodeService,
+        protected StaffAttendanceService $staffAttendanceService,
     ) {}
 
     public function index(IndexVisitRequest $request): Response
@@ -93,10 +95,23 @@ class VisitController extends Controller
     {
         $this->authorize('create', Visit::class);
 
+        $validated = $request->validate([
+            'visit_date' => ['nullable', 'date_format:Y-m-d'],
+            'service_id' => ['nullable', 'uuid', 'exists:services,id'],
+        ]);
+        $visitDate = ! empty($validated['visit_date']) ? $validated['visit_date'] : Carbon::today('Asia/Jakarta')->toDateString();
+        $serviceId = ! empty($validated['service_id']) ? $validated['service_id'] : null;
+
+        $availableStaff = $serviceId
+            ? $this->staffAttendanceService->getAvailableStaff($visitDate, $serviceId)
+            : collect();
+
         return Inertia::render('visits/create', [
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
-            'staff' => Staff::active()->with('services')->orderBy('name')->get(),
+            'staff' => $availableStaff,
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'visitDate' => $visitDate,
+            'serviceId' => $serviceId,
             'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
@@ -121,7 +136,7 @@ class VisitController extends Controller
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('visits.index')->with('success', 'Kunjungan berhasil dibuat.');
+        return redirect()->route('visits.index')->with('success', 'Kunjungan langsung berhasil dibuat.');
     }
 
     /**
@@ -221,7 +236,7 @@ class VisitController extends Controller
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('visits.index')->with('success', 'Kunjungan berhasil diperbarui.');
+        return redirect()->route('visits.index')->with('success', 'Kunjungan langsung berhasil diperbarui.');
     }
 
     public function destroy(Request $request, Visit $visit): RedirectResponse
@@ -230,7 +245,7 @@ class VisitController extends Controller
 
         $this->visitService->delete($visit);
 
-        return redirect()->route('visits.index')->with('success', 'Kunjungan berhasil dihapus.');
+        return redirect()->route('visits.index')->with('success', 'Kunjungan langsung berhasil dihapus.');
     }
 
     public function uploadLetter(Request $request, Visit $visit): RedirectResponse
@@ -302,7 +317,7 @@ class VisitController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
 
-        return redirect()->back()->with('success', 'Kunjungan diverifikasi.');
+        return redirect()->back()->with('success', 'Kunjungan langsung diverifikasi.');
     }
 
     public function checkIn(Request $request, Visit $visit): RedirectResponse

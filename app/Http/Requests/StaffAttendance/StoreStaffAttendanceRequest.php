@@ -34,7 +34,7 @@ class StoreStaffAttendanceRequest extends FormRequest
                         ->where('staff_id', $this->input('staff_id'))
                         ->whereDate('attendance_date', $this->date('attendance_date'))
                         ->exists()) {
-                    $validator->errors()->add('attendance_date', 'Absensi pegawai pada tanggal tersebut sudah dicatat.');
+                    $validator->errors()->add('attendance_date', 'Kehadiran pegawai pada tanggal tersebut sudah dicatat.');
                 }
             },
         ];
@@ -45,11 +45,11 @@ class StoreStaffAttendanceRequest extends FormRequest
         return [
             'staff_id.required' => 'Pegawai wajib dipilih.',
             'staff_id.exists' => 'Pegawai tidak valid atau tidak aktif.',
-            'attendance_date.required' => 'Tanggal absensi wajib diisi.',
-            'attendance_date.date' => 'Tanggal absensi tidak valid.',
-            'attendance_date.unique' => 'Absensi pegawai pada tanggal tersebut sudah dicatat.',
-            'status.required' => 'Status absensi wajib dipilih.',
-            'status.enum' => 'Status absensi tidak valid.',
+            'attendance_date.required' => 'Tanggal kehadiran wajib diisi.',
+            'attendance_date.date' => 'Tanggal kehadiran tidak valid.',
+            'attendance_date.unique' => 'Kehadiran pegawai pada tanggal tersebut sudah dicatat.',
+            'status.required' => 'Status kehadiran wajib dipilih.',
+            'status.enum' => 'Status kehadiran tidak valid.',
         ];
     }
 

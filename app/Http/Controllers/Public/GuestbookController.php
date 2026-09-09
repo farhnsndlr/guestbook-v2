@@ -69,7 +69,7 @@ class GuestbookController extends Controller
         $visit->loadMissing(['service:id,name', 'staff:id,name']);
 
         return redirect()->route('guestbook.create')->with([
-            'success' => 'Kunjungan berhasil dicatat.',
+            'success' => 'Kunjungan langsung berhasil dicatat.',
             'guestbookVisit' => [
                 'queue_number' => $visit->queue_number,
                 'queue_type' => $visit->queue_type,

@@ -492,14 +492,13 @@ test('personal data update never creates a profile for a user without one', func
     expect($target->fresh()->staff)->toBeNull();
 });
 
-test('editing a staff user keeps staff master data unchanged', function () {
+test('editing a staff user syncs staff master data name', function () {
     $admin = umAdmin();
     $staff = umFreeStaff();
     $user = User::factory()->create();
     $user->assignRole(RoleName::STAFF->value);
     $staff->update(['user_id' => $user->id]);
 
-    $originalStaffName = $staff->name;
     $originalStaffEmail = $staff->email;
 
     $this->actingAs($admin)->put(route('users.update', $user), [
@@ -511,7 +510,7 @@ test('editing a staff user keeps staff master data unchanged', function () {
     ])->assertRedirect();
 
     expect($user->fresh()->name)->toBe('Nama Akun Baru');
-    expect($staff->fresh()->name)->toBe($originalStaffName);
+    expect($staff->fresh()->name)->toBe('Nama Akun Baru');
     expect($staff->fresh()->email)->toBe($originalStaffEmail);
     expect($staff->fresh()->user_id)->toBe($user->id);
 });

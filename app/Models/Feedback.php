@@ -67,8 +67,10 @@ class Feedback extends Model
             $sub->where('comment', 'like', "%{$search}%")
                 ->orWhereHas('visit.visitor', fn (Builder $q) => $q->where('name', 'like', "%{$search}%"))
                 ->orWhereHas('visit.service', fn (Builder $q) => $q->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('visit.staff', fn (Builder $q) => $q->where('name', 'like', "%{$search}%"))
                 ->orWhereHas('appointment.visitor', fn (Builder $q) => $q->where('name', 'like', "%{$search}%"))
-                ->orWhereHas('appointment.service', fn (Builder $q) => $q->where('name', 'like', "%{$search}%"));
+                ->orWhereHas('appointment.service', fn (Builder $q) => $q->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('appointment.staff', fn (Builder $q) => $q->where('name', 'like', "%{$search}%"));
         });
     }
 }

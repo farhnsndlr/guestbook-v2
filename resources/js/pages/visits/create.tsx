@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     ClipboardList,
@@ -7,7 +7,7 @@ import {
     User,
     X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -23,28 +23,32 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import { filterStaffByService } from '@/lib/appointment-status';
 import type { Service, Staff as StaffType, Visitor } from '@/types';
 
 type Props = {
     visitors: Visitor[];
     staff: StaffType[];
     services: Service[];
-    layout_variant: 'admin' | 'staff';
+    visitDate: string;
+    serviceId?: string | null;
+    layout_variant: 'admin' | 'staff' | 'front_office';
 };
 
 export default function VisitCreate({
     visitors,
     staff,
     services,
+    visitDate,
+    serviceId,
     layout_variant,
 }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         visitor_id: '',
         appointment_id: '',
         staff_id: '',
-        service_id: '',
+        service_id: serviceId ?? '',
         visit_source: 'Walk-in',
+        visit_date: visitDate,
         institution_name: '',
         visitor_position: '',
         institution_type: '',
@@ -54,6 +58,7 @@ export default function VisitCreate({
 
     const [letterFile, setLetterFile] = useState<File | null>(null);
     const [letterError, setLetterError] = useState<string | null>(null);
+    const [staffLoading, setStaffLoading] = useState(false);
 
     const validateLetterFile = (file: File): string | null => {
         if (file.type !== 'application/pdf') {
@@ -104,21 +109,42 @@ export default function VisitCreate({
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     };
 
-    const filteredStaff = useMemo(
-        () => filterStaffByService(staff, data.service_id),
-        [staff, data.service_id],
-    );
-
     const selectedVisitor = visitors.find((v) => v.id === data.visitor_id);
 
-    const handleServiceChange = (val: string) => {
-        const validStaff = filterStaffByService(staff, val);
-
-        if (data.staff_id && !validStaff.some((s) => s.id === data.staff_id)) {
-            setData('staff_id', '');
+    const fetchAvailableStaff = (targetDate: string, targetServiceId: string) => {
+        if (!targetServiceId) {
+            return;
         }
 
-        setData('service_id', val);
+        setStaffLoading(true);
+        router.get(
+            '/visits/create',
+            {
+                visit_date: targetDate,
+                service_id: targetServiceId,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['staff', 'visitDate'],
+                onFinish: () => setStaffLoading(false),
+            },
+        );
+    };
+
+    const handleVisitDateChange = (date: string) => {
+        setData((current) => ({ ...current, visit_date: date, staff_id: '' }));
+        if (date && data.service_id) {
+            fetchAvailableStaff(date, data.service_id);
+        }
+    };
+
+    const handleServiceChange = (selectedServiceId: string) => {
+        setData((current) => ({ ...current, service_id: selectedServiceId, staff_id: '' }));
+        if (selectedServiceId && data.visit_date) {
+            fetchAvailableStaff(data.visit_date, selectedServiceId);
+        }
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -132,7 +158,7 @@ export default function VisitCreate({
 
         setData('letter', letterFile);
         post('/visits', {
-            onSuccess: () => toast.success('Kunjungan berhasil dibuat.'),
+            onSuccess: () => toast.success('Kunjungan langsung berhasil dibuat.'),
             onError: () => toast.error('Periksa kembali formulir yang diisi.'),
         });
     };
@@ -145,7 +171,7 @@ export default function VisitCreate({
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
-            <Head title="Tambah Kunjungan" />
+            <Head title="Tambah Kunjungan Langsung" />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
@@ -153,17 +179,17 @@ export default function VisitCreate({
                     <div className="flex items-center gap-3">
                         <Link
                             href="/visits"
-                            aria-label="Kembali ke Kunjungan"
+                            aria-label="Kembali ke Kunjungan Langsung"
                             className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                                Tambah Kunjungan
+                                Tambah Kunjungan Langsung
                             </h1>
                             <p className="mt-0.5 text-sm text-muted-foreground">
-                                Buat data kunjungan baru untuk pengunjung.
+                                Buat data kunjungan langsung baru untuk pengunjung.
                             </p>
                         </div>
                     </div>
@@ -229,13 +255,29 @@ export default function VisitCreate({
                         )}
                     </section>
 
-                    {/* Detail Kunjungan */}
+                    {/* Detail Kunjungan Langsung */}
                     <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <ClipboardList className="h-4 w-4 text-primary" />
-                            Detail Kunjungan
+                            Detail Kunjungan Langsung
                         </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="visit_date" className={labelClass}>
+                                    Tanggal Kunjungan{' '}
+                                    <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id="visit_date"
+                                    type="date"
+                                    value={data.visit_date}
+                                    onChange={(event) =>
+                                        handleVisitDateChange(event.target.value)
+                                    }
+                                    className={inputClass}
+                                />
+                            </div>
+
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="visit_source"
@@ -344,7 +386,11 @@ setData('appointment_id', '');
                                     onValueChange={(val) =>
                                         setData('staff_id', val)
                                     }
-                                    disabled={!data.service_id}
+                                    disabled={
+                                        !data.service_id ||
+                                        staffLoading ||
+                                        staff.length === 0
+                                    }
                                 >
                                     <SelectTrigger
                                         id="staff_id"
@@ -352,24 +398,32 @@ setData('appointment_id', '');
                                     >
                                         <SelectValue
                                             placeholder={
-                                                !data.service_id
-                                                    ? 'Pilih layanan terlebih dahulu.'
-                                                    : 'Pilih pegawai...'
+                                                staffLoading
+                                                    ? 'Memuat pegawai yang tersedia...'
+                                                    : !data.service_id
+                                                      ? 'Pilih layanan terlebih dahulu.'
+                                                      : staff.length === 0
+                                                        ? 'Tidak ada pegawai yang hadir dan tersedia untuk layanan ini pada tanggal tersebut.'
+                                                        : 'Pilih pegawai hadir...'
                                             }
                                         />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {!data.service_id ? (
+                                        {staffLoading ? (
+                                            <div className="flex items-center justify-center gap-2 px-2 py-4 text-sm text-muted-foreground">
+                                                <Spinner className="size-4" />
+                                                Memuat pegawai yang tersedia...
+                                            </div>
+                                        ) : !data.service_id ? (
                                             <div className="px-2 py-4 text-center text-sm text-muted-foreground">
                                                 Pilih layanan terlebih dahulu.
                                             </div>
-                                        ) : filteredStaff.length === 0 ? (
+                                        ) : staff.length === 0 ? (
                                             <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                                                Belum ada pegawai yang tersedia
-                                                untuk layanan ini.
+                                                Tidak ada pegawai yang hadir dan tersedia untuk layanan ini pada tanggal tersebut.
                                             </div>
                                         ) : (
-                                            filteredStaff.map((s) => (
+                                            staff.map((s) => (
                                                 <SelectItem
                                                     key={s.id}
                                                     value={s.id}
@@ -582,7 +636,7 @@ setData('appointment_id', '');
                             ) : (
                                 <ClipboardList className="mr-2 h-4 w-4" />
                             )}
-                            {processing ? 'Menyimpan...' : 'Tambah Kunjungan'}
+                            {processing ? 'Menyimpan...' : 'Tambah Kunjungan Langsung'}
                         </Button>
                     </section>
                 </form>

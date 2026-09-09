@@ -6,12 +6,16 @@ use App\Models\Appointment;
 use App\Models\Staff;
 use App\Models\Visit;
 use App\Models\VisitLog;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class VisitManagementService
 {
-    public function __construct(protected VisitQueueService $visitQueueService) {}
+    public function __construct(
+        protected VisitQueueService $visitQueueService,
+        protected StaffAttendanceService $staffAttendanceService,
+    ) {}
 
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
@@ -73,6 +77,10 @@ class VisitManagementService
         if (! $staff->services()->where('service_id', $data['service_id'])->exists()) {
             throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
         }
+        $visitDate = $data['visit_date'] ?? now('Asia/Jakarta')->toDateString();
+        if ($data['visit_source'] === 'Walk-in' && ! $this->staffAttendanceService->isAvailableForService($staff, $data['service_id'], $visitDate)) {
+            throw new \InvalidArgumentException('Pegawai tidak berstatus hadir pada tanggal kunjungan yang dipilih.');
+        }
 
         // Validate appointment if provided
         if (! empty($data['appointment_id'])) {
@@ -92,7 +100,7 @@ class VisitManagementService
             }
         }
 
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $visitDate) {
             $attributes = [
                 'visitor_id' => $data['visitor_id'],
                 'appointment_id' => $data['appointment_id'] ?? null,
@@ -106,7 +114,7 @@ class VisitManagementService
                 'notes' => $data['notes'] ?? null,
             ];
             $visit = $data['visit_source'] === 'Walk-in'
-                ? $this->visitQueueService->create($attributes)
+                ? $this->visitQueueService->create($attributes, CarbonImmutable::createFromFormat('Y-m-d H:i:s', $visitDate.' '.now('Asia/Jakarta')->format('H:i:s'), 'Asia/Jakarta'))
                 : Visit::create($attributes);
 
             // Create initial log entry

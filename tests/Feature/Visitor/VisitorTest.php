@@ -2,6 +2,7 @@
 
 use App\Enums\RoleName;
 use App\Models\Appointment;
+use App\Models\Feedback;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
@@ -103,7 +104,8 @@ test('front office can create a visitor with valid data', function () {
         'is_active' => true,
     ]);
 
-    $response->assertRedirect(route('visitors.index'));
+    $visitor = Visitor::query()->where('email', 'budi@example.com')->firstOrFail();
+    $response->assertRedirect(route('visitors.show', $visitor));
     $response->assertSessionHas('success');
 
     $this->assertDatabaseHas('visitors', [
@@ -115,6 +117,55 @@ test('front office can create a visitor with valid data', function () {
         'identification_number' => '3273012345678901',
         'is_active' => true,
     ]);
+});
+
+test('existing normalized email reuses visitor without changing profile or history', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+    $visitor = Visitor::factory()->create([
+        'name' => 'Farhan',
+        'email' => 'farhan@email.com',
+        'phone' => '08111111111',
+        'institution_name' => 'Ditdaya',
+    ]);
+    $visit = Visit::factory()->create(['visitor_id' => $visitor->id]);
+    $appointment = Appointment::factory()->create(['visitor_id' => $visitor->id]);
+    $feedback = Feedback::factory()->create(['visit_id' => $visit->id]);
+
+    foreach ([' Farhan@Email.com ', 'farhan@email.com'] as $email) {
+        $this->actingAs($frontOffice)->post(route('visitors.store'), [
+            'name' => 'Farhan Sultan',
+            'phone' => '08999999999',
+            'email' => $email,
+            'institution_name' => 'Universitas X',
+            'visitor_id' => Visitor::factory()->create()->id,
+            'user_id' => User::factory()->create()->id,
+        ])->assertRedirect(route('visitors.show', $visitor))
+            ->assertSessionHas('success', 'Pengunjung sudah terdaftar. Data dengan email ini sudah tersedia.');
+    }
+
+    expect(Visitor::query()->whereRaw('LOWER(TRIM(email)) = ?', ['farhan@email.com'])->count())->toBe(1)
+        ->and($visitor->fresh()->name)->toBe('Farhan')
+        ->and($visitor->phone)->toBe('08111111111')
+        ->and($visitor->institution_name)->toBe('Ditdaya')
+        ->and($visit->fresh()->visitor_id)->toBe($visitor->id)
+        ->and($appointment->fresh()->visitor_id)->toBe($visitor->id)
+        ->and($feedback->fresh()->visit_id)->toBe($visit->id);
+});
+
+test('empty email is not used as visitor identity', function () {
+    $frontOffice = User::factory()->create();
+    $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
+
+    foreach (range(1, 2) as $index) {
+        $this->actingAs($frontOffice)->post(route('visitors.store'), [
+            'name' => "Tanpa Email {$index}",
+            'phone' => "08123456789{$index}",
+            'email' => ' ',
+        ])->assertSessionHasNoErrors();
+    }
+
+    expect(Visitor::query()->whereNull('email')->count())->toBe(2);
 });
 
 test('identification number must be unique when provided', function () {

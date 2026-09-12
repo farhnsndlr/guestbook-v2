@@ -80,7 +80,12 @@ class DashboardService
     public function latestAppointments(User $user, Carbon $activeDate): Collection
     {
         return $this->applyDateScope($this->appointmentQuery($user), 'scheduled_at', $activeDate)
-            ->with(['visitor:id,name,institution_name', 'staff:id,name', 'service:id,code,name'])
+            ->with([
+                'visitor:id,name,institution_name',
+                'staff:id,name,is_active,deleted_at',
+                'staff.services:id',
+                'service:id,code,name',
+            ])
             ->orderByDesc('created_at')
             ->limit(10)
             ->get()
@@ -113,42 +118,76 @@ class DashboardService
     }
 
     /**
-     * @return array{total: int, items: array<int, array{id: string, queue_number: int, visitor_name: string, service_name: string, staff_name: string|null, status: string}>}
+     * Combined operational activity queue. Appointment-generated Visit rows are
+     * excluded because their Appointment is the canonical queue item.
+     *
+     * @return array{total: int, items: array<int, array<string, mixed>>}
      */
     public function queue(User $user, Carbon $activeDate): array
     {
-        $query = $this->visitQuery($user)
-            ->whereNotNull('queue_type')
+        $visits = $this->visitQuery($user)
+            ->whereNull('appointment_id')
             ->whereNotNull('queue_number')
-            ->whereNotNull('queue_date')
             ->whereDate('queue_date', $activeDate->toDateString());
+        $appointments = $this->applyDateScope($this->appointmentQuery($user), 'scheduled_at', $activeDate);
+
+        $visitItems = (clone $visits)
+            ->with(['visitor:id,name', 'service:id,name', 'staff:id,name'])
+            ->orderBy('arrived_at')
+            ->limit(10)
+            ->get()
+            ->map(fn (Visit $visit) => [
+                'id' => $visit->id,
+                'type' => 'visit',
+                'identifier' => 'A-'.str_pad((string) $visit->queue_number, 2, '0', STR_PAD_LEFT),
+                'visitor_name' => $visit->visitor->name,
+                'service_name' => $visit->service->name,
+                'staff_name' => $visit->staff?->name,
+                'status' => $visit->visit_status,
+                'operational_at' => $visit->arrived_at?->toISOString() ?? $visit->created_at?->toISOString(),
+                'priority' => match ($visit->visit_status) {
+                    VisitStatus::IN_SERVICE->value => 0,
+                    VisitStatus::WAITING->value, VisitStatus::CHECKED_IN->value => 1,
+                    VisitStatus::VERIFIED->value, VisitStatus::CREATED->value => 2,
+                    VisitStatus::COMPLETED->value => 4,
+                    default => 3,
+                },
+            ]);
+
+        $appointmentItems = (clone $appointments)
+            ->with(['visitor:id,name', 'service:id,name', 'staff:id,name'])
+            ->orderBy('scheduled_at')
+            ->limit(10)
+            ->get()
+            ->map(fn (Appointment $appointment) => [
+                'id' => $appointment->id,
+                'type' => 'appointment',
+                'identifier' => 'JT-'.strtoupper(substr($appointment->id, 0, 8)),
+                'visitor_name' => $appointment->visitor->name,
+                'service_name' => $appointment->service->name,
+                'staff_name' => $appointment->staff?->name,
+                'status' => $appointment->status,
+                'operational_at' => ($appointment->started_at ?? $appointment->scheduled_at)->toISOString(),
+                'priority' => match ($appointment->status) {
+                    AppointmentStatus::IN_PROGRESS->value => 0,
+                    AppointmentStatus::APPROVED->value, AppointmentStatus::PENDING->value, AppointmentStatus::RESCHEDULED->value => 1,
+                    AppointmentStatus::COMPLETED->value, AppointmentStatus::REJECTED->value, AppointmentStatus::CANCELLED->value, AppointmentStatus::NO_SHOW->value => 4,
+                    default => 3,
+                },
+            ]);
 
         return [
-            'total' => (clone $query)->count(),
-            'items' => $query
-                ->with(['visitor:id,name', 'service:id,name', 'staff:id,name'])
-                ->orderByRaw('CASE WHEN visit_status = ? THEN 0 WHEN visit_status = ? AND queue_type = ? THEN 1 WHEN visit_status = ? THEN 2 WHEN visit_status = ? THEN 4 ELSE 3 END', [
-                    VisitStatus::IN_SERVICE->value,
-                    VisitStatus::WAITING->value,
-                    'appointment',
-                    VisitStatus::WAITING->value,
-                    VisitStatus::COMPLETED->value,
+            'total' => (clone $visits)->count() + (clone $appointments)->count(),
+            'items' => $visitItems
+                ->concat($appointmentItems)
+                ->sortBy([
+                    ['priority', 'asc'],
+                    ['operational_at', 'asc'],
+                    ['identifier', 'asc'],
                 ])
-                ->orderBy('arrived_at')
-                ->orderBy('queue_number')
-                ->limit(5)
-                ->get()
-                ->map(fn (Visit $visit) => [
-                    'id' => $visit->id,
-                    'queue_number' => $visit->queue_number,
-                    'queue_code' => ($visit->queue_type === 'appointment' ? 'B-' : 'A-').str_pad((string) $visit->queue_number, 2, '0', STR_PAD_LEFT),
-                    'source' => $visit->visit_source,
-                    'priority' => $visit->queue_type === 'appointment',
-                    'visitor_name' => $visit->visitor->name,
-                    'service_name' => $visit->service->name,
-                    'staff_name' => $visit->staff?->name,
-                    'status' => $visit->visit_status,
-                ])
+                ->take(15)
+                ->map(fn (array $item) => collect($item)->except('priority')->all())
+                ->values()
                 ->all(),
         ];
     }
@@ -167,16 +206,19 @@ class DashboardService
         $canComplete = $user->can('complete', $appointment);
         $canReschedule = $user->can('reschedule', $appointment);
 
-        $timezone = config('app.timezone') ?: 'Asia/Jakarta';
-        $scheduledTime = Carbon::parse($appointment->scheduled_at, $timezone);
-        $now = Carbon::now($timezone);
-        $timeArrived = $scheduledTime->lte($now);
+        $staffIsValid = $appointment->staff !== null
+            && $appointment->staff->is_active
+            && ! $appointment->staff->trashed()
+            && $appointment->staff->services->contains('id', $appointment->service_id);
 
         return [
             'can_approve' => $canReview && $appointment->status === AppointmentStatus::PENDING->value,
             'can_reject' => $canReview && $appointment->status === AppointmentStatus::PENDING->value,
             'can_reschedule' => $canReschedule && $appointment->status === AppointmentStatus::PENDING->value,
-            'can_start' => $canStart && $appointment->status === AppointmentStatus::APPROVED->value && $timeArrived,
+            'can_start' => $canStart
+                && $appointment->status === AppointmentStatus::APPROVED->value
+                && $appointment->started_at === null
+                && $staffIsValid,
             'can_complete' => $canComplete && $appointment->status === AppointmentStatus::IN_PROGRESS->value,
         ];
     }

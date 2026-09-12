@@ -256,32 +256,21 @@ test('staff cannot reschedule appointment to Friday, Saturday, or Sunday', funct
     expect($appointment->fresh()->status)->toBe('Pending');
 });
 
-test('staff cannot start an approved appointment if scheduled time has not arrived', function () {
+test('staff can start an approved appointment before scheduled time', function () {
     [$appointment, $staff] = workflowSetup();
     $user = staffUser($staff);
-
-    // Case 1: Tomorrow
+    $scheduledAt = now()->addHours(2);
     $appointment->update([
         'status' => 'Approved',
-        'scheduled_at' => now()->addDay(),
+        'scheduled_at' => $scheduledAt,
     ]);
 
     $response = $this->actingAs($user)->post(route('appointments.start', $appointment));
-    $response->assertRedirect();
-    $response->assertSessionHas('error', 'Pertemuan belum dapat dimulai sebelum waktu jadwal tiba.');
-    expect($appointment->fresh()->status)->toBe('Approved');
-    expect($appointment->fresh()->started_at)->toBeNull();
 
-    // Case 2: Today but later hour
-    $appointment->update([
-        'scheduled_at' => now()->addHours(2),
-    ]);
-
-    $response = $this->actingAs($user)->post(route('appointments.start', $appointment));
-    $response->assertRedirect();
-    $response->assertSessionHas('error', 'Pertemuan belum dapat dimulai sebelum waktu jadwal tiba.');
-    expect($appointment->fresh()->status)->toBe('Approved');
-    expect($appointment->fresh()->started_at)->toBeNull();
+    $response->assertRedirect()->assertSessionHas('success');
+    expect($appointment->fresh()->status)->toBe('In Progress')
+        ->and($appointment->fresh()->started_at)->not->toBeNull()
+        ->and($appointment->fresh()->scheduled_at->format('Y-m-d H:i:s'))->toBe($scheduledAt->format('Y-m-d H:i:s'));
 });
 
 test('staff can start an approved appointment when scheduled time arrives or has passed', function () {
@@ -318,7 +307,7 @@ test('administrator can start an approved appointment when scheduled time arrive
     expect($appointment->fresh()->status)->toBe('In Progress');
 });
 
-test('administrator cannot start an approved appointment if scheduled time has not arrived', function () {
+test('administrator can start an approved appointment before scheduled time', function () {
     [$appointment] = workflowSetup();
     $appointment->update([
         'status' => 'Approved',
@@ -328,9 +317,8 @@ test('administrator cannot start an approved appointment if scheduled time has n
 
     $response = $this->actingAs($admin)->post(route('appointments.start', $appointment));
 
-    $response->assertRedirect();
-    $response->assertSessionHas('error', 'Pertemuan belum dapat dimulai sebelum waktu jadwal tiba.');
-    expect($appointment->fresh()->status)->toBe('Approved');
+    $response->assertRedirect()->assertSessionHas('success');
+    expect($appointment->fresh()->status)->toBe('In Progress');
 });
 
 test('staff cannot start a pending or rejected appointment', function () {

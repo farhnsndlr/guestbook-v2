@@ -7,6 +7,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Enums\RoleName;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Services\VisitorIdentityService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -62,14 +63,23 @@ class CreateNewUser implements CreatesNewUsers
 
             $user->assignRole(RoleName::REGISTERED_VISITOR->value);
 
-            // Automatically establish 1-to-1 Visitor relationship for registered user
-            Visitor::create([
-                'user_id' => $user->id,
-                'name' => $name,
-                'email' => $input['email'],
-                'phone' => $phone ?: '-',
-                'is_active' => true,
-            ]);
+            $visitorIdentityService = app(VisitorIdentityService::class);
+            $email = $visitorIdentityService->normalizeEmail($input['email']);
+            $visitor = $visitorIdentityService->findByEmail($email);
+
+            if ($visitor) {
+                if ($visitor->user_id === null) {
+                    $visitor->update(['user_id' => $user->id]);
+                }
+            } else {
+                Visitor::create([
+                    'user_id' => $user->id,
+                    'name' => $name,
+                    'email' => $email,
+                    'phone' => $phone ?: '-',
+                    'is_active' => true,
+                ]);
+            }
 
             return $user;
         });

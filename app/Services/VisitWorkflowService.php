@@ -77,7 +77,16 @@ class VisitWorkflowService
      */
     public function startService(Visit $visit, ?string $remarks = null, mixed $actor = null): void
     {
-        $this->transitionTo($visit, 'In Service', $remarks, $actor);
+        DB::transaction(function () use ($visit, $remarks, $actor) {
+            $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+
+            if ($lockedVisit->started_at !== null) {
+                throw new \InvalidArgumentException('Pertemuan sudah pernah dimulai.');
+            }
+
+            $lockedVisit->update(['started_at' => now()]);
+            $this->transitionTo($lockedVisit, 'In Service', $remarks, $actor);
+        });
     }
 
     /**

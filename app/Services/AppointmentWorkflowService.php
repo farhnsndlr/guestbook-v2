@@ -8,7 +8,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentLog;
 use App\Models\Staff;
 use App\Models\User;
-use Carbon\Carbon;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -41,27 +41,32 @@ class AppointmentWorkflowService
      */
     public function start(Appointment $appointment, ?string $remarks = null, mixed $actor = null): void
     {
-        $this->guardTransition($appointment, 'In Progress');
-
-        $timezone = config('app.timezone') ?: 'Asia/Jakarta';
-        $scheduledTime = Carbon::parse($appointment->scheduled_at, $timezone);
-        $currentTime = Carbon::now($timezone);
-
-        if ($scheduledTime->isFuture()) {
-            throw new \InvalidArgumentException(
-                'Pertemuan belum dapat dimulai sebelum waktu jadwal tiba.'
-            );
-        }
-
         DB::transaction(function () use ($appointment, $remarks, $actor) {
-            $previous = $appointment->status;
-            $appointment->update([
+            $lockedAppointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
+            $this->guardTransition($lockedAppointment, 'In Progress');
+
+            if ($lockedAppointment->started_at !== null) {
+                throw new \InvalidArgumentException('Pertemuan sudah pernah dimulai.');
+            }
+
+            $staffIsValid = $lockedAppointment->staff()
+                ->where('is_active', true)
+                ->whereHas('services', fn ($query) => $query->whereKey($lockedAppointment->service_id))
+                ->exists();
+
+            if (! $staffIsValid) {
+                throw new \InvalidArgumentException('Pegawai tujuan tidak aktif atau tidak menangani layanan janji temu ini.');
+            }
+
+            $previous = $lockedAppointment->status;
+            $startedAt = now();
+            $lockedAppointment->update([
                 'status' => 'In Progress',
-                'started_at' => now(),
+                'started_at' => $startedAt,
             ]);
 
-            $this->visitQueueService->createForAppointment($appointment);
-            $this->log($appointment, $previous, 'In Progress', $remarks, $actor);
+            $this->visitQueueService->createForAppointment($lockedAppointment);
+            $this->log($lockedAppointment, $previous, 'In Progress', $remarks, $actor, $startedAt);
         });
     }
 
@@ -336,12 +341,14 @@ class AppointmentWorkflowService
     /**
      * Create an immutable audit log entry.
      */
-    protected function log(Appointment $appointment, string $previousStatus, string $newStatus, ?string $remarks, mixed $actor): void
+    protected function log(Appointment $appointment, string $previousStatus, string $newStatus, ?string $remarks, mixed $actor, ?DateTimeInterface $startedAt = null): void
     {
         AppointmentLog::create([
             'appointment_id' => $appointment->id,
             'previous_status' => $previousStatus,
             'new_status' => $newStatus,
+            'scheduled_at' => $startedAt ? $appointment->scheduled_at : null,
+            'started_at' => $startedAt,
             'remarks' => $remarks,
             'actor_type' => $actor ? get_class($actor) : null,
             'actor_id' => $actor ? $actor->id : null,

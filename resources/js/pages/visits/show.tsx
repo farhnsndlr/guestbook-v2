@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import { ServiceResultSection } from '@/components/service-result-section';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -48,6 +49,7 @@ import type { Visit } from '@/types';
 
 type Props = {
     visit: Visit;
+    milestones: Visit['logs'];
     feedbackQr?: { url: string; svg: string } | null;
     feedbackSubmitted: boolean;
     transitions: {
@@ -63,6 +65,7 @@ type Props = {
         reception: boolean;
         service: boolean;
         delete: boolean;
+        recordResult: boolean;
     };
     layout_variant: 'admin' | 'staff' | 'front_office' | 'visitor';
 };
@@ -212,14 +215,14 @@ function SectionTitle({
 
 function formatDate(iso: string | null | undefined): string {
     if (!iso) {
-return '—';
-}
+        return '—';
+    }
 
     const d = new Date(iso);
 
     if (isNaN(d.getTime())) {
-return '—';
-}
+        return '—';
+    }
 
     return (
         d.toLocaleDateString('id-ID', {
@@ -235,6 +238,7 @@ return '—';
 
 export default function VisitShow({
     visit,
+    milestones,
     feedbackQr,
     feedbackSubmitted,
     transitions,
@@ -424,7 +428,8 @@ export default function VisitShow({
                                     Kunjungan Langsung
                                 </p>
                                 <h1 className="text-lg font-semibold break-words text-foreground">
-                                    {visit.visitor?.name ?? 'Kunjungan Langsung'}
+                                    {visit.visitor?.name ??
+                                        'Kunjungan Langsung'}
                                 </h1>
                                 <p className="text-xs break-words text-muted-foreground">
                                     {[
@@ -644,6 +649,12 @@ export default function VisitShow({
                         </section>
                     </div>
 
+                    <ServiceResultSection
+                        record={visit}
+                        canRecord={can.recordResult}
+                        url={`/visits/${visit.id}/service-result`}
+                    />
+
                     {/* Right column */}
                     <div className="flex flex-col gap-4">
                         {/* Surat Tugas */}
@@ -755,133 +766,200 @@ export default function VisitShow({
                                 </div>
                             )}
                         </section>
-
-                        {/* Riwayat Status */}
-                        <section className="neo-raised rounded-xl border border-border bg-card p-5">
-                            <SectionTitle icon={History}>
-                                Riwayat Status
-                            </SectionTitle>
-                            {visit.logs && visit.logs.length > 0 ? (
-                                <ol className="relative space-y-6 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-[#d1d9e6]">
-                                    {visit.logs.map((log) => {
-                                        const prevConfig = log.previous_status
-                                            ? visitStatusConfig(
-                                                  log.previous_status,
-                                              )
-                                            : null;
-                                        const newConfig = visitStatusConfig(
-                                            log.new_status,
-                                        );
-
-                                        return (
-                                            <li
-                                                key={log.id}
-                                                className="relative pl-6"
-                                            >
-                                                <span
-                                                    className={cn(
-                                                        'absolute top-1.5 left-0 h-[11px] w-[11px] rounded-full border border-border bg-card',
-                                                        newConfig.dotColor,
-                                                    )}
-                                                />
-                                                <p className="text-sm font-medium text-foreground">
-                                                    {log.actor?.name ??
-                                                        'Sistem'}
-                                                </p>
-                                                <p className="mt-0.5 text-xs">
-                                                    {prevConfig ? (
-                                                        <>
-                                                            <span
-                                                                className={
-                                                                    prevConfig.textColor
-                                                                }
-                                                            >
-                                                                {visitStatusLabel(
-                                                                    log.previous_status ??
-                                                                        '',
-                                                                )}
-                                                            </span>
-                                                            <span className="mx-1.5 text-muted-foreground">
-                                                                →
-                                                            </span>
-                                                        </>
-                                                    ) : (
-                                                        <span className="text-muted-foreground">
-                                                            Mulai
-                                                        </span>
-                                                    )}
-                                                    <span
-                                                        className={cn(
-                                                            'font-medium',
-                                                            newConfig.textColor,
-                                                        )}
-                                                    >
-                                                        {visitStatusLabel(
-                                                            log.new_status,
-                                                        )}
-                                                    </span>
-                                                </p>
-                                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                                    {formatDate(log.created_at)}
-                                                </p>
-                                                {log.remarks && (
-                                                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                                                        <span className="font-medium text-foreground">
-                                                            Catatan:
-                                                        </span>{' '}
-                                                        {log.remarks}
-                                                    </p>
-                                                )}
-                                            </li>
-                                        );
-                                    })}
-                                </ol>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">
-                                    Belum ada riwayat perubahan status.
-                                </p>
-                            )}
-                        </section>
                     </div>
                 </div>
 
-                {/* Feedback */}
-                {visit.visit_status === 'Completed' && !isVisitorPortal && (
+                <div className="grid items-start gap-4 md:grid-cols-2">
+                    {/* Riwayat Status */}
                     <section className="neo-raised rounded-xl border border-border bg-card p-5">
-                        <SectionTitle icon={MessageSquare}>
-                            Feedback Pengunjung
+                        <SectionTitle icon={History}>
+                            Riwayat Status
                         </SectionTitle>
+                        {milestones && milestones.length > 0 ? (
+                            <ol className="relative space-y-6 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-[#d1d9e6]">
+                                {milestones.map((log) => {
+                                    const prevConfig = log.previous_status
+                                        ? visitStatusConfig(log.previous_status)
+                                        : null;
+                                    const newConfig = visitStatusConfig(
+                                        log.new_status,
+                                    );
 
-                        {feedbackSubmitted ? (
-                            <p className="flex items-center gap-2 text-sm font-medium text-emerald-700">
-                                <Check className="size-5" aria-hidden="true" />
-                                Feedback telah diberikan
+                                    return (
+                                        <li
+                                            key={log.id}
+                                            className="relative pl-6"
+                                        >
+                                            <span
+                                                className={cn(
+                                                    'absolute top-1.5 left-0 h-[11px] w-[11px] rounded-full border border-border bg-card',
+                                                    newConfig.dotColor,
+                                                )}
+                                            />
+                                            <p className="text-sm font-medium text-foreground">
+                                                {log.actor?.name ?? 'Sistem'}
+                                            </p>
+                                            <p className="mt-0.5 text-xs">
+                                                {prevConfig ? (
+                                                    <>
+                                                        <span
+                                                            className={
+                                                                prevConfig.textColor
+                                                            }
+                                                        >
+                                                            {visitStatusLabel(
+                                                                log.previous_status ??
+                                                                    '',
+                                                            )}
+                                                        </span>
+                                                        <span className="mx-1.5 text-muted-foreground">
+                                                            →
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-muted-foreground">
+                                                        Mulai
+                                                    </span>
+                                                )}
+                                                <span
+                                                    className={cn(
+                                                        'font-medium',
+                                                        newConfig.textColor,
+                                                    )}
+                                                >
+                                                    {visitStatusLabel(
+                                                        log.new_status,
+                                                    )}
+                                                </span>
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                                {formatDate(log.created_at)}
+                                            </p>
+                                            {log.remarks && (
+                                                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                                                    <span className="font-medium text-foreground">
+                                                        Catatan:
+                                                    </span>{' '}
+                                                    {log.remarks}
+                                                </p>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada riwayat perubahan status.
                             </p>
-                        ) : feedbackQr ? (
-                            <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-muted/50 p-4 sm:flex-row sm:items-center">
-                                <div className="min-w-0 space-y-1">
-                                    <h4 className="text-sm font-semibold text-foreground">
-                                        Feedback Pengunjung Melalui QR Code
-                                    </h4>
-                                    <p className="text-xs leading-relaxed text-muted-foreground">
-                                        Tunjukkan QR Code kepada pengunjung agar
-                                        mereka dapat memberikan penilaian dan
-                                        masukan layanan melalui smartphone
-                                        mereka.
+                        )}
+                    </section>
+
+                    {/* Feedback */}
+                    {!isVisitorPortal && (
+                        <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                            <SectionTitle icon={MessageSquare}>
+                                Feedback Pengunjung
+                            </SectionTitle>
+
+                            {visit.visit_status !== 'Completed' ? (
+                                <div className="rounded-xl border border-border bg-muted/50 p-4">
+                                    <p className="text-sm font-semibold text-foreground">
+                                        Feedback Belum Tersedia
+                                    </p>
+                                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                        Feedback dapat diberikan setelah
+                                        pertemuan selesai.
                                     </p>
                                 </div>
-                                <Button
-                                    type="button"
-                                    onClick={() => setQrModalOpen(true)}
-                                    className="inline-flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 sm:w-auto"
-                                >
-                                    <QrCode className="h-4 w-4" />
-                                    Tampilkan QR Feedback
-                                </Button>
-                            </div>
-                        ) : null}
-                    </section>
-                )}
+                            ) : feedbackSubmitted && visit.feedback ? (
+                                <div className="space-y-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div
+                                            className="flex items-center gap-1"
+                                            aria-label={`${visit.feedback.rating} dari 5 bintang`}
+                                        >
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                                <Star
+                                                    key={star}
+                                                    className={cn(
+                                                        'size-5',
+                                                        star <=
+                                                            visit.feedback!
+                                                                .rating
+                                                            ? 'fill-amber-400 text-amber-400'
+                                                            : 'text-muted-foreground/30',
+                                                    )}
+                                                    aria-hidden="true"
+                                                />
+                                            ))}
+                                            <span className="ml-1 text-sm font-semibold">
+                                                {visit.feedback.rating}/5
+                                            </span>
+                                        </div>
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">
+                                            <Check
+                                                className="size-3.5"
+                                                aria-hidden="true"
+                                            />
+                                            Sudah diberikan
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs font-medium text-muted-foreground">
+                                            Komentar
+                                        </p>
+                                        <p className="mt-1 text-sm leading-relaxed break-words text-foreground">
+                                            {visit.feedback.comment ||
+                                                'Tidak ada komentar.'}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs font-medium text-muted-foreground">
+                                            Tanggal
+                                        </p>
+                                        <p className="mt-1 text-sm text-foreground">
+                                            {formatDate(
+                                                visit.feedback.submitted_at,
+                                            )}
+                                        </p>
+                                    </div>
+                                </div>
+                            ) : feedbackQr ? (
+                                <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-muted/50 p-4 sm:flex-row sm:items-center">
+                                    <div className="min-w-0 space-y-1">
+                                        <h4 className="text-sm font-semibold text-foreground">
+                                            Feedback Pengunjung Melalui QR Code
+                                        </h4>
+                                        <p className="text-xs leading-relaxed text-muted-foreground">
+                                            Tunjukkan QR Code kepada pengunjung
+                                            agar mereka dapat memberikan
+                                            penilaian dan masukan layanan
+                                            melalui smartphone mereka.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        onClick={() => setQrModalOpen(true)}
+                                        className="inline-flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 sm:w-auto"
+                                    >
+                                        <QrCode className="h-4 w-4" />
+                                        Tampilkan QR Feedback
+                                    </Button>
+                                </div>
+                            ) : (
+                                <div className="rounded-xl border border-border bg-muted/50 p-4">
+                                    <p className="text-sm font-semibold text-foreground">
+                                        Feedback Belum Diberikan
+                                    </p>
+                                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                        Pengunjung belum memberikan penilaian
+                                        untuk pertemuan ini.
+                                    </p>
+                                </div>
+                            )}
+                        </section>
+                    )}
+                </div>
             </div>
 
             {/* Confirmation Dialogs */}

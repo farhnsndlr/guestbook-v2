@@ -209,6 +209,21 @@ class AppointmentPolicy
             || $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
 
+    public function recordResult(User $user, Appointment $appointment): bool
+    {
+        if ($appointment->status !== 'Completed' || $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            return false;
+        }
+
+        if ($this->isStaffPortalUser($user)) {
+            return $this->isStaffOwner($user, $appointment);
+        }
+
+        return $user->hasRole(RoleName::ADMINISTRATOR->value)
+            || $user->hasRole(RoleName::FRONT_OFFICE->value)
+            || $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+    }
+
     /**
      * No-show can be marked by Administrator and Front Office as an operational action.
      */

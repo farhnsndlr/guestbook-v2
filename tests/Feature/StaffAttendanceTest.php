@@ -2,12 +2,14 @@
 
 use App\Enums\RoleName;
 use App\Enums\StaffAttendanceStatus;
+use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Services\RbacService;
 use App\Services\StaffAttendanceService;
 use Illuminate\Database\QueryException;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -110,6 +112,35 @@ test('date query includes active unrecorded staff without creating attendance', 
         ->and($unrecorded['attendance']['id'])->toBeNull()
         ->and($unrecorded['attendance']['status'])->toBeNull()
         ->and(StaffAttendance::query()->count())->toBe(1);
+});
+
+test('administrator and front office can open service attendance detail', function (RoleName $role) {
+    $user = attendanceUser($role);
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service);
+    StaffAttendance::factory()->create([
+        'staff_id' => $staff->id,
+        'attendance_date' => '2026-09-05',
+        'status' => StaffAttendanceStatus::Present,
+        'recorded_by' => $user->id,
+    ]);
+
+    $this->actingAs($user)->get(route('staff-attendances.services.show', [
+        'service' => $service,
+        'date' => '2026-09-05',
+    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('staff-attendances/show')
+        ->where('service.id', $service->id)
+        ->where('service.staff.0.id', $staff->id)
+        ->where('service.staff.0.attendance.status', 'present'));
+})->with([RoleName::ADMINISTRATOR, RoleName::FRONT_OFFICE]);
+
+test('staff cannot open service attendance detail', function () {
+    $staffUser = attendanceUser(RoleName::STAFF);
+    $service = Service::factory()->create(['is_active' => true]);
+
+    $this->actingAs($staffUser)->get(route('staff-attendances.services.show', $service))->assertForbidden();
 });
 
 test('duplicate attendance is rejected by validation and database constraint', function () {

@@ -24,4 +24,6 @@ export type VisitorFilters = {
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';
     is_active?: string;
+    start_date?: string;
+    end_date?: string;
 };

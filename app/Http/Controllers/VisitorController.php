@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
+use App\Exports\VisitorExport;
+use App\Http\Requests\Visitor\IndexVisitorRequest;
 use App\Http\Requests\Visitor\StoreVisitorRequest;
 use App\Http\Requests\Visitor\UpdateVisitorRequest;
 use App\Models\Appointment;
@@ -16,6 +18,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class VisitorController extends Controller
 {
@@ -26,11 +30,9 @@ class VisitorController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): Response
+    public function index(IndexVisitorRequest $request): Response
     {
-        $this->authorize('viewAny', Visitor::class);
-
-        $filters = $request->only(['search', 'sort_by', 'sort_direction', 'is_active']);
+        $filters = $request->validated();
         $visitors = $this->visitorService->list($filters, 10);
 
         // Identity fields are not part of the directory list contract; keep them
@@ -44,6 +46,8 @@ class VisitorController extends Controller
                 'sort_by' => $filters['sort_by'] ?? 'name',
                 'sort_direction' => $filters['sort_direction'] ?? 'asc',
                 'is_active' => $filters['is_active'] ?? '',
+                'start_date' => $filters['start_date'] ?? '',
+                'end_date' => $filters['end_date'] ?? '',
             ],
             'can' => [
                 'create' => $request->user()?->can('create', Visitor::class) ?? false,
@@ -53,6 +57,20 @@ class VisitorController extends Controller
             ],
             'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
+    }
+
+    public function export(IndexVisitorRequest $request): BinaryFileResponse
+    {
+        $filters = $request->validated();
+        $filename = ($filters['start_date'] ?? null) || ($filters['end_date'] ?? null)
+            ? 'Pengunjung_'.($filters['start_date'] ?? 'awal').'_'.($filters['end_date'] ?? 'sekarang').'.xlsx'
+            : 'Pengunjung_Semua_Data.xlsx';
+
+        return Excel::download(new VisitorExport(
+            $this->visitorService->exportRows($filters),
+            $filters['start_date'] ?? null,
+            $filters['end_date'] ?? null,
+        ), $filename);
     }
 
     /**
@@ -72,11 +90,14 @@ class VisitorController extends Controller
      */
     public function store(StoreVisitorRequest $request): RedirectResponse
     {
-        $this->visitorService->create($request->validated());
+        $existingVisitor = $this->visitorService->findByEmail($request->validated('email'));
+        $visitor = $this->visitorService->create($request->validated());
 
         return redirect()
-            ->route('visitors.index')
-            ->with('success', 'Pengunjung berhasil ditambahkan.');
+            ->route('visitors.show', $visitor)
+            ->with('success', $existingVisitor
+                ? 'Pengunjung sudah terdaftar. Data dengan email ini sudah tersedia.'
+                : 'Pengunjung berhasil ditambahkan.');
     }
 
     /**
@@ -104,6 +125,7 @@ class VisitorController extends Controller
             ->with([
                 'staff:id,name',
                 'service:id,code,name',
+                'resultRecorder:id,name',
             ]);
 
         if ($staffId !== null) {
@@ -118,6 +140,7 @@ class VisitorController extends Controller
             ->with([
                 'staff:id,name',
                 'service:id,name',
+                'resultRecorder:id,name',
                 'feedback:id,visit_id,rating,comment,submitted_at',
             ]);
 

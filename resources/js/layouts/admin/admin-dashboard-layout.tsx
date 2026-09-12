@@ -2,9 +2,8 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     Briefcase,
-    CalendarDays,
     ChevronDown,
-    ClipboardCheck,
+    History,
     Clock,
     UserCheck,
     Layers,
@@ -50,8 +49,7 @@ type NavigationItem = {
 const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
-    { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
-    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan Langsung' },
+    { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
     { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran Pegawai' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
@@ -59,8 +57,7 @@ const adminPrimaryNavigation: NavigationItem[] = [
 const frontOfficePrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
-    { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
-    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan Langsung' },
+    { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
     { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran Pegawai' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
@@ -68,8 +65,7 @@ const frontOfficePrimaryNavigation: NavigationItem[] = [
 // Staff is an operational workspace: appointments and visits lead, the rest follow.
 const staffPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
-    { href: '/appointments', icon: CalendarDays, label: 'Janji Temu' },
-    { href: '/visits', icon: ClipboardCheck, label: 'Kunjungan Langsung' },
+    { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
     { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
@@ -187,6 +183,12 @@ export default function AdminDashboardLayout({
     const isCurrentRoute = (path: string): boolean => {
         if (path === '/dashboard') {
             return url === '/dashboard' || url.startsWith('/dashboard/');
+        }
+
+        if (path === '/riwayat') {
+            return ['/riwayat', '/visits', '/appointments'].some(
+                (route) => url === route || url.startsWith(`${route}/`),
+            );
         }
 
         return url === path || url.startsWith(`${path}/`);

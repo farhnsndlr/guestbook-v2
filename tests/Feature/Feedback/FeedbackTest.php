@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\Service;
 use App\Models\Staff;
@@ -385,6 +386,91 @@ test('eligible visits do not include another visitors visits', function () {
     $response->assertInertia(fn (Assert $page) => $page
         ->has('eligibleVisits', 1)
     );
+});
+
+test('appointment-generated visit is not offered separately from its appointment', function () {
+    $user = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $user->id]);
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'staff_id' => $staff->id,
+        'status' => 'Completed',
+        'completed_at' => now(),
+    ]);
+    Visit::factory()->create([
+        'appointment_id' => $appointment->id,
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'staff_id' => $staff->id,
+        'visit_status' => 'Completed',
+        'completed_at' => $appointment->completed_at,
+    ]);
+    Feedback::factory()->create(['appointment_id' => $appointment->id, 'visit_id' => null]);
+
+    $this->actingAs($user)->get(route('feedback.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('feedback.data', 1)
+            ->where('feedback.data.0.appointment_id', $appointment->id)
+            ->has('eligibleAppointments', 0)
+            ->has('eligibleVisits', 0)
+        );
+});
+
+test('visit and appointment with matching display data remain separate by activity id', function () {
+    $user = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $user->id]);
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $completedAt = now();
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'staff_id' => $staff->id,
+        'visit_status' => 'Completed',
+        'completed_at' => $completedAt,
+    ]);
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'staff_id' => $staff->id,
+        'status' => 'Completed',
+        'completed_at' => $completedAt,
+    ]);
+    Feedback::factory()->create(['visit_id' => $visit->id]);
+
+    $this->actingAs($user)->get(route('feedback.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('feedback.data', 1)
+            ->where('feedback.data.0.visit_id', $visit->id)
+            ->has('eligibleVisits', 0)
+            ->has('eligibleAppointments', 1)
+            ->where('eligibleAppointments.0.id', $appointment->id)
+        );
+});
+
+test('submitting appointment feedback moves it from eligible activities to feedback history', function () {
+    $user = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
+    $visitor = Visitor::factory()->create(['user_id' => $user->id]);
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'status' => 'Completed',
+        'completed_at' => now(),
+    ]);
+
+    $this->actingAs($user)->post(route('feedback.appointment.store', $appointment), [
+        'rating' => 4,
+        'comment' => 'Pelayanan baik.',
+    ])->assertSessionHas('success');
+
+    $this->actingAs($user)->get(route('feedback.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('feedback.data', 1)
+            ->where('feedback.data.0.appointment_id', $appointment->id)
+            ->has('eligibleAppointments', 0)
+        );
 });
 
 test('incomplete visits are not eligible for feedback', function () {

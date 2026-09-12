@@ -17,6 +17,7 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import { ServiceResultSection } from '@/components/service-result-section';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -323,6 +324,11 @@ export default function VisitorShow({
                                         status={apt.status}
                                         type="appointment"
                                     />
+                                    {apt.status === 'Completed' && (
+                                        <div className="w-full pt-2">
+                                            <ServiceResultSection record={apt} canRecord={false} url="" />
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>
@@ -360,6 +366,11 @@ export default function VisitorShow({
                                         status={visit.visit_status}
                                         type="visit"
                                     />
+                                    {visit.visit_status === 'Completed' && (
+                                        <div className="w-full pt-2">
+                                            <ServiceResultSection record={visit} canRecord={false} url="" />
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>

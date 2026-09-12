@@ -29,6 +29,11 @@ use Illuminate\Support\Str;
  * @property string|null $description
  * @property Carbon|null $started_at
  * @property Carbon|null $completed_at
+ * @property string|null $meeting_result
+ * @property string|null $follow_up
+ * @property string|null $follow_up_status
+ * @property Carbon|null $result_recorded_at
+ * @property int|null $result_recorded_by
  * @property string $status
  * @property string|null $rejection_reason
  * @property Carbon|null $rescheduled_to
@@ -82,6 +87,11 @@ class Appointment extends Model
         'staff_reminder_sent_at',
         'feedback_email_sent_at',
         'feedback_token',
+        'meeting_result',
+        'follow_up',
+        'follow_up_status',
+        'result_recorded_at',
+        'result_recorded_by',
     ];
 
     /**
@@ -100,6 +110,7 @@ class Appointment extends Model
             'visitor_reminder_sent_at' => 'datetime',
             'staff_reminder_sent_at' => 'datetime',
             'feedback_email_sent_at' => 'datetime',
+            'result_recorded_at' => 'datetime',
         ];
     }
 
@@ -149,6 +160,11 @@ class Appointment extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class, 'service_id', 'id');
+    }
+
+    public function resultRecorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'result_recorded_by');
     }
 
     /**
@@ -216,6 +232,8 @@ class Appointment extends Model
         return $query->where(function (Builder $q) use ($search) {
             $q->where('purpose', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%")
+                ->orWhere('meeting_result', 'like', "%{$search}%")
+                ->orWhere('follow_up', 'like', "%{$search}%")
                 ->orWhereHas('visitor', function (Builder $visitorQuery) use ($search) {
                     $visitorQuery->where('name', 'like', "%{$search}%")
                         ->orWhere('institution_name', 'like', "%{$search}%");

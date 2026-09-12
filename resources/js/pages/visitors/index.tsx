@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     CheckCircle2,
+    Download,
     Eye,
     Pencil,
     Plus,
@@ -174,6 +175,9 @@ export default function VisitorIndex({
     const [statusFilter, setStatusFilter] = useState(
         filters.is_active !== undefined ? String(filters.is_active) : 'all',
     );
+    const [startDate, setStartDate] = useState(filters.start_date || '');
+    const [endDate, setEndDate] = useState(filters.end_date || '');
+    const [isExporting, setIsExporting] = useState(false);
     const [sortBy, setSortBy] = useState(filters.sort_by || 'created_at');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(
         filters.sort_direction || 'desc',
@@ -192,6 +196,8 @@ export default function VisitorIndex({
             sort_by: sortBy !== 'created_at' ? sortBy : undefined,
             sort_direction:
                 sortDirection !== 'desc' ? sortDirection : undefined,
+            start_date: startDate || undefined,
+            end_date: endDate || undefined,
             ...overrides,
         };
         Object.keys(query).forEach(
@@ -205,7 +211,35 @@ export default function VisitorIndex({
 
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (startDate && endDate && startDate > endDate) {
+            toast.error('Tanggal mulai tidak boleh setelah tanggal akhir.');
+            return;
+        }
         applyFilters();
+    };
+
+    const exportVisitors = async () => {
+        setIsExporting(true);
+        const params = new URLSearchParams();
+        if (search) params.set('search', search);
+        if (statusFilter !== 'all') params.set('is_active', statusFilter);
+        if (startDate) params.set('start_date', startDate);
+        if (endDate) params.set('end_date', endDate);
+        try {
+            const response = await fetch(`/visitors/export?${params.toString()}`);
+            if (!response.ok) throw new Error();
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = response.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] || 'Pengunjung.xlsx';
+            link.click();
+            URL.revokeObjectURL(url);
+        } catch {
+            toast.error('Export gagal. Silakan coba kembali.');
+        } finally {
+            setIsExporting(false);
+        }
     };
 
     const handleStatusChange = (val: string) => {
@@ -224,6 +258,8 @@ export default function VisitorIndex({
     const resetFilters = () => {
         setSearch('');
         setStatusFilter('all');
+        setStartDate('');
+        setEndDate('');
         setSortBy('created_at');
         setSortDirection('desc');
         router.get('/visitors', {}, { preserveState: true, replace: true });
@@ -255,7 +291,7 @@ return;
         });
     };
 
-    const hasFilter = Boolean(search) || statusFilter !== 'all';
+    const hasFilter = Boolean(search || startDate || endDate) || statusFilter !== 'all';
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -291,7 +327,7 @@ return;
                 <section className="neo-sunken rounded-xl border border-border bg-card p-3">
                     <form
                         onSubmit={handleSearchSubmit}
-                        className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                        className="flex flex-col gap-3"
                     >
                         <div className="relative flex-1">
                             <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -305,7 +341,15 @@ return;
                             />
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                            <label className="text-xs font-medium text-muted-foreground">
+                                Tanggal Mulai
+                                <Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 h-10" />
+                            </label>
+                            <label className="text-xs font-medium text-muted-foreground">
+                                Tanggal Akhir
+                                <Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 h-10" />
+                            </label>
                             <Select
                                 value={statusFilter}
                                 onValueChange={handleStatusChange}
@@ -344,6 +388,10 @@ return;
                                     Reset
                                 </Button>
                             )}
+                            <Button type="button" variant="outline" disabled={isExporting} onClick={exportVisitors} className="h-10 gap-2">
+                                <Download className="h-4 w-4" />
+                                {isExporting ? 'Mempersiapkan file...' : 'Export Excel'}
+                            </Button>
                         </div>
                     </form>
                 </section>

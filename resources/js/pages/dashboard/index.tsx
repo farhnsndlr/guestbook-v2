@@ -69,14 +69,13 @@ type Props = {
         total: number;
         items: Array<{
             id: string;
-            queue_number: number;
-            queue_code: string;
-            source: string;
-            priority: boolean;
+            type: 'visit' | 'appointment';
+            identifier: string;
             visitor_name: string;
             service_name: string;
             staff_name: string | null;
             status: string;
+            operational_at: string | null;
         }>;
     };
 };
@@ -93,7 +92,7 @@ type KpiCardProps = {
 };
 
 const kpiCards: KpiCardProps[] = [
-    { label: 'Kunjungan', value: 0, icon: Users, accent: 'blue' },
+    { label: 'Kunjungan Langsung', value: 0, icon: Users, accent: 'blue' },
     { label: 'Janji Temu', value: 0, icon: CalendarDays, accent: 'blue' },
     { label: 'Menunggu', value: 0, icon: Clock3, accent: 'amber' },
     { label: 'Selesai', value: 0, icon: CheckCheck, accent: 'green' },
@@ -838,6 +837,7 @@ export default function Dashboard({
     queue,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
+    const [isDashboardLoading, setIsDashboardLoading] = useState(false);
 
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits },
@@ -854,6 +854,8 @@ export default function Dashboard({
             {
                 preserveScroll: true,
                 preserveState: true,
+                onStart: () => setIsDashboardLoading(true),
+                onFinish: () => setIsDashboardLoading(false),
                 only: [
                     'summary',
                     'latestAppointments',
@@ -918,118 +920,86 @@ export default function Dashboard({
                             ))}
                         </section>
 
-                        <section className="neo-raised min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
-                            <div className="mb-2 flex items-center justify-between gap-3">
+                        <section className="neo-raised min-w-0 rounded-xl border border-border bg-card">
+                            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 rounded-t-xl border-b border-border bg-card px-3 py-3 sm:px-4">
                                 <h2 className="text-sm font-semibold text-foreground">
-                                    Antrean Kunjungan Langsung
+                                    Antrean Aktivitas
                                 </h2>
-                                <span className="shrink-0 text-xs font-medium text-muted-foreground">
-                                    {queue.total} Antrean
-                                </span>
+                                <div className="flex items-center gap-3">
+                                    <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                                        {queue.total} Aktivitas
+                                    </span>
+                                    <Link href={`/riwayat?period=custom&start_date=${activeDate}&end_date=${activeDate}`} className="text-xs font-semibold text-primary hover:underline">
+                                        Lihat Semua
+                                    </Link>
+                                </div>
                             </div>
-                            {queue.items.length === 0 ? (
-                                <div className="neo-sunken rounded-xl p-4 text-center">
-                                    <p className="text-sm font-semibold">
-                                        {layout_variant === 'staff'
-                                            ? 'Belum Ada Antrean untuk Anda'
-                                            : 'Belum Ada Antrean'}
-                                    </p>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        Belum terdapat kunjungan langsung pada
-                                        tanggal ini.
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="space-y-2">
-                                    {queue.items.map((item) => {
-                                        const status = visitStatusConfig(
-                                            item.status,
-                                        );
-                                        const isInService =
-                                            item.status === 'In Service';
-                                        const isCompleted =
-                                            item.status === 'Completed';
-                                        const StatusIcon = isCompleted
-                                            ? CheckCircle
-                                            : isInService
-                                              ? Play
-                                              : Clock;
+                            <div className="max-h-[300px] overflow-y-auto p-3 sm:max-h-[340px] sm:p-4">
+                                {isDashboardLoading ? (
+                                    <div className="space-y-2" aria-label="Memuat antrean aktivitas">
+                                        {[1, 2, 3].map((item) => (
+                                            <div key={item} className="h-28 animate-pulse rounded-xl bg-muted" />
+                                        ))}
+                                    </div>
+                                ) : queue.items.length === 0 ? (
+                                    <div className="neo-sunken rounded-xl p-4 text-center">
+                                        <p className="text-sm font-semibold">Belum Ada Aktivitas</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            Belum terdapat Kunjungan Langsung atau Janji Temu pada tanggal ini.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {queue.items.map((item) => {
+                                            const status = item.type === 'appointment'
+                                                ? appointmentStatusConfig(item.status)
+                                                : visitStatusConfig(item.status);
+                                            const isActive = ['In Service', 'In Progress'].includes(item.status);
+                                            const isCompleted = item.status === 'Completed';
+                                            const StatusIcon = isCompleted ? CheckCircle : isActive ? Play : Clock;
 
-                                        return (
-                                            <article
-                                                key={item.id}
-                                                className={cn(
+                                            return (
+                                                <article key={`${item.type}-${item.id}`} className={cn(
                                                     'min-w-0 rounded-xl border p-3 transition-colors',
-                                                    isInService &&
-                                                        'border-blue-400 bg-blue-50/60 ring-1 ring-blue-200 dark:bg-blue-950/20',
-                                                    isCompleted &&
-                                                        'border-border bg-muted/30 opacity-75',
-                                                    !isInService &&
-                                                        !isCompleted &&
-                                                        'border-border bg-card',
-                                                )}
-                                            >
-                                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                                    <span
-                                                        className={cn(
-                                                            'rounded-lg px-2.5 py-1 text-lg font-bold tabular-nums',
-                                                            isCompleted
-                                                                ? 'bg-muted text-muted-foreground'
-                                                                : 'bg-primary/10 text-primary',
-                                                        )}
-                                                    >
-                                                        {item.queue_code}
-                                                    </span>
-                                                    <span
-                                                        className={cn(
-                                                            'inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
-                                                            status.textColor,
-                                                        )}
-                                                    >
-                                                        <StatusIcon
-                                                            className="size-3.5"
-                                                            aria-hidden="true"
-                                                        />
-                                                        {status.label}
-                                                    </span>
-                                                </div>
-                                                <p className="mt-2 text-sm font-semibold break-words text-foreground">
-                                                    {item.visitor_name}
-                                                </p>
-                                                <p className="mt-0.5 text-xs break-words text-muted-foreground">
-                                                    {item.service_name}
-                                                </p>
-                                                {item.staff_name ? (
+                                                    isActive && 'border-blue-400 bg-blue-50/60 ring-1 ring-blue-200 dark:bg-blue-950/20',
+                                                    isCompleted && 'border-border bg-muted/30 opacity-75',
+                                                    !isActive && !isCompleted && 'border-border bg-card',
+                                                )}>
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span className="rounded-lg bg-primary/10 px-2 py-1 text-sm font-bold text-primary tabular-nums">
+                                                                {item.identifier}
+                                                            </span>
+                                                            <span className="rounded-full border border-border px-2 py-1 text-[11px] font-semibold">
+                                                                {item.type === 'appointment' ? 'Janji Temu' : 'Kunjungan Langsung'}
+                                                            </span>
+                                                        </div>
+                                                        <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold', status.textColor)}>
+                                                            <StatusIcon className="size-3.5" aria-hidden="true" />
+                                                            {status.label}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-2 text-sm font-semibold break-words text-foreground">{item.visitor_name}</p>
+                                                    <p className="mt-0.5 text-xs break-words text-muted-foreground">{item.service_name}</p>
                                                     <p className="mt-0.5 text-xs break-words text-muted-foreground">
-                                                        Penanggung Jawab:{' '}
-                                                        {item.staff_name}
+                                                        Pegawai: {item.staff_name ?? 'Belum ditentukan'}
                                                     </p>
-                                                ) : null}
-                                                {item.priority &&
-                                                item.status === 'Waiting' ? (
-                                                    <p className="mt-1 text-xs font-medium text-amber-700">
-                                                        Prioritas Janji Temu
-                                                    </p>
-                                                ) : null}
-                                                <Link
-                                                    href={
-                                                        showVisit({
-                                                            visit: item.id,
-                                                        }).url
-                                                    }
-                                                    className="neo-raised active:neo-recessed mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary sm:w-auto"
-                                                >
-                                                    <Eye
-                                                        className="size-4"
-                                                        aria-hidden="true"
-                                                    />
-                                                    Lihat Detail
-                                                </Link>
-                                            </article>
-                                        );
-                                    })}
-                                </div>
-                            )}
+                                                    {item.type === 'appointment' ? (
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">Waktu: {formatShortDate(item.operational_at)}</p>
+                                                    ) : null}
+                                                    <Link
+                                                        href={item.type === 'appointment' ? showAppointment({ appointment: item.id }).url : showVisit({ visit: item.id }).url}
+                                                        className="neo-raised active:neo-recessed mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary sm:w-auto"
+                                                    >
+                                                        <Eye className="size-4" aria-hidden="true" />
+                                                        Lihat Detail
+                                                    </Link>
+                                                </article>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
                         </section>
 
                         <MeetingCalendar

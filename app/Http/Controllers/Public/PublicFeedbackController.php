@@ -57,6 +57,7 @@ class PublicFeedbackController extends Controller
                 'token' => $token,
                 'status' => $status,
                 'visit' => [
+                    'activity_type' => 'Janji Temu',
                     'service_name' => $appointment->service?->name ?? 'Layanan Ditdaya',
                     'staff_name' => $appointment->staff?->name ?? 'Petugas Ditdaya',
                     'completed_at_formatted' => $completedAtFormatted,
@@ -89,6 +90,7 @@ class PublicFeedbackController extends Controller
             'token' => $token,
             'status' => $status,
             'visit' => [
+                'activity_type' => 'Kunjungan Langsung',
                 'service_name' => $visit->service?->name ?? 'Layanan Ditdaya',
                 'staff_name' => $visit->staff?->name ?? 'Petugas Ditdaya',
                 'completed_at_formatted' => $completedAtFormatted,

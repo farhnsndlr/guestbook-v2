@@ -109,6 +109,11 @@ class VisitPolicy
             || $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_MANAGE->value);
     }
 
+    public function recordResult(User $user, Visit $visit): bool
+    {
+        return $visit->visit_status === 'Completed' && $this->service($user, $visit);
+    }
+
     public function delete(User $user, Visit $visit): bool
     {
         // Staff and Front Office never delete visits; deletion is an administrator capability only.

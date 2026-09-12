@@ -81,10 +81,23 @@ class ServiceMonitoringExport implements Export, WithMultipleSheets
     /** @return array<int, array<int, int|float|string|null>> */
     private function detailRows(): array
     {
-        $rows = [['Tanggal', 'Jenis Aktivitas', 'Layanan', 'Status']];
+        $rows = [['Tanggal', 'Jenis Aktivitas', 'Layanan', 'Pengunjung', 'Pegawai', 'Keperluan', 'Status', 'Hasil Pertemuan', 'Tindak Lanjut', 'Status Tindak Lanjut', 'Dicatat Oleh', 'Waktu Pencatatan']];
 
         foreach ($this->activities as $activity) {
-            $rows[] = [$this->date($activity['date']), $activity['type'], $activity['service'], $activity['status']];
+            $rows[] = [
+                $this->date($activity['date']),
+                $activity['type'],
+                $activity['service'],
+                $activity['visitor'],
+                $activity['staff'],
+                $activity['purpose'] ?: 'Belum dicatat',
+                $activity['status'],
+                $activity['meeting_result'] ?: 'Belum dicatat',
+                $activity['follow_up'] ?: 'Belum dicatat',
+                $activity['follow_up_status'] ?: 'Belum dicatat',
+                $activity['result_recorder'] ?: 'Belum dicatat',
+                $activity['result_recorded_at']?->setTimezone('Asia/Jakarta')->format('d/m/Y H:i').' WIB' ?: 'Belum dicatat',
+            ];
         }
 
         return $rows;

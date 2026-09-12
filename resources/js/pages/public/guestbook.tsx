@@ -583,7 +583,7 @@ return;
                                     </span>
                                     Data Pengunjung
                                 </h2>
-                                <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
                                     {/* Nama Lengkap */}
                                     <div className="flex flex-col">
                                         <label
@@ -689,11 +689,11 @@ return;
                                                 *
                                             </span>
                                         </label>
-                                        <textarea
-                                            className="form-textarea"
+                                        <input
+                                            className="form-control"
                                             id="alamat"
                                             name="alamat"
-                                            rows={2}
+                                            type="text"
                                             placeholder="Masukkan alamat tempat tinggal..."
                                             value={data.alamat}
                                             aria-invalid={Boolean(
@@ -933,7 +933,7 @@ return;
                                     </span>
                                     Informasi Pengunjung
                                 </h2>
-                                <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
                                     {/* Instansi */}
                                     <div className="flex flex-col">
                                         <label
@@ -1099,7 +1099,7 @@ return;
                                     </span>
                                     Keperluan Kunjungan
                                 </h2>
-                                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
                                     {/* Layanan (Dynamic from backend) */}
                                     <div className="flex flex-col">
                                         <div className="mb-2 flex h-5 items-center">
@@ -1300,7 +1300,7 @@ return;
                                         </span>
                                     </div>
 
-                                    <div className="flex flex-col lg:col-span-2">
+                                    <div className="flex min-w-0 flex-col md:col-span-2">
                                         <label
                                             className="mb-2 block text-[12px] font-semibold tracking-wider text-[#404751]"
                                             htmlFor="catatan"

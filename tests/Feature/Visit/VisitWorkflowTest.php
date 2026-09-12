@@ -6,6 +6,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
+use App\Services\MeetingMilestoneService;
 use App\Services\RbacService;
 
 beforeEach(function () {
@@ -55,14 +56,36 @@ test('check in sets arrived_at timestamp', function () {
     expect($visit->arrived_at)->not->toBeNull();
 });
 
-test('complete sets completed_at timestamp', function () {
+test('start and complete retain operational timestamps', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    [$visit] = wfSetup('In Service');
+    [$visit] = wfSetup('Waiting');
+
+    $this->actingAs($admin)->post(route('visits.start-service', $visit));
+    $visit->refresh();
+    expect($visit->visit_status)->toBe('In Service')
+        ->and($visit->started_at)->not->toBeNull();
 
     $this->actingAs($admin)->post(route('visits.complete', $visit));
     $visit->refresh();
-    expect($visit->visit_status)->toBe('Completed');
-    expect($visit->completed_at)->not->toBeNull();
+    expect($visit->visit_status)->toBe('Completed')
+        ->and($visit->completed_at)->not->toBeNull();
+});
+
+test('user timeline contains only primary visit milestones while audit remains granular', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visit] = wfSetup('Created');
+
+    foreach (['verify', 'check-in', 'waiting', 'start-service', 'complete'] as $action) {
+        $this->actingAs($admin)->post(route("visits.{$action}", $visit));
+        $visit->refresh();
+    }
+
+    $visit->load('logs.actor');
+    $milestones = app(MeetingMilestoneService::class)->forVisit($visit);
+
+    expect($visit->logs)->toHaveCount(5)
+        ->and($milestones->pluck('new_status')->all())->toBe(['Created', 'Verified', 'Meeting Started', 'Completed'])
+        ->and($milestones->pluck('new_status'))->not->toContain('Checked-in', 'Waiting', 'In Service');
 });
 
 $invalidTransitions = [

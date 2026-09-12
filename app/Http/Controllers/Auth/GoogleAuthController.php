@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Services\VisitorIdentityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -101,13 +102,22 @@ class GoogleAuthController extends Controller
 
             $user->assignRole(RoleName::REGISTERED_VISITOR->value);
 
-            Visitor::create([
-                'user_id' => $user->id,
-                'name' => $name,
-                'email' => $email,
-                'phone' => '-',
-                'is_active' => true,
-            ]);
+            $visitorIdentityService = app(VisitorIdentityService::class);
+            $visitor = $visitorIdentityService->findByEmail($email);
+
+            if ($visitor) {
+                if ($visitor->user_id === null) {
+                    $visitor->update(['user_id' => $user->id]);
+                }
+            } else {
+                Visitor::create([
+                    'user_id' => $user->id,
+                    'name' => $name,
+                    'email' => $visitorIdentityService->normalizeEmail($email),
+                    'phone' => '-',
+                    'is_active' => true,
+                ]);
+            }
 
             SocialAccount::create([
                 'user_id' => $user->id,

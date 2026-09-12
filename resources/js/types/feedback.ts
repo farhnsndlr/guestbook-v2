@@ -7,8 +7,15 @@ export type Feedback = {
     rating: number;
     comment: string | null;
     submitted_at: string;
-    visit?: Visit;
-    appointment?: Appointment;
+    visit?: Visit | null;
+    appointment?: Appointment | null;
+    activity: {
+        type: 'Kunjungan Langsung' | 'Janji Temu' | '—';
+        visitor: Visit['visitor'] | Appointment['visitor'] | null;
+        service: Visit['service'] | Appointment['service'] | null;
+        staff: Visit['staff'] | Appointment['staff'] | null;
+        date: string;
+    };
     created_at: string;
     updated_at: string;
 };
@@ -18,6 +25,11 @@ export type FeedbackFilters = {
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';
     service_id?: string;
+    staff_id?: string;
+    rating?: string;
+    period?: string;
+    start_date?: string;
+    end_date?: string;
 };
 
 export type FeedbackRatingDistribution = {

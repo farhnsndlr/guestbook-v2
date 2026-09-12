@@ -615,7 +615,7 @@ return (
                 confirmLabel="Kirim Feedback"
                 onConfirm={handleSubmit}
                 processing={processing}
-                processingLabel="Mengirim..."
+                processingLabel="Menyimpan feedback..."
             >
                 <div className="mb-6 w-full space-y-3 text-left text-sm text-muted-foreground">
                     <div className="flex justify-between border-b border-border pb-2">

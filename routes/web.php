@@ -4,6 +4,7 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\Public\GuestbookController;
@@ -47,6 +48,8 @@ Route::post('feedback/{token}', [PublicFeedbackController::class, 'store'])->nam
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('dashboard/calendar', [DashboardController::class, 'calendar'])->name('dashboard.calendar');
+    Route::get('riwayat/export', [HistoryController::class, 'export'])->name('history.export');
+    Route::get('riwayat', [HistoryController::class, 'index'])->name('history.index');
     Route::get('monitoring-layanan', [ServiceMonitoringController::class, 'index'])->name('service-monitoring.index');
     Route::get('monitoring-layanan/export', [ServiceMonitoringController::class, 'export'])->name('service-monitoring.export');
     Route::get('monitoring-layanan/{service}', [ServiceMonitoringController::class, 'show'])->name('service-monitoring.show');
@@ -65,13 +68,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('service-hours', [ServiceHourController::class, 'index'])->name('service-hours.index');
     Route::put('service-hours', [ServiceHourController::class, 'update'])->name('service-hours.update');
     Route::resource('staff', StaffController::class);
+    Route::get('staff-attendances/export', [StaffAttendanceController::class, 'export'])->name('staff-attendances.export');
+    Route::get('staff-attendances/services/{service}', [StaffAttendanceController::class, 'show'])->name('staff-attendances.services.show');
     Route::resource('staff-attendances', StaffAttendanceController::class)
         ->only(['index', 'store', 'update'])
         ->parameters(['staff-attendances' => 'attendance']);
+    Route::get('visitors/export', [VisitorController::class, 'export'])->name('visitors.export');
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);
     Route::get('janji-temu', [AppointmentController::class, 'createVisitor'])->name('appointments.visitor.create');
     Route::resource('visits', VisitController::class);
+    Route::get('feedback/export', [FeedbackController::class, 'export'])->name('feedback.export');
     Route::resource('feedback', FeedbackController::class)->only(['index', 'show', 'destroy']);
     Route::post('visits/{visit}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
     Route::post('appointments/{appointment}/feedback', [FeedbackController::class, 'storeAppointment'])->name('feedback.appointment.store');
@@ -87,6 +94,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('enqueue', [VisitController::class, 'enqueue'])->name('enqueue');
         Route::post('start-service', [VisitController::class, 'startService'])->name('start-service');
         Route::post('complete', [VisitController::class, 'complete'])->name('complete');
+        Route::put('service-result', [VisitController::class, 'recordResult'])->name('service-result.update');
     });
 
     Route::prefix('appointments/{appointment}')->name('appointments.')->group(function () {
@@ -98,6 +106,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('no-show', [AppointmentController::class, 'markNoShow'])->name('no-show');
         Route::post('start', [AppointmentController::class, 'start'])->name('start');
         Route::post('complete', [AppointmentController::class, 'complete'])->name('complete');
+        Route::put('service-result', [AppointmentController::class, 'recordResult'])->name('service-result.update');
         Route::get('letter', [AppointmentController::class, 'downloadLetter'])->name('letter.download');
         Route::get('letter/preview', [AppointmentController::class, 'previewLetter'])->name('letter.preview');
         Route::post('letter', [AppointmentController::class, 'uploadLetter'])->name('letter.upload');

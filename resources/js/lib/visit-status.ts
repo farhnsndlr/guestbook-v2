@@ -4,6 +4,7 @@ type VisitStatus =
     | 'Checked-in'
     | 'Waiting'
     | 'In Service'
+    | 'Meeting Started'
     | 'Completed'
     | 'Cancelled'
     | 'No Show';
@@ -46,7 +47,14 @@ export const VISIT_STATUS: Record<VisitStatus, StatusConfig> = {
         semantic: 'warning',
     },
     'In Service': {
-        label: 'Sedang Dilayani',
+        label: 'Sedang Berlangsung',
+        variant: 'outline',
+        textColor: 'text-blue-700',
+        dotColor: 'bg-blue-500',
+        semantic: 'info',
+    },
+    'Meeting Started': {
+        label: 'Mulai Pertemuan',
         variant: 'outline',
         textColor: 'text-blue-700',
         dotColor: 'bg-blue-500',

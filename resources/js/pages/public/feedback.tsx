@@ -4,18 +4,19 @@ import {
     ArrowLeft,
     CheckCircle2,
     Clock,
-    MessageSquare,
     Send,
     Star,
 } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import { onRatingKey } from '@/lib/rating';
+import { cn } from '@/lib/utils';
 
 type Props = {
     token: string;
     status: 'ready' | 'already_submitted' | 'not_completed';
     visit: {
+        activity_type: 'Kunjungan Langsung' | 'Janji Temu';
         service_name: string;
         staff_name: string;
         completed_at_formatted: string | null;
@@ -31,10 +32,35 @@ type Props = {
 const ratingLabels: Record<number, string> = {
     1: 'Sangat Tidak Puas',
     2: 'Tidak Puas',
-    3: 'Cukup',
+    3: 'Cukup Puas',
     4: 'Puas',
     5: 'Sangat Puas',
 };
+
+function RatingStars({ rating }: { rating: number }) {
+    return (
+        <div
+            className="flex items-center gap-1"
+            aria-label={`${rating} dari 5 bintang`}
+        >
+            {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                    key={star}
+                    className={cn(
+                        'size-5',
+                        star <= rating
+                            ? 'fill-amber-400 text-amber-500'
+                            : 'text-muted-foreground/30',
+                    )}
+                    aria-hidden="true"
+                />
+            ))}
+            <span className="ml-1 text-sm font-semibold text-foreground">
+                {rating}/5
+            </span>
+        </div>
+    );
+}
 
 export default function PublicFeedback({
     token,
@@ -45,195 +71,167 @@ export default function PublicFeedback({
     const { flash } = usePage<{
         flash?: { success?: string; error?: string };
     }>().props;
-    const [rating, setRating] = useState<number>(0);
-    const [hoverRating, setHoverRating] = useState<number>(0);
-    const [comment, setComment] = useState<string>('');
-    const [clientError, setClientError] = useState<string>('');
+    const [rating, setRating] = useState(0);
+    const [hoverRating, setHoverRating] = useState(0);
+    const [clientError, setClientError] = useState('');
     const ratingRef = useRef<HTMLDivElement>(null);
-
     const { data, setData, post, processing, errors } = useForm({
         rating: 0,
         comment: '',
     });
 
-    const setRatingValue = (val: number) => {
-        setRating(val);
-        setData('rating', val);
+    const setRatingValue = (value: number) => {
+        setRating(value);
+        setData('rating', value);
         setClientError('');
     };
 
-    const handleCommentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        setComment(e.target.value);
-        setData('comment', e.target.value);
-    };
+    const handleSubmit = (event: React.FormEvent) => {
+        event.preventDefault();
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-
-        if (rating === 0 && data.rating === 0) {
+        if (rating === 0) {
             setClientError('Silakan pilih penilaian rating (1-5 bintang).');
-
+            ratingRef.current?.focus();
             return;
         }
 
-        post(`/feedback/${token}`, {
-            preserveScroll: true,
-        });
+        post(`/feedback/${token}`, { preserveScroll: true });
     };
 
     const isSuccess = status === 'already_submitted' || Boolean(flash?.success);
 
     return (
-        <div className="relative min-h-svh w-full overflow-x-hidden bg-[#e0e5ec] text-[#2d3748] selection:bg-primary/20 selection:text-primary">
+        <div className="min-h-svh bg-background text-foreground">
             <Head title="Feedback Layanan - Direktorat Sumber Daya" />
 
-            {/* Background Aesthetic Shapes */}
-            <div
-                className="fixed -top-24 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl"
-                aria-hidden="true"
-            />
-            <div
-                className="fixed -right-24 -bottom-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl"
-                aria-hidden="true"
-            />
-
-            <div className="relative z-10 mx-auto flex min-h-svh w-full max-w-xl flex-col justify-between px-4 py-6 sm:px-6 sm:py-10">
-                {/* Header Branding */}
-                <header className="mb-6 flex flex-col items-center text-center">
+            <div className="mx-auto flex min-h-svh w-full max-w-3xl flex-col px-4 py-6 sm:px-6 sm:py-8">
+                <header className="mb-6">
                     <Link
                         href="/"
-                        className="group mb-3 flex items-center gap-3 rounded-full border border-white/60 bg-[#e0e5ec] p-2 pr-4 shadow-[5px_5px_10px_#b8bec7,-5px_-5px_10px_#ffffff] transition-all hover:scale-[1.02]"
+                        className="inline-flex items-center gap-3 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e0e5ec] p-1.5 shadow-[inset_2px_2px_4px_#b8bec7,inset_-2px_-2px_4px_#ffffff]">
-                            <img
-                                alt="Logo Kemdiktisaintek"
-                                className="h-full w-full object-contain"
-                                src="/logo-kemdiktisaintek.webp"
-                            />
-                        </div>
-                        <div className="text-left">
-                            <span className="block text-xs leading-tight font-bold tracking-tight text-primary">
+                        <img
+                            alt="Logo Kemdiktisaintek"
+                            className="size-10 shrink-0 object-contain"
+                            src="/logo-kemdiktisaintek.webp"
+                        />
+                        <div>
+                            <p className="text-sm font-semibold text-foreground">
                                 Direktorat Sumber Daya
-                            </span>
-                            <span className="block text-[10px] text-[#4a5568]">
+                            </p>
+                            <p className="text-xs text-muted-foreground">
                                 Portal Layanan Publik
-                            </span>
+                            </p>
                         </div>
                     </Link>
-                    <h1 className="text-xl font-bold tracking-tight text-[#1a202c] sm:text-2xl">
-                        Survei Kepuasan Layanan
-                    </h1>
-                    <p className="mt-1 text-xs text-[#4a5568] sm:text-sm">
-                        Bantu kami meningkatkan mutu pelayanan dengan memberikan
-                        penilaian Anda.
-                    </p>
                 </header>
 
-                {/* Main Card */}
                 <main className="flex-1">
-                    <div className="overflow-hidden rounded-3xl border border-white/60 bg-[#e0e5ec] p-5 shadow-[8px_8px_16px_#b8bec7,-8px_-8px_16px_#ffffff] sm:p-8">
-                        {/* Visit Context Banner */}
-                        <div className="mb-6 rounded-2xl border border-white/40 bg-[#e0e5ec] p-4 shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff]">
-                            <p className="text-[11px] font-semibold tracking-wider text-[#4a5568] uppercase">
-                                Informasi Kunjungan
-                            </p>
-                            <h2 className="mt-1 text-base font-bold text-[#1a202c]">
-                                {visit.service_name}
-                            </h2>
-                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4a5568]">
-                                {visit.staff_name && (
-                                    <span>
-                                        Petugas:{' '}
-                                        <strong className="font-medium text-[#2d3748]">
-                                            {visit.staff_name}
-                                        </strong>
-                                    </span>
-                                )}
-                                {visit.completed_at_formatted && (
-                                    <>
-                                        <span className="hidden text-black/20 sm:inline">
-                                            •
-                                        </span>
-                                        <span>
-                                            {visit.completed_at_formatted}
-                                        </span>
-                                    </>
-                                )}
+                    <div className="mb-5">
+                        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                            Survei Kepuasan Layanan
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Bantu kami meningkatkan mutu pelayanan dengan
+                            memberikan penilaian Anda.
+                        </p>
+                    </div>
+
+                    <section className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+                        <div className="border-b border-border pb-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="text-sm font-semibold">
+                                    Informasi Pertemuan
+                                </h2>
+                                <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                                    {visit.activity_type}
+                                </span>
                             </div>
+                            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <dt className="text-xs font-medium text-muted-foreground">
+                                        Layanan
+                                    </dt>
+                                    <dd className="mt-1 text-sm font-medium">
+                                        {visit.service_name}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs font-medium text-muted-foreground">
+                                        Pegawai
+                                    </dt>
+                                    <dd className="mt-1 text-sm font-medium">
+                                        {visit.staff_name || '—'}
+                                    </dd>
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <dt className="text-xs font-medium text-muted-foreground">
+                                        Tanggal dan Waktu
+                                    </dt>
+                                    <dd className="mt-1 text-sm">
+                                        {visit.completed_at_formatted || '—'}
+                                    </dd>
+                                </div>
+                            </dl>
                         </div>
 
-                        {/* State 1: Visit Not Completed */}
                         {status === 'not_completed' ? (
-                            <div className="flex flex-col items-center py-6 text-center">
-                                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#e0e5ec] text-amber-600 shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff]">
-                                    <Clock
-                                        className="h-8 w-8"
-                                        strokeWidth={1.5}
-                                    />
-                                </div>
-                                <h3 className="text-base font-bold text-[#1a202c] sm:text-lg">
-                                    Layanan Belum Selesai
-                                </h3>
-                                <p className="mt-2 max-w-sm text-xs text-[#4a5568] sm:text-sm">
-                                    Feedback hanya dapat diberikan setelah sesi
-                                    kunjungan diselesaikan oleh petugas layanan
-                                    kami. Silakan coba kembali setelah layanan
-                                    selesai.
+                            <div className="py-6 text-center">
+                                <Clock
+                                    className="mx-auto size-10 text-amber-600"
+                                    strokeWidth={1.5}
+                                    aria-hidden="true"
+                                />
+                                <h2 className="mt-3 text-lg font-semibold">
+                                    Feedback Belum Tersedia
+                                </h2>
+                                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                                    Feedback dapat diberikan setelah pertemuan
+                                    diselesaikan oleh petugas layanan.
                                 </p>
-                                <div className="mt-6 flex w-full justify-center">
-                                    <Link
-                                        href="/"
-                                        className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/80 bg-[#e0e5ec] px-5 py-2.5 text-xs font-semibold text-[#2d3748] shadow-[4px_4px_8px_#b8bec7,-4px_-4px_8px_#ffffff] transition-all hover:text-primary hover:shadow-[6px_6px_12px_#b8bec7,-6px_-6px_12px_#ffffff] active:shadow-[inset_2px_2px_4px_#b8bec7,inset_-2px_-2px_4px_#ffffff] sm:text-sm"
-                                    >
-                                        <ArrowLeft className="h-4 w-4" />
-                                        <span>Kembali ke Beranda</span>
-                                    </Link>
-                                </div>
+                                <Link
+                                    href="/"
+                                    className="mt-6 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+                                >
+                                    <ArrowLeft
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />{' '}
+                                    Kembali ke Beranda
+                                </Link>
                             </div>
                         ) : isSuccess ? (
-                            /* State 2: Already Submitted / Success State */
-                            <div className="flex flex-col items-center py-6 text-center">
-                                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#e0e5ec] text-emerald-600 shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff]">
-                                    <CheckCircle2
-                                        className="h-8 w-8"
-                                        strokeWidth={1.5}
-                                    />
-                                </div>
-                                <h3 className="text-base font-bold text-[#1a202c] sm:text-lg">
-                                    Feedback Berhasil Dicatat
-                                </h3>
-                                <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#4a5568] sm:text-sm">
-                                    Terima kasih atas masukan Anda. Penilaian
-                                    Anda sangat berarti untuk membantu kami
-                                    terus meningkatkan kualitas pelayanan.
+                            <div className="py-6 text-center">
+                                <CheckCircle2
+                                    className="mx-auto size-10 text-emerald-600"
+                                    strokeWidth={1.5}
+                                    aria-hidden="true"
+                                />
+                                <h2 className="mt-3 text-lg font-semibold">
+                                    Feedback Berhasil Dikirim
+                                </h2>
+                                <p className="mt-2 text-sm text-muted-foreground">
+                                    Terima kasih atas penilaian dan masukan
+                                    Anda.
                                 </p>
-
                                 {existingFeedback && (
-                                    <div className="mt-6 w-full rounded-2xl border border-white/50 bg-[#e0e5ec] p-4 text-left shadow-[inset_2px_2px_4px_#b8bec7,inset_-2px_-2px_4px_#ffffff]">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-xs font-semibold text-[#4a5568]">
-                                                Penilaian Anda:
+                                    <div className="mx-auto mt-6 max-w-lg rounded-lg border border-border bg-muted/40 p-4 text-left">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="text-xs font-medium text-muted-foreground">
+                                                Rating
                                             </span>
-                                            <div className="flex items-center gap-1">
-                                                {[1, 2, 3, 4, 5].map((s) => (
-                                                    <Star
-                                                        key={s}
-                                                        className={`h-4 w-4 ${s <= existingFeedback.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}
-                                                    />
-                                                ))}
-                                                <span className="ml-1 text-xs font-bold text-[#2d3748]">
-                                                    {existingFeedback.rating}/5
-                                                </span>
-                                            </div>
+                                            <RatingStars
+                                                rating={existingFeedback.rating}
+                                            />
                                         </div>
                                         {existingFeedback.comment && (
-                                            <p className="mt-2 text-xs text-[#4a5568] italic">
-                                                "{existingFeedback.comment}"
+                                            <p className="mt-3 text-sm leading-relaxed">
+                                                {existingFeedback.comment}
                                             </p>
                                         )}
                                         {existingFeedback.submitted_at_formatted && (
-                                            <p className="mt-2 text-[10px] text-[#718096]">
-                                                Dikirim pada{' '}
+                                            <p className="mt-2 text-xs text-muted-foreground">
+                                                Dikirim{' '}
                                                 {
                                                     existingFeedback.submitted_at_formatted
                                                 }
@@ -241,35 +239,42 @@ export default function PublicFeedback({
                                         )}
                                     </div>
                                 )}
-
-                                <div className="mt-8 flex w-full justify-center">
-                                    <Link
-                                        href="/"
-                                        className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/80 bg-[#e0e5ec] px-6 py-3 text-xs font-semibold text-[#2d3748] shadow-[4px_4px_8px_#b8bec7,-4px_-4px_8px_#ffffff] transition-all hover:text-primary hover:shadow-[6px_6px_12px_#b8bec7,-6px_-6px_12px_#ffffff] active:shadow-[inset_2px_2px_4px_#b8bec7,inset_-2px_-2px_4px_#ffffff] sm:text-sm"
-                                    >
-                                        <ArrowLeft className="h-4 w-4" />
-                                        <span>Kembali ke Beranda</span>
-                                    </Link>
-                                </div>
+                                <Link
+                                    href="/"
+                                    className="mt-6 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+                                >
+                                    <ArrowLeft
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />{' '}
+                                    Kembali ke Beranda
+                                </Link>
                             </div>
                         ) : (
-                            /* State 3: Ready for Submission */
-                            <form onSubmit={handleSubmit} className="space-y-6">
+                            <form
+                                onSubmit={handleSubmit}
+                                className="space-y-6 pt-6"
+                            >
                                 {flash?.error && (
-                                    <div className="flex items-center gap-2 rounded-xl bg-destructive/10 p-3 text-xs font-medium text-destructive">
-                                        <AlertCircle className="h-4 w-4 shrink-0" />
-                                        <span>{flash.error}</span>
+                                    <div
+                                        role="alert"
+                                        className="flex gap-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
+                                    >
+                                        <AlertCircle
+                                            className="mt-0.5 size-4 shrink-0"
+                                            aria-hidden="true"
+                                        />{' '}
+                                        {flash.error}
                                     </div>
                                 )}
 
-                                {/* Star Rating Section */}
-                                <div className="text-center">
+                                <div>
                                     <label
                                         id="rating-label"
-                                        className="mb-3 block text-sm font-bold text-[#1a202c]"
+                                        className="block text-sm font-medium"
                                     >
                                         Bagaimana penilaian Anda terhadap
-                                        layanan kami?{' '}
+                                        layanan?{' '}
                                         <span className="text-destructive">
                                             *
                                         </span>
@@ -282,20 +287,20 @@ export default function PublicFeedback({
                                         aria-valuemax={5}
                                         aria-valuenow={rating}
                                         aria-valuetext={
-                                            rating > 0
+                                            rating
                                                 ? `${rating} dari 5 bintang, ${ratingLabels[rating]}`
                                                 : 'Belum memilih'
                                         }
-                                        tabIndex={processing ? -1 : 0}
                                         aria-disabled={processing}
-                                        onKeyDown={(e) =>
+                                        tabIndex={processing ? -1 : 0}
+                                        onKeyDown={(event) =>
                                             onRatingKey(
-                                                e.key,
+                                                event.key,
                                                 rating,
                                                 setRatingValue,
                                             )
                                         }
-                                        className="flex items-center justify-center gap-2 rounded-2xl py-2 focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 focus:ring-offset-[#e0e5ec] focus:outline-none"
+                                        className="mt-3 flex w-fit items-center gap-1 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         {[1, 2, 3, 4, 5].map((star) => (
                                             <button
@@ -312,100 +317,108 @@ export default function PublicFeedback({
                                                     setRatingValue(star)
                                                 }
                                                 aria-label={`Beri ${star} bintang (${ratingLabels[star]})`}
-                                                className="group p-1 transition-transform hover:scale-110 focus:outline-none active:scale-95 disabled:cursor-not-allowed"
+                                                className="rounded-md p-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
                                             >
                                                 <Star
-                                                    className={`h-9 w-9 transition-colors sm:h-11 sm:w-11 ${
+                                                    className={cn(
+                                                        'size-8 transition-colors sm:size-9',
                                                         star <=
-                                                        (hoverRating || rating)
-                                                            ? 'fill-amber-400 text-amber-400 drop-shadow-[0_2px_4px_rgba(245,158,11,0.3)]'
-                                                            : 'text-[#b8bec7] group-hover:text-amber-200'
-                                                    }`}
+                                                            (hoverRating ||
+                                                                rating)
+                                                            ? 'fill-amber-400 text-amber-500'
+                                                            : 'text-muted-foreground/35 hover:text-amber-400',
+                                                    )}
                                                     strokeWidth={1.5}
+                                                    aria-hidden="true"
                                                 />
                                             </button>
                                         ))}
                                     </div>
-                                    <p className="mt-1 h-5 text-xs font-semibold text-amber-700 sm:text-sm">
-                                        {(hoverRating || rating) > 0
-                                            ? ratingLabels[
-                                                  hoverRating || rating
-                                              ]
-                                            : ''}
+                                    <p className="mt-2 min-h-5 text-sm text-muted-foreground">
+                                        {ratingLabels[hoverRating || rating] ||
+                                            'Pilih 1 sampai 5 bintang'}
                                     </p>
-                                    {clientError && (
-                                        <p className="mt-1 text-xs font-medium text-destructive">
-                                            {clientError}
-                                        </p>
-                                    )}
-                                    {errors.rating && (
-                                        <p className="mt-1 text-xs font-medium text-destructive">
-                                            {errors.rating}
+                                    {(clientError || errors.rating) && (
+                                        <p className="mt-1 text-xs text-destructive">
+                                            {clientError || errors.rating}
                                         </p>
                                     )}
                                 </div>
 
-                                {/* Comments Field */}
                                 <div>
-                                    <label
-                                        htmlFor="comment"
-                                        className="mb-2 flex items-center justify-between text-xs font-bold text-[#1a202c]"
-                                    >
-                                        <span className="flex items-center gap-1.5">
-                                            <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                                    <div className="flex items-center justify-between gap-3">
+                                        <label
+                                            htmlFor="comment"
+                                            className="text-sm font-medium"
+                                        >
                                             Kritik, Saran, atau Masukan
+                                        </label>
+                                        <span className="text-xs text-muted-foreground">
+                                            Opsional
                                         </span>
-                                        <span className="text-[11px] font-normal text-[#4a5568]">
-                                            (Opsional)
-                                        </span>
-                                    </label>
+                                    </div>
                                     <textarea
                                         id="comment"
-                                        rows={4}
+                                        rows={5}
                                         value={data.comment}
-                                        onChange={handleCommentChange}
+                                        onChange={(event) =>
+                                            setData(
+                                                'comment',
+                                                event.target.value,
+                                            )
+                                        }
                                         disabled={processing}
                                         maxLength={5000}
                                         placeholder="Ceritakan pengalaman Anda atau saran perbaikan untuk kami..."
-                                        className="w-full resize-none rounded-2xl border border-white/50 bg-[#e0e5ec] p-4 text-xs text-[#1a202c] shadow-[inset_3px_3px_6px_#b8bec7,inset_-3px_-3px_6px_#ffffff] placeholder:text-[#4a5568] focus:border-primary/40 focus:ring-2 focus:ring-primary/20 focus:outline-none sm:text-sm"
+                                        className="mt-2 w-full resize-y rounded-lg border border-input bg-background px-3 py-3 text-sm placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                                     />
-                                    <div className="mt-1 flex justify-between text-[10px] text-[#4a5568]">
+                                    <div className="mt-1 flex justify-between gap-3 text-xs text-muted-foreground">
                                         <span>Maksimal 5000 karakter</span>
                                         <span>{data.comment.length}/5000</span>
                                     </div>
                                     {errors.comment && (
-                                        <p className="mt-1 text-xs font-medium text-destructive">
+                                        <p className="mt-1 text-xs text-destructive">
                                             {errors.comment}
                                         </p>
                                     )}
                                 </div>
 
-                                {/* Submit Button */}
-                                <button
-                                    type="submit"
-                                    disabled={processing || rating === 0}
-                                    className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-primary/20 bg-primary px-6 text-sm font-semibold tracking-wide text-primary-foreground shadow-[5px_5px_10px_#b8bec7,-5px_-5px_10px_#ffffff] transition-all hover:bg-primary/90 hover:shadow-[7px_7px_14px_#b8bec7,-7px_-7px_14px_#ffffff] active:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.3)] disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    {processing ? (
-                                        <>
-                                            <Spinner className="h-4 w-4" />
-                                            <span>Mengirimkan...</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Send className="h-4 w-4" />
-                                            <span>Kirim Feedback</span>
-                                        </>
-                                    )}
-                                </button>
+                                <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
+                                    <Link
+                                        href="/"
+                                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+                                    >
+                                        <ArrowLeft
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />{' '}
+                                        Kembali
+                                    </Link>
+                                    <button
+                                        type="submit"
+                                        disabled={processing || rating === 0}
+                                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {processing ? (
+                                            <Spinner className="size-4" />
+                                        ) : (
+                                            <Send
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        {processing
+                                            ? 'Mengirim...'
+                                            : 'Kirim Feedback'}
+                                    </button>
+                                </div>
                             </form>
                         )}
-                    </div>
+                    </section>
                 </main>
 
-                {/* Footer */}
-                <footer className="mt-8 text-center text-[11px] text-[#4a5568]">
-                    © {new Date().getFullYear()} Direktorat Sumber Daya •
+                <footer className="mt-6 text-center text-xs text-muted-foreground">
+                    © {new Date().getFullYear()} Direktorat Sumber Daya ·
                     Kemdiktisaintek RI
                 </footer>
             </div>

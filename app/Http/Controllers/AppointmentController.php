@@ -8,6 +8,7 @@ use App\Http\Requests\Appointment\DisposeAppointmentRequest;
 use App\Http\Requests\Appointment\IndexAppointmentRequest;
 use App\Http\Requests\Appointment\StoreAppointmentRequest;
 use App\Http\Requests\Appointment\UpdateAppointmentRequest;
+use App\Http\Requests\ServiceResultRequest;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
@@ -16,6 +17,7 @@ use App\Rules\AppointmentScheduleDay;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
+use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -33,6 +35,7 @@ class AppointmentController extends Controller
         protected AppointmentWorkflowService $workflowService,
         protected AssignmentLetterService $letterService,
         protected NotificationService $notificationService,
+        protected MeetingMilestoneService $meetingMilestoneService,
     ) {}
 
     /**
@@ -230,14 +233,19 @@ class AppointmentController extends Controller
         $isRegisteredVisitor = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
 
         if ($isRegisteredVisitor) {
-            $appointment->load(['service:id,code,name', 'staff:id,name', 'assignmentLetter']);
+            $appointment->load([
+                'service:id,code,name',
+                'staff:id,name,is_active,deleted_at',
+                'staff.services:id',
+                'assignmentLetter',
+            ]);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
             $appointment->makeHidden(array_filter([
                 'original_staff_id',
                 $appointment->hasChangedSchedule() ? null : 'original_scheduled_at',
             ]));
         } else {
-            $appointment->load(['visitor', 'service', 'staff', 'originalStaff', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
+            $appointment->load(['visitor', 'service', 'staff', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
         }
 
@@ -246,6 +254,7 @@ class AppointmentController extends Controller
         $can = [
             'update' => $user?->can('update', $appointment) ?? false,
             'delete' => $user?->can('delete', $appointment) ?? false,
+            'recordResult' => $user?->can('recordResult', $appointment) ?? false,
             // Registered Visitors may cancel their own Pending/Approved
             // appointment even though update() is now Pending-gated.
             'cancel' => $user?->can('cancel', $appointment) ?? false,
@@ -267,9 +276,10 @@ class AppointmentController extends Controller
         $canComplete = $user?->can('complete', $appointment) ?? false;
         $canMutate = $can['update'] || $can['cancel'];
 
-        $timezone = config('app.timezone') ?: 'Asia/Jakarta';
-        $scheduledTime = Carbon::parse($appointment->scheduled_at, $timezone);
-        $timeArrived = $scheduledTime->lte(Carbon::now($timezone));
+        $staffIsValid = $appointment->staff !== null
+            && $appointment->staff->is_active
+            && ! $appointment->staff->trashed()
+            && $appointment->staff->services->contains('id', $appointment->service_id);
 
         $transitions = [
             'can_approve' => $canReview && in_array($appointment->status, ['Pending'], true),
@@ -278,7 +288,10 @@ class AppointmentController extends Controller
             'can_cancel' => $canMutate && in_array($appointment->status, ['Pending', 'Approved'], true),
             'can_reschedule' => $canReschedule && in_array($appointment->status, ['Pending'], true),
             'can_no_show' => $canMarkNoShow && $appointment->status === 'Approved',
-            'can_start' => $canStart && $appointment->status === 'Approved' && $timeArrived,
+            'can_start' => $canStart
+                && $appointment->status === 'Approved'
+                && $appointment->started_at === null
+                && $staffIsValid,
             'can_complete' => $canComplete && $appointment->status === 'In Progress',
         ];
 
@@ -289,6 +302,7 @@ class AppointmentController extends Controller
 
         return Inertia::render($page, [
             'appointment' => $appointment,
+            'milestones' => $isRegisteredVisitor ? [] : $this->meetingMilestoneService->forAppointment($appointment),
             'disposition_staff' => $transitions['can_dispose']
                 ? $appointment->service->staff()->active()->whereKeyNot($user?->staff?->id)->orderBy('name')->get(['staff.id', 'staff.name'])
                 : [],
@@ -490,6 +504,17 @@ class AppointmentController extends Controller
         }
 
         return redirect()->back()->with('success', 'Pertemuan janji temu telah dimulai.');
+    }
+
+    public function recordResult(ServiceResultRequest $request, Appointment $appointment): RedirectResponse
+    {
+        $appointment->update([
+            ...$request->validated(),
+            'result_recorded_at' => now(),
+            'result_recorded_by' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Hasil pelayanan berhasil dicatat.');
     }
 
     /**

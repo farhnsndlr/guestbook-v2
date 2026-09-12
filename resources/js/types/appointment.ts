@@ -12,6 +12,8 @@ export type AppointmentLog = {
     id: string;
     previous_status: string;
     new_status: string;
+    scheduled_at?: string | null;
+    started_at?: string | null;
     previous_staff_id?: string | null;
     new_staff_id?: string | null;
     previous_staff?: Staff | null;
@@ -32,6 +34,12 @@ export type Appointment = {
     schedule_changed?: boolean;
     started_at?: string | null;
     completed_at?: string | null;
+    meeting_result: string | null;
+    follow_up: string | null;
+    follow_up_status: string | null;
+    result_recorded_at: string | null;
+    result_recorded_by: number | null;
+    result_recorder?: { id: number; name: string } | null;
     purpose: string | null;
     description: string | null;
     status:

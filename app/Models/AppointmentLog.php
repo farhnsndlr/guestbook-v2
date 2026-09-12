@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
  * @property string $appointment_id
  * @property string $previous_status
  * @property string $new_status
+ * @property Carbon|null $scheduled_at
+ * @property Carbon|null $started_at
  * @property string|null $previous_staff_id
  * @property string|null $new_staff_id
  * @property string|null $remarks
@@ -50,6 +52,8 @@ class AppointmentLog extends Model
         'appointment_id',
         'previous_status',
         'new_status',
+        'scheduled_at',
+        'started_at',
         'previous_staff_id',
         'new_staff_id',
         'remarks',
@@ -65,6 +69,8 @@ class AppointmentLog extends Model
     protected function casts(): array
     {
         return [
+            'scheduled_at' => 'datetime',
+            'started_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }

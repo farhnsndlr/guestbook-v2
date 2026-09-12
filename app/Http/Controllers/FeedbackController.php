@@ -4,17 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
+use App\Exports\FeedbackExport;
 use App\Http\Requests\Feedback\IndexFeedbackRequest;
 use App\Http\Requests\Feedback\StoreFeedbackRequest;
 use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\Visit;
 use App\Services\FeedbackManagementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class FeedbackController extends Controller
 {
@@ -27,7 +31,7 @@ class FeedbackController extends Controller
         $this->authorize('viewAny', Feedback::class);
 
         $user = $request->user();
-        $filters = $request->safe()->only(['search', 'service_id', 'sort_by', 'sort_direction']);
+        $filters = $request->safe()->only(['search', 'service_id', 'staff_id', 'rating', 'period', 'start_date', 'end_date', 'sort_by', 'sort_direction']);
 
         // Visitor-specific: scope to own feedback only.
         // An RV without a linked Visitor profile is denied — never a global fallback.
@@ -70,20 +74,34 @@ class FeedbackController extends Controller
         // An unlinked Staff user matches nothing (empty scope), never global.
         // Non-Staff roles (Administrator, Front Office) are unscoped.
         if ($user && $user->hasRole(RoleName::STAFF->value) && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value])) {
-            $filters['staff_id'] = $user->staff?->id ?? 'none';
+            $filters['scope_staff_id'] = $user->staff?->id ?? 'none';
+            unset($filters['staff_id']);
         }
 
         $feedback = $this->feedbackService->list($filters, 10);
+        $dashboard = $this->feedbackService->dashboard($filters);
 
         return Inertia::render('feedback/index', [
             'feedback' => $feedback,
+            'summary' => $dashboard['summary'],
+            'servicePerformance' => $dashboard['services'],
+            'staffPerformance' => $dashboard['staff'],
+            'ratingDistribution' => $dashboard['ratings'],
             'filters' => [
                 'search' => $filters['search'] ?? '',
                 'sort_by' => $filters['sort_by'] ?? 'submitted_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',
                 'service_id' => $filters['service_id'] ?? '',
+                'staff_id' => $filters['staff_id'] ?? '',
+                'rating' => $filters['rating'] ?? '',
+                'period' => $filters['period'] ?? 'all',
+                'start_date' => $filters['start_date'] ?? '',
+                'end_date' => $filters['end_date'] ?? '',
             ],
-            'serviceOptions' => Service::query()
+            'serviceOptions' => Service::query()->orderBy('name')->get(['id', 'name']),
+            'staffOptions' => Staff::query()
+                ->active()
+                ->when($filters['service_id'] ?? null, fn ($query, string $serviceId) => $query->whereHas('services', fn ($serviceQuery) => $serviceQuery->whereKey($serviceId)))
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
@@ -96,6 +114,22 @@ class FeedbackController extends Controller
                 'delete' => $user?->hasPermissionTo(PermissionName::FEEDBACK_DELETE->value) ?? false,
             ],
         ]);
+    }
+
+    public function export(IndexFeedbackRequest $request): BinaryFileResponse
+    {
+        $filters = $request->safe()->only(['search', 'service_id', 'staff_id', 'rating', 'period', 'start_date', 'end_date']);
+        $user = $request->user();
+        if ($user->hasRole(RoleName::STAFF->value) && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value])) {
+            $filters['scope_staff_id'] = $user->staff?->id ?? 'none';
+            unset($filters['staff_id']);
+        }
+        $period = ($filters['period'] ?? 'all') === 'custom' ? "{$filters['start_date']} – {$filters['end_date']}" : ($filters['period'] ?? 'Semua Data');
+        $filename = ($filters['period'] ?? 'all') === 'custom'
+            ? "Feedback_{$filters['start_date']}_{$filters['end_date']}.xlsx"
+            : 'Feedback_'.now('Asia/Jakarta')->toDateString().'.xlsx';
+
+        return app(Excel::class)->download(new FeedbackExport($this->feedbackService->exportRows($filters), $period), $filename);
     }
 
     public function show(Request $request, Feedback $feedback): Response

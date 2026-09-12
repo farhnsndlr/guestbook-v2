@@ -1,527 +1,64 @@
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    Eye,
-    MessageSquare,
-    MoreVertical,
-    Search,
-    SearchX,
-    Star,
-    Trash2,
-} from 'lucide-react';
-import { useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { Activity, Building2, Download, MessageSquare, Search, Star, TrendingUp, UserRound } from 'lucide-react';
+import { FormEvent, useState } from 'react';
 import { toast } from 'sonner';
-import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import { cn } from '@/lib/utils';
 import type { Feedback, FeedbackFilters, PaginatedData } from '@/types';
 
-type Props = {
-    feedback: PaginatedData<Feedback>;
-    filters: FeedbackFilters;
-    can: { delete: boolean };
-    layout_variant: 'admin' | 'staff' | 'front_office';
-    serviceOptions: Array<{ id: string; name: string }>;
-};
+type Option = { id: string; name: string };
+type Summary = { total: number; average_rating: number; services: number; staff: number };
+type Performance = { id: string; name: string; feedback_count: number; average_rating: number };
+type StaffPerformance = Performance & { service_name: string };
+type Props = { feedback: PaginatedData<Feedback>; filters: FeedbackFilters; summary: Summary; servicePerformance: Performance[]; staffPerformance: StaffPerformance[]; ratingDistribution: Record<number, number>; layout_variant: 'admin' | 'staff' | 'front_office'; serviceOptions: Option[]; staffOptions: Option[] };
 
-function initials(name?: string | null): string {
-    return (
-        (name ?? '')
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part) => part[0]?.toUpperCase() ?? '')
-            .join('') || '?'
-    );
+const dateLabel = (date: string) => new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(date));
+const controlClass = 'h-11 w-full rounded-lg';
+function Stars({ rating }: { rating: number }) { return <span className="inline-flex" aria-label={`Rating ${rating} dari 5`}>{Array.from({ length: 5 }, (_, index) => <Star key={index} className={`size-4 ${index < Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/20'}`} />)}</span>; }
+function Progress({ value }: { value: number }) { return <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>; }
+
+export default function FeedbackIndex({ feedback, filters, summary, servicePerformance, staffPerformance, ratingDistribution, layout_variant, serviceOptions, staffOptions }: Props) {
+    const [form, setForm] = useState({ search: filters.search ?? '', service_id: filters.service_id || 'all', staff_id: filters.staff_id || 'all', rating: filters.rating || 'all', period: filters.period || 'all', start_date: filters.start_date ?? '', end_date: filters.end_date ?? '' });
+    const [loading, setLoading] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const [detail, setDetail] = useState<Feedback | null>(null);
+    const [showAllStaff, setShowAllStaff] = useState(false);
+    const isStaff = layout_variant === 'staff';
+    const params = () => ({ search: form.search || undefined, service_id: form.service_id === 'all' ? undefined : form.service_id, staff_id: isStaff || form.staff_id === 'all' ? undefined : form.staff_id, rating: form.rating === 'all' ? undefined : form.rating, period: form.period === 'all' ? undefined : form.period, start_date: form.period === 'custom' ? form.start_date : undefined, end_date: form.period === 'custom' ? form.end_date : undefined });
+    const hasFilters = Object.values(params()).some(Boolean);
+    const apply = (event?: FormEvent) => { event?.preventDefault(); if (form.period === 'custom' && (!form.start_date || !form.end_date || form.start_date > form.end_date)) { toast.error('Lengkapi rentang tanggal yang valid.'); return; } router.get('/feedback', params(), { preserveState: true, replace: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) }); };
+    const reset = () => { setForm({ search: '', service_id: 'all', staff_id: 'all', rating: 'all', period: 'all', start_date: '', end_date: '' }); router.get('/feedback', {}, { preserveState: true, replace: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) }); };
+    const exportExcel = async () => { setExporting(true); try { const query = new URLSearchParams(Object.entries(params()).filter((entry): entry is [string, string] => Boolean(entry[1]))); const response = await fetch(`/feedback/export?${query}`, { headers: { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } }); if (!response.ok) throw new Error(); const blob = await response.blob(); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = response.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] ?? 'Feedback.xlsx'; link.click(); URL.revokeObjectURL(url); } catch { toast.error('Export gagal. Silakan coba kembali.'); } finally { setExporting(false); } };
+    const statCards = [
+        { icon: MessageSquare, value: summary.total, label: 'Total Feedback', className: 'bg-blue-50 text-blue-600' },
+        { icon: Star, value: summary.total ? `${summary.average_rating} / 5` : '—', label: 'Rating Rata-rata', className: 'bg-amber-50 text-amber-600' },
+        { icon: Building2, value: summary.services, label: 'Layanan Dinilai', className: 'bg-emerald-50 text-emerald-600' },
+        { icon: UserRound, value: summary.staff, label: 'Pegawai Dinilai', className: 'bg-violet-50 text-violet-600' },
+    ];
+    const maxRatingCount = Math.max(...Object.values(ratingDistribution), 1);
+    const best = servicePerformance[0];
+    const lowest = servicePerformance.length > 1 ? servicePerformance[servicePerformance.length - 1] : null;
+    const mostActive = [...servicePerformance].sort((a, b) => b.feedback_count - a.feedback_count)[0];
+
+    return <AdminDashboardLayout variant={layout_variant}><Head title="Feedback" /><main className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-5 p-3 sm:p-5 md:p-6">
+        <header className="flex items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Feedback</h1><p className="mt-1 text-sm text-muted-foreground">Kelola dan pantau masukan dari pengunjung.</p><p className="mt-1 text-xs text-muted-foreground">Pantau kepuasan pengunjung berdasarkan layanan dan pegawai.</p></div><button type="button" disabled={exporting} onClick={exportExcel} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-semibold text-primary disabled:opacity-50"><Download className="size-4" /><span className="hidden sm:inline">{exporting ? 'Menyiapkan Excel...' : 'Export Excel'}</span></button></header>
+
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy={loading}>{loading ? Array.from({ length: 4 }, (_, index) => <div key={index} className="h-24 animate-pulse rounded-xl bg-muted" />) : <>{statCards.map(({ icon: Icon, value, label, className }) => <article key={label} className="rounded-xl bg-card p-4 shadow-sm"><div className={`mb-3 inline-flex size-8 items-center justify-center rounded-lg ${className}`}><Icon className="size-4" /></div><strong className="block text-xl font-bold tabular-nums">{value}</strong><span className="text-xs text-muted-foreground">{label}</span></article>)}</>}</section>
+
+        <form onSubmit={apply} className="rounded-xl bg-card p-4 shadow-sm"><div className="mb-3"><h2 className="font-semibold">Filter Feedback</h2><p className="text-xs text-muted-foreground">Semua ringkasan dan visual mengikuti filter aktif.</p></div><div className={`grid gap-3 sm:grid-cols-2 ${isStaff ? 'xl:grid-cols-5' : 'xl:grid-cols-6'}`}><label className="relative sm:col-span-2 xl:col-span-1"><Search className="absolute top-3.5 left-3 size-4 text-muted-foreground" /><input value={form.search} onChange={(event) => setForm({ ...form, search: event.target.value })} placeholder="Cari pengunjung / komentar" className="form-control pl-10" /></label><FilterSelect value={form.service_id} onChange={(service_id) => setForm({ ...form, service_id, staff_id: 'all' })} placeholder="Semua Layanan" options={serviceOptions} />{!isStaff && <FilterSelect value={form.staff_id} onChange={(staff_id) => setForm({ ...form, staff_id })} placeholder="Semua Pegawai" options={staffOptions} />}<Select value={form.rating} onValueChange={(rating) => setForm({ ...form, rating })}><SelectTrigger className={controlClass}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Semua Rating</SelectItem>{[5,4,3,2,1].map((rating) => <SelectItem key={rating} value={String(rating)}>{rating} Bintang</SelectItem>)}</SelectContent></Select><Select value={form.period} onValueChange={(period) => setForm({ ...form, period })}><SelectTrigger className={controlClass}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Semua Periode</SelectItem><SelectItem value="today">Hari Ini</SelectItem><SelectItem value="7_days">7 Hari Terakhir</SelectItem><SelectItem value="this_month">Bulan Ini</SelectItem><SelectItem value="this_year">Tahun Ini</SelectItem><SelectItem value="custom">Custom Range</SelectItem></SelectContent></Select><div className="flex gap-2"><button className="h-11 flex-1 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Cari</button><button type="button" onClick={reset} className="h-11 flex-1 rounded-lg border px-4 text-sm font-semibold">Reset</button></div></div>{form.period === 'custom' && <div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-xs font-medium text-muted-foreground">Tanggal Mulai<input type="date" value={form.start_date} onChange={(event) => setForm({ ...form, start_date: event.target.value })} className="form-control mt-1" /></label><label className="text-xs font-medium text-muted-foreground">Tanggal Akhir<input type="date" value={form.end_date} onChange={(event) => setForm({ ...form, end_date: event.target.value })} className="form-control mt-1" /></label></div>}</form>
+
+        {loading ? <DashboardSkeleton /> : feedback.data.length === 0 ? <section className="rounded-xl border border-dashed bg-card p-10 text-center"><MessageSquare className="mx-auto size-9 text-muted-foreground/50" /><h2 className="mt-3 font-semibold">Belum Ada Feedback</h2><p className="mt-1 text-sm text-muted-foreground">Belum ada feedback pada periode dan filter yang dipilih.</p>{hasFilters && <button onClick={reset} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Reset Filter</button>}</section> : <>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"><Section title="Performa Layanan" description="Perbandingan rating layanan pada filter aktif."><div className="space-y-4">{servicePerformance.map((item) => <PerformanceRow key={item.id} item={item} />)}</div></Section><Section title="Rating Feedback" description="Distribusi penilaian pengunjung."><div className="space-y-3">{[5,4,3,2,1].map((rating) => <div key={rating} className="grid grid-cols-[2rem_1fr_2rem] items-center gap-2 text-xs"><span>{rating} ★</span><Progress value={(ratingDistribution[rating] / maxRatingCount) * 100} /><span className="text-right tabular-nums text-muted-foreground">{ratingDistribution[rating]}</span></div>)}</div></Section></div>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"><Section title="Performa Pegawai" description="Rating dan jumlah feedback berdasarkan pegawai yang melayani."><div className="grid gap-3 sm:grid-cols-2">{staffPerformance.slice(0, showAllStaff ? undefined : 6).map((item) => <article key={item.id} className="rounded-lg bg-muted/35 p-3"><h3 className="truncate text-sm font-semibold">{item.name}</h3><p className="truncate text-xs text-muted-foreground">{item.service_name || '—'}</p><div className="mt-3 flex items-center justify-between gap-2"><span className="flex items-center gap-1"><Stars rating={item.average_rating} /><strong className="text-xs">{item.average_rating}</strong></span><span className="text-xs text-muted-foreground">{item.feedback_count} Feedback</span></div><div className="mt-2"><Progress value={item.average_rating * 20} /></div></article>)}</div>{staffPerformance.length > 6 && <button onClick={() => setShowAllStaff((value) => !value)} className="mt-4 text-sm font-semibold text-primary">{showAllStaff ? 'Tampilkan Lebih Sedikit' : 'Lihat Semua Pegawai →'}</button>}</Section><Section title="Ringkasan" description="Sorotan performa periode aktif.">{servicePerformance.length < 2 ? <p className="text-sm text-muted-foreground">Tidak cukup data untuk menentukan performa layanan.</p> : <div className="space-y-3 text-sm"><Insight icon={TrendingUp} tone="green" title="Performa baik" text={`${best.name} memiliki rating tertinggi (${best.average_rating}).`} /><Insight icon={Activity} tone="red" title="Perlu perhatian" text={`${lowest?.name} memiliki rating terendah (${lowest?.average_rating}).`} />{mostActive && <Insight icon={MessageSquare} tone="blue" title="Aktivitas" text={`${mostActive.name} menerima feedback terbanyak (${mostActive.feedback_count}).`} />}</div>}</Section></div>
+            <Section title="Feedback Terbaru" description="Komentar terbaru dari pengunjung pada hasil filter."><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{feedback.data.map((item) => <button key={item.id} onClick={() => setDetail(item)} className="rounded-lg bg-muted/30 p-4 text-left transition-colors hover:bg-muted/60"><div className="flex items-start justify-between gap-2"><strong className="truncate text-sm">{item.activity.visitor?.name ?? '—'}</strong><Stars rating={item.rating} /></div><p className="mt-1 text-xs text-muted-foreground">{item.activity.service?.name ?? '—'} · {item.activity.staff?.name ?? '—'}</p><p className="mt-3 line-clamp-2 text-sm">“{item.comment || 'Tanpa komentar'}”</p><div className="mt-3 flex items-center justify-between text-xs text-muted-foreground"><span>{dateLabel(item.submitted_at)}</span><span className="font-semibold text-primary">Lihat Detail →</span></div></button>)}</div><Pagination {...feedback} /></Section>
+        </>}
+    </main><Dialog open={detail !== null} onOpenChange={(open) => !open && setDetail(null)}><DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Detail Feedback</DialogTitle><DialogDescription>{detail?.activity.visitor?.name ?? '—'}</DialogDescription></DialogHeader>{detail && <div className="space-y-3 text-sm"><div><p className="font-semibold">{detail.activity.service?.name ?? '—'}</p><p className="text-muted-foreground">Pegawai: {detail.activity.staff?.name ?? '—'}</p></div><div className="flex items-center gap-2"><Stars rating={detail.rating} /><span>{detail.rating} / 5</span></div><blockquote className="rounded-lg bg-muted/40 p-4">“{detail.comment || 'Tanpa komentar'}”</blockquote><p>{dateLabel(detail.activity.date)}</p><p className="text-muted-foreground">Jenis Aktivitas: {detail.activity.type}</p><p className="break-all text-xs text-muted-foreground">Referensi: {detail.visit_id ?? detail.appointment_id ?? '—'}</p></div>}</DialogContent></Dialog></AdminDashboardLayout>;
 }
 
-function Rating({ rating }: { rating: number }) {
-    return (
-        <span
-            className="inline-flex items-center gap-1"
-            aria-label={`Rating ${rating} dari 5`}
-        >
-            <span className="flex gap-0.5" aria-hidden="true">
-                {Array.from({ length: 5 }, (_, i) => (
-                    <Star
-                        key={i}
-                        className={cn(
-                            'h-4 w-4',
-                            i < rating
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'text-muted-foreground/25',
-                        )}
-                    />
-                ))}
-            </span>
-            <span className="text-xs text-muted-foreground">{rating}/5</span>
-        </span>
-    );
-}
-
-function VisitorIdentity({ feedback }: { feedback: Feedback }) {
-    return (
-        <div className="flex items-center gap-3">
-            <div className="neo-sunken flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
-                {initials(feedback.visit?.visitor?.name)}
-            </div>
-            <div className="min-w-0">
-                <Link
-                    href={`/visitors/${feedback.visit?.visitor?.id}`}
-                    className="block truncate text-sm font-semibold text-foreground hover:text-primary"
-                >
-                    {feedback.visit?.visitor?.name ?? '-'}
-                </Link>
-                <p className="truncate text-xs text-muted-foreground">
-                    {feedback.visit?.visitor?.institution_name || '—'}
-                </p>
-            </div>
-        </div>
-    );
-}
-
-function formatDate(iso: string): string {
-    const d = new Date(iso);
-
-    if (isNaN(d.getTime())) {
-return iso;
-}
-
-    return d.toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
-}
-
-function RowActions({
-    feedback,
-    canDelete,
-    onDelete,
-}: {
-    feedback: Feedback;
-    canDelete: boolean;
-    onDelete: (f: Feedback) => void;
-}) {
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Aksi feedback"
-                    className="h-8 w-8 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                >
-                    <MoreVertical className="h-4 w-4" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align="end"
-                className="neo-raised border-border bg-card"
-            >
-                <DropdownMenuItem
-                    asChild
-                    className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10"
-                >
-                    <Link
-                        href={`/feedback/${feedback.id}`}
-                        className="flex items-center gap-2"
-                    >
-                        <Eye className="h-4 w-4" />
-                        Lihat Detail
-                    </Link>
-                </DropdownMenuItem>
-                {canDelete && (
-                    <DropdownMenuItem
-                        onClick={() => onDelete(feedback)}
-                        className="flex cursor-pointer items-center gap-2 text-sm text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        Hapus
-                    </DropdownMenuItem>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
-export default function FeedbackIndex({
-    feedback,
-    filters,
-    can,
-    layout_variant,
-    serviceOptions,
-}: Props) {
-    const [search, setSearch] = useState(filters.search || '');
-    const [serviceId, setServiceId] = useState(filters.service_id || 'all');
-    const [sortBy, setSortBy] = useState(filters.sort_by || 'submitted_at');
-    const [sortDirection, setSortDirection] = useState(
-        filters.sort_direction || 'desc',
-    );
-
-    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-    const [selected, setSelected] = useState<Feedback | null>(null);
-
-    const applyFilters = () => {
-        router.get(
-            '/feedback',
-            {
-                search: search || undefined,
-                service_id: serviceId === 'all' ? undefined : serviceId,
-                sort_by: sortBy,
-                sort_direction: sortDirection,
-            },
-            { preserveState: true, replace: true },
-        );
-    };
-
-    const handleDelete = (f: Feedback) => {
-        setSelected(f);
-        setDeleteModalOpen(true);
-    };
-    const [deleting, setDeleting] = useState(false);
-    const handleConfirmDelete = () => {
-        if (!selected || deleting) {
-return;
-}
-
-        setDeleting(true);
-        router.delete(`/feedback/${selected.id}`, {
-            onSuccess: () => {
-                setDeleting(false);
-                setDeleteModalOpen(false);
-                toast.success('Feedback dihapus.');
-            },
-            onError: () => {
-                setDeleting(false);
-                toast.error('Gagal menghapus feedback.');
-            },
-        });
-    };
-
-    const hasFilter = Boolean(search || serviceId !== 'all');
-
-    const resetFilters = () => {
-        setSearch('');
-        setServiceId('all');
-        router.get('/feedback', {}, { preserveState: true, replace: true });
-    };
-
-    const handleSort = (field: string) => {
-        const next =
-            sortBy === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortBy(field);
-        setSortDirection(next);
-        router.get(
-            '/feedback',
-            {
-                search: search || undefined,
-                service_id: serviceId === 'all' ? undefined : serviceId,
-                sort_by: field,
-                sort_direction: next,
-            },
-            { preserveState: true, replace: true },
-        );
-    };
-
-    const sortArrow = (field: string) =>
-        sortBy === field ? (
-            <span className="text-primary">
-                {sortDirection === 'asc' ? '↑' : '↓'}
-            </span>
-        ) : null;
-
-    return (
-        <AdminDashboardLayout variant={layout_variant}>
-            <Head title="Feedback" />
-
-            <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
-                {/* Header */}
-                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                            Feedback
-                        </h1>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                            Kelola dan pantau masukan dari pengunjung.
-                        </p>
-                    </div>
-                </section>
-
-                {/* Search */}
-                <section className="neo-sunken rounded-xl border border-border bg-card p-3">
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            applyFilters();
-                        }}
-                        className="flex flex-col gap-2 sm:flex-row sm:items-center"
-                    >
-                        <div className="relative flex-1">
-                            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                aria-label="Cari feedback"
-                                placeholder="Cari pengunjung, layanan, atau komentar..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="h-10 rounded-lg border border-border bg-card pl-9 text-sm text-foreground placeholder:text-muted-foreground/60"
-                            />
-                        </div>
-
-                        <Select value={serviceId} onValueChange={setServiceId}>
-                            <SelectTrigger
-                                aria-label="Filter layanan"
-                                className="h-10 w-full rounded-lg border-border bg-card sm:w-56"
-                            >
-                                <SelectValue placeholder="Semua Layanan" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">
-                                    Semua Layanan
-                                </SelectItem>
-                                {serviceOptions.map((service) => (
-                                    <SelectItem
-                                        key={service.id}
-                                        value={service.id}
-                                    >
-                                        {service.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                                type="submit"
-                                className="neo-raised active:neo-recessed h-10 rounded-lg bg-primary px-4 text-sm text-primary-foreground hover:bg-primary/90"
-                            >
-                                Cari
-                            </Button>
-
-                            {hasFilter && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={resetFilters}
-                                    className="h-10 rounded-lg px-3 text-sm text-muted-foreground hover:bg-primary/5 hover:text-primary"
-                                >
-                                    Reset
-                                </Button>
-                            )}
-                        </div>
-                    </form>
-                </section>
-
-                {/* Data Surface */}
-                {feedback.data.length === 0 ? (
-                    <section className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center">
-                        <div className="neo-raised mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/50">
-                            {hasFilter ? (
-                                <SearchX className="h-6 w-6" />
-                            ) : (
-                                <MessageSquare className="h-6 w-6" />
-                            )}
-                        </div>
-                        <h3 className="text-sm font-semibold text-foreground">
-                            {hasFilter
-                                ? 'Feedback Tidak Ditemukan'
-                                : 'Belum Ada Feedback'}
-                        </h3>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {hasFilter
-                                ? 'Tidak ada feedback yang sesuai dengan pencarian atau filter.'
-                                : 'Belum ada feedback yang diberikan pengunjung.'}
-                        </p>
-                        {hasFilter && (
-                            <button
-                                type="button"
-                                onClick={resetFilters}
-                                className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-medium text-primary"
-                            >
-                                Reset Filter
-                            </button>
-                        )}
-                    </section>
-                ) : (
-                    <section className="neo-sunken overflow-hidden rounded-xl border border-border bg-card">
-                        {/* Desktop Table */}
-                        <div className="hidden lg:block">
-                            <table className="w-full text-left text-sm">
-                                <thead>
-                                    <tr className="border-b border-border text-xs tracking-wide text-muted-foreground uppercase">
-                                        <th className="px-4 py-3 font-semibold">
-                                            Pengunjung
-                                        </th>
-                                        <th className="px-4 py-3 font-semibold">
-                                            Layanan
-                                        </th>
-                                        <th className="px-4 py-3 font-semibold">
-                                            Rating
-                                        </th>
-                                        <th className="px-4 py-3 font-semibold">
-                                            Komentar
-                                        </th>
-                                        <th
-                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
-                                            onClick={() =>
-                                                handleSort('submitted_at')
-                                            }
-                                        >
-                                            <span className="flex items-center gap-1">
-                                                Tanggal{' '}
-                                                {sortArrow('submitted_at')}
-                                            </span>
-                                        </th>
-                                        <th className="px-4 py-3 text-right font-semibold">
-                                            Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {feedback.data.map((f) => (
-                                        <tr
-                                            key={f.id}
-                                            className="hover:bg-primary/[0.02]"
-                                        >
-                                            <td className="px-4 py-3">
-                                                <VisitorIdentity feedback={f} />
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <p className="truncate text-sm font-medium text-foreground">
-                                                    {f.visit?.service?.name ??
-                                                        '-'}
-                                                </p>
-                                                {f.visit?.service?.code && (
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {f.visit.service.code}
-                                                    </p>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <Rating rating={f.rating} />
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <p className="line-clamp-2 max-w-[240px] text-sm text-muted-foreground">
-                                                    {f.comment || (
-                                                        <span className="text-muted-foreground/60 italic">
-                                                            Tanpa komentar
-                                                        </span>
-                                                    )}
-                                                </p>
-                                            </td>
-                                            <td className="px-4 py-3 text-xs text-muted-foreground">
-                                                {formatDate(f.submitted_at)}
-                                            </td>
-                                            <td className="px-4 py-3 text-right">
-                                                <RowActions
-                                                    feedback={f}
-                                                    canDelete={can.delete}
-                                                    onDelete={handleDelete}
-                                                />
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {/* Tablet / Mobile Cards */}
-                        <div className="divide-y divide-border lg:hidden">
-                            {feedback.data.map((f) => (
-                                <div
-                                    key={f.id}
-                                    className="flex items-start justify-between gap-3 p-4"
-                                >
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-3">
-                                            <div className="neo-sunken flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
-                                                {initials(
-                                                    f.visit?.visitor?.name,
-                                                )}
-                                            </div>
-                                            <div className="min-w-0">
-                                                <Link
-                                                    href={`/feedback/${f.id}`}
-                                                    className="block text-sm font-semibold break-words text-foreground"
-                                                >
-                                                    {f.visit?.visitor?.name ??
-                                                        '-'}
-                                                </Link>
-                                                <p className="text-xs break-words text-muted-foreground">
-                                                    {f.visit?.visitor
-                                                        ?.institution_name ||
-                                                        'Tanpa instansi'}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="mt-2 space-y-0.5">
-                                            <p className="truncate text-sm font-medium text-foreground">
-                                                {f.visit?.service?.name ?? '-'}
-                                            </p>
-                                            <Rating rating={f.rating} />
-                                            <p className="line-clamp-2 text-sm text-muted-foreground">
-                                                {f.comment || (
-                                                    <span className="text-muted-foreground/60 italic">
-                                                        Tanpa komentar
-                                                    </span>
-                                                )}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground/70">
-                                                {formatDate(f.submitted_at)}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="shrink-0">
-                                        <RowActions
-                                            feedback={f}
-                                            canDelete={can.delete}
-                                            onDelete={handleDelete}
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Pagination */}
-                        <div className="border-t border-border p-4">
-                            <Pagination
-                                links={feedback.links}
-                                from={feedback.from}
-                                to={feedback.to}
-                                total={feedback.total}
-                            />
-                        </div>
-                    </section>
-                )}
-            </div>
-
-            {/* Confirmation Dialog */}
-            <ConfirmationDialog
-                open={deleteModalOpen}
-                onOpenChange={setDeleteModalOpen}
-                title="Hapus Feedback"
-                description={`Hapus feedback dari "${selected?.visit?.visitor?.name}"?`}
-                confirmText="Hapus"
-                variant="destructive"
-                onConfirm={handleConfirmDelete}
-                loading={deleting}
-            />
-        </AdminDashboardLayout>
-    );
-}
+function FilterSelect({ value, onChange, placeholder, options }: { value: string; onChange: (value: string) => void; placeholder: string; options: Option[] }) { return <Select value={value} onValueChange={onChange}><SelectTrigger className={controlClass}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{placeholder}</SelectItem>{options.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>; }
+function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) { return <section className="min-w-0 rounded-xl bg-card p-4 shadow-sm sm:p-5"><div className="mb-4"><h2 className="font-semibold">{title}</h2><p className="text-xs text-muted-foreground">{description}</p></div>{children}</section>; }
+function PerformanceRow({ item }: { item: Performance }) { return <article><div className="mb-2 flex items-end justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-sm font-semibold">{item.name}</h3><span className="text-xs text-muted-foreground">{item.feedback_count} feedback</span></div><div className="flex shrink-0 items-center gap-2"><Stars rating={item.average_rating} /><strong className="text-sm">{item.average_rating}</strong></div></div><Progress value={item.average_rating * 20} /></article>; }
+function Insight({ icon: Icon, tone, title, text }: { icon: React.ComponentType<{ className?: string }>; tone: 'green' | 'red' | 'blue'; title: string; text: string }) { const colors = { green: 'bg-emerald-50 text-emerald-700', red: 'bg-red-50 text-red-700', blue: 'bg-blue-50 text-blue-700' }; return <div className="flex gap-3"><span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${colors[tone]}`}><Icon className="size-4" /></span><div><strong className="text-xs">{title}</strong><p className="text-xs text-muted-foreground">{text}</p></div></div>; }
+function DashboardSkeleton() { return <div className="grid gap-5 lg:grid-cols-2" aria-label="Memuat feedback"><div className="h-64 animate-pulse rounded-xl bg-muted" /><div className="h-64 animate-pulse rounded-xl bg-muted" /><div className="h-56 animate-pulse rounded-xl bg-muted" /><div className="h-56 animate-pulse rounded-xl bg-muted" /></div>; }

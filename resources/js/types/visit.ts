@@ -1,4 +1,4 @@
-import type { Appointment, Service, Staff, Visitor } from '@/types';
+import type { Appointment, Feedback, Service, Staff, Visitor } from '@/types';
 
 export type Visit = {
     id: string;
@@ -19,7 +19,14 @@ export type Visit = {
     institution_type: string | null;
     notes: string | null;
     arrived_at: string | null;
+    started_at: string | null;
     completed_at: string | null;
+    meeting_result: string | null;
+    follow_up: string | null;
+    follow_up_status: string | null;
+    result_recorded_at: string | null;
+    result_recorded_by: number | null;
+    result_recorder?: { id: number; name: string } | null;
     queue_date: string | null;
     queue_type: 'walk_in' | 'appointment' | null;
     queue_number: number | null;
@@ -33,6 +40,7 @@ export type Visit = {
         file_name: string;
         file_size: number;
     } | null;
+    feedback?: Feedback | null;
     /**
      * Backend-computed quick-action flags for the dashboard (verify/check-in,
      * start-service/complete). Absent on list/detail pages.

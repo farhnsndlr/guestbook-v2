@@ -19,6 +19,7 @@ class PublicGuestbookService
         protected AssignmentLetterService $letterService,
         protected StaffAttendanceService $staffAttendanceService,
         protected VisitQueueService $visitQueueService,
+        protected VisitorIdentityService $visitorIdentityService,
     ) {}
 
     /**
@@ -58,24 +59,26 @@ class PublicGuestbookService
         }
 
         return DB::transaction(function () use ($data, $letter, $currentTime) {
-            // Find existing visitor by identification_number or create new
-            $visitor = Visitor::where('identification_number', trim($data['nomor_identitas']))->first();
+            $email = $this->visitorIdentityService->normalizeEmail($data['email']);
+            $visitor = $this->visitorIdentityService->findByEmail($email);
+            $visitorMatchedByEmail = $visitor !== null;
+            $visitor ??= Visitor::where('identification_number', trim($data['nomor_identitas']))->first();
 
-            if ($visitor) {
+            if ($visitor && ! $visitorMatchedByEmail) {
                 $visitor->update([
                     'name' => trim($data['nama_lengkap']),
                     'gender' => $data['jenis_kelamin'],
                     'phone' => trim($data['telepon']),
-                    'email' => trim($data['email']),
+                    'email' => $visitor->email ?: $email,
                     'address' => trim($data['alamat']),
                     'identification_type' => $data['jenis_identitas'],
                 ]);
-            } else {
+            } elseif (! $visitor) {
                 $visitor = Visitor::create([
                     'name' => trim($data['nama_lengkap']),
                     'gender' => $data['jenis_kelamin'],
                     'phone' => trim($data['telepon']),
-                    'email' => trim($data['email']),
+                    'email' => $email,
                     'address' => trim($data['alamat']),
                     'identification_type' => $data['jenis_identitas'],
                     'identification_number' => trim($data['nomor_identitas']),

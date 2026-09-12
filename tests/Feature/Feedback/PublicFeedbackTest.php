@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\Service;
 use App\Models\Staff;
@@ -153,10 +154,25 @@ test('unauthenticated visitor can open public feedback page with valid token', f
         ->component('public/feedback')
         ->where('token', $visit->feedback_token)
         ->where('status', 'ready')
+        ->where('visit.activity_type', 'Kunjungan Langsung')
         ->has('visit.service_name')
         ->has('visit.staff_name')
         ->has('visit.completed_at_formatted')
     );
+});
+
+test('public appointment feedback uses same page with appointment activity label', function () {
+    $appointment = Appointment::factory()->create([
+        'status' => 'Completed',
+        'completed_at' => now(),
+        'feedback_token' => 'appointment-public-feedback-token',
+    ]);
+
+    $this->get(route('public.feedback.show', $appointment->feedback_token))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/feedback')
+            ->where('status', 'ready')
+            ->where('visit.activity_type', 'Janji Temu'));
 });
 
 test('invalid feedback token returns 404', function () {

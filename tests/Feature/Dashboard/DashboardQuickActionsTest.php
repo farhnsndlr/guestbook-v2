@@ -52,6 +52,38 @@ test('dashboard exposes approve capability on staff own pending appointment', fu
         );
 });
 
+test('dashboard appointment start capability requires active non-deleted staff assigned to service', function (string $staffState) {
+    $user = User::factory()->create()->assignRole(RoleName::STAFF->value);
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = quickStaff($service, $user);
+
+    if ($staffState === 'inactive') {
+        $staff->update(['is_active' => false]);
+    } elseif ($staffState === 'deleted') {
+        $staff->delete();
+    } elseif ($staffState === 'unrelated') {
+        $staff->services()->detach($service);
+    }
+
+    Appointment::factory()->approved()->create([
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now(),
+    ]);
+
+    $response = $this->actingAs($user)->get(route('dashboard'))->assertOk();
+
+    $response->assertInertia(function (Assert $page) use ($staffState) {
+        $page->component('dashboard/index');
+
+        if ($staffState === 'deleted') {
+            $page->has('latestAppointments', 0);
+        } else {
+            $page->where('latestAppointments.0.capabilities.can_start', $staffState === 'active');
+        }
+    });
+})->with(['active', 'inactive', 'deleted', 'unrelated']);
+
 test('dashboard does not expose reschedule capability for non-pending appointment', function () {
     $user = User::factory()->create();
     $user->assignRole(RoleName::STAFF->value);

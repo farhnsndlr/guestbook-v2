@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import { ServiceResultSection } from '@/components/service-result-section';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
@@ -55,10 +56,11 @@ import {
     appointmentStatusLabel,
 } from '@/lib/appointment-status';
 import { cn } from '@/lib/utils';
-import type { Appointment } from '@/types';
+import type { Appointment, AppointmentLog } from '@/types';
 
 type Props = {
     appointment: Appointment;
+    milestones: AppointmentLog[];
     transitions: {
         can_approve: boolean;
         can_dispose: boolean;
@@ -69,7 +71,7 @@ type Props = {
         can_start?: boolean;
         can_complete?: boolean;
     };
-    can: { update: boolean; delete: boolean };
+    can: { update: boolean; delete: boolean; recordResult: boolean };
     disposition_staff: Array<{ id: string; name: string }>;
     layout_variant: 'admin' | 'staff';
 };
@@ -130,8 +132,8 @@ function formatJadwal(iso: string) {
     const d = new Date(iso);
 
     if (isNaN(d.getTime())) {
-return { date: iso, time: '' };
-}
+        return { date: iso, time: '' };
+    }
 
     return {
         date: d.toLocaleDateString('id-ID', {
@@ -146,6 +148,17 @@ return { date: iso, time: '' };
                 minute: '2-digit',
             }) + ' WIB',
     };
+}
+
+function startTiming(startedAt: string, scheduledAt: string) {
+    const started = new Date(startedAt).getTime();
+    const scheduled = new Date(scheduledAt).getTime();
+    const minutes = Math.round(Math.abs(started - scheduled) / 60000);
+
+    if (started < scheduled) return `Dimulai ${minutes} menit lebih awal`;
+    if (started > scheduled) return `Dimulai ${minutes} menit setelah jadwal`;
+
+    return 'Tepat waktu';
 }
 
 function formatLogDate(iso: string) {
@@ -164,6 +177,7 @@ function formatLogDate(iso: string) {
 
 export default function AppointmentShow({
     appointment,
+    milestones,
     transitions,
     can,
     disposition_staff,
@@ -725,7 +739,7 @@ export default function AppointmentShow({
                                 />
                             )}
                             <InfoItem
-                                label="Jadwal Aktif"
+                                label="Jadwal"
                                 value={
                                     <span>
                                         {schedule.date}
@@ -753,10 +767,20 @@ export default function AppointmentShow({
                             />
                             {appointment.started_at && (
                                 <InfoItem
-                                    label="Waktu Mulai"
-                                    value={formatLogDate(
-                                        appointment.started_at,
-                                    )}
+                                    label="Mulai Aktual"
+                                    value={
+                                        <span>
+                                            {formatLogDate(
+                                                appointment.started_at,
+                                            )}
+                                            <span className="mt-1 block w-fit rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+                                                {startTiming(
+                                                    appointment.started_at,
+                                                    appointment.scheduled_at,
+                                                )}
+                                            </span>
+                                        </span>
+                                    }
                                 />
                             )}
                             {appointment.completed_at && (
@@ -775,6 +799,12 @@ export default function AppointmentShow({
                             </div>
                         </div>
                     </section>
+
+                    <ServiceResultSection
+                        record={appointment}
+                        canRecord={can.recordResult}
+                        url={`/appointments/${appointment.id}/service-result`}
+                    />
 
                     <section className="neo-raised rounded-xl border border-border bg-card p-5">
                         <SectionTitle icon={User}>
@@ -935,12 +965,10 @@ export default function AppointmentShow({
 
                 {/* Audit timeline */}
                 <section className="neo-raised rounded-xl border border-border bg-card p-5">
-                    <SectionTitle icon={History}>
-                        Riwayat Perubahan
-                    </SectionTitle>
-                    {appointment.logs && appointment.logs.length > 0 ? (
+                    <SectionTitle icon={History}>Riwayat Status</SectionTitle>
+                    {milestones.length > 0 ? (
                         <ol className="relative space-y-6 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-[#d1d9e6]">
-                            {appointment.logs.map((log) => {
+                            {milestones.map((log) => {
                                 const prevConfig = appointmentStatusConfig(
                                     log.previous_status,
                                 );
@@ -1152,8 +1180,8 @@ export default function AppointmentShow({
             <ConfirmationDialog
                 open={startModalOpen}
                 onOpenChange={setStartModalOpen}
-                title="Mulai Pertemuan Janji Temu?"
-                description={`Apakah Anda yakin ingin memulai pertemuan sekarang?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nStatus akan berubah menjadi Sedang Berlangsung.`}
+                title="Mulai Pertemuan?"
+                description={`Pertemuan dijadwalkan pada ${formatJadwal(appointment.scheduled_at).time}.\nApakah pertemuan akan dimulai sekarang?`}
                 confirmText={isStarting ? 'Memproses...' : 'Mulai Pertemuan'}
                 loading={isStarting}
                 onConfirm={handleStart}

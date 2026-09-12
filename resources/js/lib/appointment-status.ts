@@ -1,4 +1,7 @@
 type AppointmentStatus =
+    | 'Created'
+    | 'Verified'
+    | 'Meeting Started'
     | 'Pending'
     | 'Approved'
     | 'In Progress'
@@ -17,6 +20,27 @@ type StatusConfig = {
 };
 
 export const APPOINTMENT_STATUS: Record<AppointmentStatus, StatusConfig> = {
+    Created: {
+        label: 'Dibuat',
+        variant: 'secondary',
+        textColor: 'text-gray-700',
+        dotColor: 'bg-gray-400',
+        semantic: 'neutral',
+    },
+    Verified: {
+        label: 'Terverifikasi',
+        variant: 'outline',
+        textColor: 'text-blue-700',
+        dotColor: 'bg-blue-500',
+        semantic: 'info',
+    },
+    'Meeting Started': {
+        label: 'Mulai Pertemuan',
+        variant: 'outline',
+        textColor: 'text-blue-700',
+        dotColor: 'bg-blue-500',
+        semantic: 'info',
+    },
     Pending: {
         label: 'Menunggu Verifikasi',
         variant: 'outline',
@@ -101,8 +125,8 @@ export function filterStaffByService<
     T extends { id: string; name: string; services?: { id: string }[] },
 >(staff: T[], serviceId: string): T[] {
     if (!serviceId) {
-return [];
-}
+        return [];
+    }
 
     return staff.filter((s) => s.services?.some((sv) => sv.id === serviceId));
 }

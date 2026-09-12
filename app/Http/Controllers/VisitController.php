@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
+use App\Http\Requests\ServiceResultRequest;
 use App\Http\Requests\Visit\IndexVisitRequest;
 use App\Http\Requests\Visit\StoreVisitRequest;
 use App\Http\Requests\Visit\UpdateVisitRequest;
@@ -12,6 +13,7 @@ use App\Models\Staff;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
+use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
 use App\Services\QrCodeService;
 use App\Services\StaffAttendanceService;
@@ -35,6 +37,7 @@ class VisitController extends Controller
         protected NotificationService $notificationService,
         protected QrCodeService $qrCodeService,
         protected StaffAttendanceService $staffAttendanceService,
+        protected MeetingMilestoneService $meetingMilestoneService,
     ) {}
 
     public function index(IndexVisitRequest $request): Response
@@ -174,7 +177,7 @@ class VisitController extends Controller
     {
         $this->authorize('view', $visit);
 
-        $visit->load(['visitor', 'appointment', 'staff', 'service', 'logs.actor', 'assignmentLetter']);
+        $visit->load(['visitor', 'appointment', 'staff', 'service', 'resultRecorder:id,name', 'logs.actor', 'assignmentLetter', 'feedback']);
         $feedbackSubmitted = $visit->feedback()->exists();
         $user = $request->user();
         $isVisitorPortal = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
@@ -193,6 +196,7 @@ class VisitController extends Controller
 
         return Inertia::render('visits/show', [
             'visit' => $visit,
+            'milestones' => $this->meetingMilestoneService->forVisit($visit),
             'feedbackQr' => $feedbackQr,
             'feedbackSubmitted' => $feedbackSubmitted,
             'transitions' => [
@@ -211,6 +215,7 @@ class VisitController extends Controller
                 'reception' => $request->user()?->can('reception', $visit) ?? false,
                 'service' => $request->user()?->can('service', $visit) ?? false,
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
+                'recordResult' => $request->user()?->can('recordResult', $visit) ?? false,
             ],
             'layout_variant' => $isVisitorPortal ? 'visitor' : ($isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
         ]);
@@ -367,6 +372,17 @@ class VisitController extends Controller
         }
 
         return redirect()->back()->with('success', 'Pelayanan dimulai.');
+    }
+
+    public function recordResult(ServiceResultRequest $request, Visit $visit): RedirectResponse
+    {
+        $visit->update([
+            ...$request->validated(),
+            'result_recorded_at' => now(),
+            'result_recorded_by' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Hasil pelayanan berhasil dicatat.');
     }
 
     public function complete(Request $request, Visit $visit): RedirectResponse

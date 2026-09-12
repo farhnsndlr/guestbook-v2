@@ -79,7 +79,7 @@ class ServiceMonitoringService
 
     /**
      * @param  array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string}  $filters
-     * @return Collection<int, array{date: string, type: string, service: string, status: string}>
+     * @return Collection<int, array<string, mixed>>
      */
     public function activityDetailsForExport(array $filters): Collection
     {
@@ -89,24 +89,40 @@ class ServiceMonitoringService
             ->whereNull('appointment_id')
             ->whereIn('service_id', $serviceIds)
             ->whereBetween('arrived_at', [$start, $end])
-            ->with('service:id,name')
-            ->get(['service_id', 'arrived_at', 'visit_status'])
+            ->with(['service:id,name', 'visitor:id,name', 'staff:id,name', 'resultRecorder:id,name'])
+            ->get(['service_id', 'visitor_id', 'staff_id', 'arrived_at', 'visit_status', 'notes', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'result_recorded_by'])
             ->map(fn (Visit $visit): array => [
                 'date' => $visit->arrived_at->timezone(self::TIMEZONE)->toDateString(),
                 'type' => 'Kunjungan Langsung',
                 'service' => $visit->service?->name ?? '-',
                 'status' => (string) $visit->visit_status,
+                'visitor' => $visit->visitor?->name ?? '-',
+                'staff' => $visit->staff?->name ?? '-',
+                'purpose' => $visit->notes,
+                'meeting_result' => $visit->meeting_result,
+                'follow_up' => $visit->follow_up,
+                'follow_up_status' => $visit->follow_up_status,
+                'result_recorded_at' => $visit->result_recorded_at,
+                'result_recorder' => $visit->resultRecorder?->name,
             ]);
         $appointments = Appointment::query()
             ->whereIn('service_id', $serviceIds)
             ->whereBetween('scheduled_at', [$start, $end])
-            ->with('service:id,name')
-            ->get(['service_id', 'scheduled_at', 'status'])
+            ->with(['service:id,name', 'visitor:id,name', 'staff:id,name', 'resultRecorder:id,name'])
+            ->get(['service_id', 'visitor_id', 'staff_id', 'scheduled_at', 'status', 'purpose', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'result_recorded_by'])
             ->map(fn (Appointment $appointment): array => [
                 'date' => $appointment->scheduled_at->timezone(self::TIMEZONE)->toDateString(),
                 'type' => 'Janji Temu',
                 'service' => $appointment->service?->name ?? '-',
                 'status' => (string) $appointment->status,
+                'visitor' => $appointment->visitor?->name ?? '-',
+                'staff' => $appointment->staff?->name ?? '-',
+                'purpose' => $appointment->purpose,
+                'meeting_result' => $appointment->meeting_result,
+                'follow_up' => $appointment->follow_up,
+                'follow_up_status' => $appointment->follow_up_status,
+                'result_recorded_at' => $appointment->result_recorded_at,
+                'result_recorder' => $appointment->resultRecorder?->name,
             ]);
 
         return $visits->concat($appointments)->sortBy('date')->values();

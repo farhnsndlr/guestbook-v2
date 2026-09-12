@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Models\Appointment;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
@@ -36,9 +37,9 @@ test('administrator and front office see global active date queue ordered and li
     $this->actingAs($user)->get(route('dashboard', ['date' => '2026-09-05']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('queue.total', 7)
-            ->has('queue.items', 5)
-            ->where('queue.items.0.queue_code', 'A-01')
-            ->where('queue.items.4.queue_code', 'A-05'));
+            ->has('queue.items', 7)
+            ->where('queue.items.0.identifier', 'A-01')
+            ->where('queue.items.6.identifier', 'A-07'));
 })->with([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
 
 test('queue uses lifecycle status and operational ordering without renumbering', function () {
@@ -46,23 +47,23 @@ test('queue uses lifecycle status and operational ordering without renumbering',
     $staff = Staff::factory()->create();
     $completed = queueVisit($staff->id, 1, status: 'Completed');
     $walkInWaiting = queueVisit($staff->id, 2);
-    $appointmentWaiting = queueVisit($staff->id, 7, queueType: 'appointment');
+    $laterWaiting = queueVisit($staff->id, 7, queueType: 'appointment');
     $inService = queueVisit($staff->id, 4, status: 'In Service');
 
     $this->actingAs($user)->get(route('dashboard', ['visit_date' => '2026-09-05']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('queue.items.0.id', $inService->id)
             ->where('queue.items.0.status', 'In Service')
-            ->where('queue.items.0.queue_number', 4)
-            ->where('queue.items.1.id', $appointmentWaiting->id)
+            ->where('queue.items.0.identifier', 'A-04')
+            ->where('queue.items.1.id', $walkInWaiting->id)
             ->where('queue.items.1.status', 'Waiting')
-            ->where('queue.items.1.queue_number', 7)
-            ->where('queue.items.2.id', $walkInWaiting->id)
+            ->where('queue.items.1.identifier', 'A-02')
+            ->where('queue.items.2.id', $laterWaiting->id)
             ->where('queue.items.2.status', 'Waiting')
-            ->where('queue.items.2.queue_number', 2)
+            ->where('queue.items.2.identifier', 'A-07')
             ->where('queue.items.3.id', $completed->id)
             ->where('queue.items.3.status', 'Completed')
-            ->where('queue.items.3.queue_number', 1));
+            ->where('queue.items.3.identifier', 'A-01'));
 });
 
 test('queue follows the single selected dashboard date across all lifecycle statuses', function () {
@@ -79,6 +80,26 @@ test('queue follows the single selected dashboard date across all lifecycle stat
             ->where('queue.items.1.id', $completed->id));
 });
 
+test('queue combines visits and appointments with canonical detail identifiers', function () {
+    $user = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE->value);
+    $staff = Staff::factory()->create();
+    $visit = queueVisit($staff->id, 1);
+    $appointment = Appointment::factory()->create([
+        'staff_id' => $staff->id,
+        'scheduled_at' => '2026-09-05 05:00:00',
+        'status' => 'Approved',
+    ]);
+
+    $this->actingAs($user)->get(route('dashboard', ['date' => '2026-09-05']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('queue.total', 2)
+            ->where('queue.items.0.id', $visit->id)
+            ->where('queue.items.0.type', 'visit')
+            ->where('queue.items.1.id', $appointment->id)
+            ->where('queue.items.1.type', 'appointment')
+            ->where('queue.items.1.identifier', 'JT-'.strtoupper(substr($appointment->id, 0, 8))));
+});
+
 test('queue payload contains only display fields and visit identifier', function () {
     $user = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE->value);
     $visit = queueVisit(Staff::factory()->create()->id, 1);
@@ -86,7 +107,7 @@ test('queue payload contains only display fields and visit identifier', function
     $this->actingAs($user)->get(route('dashboard', ['date' => '2026-09-05']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('queue.items.0.id', $visit->id)
-            ->has('queue.items.0', 9)
+            ->has('queue.items.0', 8)
             ->missing('queue.items.0.email')
             ->missing('queue.items.0.phone')
             ->missing('queue.items.0.address'));
@@ -182,8 +203,8 @@ test('employee queue is isolated without renumbering and excludes unassigned vis
         ->assertInertia(fn (Assert $page) => $page
             ->where('queue.total', 2)
             ->has('queue.items', 2)
-            ->where('queue.items.0.queue_code', 'A-01')
-            ->where('queue.items.1.queue_code', 'A-04'));
+            ->where('queue.items.0.identifier', 'A-01')
+            ->where('queue.items.1.identifier', 'A-04'));
 });
 
 test('employee without staff profile receives empty queue and ownership parameters are rejected', function () {

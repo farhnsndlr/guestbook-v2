@@ -33,7 +33,13 @@ use Illuminate\Support\Str;
  * @property string|null $notes
  * @property string|null $feedback_token
  * @property Carbon|null $arrived_at
+ * @property Carbon|null $started_at
  * @property Carbon|null $completed_at
+ * @property string|null $meeting_result
+ * @property string|null $follow_up
+ * @property string|null $follow_up_status
+ * @property Carbon|null $result_recorded_at
+ * @property int|null $result_recorded_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -67,7 +73,13 @@ class Visit extends Model
         'notes',
         'feedback_token',
         'arrived_at',
+        'started_at',
         'completed_at',
+        'meeting_result',
+        'follow_up',
+        'follow_up_status',
+        'result_recorded_at',
+        'result_recorded_by',
     ];
 
     protected static function booted(): void
@@ -95,7 +107,9 @@ class Visit extends Model
             'queue_date' => 'date:Y-m-d',
             'queue_number' => 'integer',
             'arrived_at' => 'datetime',
+            'started_at' => 'datetime',
             'completed_at' => 'datetime',
+            'result_recorded_at' => 'datetime',
         ];
     }
 
@@ -117,6 +131,11 @@ class Visit extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class, 'service_id', 'id');
+    }
+
+    public function resultRecorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'result_recorded_by');
     }
 
     public function assignmentLetter(): MorphOne
@@ -152,6 +171,8 @@ class Visit extends Model
 
         return $query->where(function (Builder $q) use ($search) {
             $q->where('notes', 'like', "%{$search}%")
+                ->orWhere('meeting_result', 'like', "%{$search}%")
+                ->orWhere('follow_up', 'like', "%{$search}%")
                 ->orWhere('institution_name', 'like', "%{$search}%")
                 ->orWhereHas('visitor', fn (Builder $visitorQuery) => $visitorQuery->where('name', 'like', "%{$search}%"))
                 ->orWhereHas('service', fn (Builder $serviceQuery) => $serviceQuery->where('name', 'like', "%{$search}%"))

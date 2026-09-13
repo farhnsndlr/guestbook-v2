@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $gender
  * @property string $phone
  * @property string|null $email
+ * @property-read string|null $contact_email
  * @property string|null $address
  * @property string|null $identification_type
  * @property string|null $identification_number
@@ -46,6 +47,8 @@ class Visitor extends Model
      *
      * @var list<string>
      */
+    protected $appends = ['contact_email'];
+
     protected $fillable = [
         'user_id',
         'name',
@@ -105,27 +108,62 @@ class Visitor extends Model
     }
 
     /**
-     * Get visitor name, falling back to linked user name if loaded.
+     * Get visitor name, falling back to linked user name if visitor name is empty.
      */
     public function getNameAttribute(?string $value): ?string
     {
-        if ($this->relationLoaded('user') && $this->user?->name) {
-            return $this->user->name;
+        if (filled($value)) {
+            return $value;
         }
 
-        return $value;
+        if (! $this->relationLoaded('user')) {
+            return $value;
+        }
+
+        $user = $this->getRelation('user');
+
+        if (! $user || ! array_key_exists('name', $user->getAttributes())) {
+            return $value;
+        }
+
+        return $user->getAttribute('name');
+    }
+
+    public function setEmailAttribute(?string $value): void
+    {
+        $normalized = strtolower(trim((string) $value));
+        $this->attributes['email'] = $normalized === '' ? null : $normalized;
     }
 
     /**
-     * Get visitor email, falling back to linked user email if loaded.
+     * Resolve contact email without silently querying linked user.
+     * Callers needing legacy fallback must eager-load user.
      */
-    public function getEmailAttribute(?string $value): ?string
+    public function getContactEmailAttribute(): ?string
     {
-        if ($this->relationLoaded('user') && $this->user?->email) {
-            return $this->user->email;
+        $email = $this->attributes['email'] ?? null;
+
+        if (filled($email)) {
+            return strtolower(trim((string) $email));
         }
 
-        return $value;
+        if (! $this->relationLoaded('user')) {
+            return null;
+        }
+
+        $user = $this->getRelation('user');
+
+        if (! $user || ! array_key_exists('email', $user->getAttributes())) {
+            return null;
+        }
+
+        $fallbackEmail = $user->getAttribute('email');
+
+        if (! filled($fallbackEmail)) {
+            return null;
+        }
+
+        return strtolower(trim((string) $fallbackEmail));
     }
 
     /**

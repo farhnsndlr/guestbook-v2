@@ -43,7 +43,8 @@ class VisitorManagementService
     public function exportRows(array $filters = []): Collection
     {
         return $this->query($filters)
-            ->select(['id', 'name', 'email', 'phone', 'institution_name', 'gender', 'identification_type', 'identification_number', 'is_active'])
+            ->select(['id', 'user_id', 'name', 'email', 'phone', 'institution_name', 'gender', 'identification_type', 'identification_number', 'is_active'])
+            ->with('user:id,name,email')
             ->orderBy('name')
             ->get();
     }
@@ -168,8 +169,8 @@ class VisitorManagementService
                 'gender' => array_key_exists('gender', $data) ? $data['gender'] : $visitor->gender,
                 'phone' => isset($data['phone']) ? trim($data['phone']) : $visitor->phone,
                 'email' => array_key_exists('email', $data)
-                    ? ($data['email'] !== null ? trim($data['email']) : null)
-                    : $visitor->email,
+                    ? $this->visitorIdentityService->normalizeEmail($data['email'])
+                    : $visitor->getRawOriginal('email'),
                 'address' => array_key_exists('address', $data)
                     ? ($data['address'] !== null ? trim($data['address']) : null)
                     : $visitor->address,

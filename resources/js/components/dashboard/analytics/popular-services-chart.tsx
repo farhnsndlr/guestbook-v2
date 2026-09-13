@@ -31,7 +31,7 @@ export default function PopularServicesChart({
         <section
             aria-labelledby="popular-services-title"
             className={cn(
-                'neo-raised flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4',
+                'neo-subtle flex min-w-0 flex-col rounded-xl border border-border bg-card p-4',
                 className,
             )}
         >
@@ -48,7 +48,9 @@ export default function PopularServicesChart({
                         >
                             <Award className="h-4 w-4" />
                         </span>
-                        <span className="truncate">Layanan Terpopuler</span>
+                        <span className="leading-snug break-words">
+                            Layanan Terpopuler
+                        </span>
                     </h2>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                         5 layanan teratas berdasarkan total aktivitas
@@ -91,7 +93,7 @@ export default function PopularServicesChart({
                                                 {index + 1}
                                             </span>
                                             <span
-                                                className="truncate font-semibold text-foreground hover:text-primary"
+                                                className="line-clamp-2 font-semibold break-words text-foreground hover:text-primary"
                                                 title={item.service_name}
                                             >
                                                 {item.service_name}

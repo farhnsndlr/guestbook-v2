@@ -30,7 +30,7 @@ export default function StaffRatingCard({
         <section
             aria-labelledby="staff-rating-title"
             className={cn(
-                'neo-raised flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4',
+                'neo-subtle flex min-w-0 flex-col rounded-xl border border-border bg-card p-4',
                 className,
             )}
         >
@@ -47,7 +47,9 @@ export default function StaffRatingCard({
                         >
                             <UserCheck className="h-4 w-4" />
                         </span>
-                        <span className="truncate">Performa & Rating Saya</span>
+                        <span className="leading-snug break-words">
+                            Performa & Rating Saya
+                        </span>
                     </h2>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                         Ringkasan aktivitas layanan dan kepuasan pengunjung yang

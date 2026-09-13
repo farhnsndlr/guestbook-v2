@@ -24,6 +24,7 @@ class ServiceMonitoringController extends Controller
 
         return Inertia::render('service-monitoring/index', [
             'summary' => $this->monitoring->summary($filters),
+            'services' => $this->monitoring->performance($filters, 5),
             ...$this->monitoring->visualizations($filters),
             'trend' => $this->monitoring->trend($filters),
             'filters' => $filters,
@@ -60,7 +61,24 @@ class ServiceMonitoringController extends Controller
         return Inertia::render('service-monitoring/show', [
             'service' => $this->monitoring->detail($service, $filters),
             'filters' => $filters,
+            'return_to' => $this->resolveReturnTo($request, $filters),
             'layout_variant' => $request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin',
         ]);
+    }
+
+    /** @param array{start_date: string, end_date: string} $filters */
+    private function resolveReturnTo(ServiceMonitoringRequest $request, array $filters): string
+    {
+        $returnTo = $request->validated('return_to');
+        $parsed = is_string($returnTo) ? parse_url($returnTo) : false;
+
+        if (is_array($parsed) && empty($parsed['scheme']) && empty($parsed['host']) && ($parsed['path'] ?? '') === '/monitoring-layanan') {
+            return $returnTo;
+        }
+
+        return route('service-monitoring.index', [
+            'start_date' => $filters['start_date'],
+            'end_date' => $filters['end_date'],
+        ], false);
     }
 }

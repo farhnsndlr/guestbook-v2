@@ -35,9 +35,9 @@ class VisitorController extends Controller
         $filters = $request->validated();
         $visitors = $this->visitorService->list($filters, 10);
 
-        // Identity fields are not part of the directory list contract; keep them
-        // out of the payload for everyone. Search/sort still works on them.
-        $visitors = $this->visitorService->withoutIdentityFields($visitors);
+        if (! ($request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false)) {
+            $visitors = $this->visitorService->withoutIdentityFields($visitors);
+        }
 
         return Inertia::render('visitors/index', [
             'visitors' => $visitors,
@@ -120,8 +120,8 @@ class VisitorController extends Controller
         }
 
         $appointmentsQuery = Appointment::where('visitor_id', $visitor->id)
-            ->latest('scheduled_at')
-            ->limit(5)
+            ->orderByDesc('scheduled_at')
+            ->orderByDesc('id')
             ->with([
                 'staff:id,name',
                 'service:id,code,name',
@@ -132,11 +132,14 @@ class VisitorController extends Controller
             $appointmentsQuery->where('staff_id', $staffId);
         }
 
-        $appointments = $appointmentsQuery->get();
+        $appointmentCount = (clone $appointmentsQuery)->count();
+        $appointments = $appointmentsQuery
+            ->paginate(5, ['*'], 'appointments_page')
+            ->withQueryString();
 
         $visitsQuery = Visit::where('visitor_id', $visitor->id)
-            ->latest('created_at')
-            ->limit(5)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->with([
                 'staff:id,name',
                 'service:id,name',
@@ -148,28 +151,41 @@ class VisitorController extends Controller
             $visitsQuery->where('staff_id', $staffId);
         }
 
-        $visits = $visitsQuery->get();
+        $visitCount = (clone $visitsQuery)->count();
+        $visits = $visitsQuery
+            ->paginate(5, ['*'], 'visits_page')
+            ->withQueryString();
 
-        $feedback = Feedback::whereHas('visit', function ($q) use ($staffId, $visitor) {
+        $feedbackQuery = Feedback::whereHas('visit', function ($q) use ($staffId, $visitor) {
             $q->where('visitor_id', $visitor->id);
 
             if ($staffId !== null) {
                 $q->where('staff_id', $staffId);
             }
         })
-            ->latest('submitted_at')
-            ->limit(5)
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
             ->with([
                 'visit.service:id,name',
                 'visit.staff:id,name',
-            ])
-            ->get();
+            ]);
+
+        $feedbackCount = (clone $feedbackQuery)->count();
+        $feedback = $feedbackQuery
+            ->paginate(5, ['*'], 'feedback_page')
+            ->withQueryString();
 
         return Inertia::render('visitors/show', [
             'visitor' => $visitor,
             'appointments' => $appointments,
             'visits' => $visits,
             'feedback' => $feedback,
+            'summary' => [
+                'visits' => $visitCount,
+                'appointments' => $appointmentCount,
+                'feedback' => $feedbackCount,
+            ],
+            'active_tab' => $request->string('active_tab')->value() ?: 'visits',
             'can' => [
                 'update' => $request->user()?->can('update', $visitor) ?? false,
                 'delete' => $request->user()?->can('delete', $visitor) ?? false,
@@ -179,6 +195,7 @@ class VisitorController extends Controller
                 'viewIdentity' => $request->user()?->hasPermissionTo(PermissionName::VISITORS_EDIT->value) ?? false,
             ],
             'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
+            'index_url' => $this->internalReturnTo($request) ?? route('visitors.index', absolute: false),
         ]);
     }
 
@@ -231,6 +248,17 @@ class VisitorController extends Controller
      * Return the linked Staff profile ID only for a Staff-only portal user.
      * Global administrative roles remain unscoped.
      */
+    private function internalReturnTo(Request $request): ?string
+    {
+        $path = $request->string('return_to')->value();
+
+        if (! str_starts_with($path, '/') || str_starts_with($path, '//') || parse_url($path, PHP_URL_HOST) !== null) {
+            return null;
+        }
+
+        return $path;
+    }
+
     private function restrictedStaffId(Request $request): ?string
     {
         $user = $request->user();

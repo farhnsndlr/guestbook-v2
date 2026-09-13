@@ -28,7 +28,7 @@ class StaffAttendanceController extends Controller
 
         return Inertia::render('staff-attendances/index', [
             'services' => $this->staffAttendanceService->serviceOverview($filters),
-            'staff' => $this->staffAttendanceService->getAttendanceForDate($filters['date']),
+            'summary' => $this->staffAttendanceService->overviewSummary($filters),
             'serviceOptions' => $this->staffAttendanceService->serviceOptions(),
             'filters' => $filters,
             'layout_variant' => $request->user()->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin',
@@ -38,13 +38,20 @@ class StaffAttendanceController extends Controller
     public function show(IndexStaffAttendanceRequest $request, Service $service): Response
     {
         $filters = $this->filters($request);
-        $filters['service_id'] = $service->id;
-        $services = $this->staffAttendanceService->serviceOverview($filters);
+        $scopedFilters = $filters;
+        $scopedFilters['service_id'] = $service->id;
+        $services = $this->staffAttendanceService->serviceOverview($scopedFilters);
         abort_unless($services->count() === 1, 404);
 
         return Inertia::render('staff-attendances/show', [
-            'service' => $services->items()[0],
+            'service' => [
+                'id' => $service->id,
+                'name' => $service->name,
+            ],
+            'summary' => $this->staffAttendanceService->serviceSummary($service, $filters['date']),
+            'staff' => $this->staffAttendanceService->serviceStaff($service, $scopedFilters),
             'filters' => $filters,
+            'return_to' => $this->resolveReturnTo($request, $filters),
             'layout_variant' => $request->user()->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin',
         ]);
     }
@@ -95,7 +102,40 @@ class StaffAttendanceController extends Controller
         return back()->with('success', 'Status kehadiran pegawai berhasil diperbarui.');
     }
 
-    /** @return array{mode: string, date: string, start_date: ?string, end_date: ?string, search: ?string, service_id: ?string, status: ?string} */
+    /** @param array{mode: string, date: string, start_date: ?string, end_date: ?string, search: ?string, service_id: ?string, status: ?string, completion: ?string} $filters */
+    private function resolveReturnTo(IndexStaffAttendanceRequest $request, array $filters): string
+    {
+        $returnTo = $request->validated('return_to');
+
+        if (is_string($returnTo) && $returnTo !== '') {
+            $parsed = parse_url($returnTo);
+            $path = $parsed['path'] ?? '';
+
+            if (empty($parsed['host']) && empty($parsed['scheme']) && ($path === '/staff-attendances' || str_starts_with($path, '/staff-attendances?'))) {
+                return $returnTo;
+            }
+
+            if (! empty($parsed['host']) && $parsed['host'] === $request->getHost() && ($path === '/staff-attendances' || str_starts_with($path, '/staff-attendances?'))) {
+                $query = isset($parsed['query']) ? "?{$parsed['query']}" : '';
+
+                return "/staff-attendances{$query}";
+            }
+        }
+
+        $fallbackQuery = array_filter([
+            'mode' => $filters['mode'] === 'range' ? 'range' : null,
+            'date' => $filters['date'],
+            'start_date' => $filters['start_date'],
+            'end_date' => $filters['end_date'],
+            'search' => $filters['search'],
+            'service_id' => $filters['service_id'],
+            'status' => $filters['status'],
+            'completion' => $filters['completion'],
+        ], fn ($value) => $value !== null && $value !== '');
+
+        return route('staff-attendances.index', $fallbackQuery, false);
+    }
+
     private function filters(IndexStaffAttendanceRequest $request): array
     {
         $validated = $request->validated();
@@ -109,6 +149,7 @@ class StaffAttendanceController extends Controller
             'search' => $validated['search'] ?? null,
             'service_id' => $validated['service_id'] ?? null,
             'status' => $validated['status'] ?? null,
+            'completion' => $validated['completion'] ?? null,
         ];
     }
 }

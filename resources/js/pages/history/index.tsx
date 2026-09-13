@@ -3,11 +3,16 @@ import {
     CalendarRange,
     Download,
     Eye,
-    Filter,
     History as HistoryIcon,
     Search,
 } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+    ActiveFilterSummary,
+    MobileFilterActions,
+    MobileFilterSheet,
+} from '@/components/mobile-filter-sheet';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,7 +73,7 @@ type FilterForm = {
 };
 
 const fieldClass =
-    'h-11 w-full rounded-xl border-border bg-card text-sm focus-visible:ring-primary/20';
+    'h-10 w-full rounded-lg border-border bg-card text-sm focus-visible:ring-primary/20';
 
 const dateTime = (value: string) => {
     const date = new Date(value);
@@ -92,6 +97,103 @@ const dateTime = (value: string) => {
     };
 };
 
+function HistoryAdvancedFilters({
+    form,
+    services,
+    staff,
+    staffContext,
+    update,
+}: {
+    form: FilterForm;
+    services: Option[];
+    staff: Option[];
+    staffContext: Option | null;
+    update: (key: keyof FilterForm, value: string) => void;
+}) {
+    return (
+        <div className="space-y-3">
+            <FilterSelect
+                value={form.type}
+                onChange={(value) => update('type', value)}
+                label="Jenis aktivitas"
+                items={[
+                    ['all', 'Semua Aktivitas'],
+                    ['visit', 'Kunjungan Langsung'],
+                    ['appointment', 'Janji Temu'],
+                ]}
+            />
+            <FilterSelect
+                value={form.service_id}
+                onChange={(value) => update('service_id', value)}
+                label="Layanan"
+                items={[
+                    ['all', 'Semua Layanan'],
+                    ...services.map(
+                        (service) =>
+                            [service.id, service.name] as [string, string],
+                    ),
+                ]}
+            />
+            {!staffContext && (
+                <FilterSelect
+                    value={form.staff_id}
+                    onChange={(value) => update('staff_id', value)}
+                    label="Pegawai"
+                    items={[
+                        ['all', 'Semua Pegawai'],
+                        ...staff.map(
+                            (employee) =>
+                                [employee.id, employee.name] as [
+                                    string,
+                                    string,
+                                ],
+                        ),
+                    ]}
+                />
+            )}
+            <FilterSelect
+                value={form.period}
+                onChange={(value) => update('period', value)}
+                label="Periode"
+                items={[
+                    ['all', 'Semua Tanggal'],
+                    ['today', 'Hari Ini'],
+                    ['7_days', '7 Hari Terakhir'],
+                    ['this_month', 'Bulan Ini'],
+                    ['this_year', 'Tahun Ini'],
+                    ['custom', 'Pilih Rentang Tanggal'],
+                ]}
+            />
+            {form.period === 'custom' && (
+                <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1.5 text-xs font-medium">
+                        Tanggal Mulai
+                        <Input
+                            type="date"
+                            value={form.start_date}
+                            onChange={(event) =>
+                                update('start_date', event.target.value)
+                            }
+                            className={fieldClass}
+                        />
+                    </label>
+                    <label className="space-y-1.5 text-xs font-medium">
+                        Tanggal Akhir
+                        <Input
+                            type="date"
+                            value={form.end_date}
+                            onChange={(event) =>
+                                update('end_date', event.target.value)
+                            }
+                            className={fieldClass}
+                        />
+                    </label>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function HistoryIndex({
     history,
     summary,
@@ -114,6 +216,7 @@ export default function HistoryIndex({
     });
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
+    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
     const query = (values = form) =>
         Object.fromEntries(
@@ -132,9 +235,39 @@ export default function HistoryIndex({
         });
     };
 
+    const apply = () => {
+        if (
+            form.period === 'custom' &&
+            (!form.start_date ||
+                !form.end_date ||
+                form.start_date > form.end_date)
+        ) {
+            return;
+        }
+
+        setMobileFilterOpen(false);
+        visit(form);
+    };
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        visit(form);
+        apply();
+    };
+
+    const reset = () => {
+        const next = {
+            search: '',
+            type: 'all',
+            service_id: 'all',
+            staff_id: 'all',
+            period: 'all',
+            start_date: '',
+            end_date: '',
+            sort_direction: form.sort_direction,
+            per_page: form.per_page,
+        };
+        setForm(next);
+        setMobileFilterOpen(false);
+        visit(next);
     };
 
     const update = (key: keyof FilterForm, value: string) =>
@@ -147,12 +280,18 @@ export default function HistoryIndex({
     };
 
     const exportUrl = `/riwayat/export?${new URLSearchParams(query()).toString()}`;
+    const activeFilterCount = [
+        filters.type,
+        filters.service_id,
+        filters.staff_id,
+        filters.period,
+    ].filter((value) => value && value !== 'all').length;
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
             <Head title="Riwayat Pertemuan" />
-            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
-                <section className="px-1 py-2 sm:px-2">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
+                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -164,34 +303,81 @@ export default function HistoryIndex({
                             </p>
                             {staffContext && (
                                 <p className="mt-2 text-xs font-medium text-primary">
-                                    Menampilkan riwayat untuk: {staffContext.name}
+                                    Menampilkan riwayat untuk:{' '}
+                                    {staffContext.name}
                                 </p>
                             )}
                         </div>
-                        <a
-                            href={exportUrl}
-                            onClick={() => setExporting(true)}
-                            aria-disabled={exporting}
-                            className={cn(
-                                'neo-raised active:neo-recessed inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90',
-                                exporting && 'pointer-events-none opacity-60',
-                            )}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="lg"
+                            disabled={exporting}
+                            onClick={() => {
+                                setExporting(true);
+                                window.location.href = exportUrl;
+                            }}
+                            className="h-10 w-full shrink-0 gap-2 sm:w-auto"
                         >
                             <Download className="size-4" />
                             {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
-                        </a>
+                        </Button>
                     </div>
                 </section>
 
-                <section className="neo-sunken rounded-2xl bg-card p-4 sm:p-5">
-                    <div className="mb-4 flex items-center gap-2">
-                        <Filter className="size-4 text-primary" />
-                        <h2 className="text-sm font-semibold text-foreground">
-                            Filter Riwayat Pertemuan
-                        </h2>
-                    </div>
+                <section className="neo-sunken rounded-xl border border-border bg-card p-3">
                     <form onSubmit={submit} className="space-y-3">
-                        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-12">
+                        <div className="flex gap-2 md:hidden">
+                            <div className="relative min-w-0 flex-1">
+                                <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    aria-label="Cari pengunjung"
+                                    placeholder="Cari nama pengunjung..."
+                                    value={form.search}
+                                    onChange={(event) =>
+                                        update('search', event.target.value)
+                                    }
+                                    className={`${fieldClass} pl-10`}
+                                />
+                            </div>
+                            <MobileFilterSheet
+                                title="Filter Riwayat Pertemuan"
+                                activeCount={activeFilterCount}
+                                open={mobileFilterOpen}
+                                onOpenChange={setMobileFilterOpen}
+                            >
+                                <HistoryAdvancedFilters
+                                    form={form}
+                                    services={services}
+                                    staff={staff}
+                                    staffContext={staffContext}
+                                    update={update}
+                                />
+                                {form.period === 'custom' &&
+                                    (!form.start_date ||
+                                        !form.end_date ||
+                                        form.start_date > form.end_date) && (
+                                        <p className="text-sm text-destructive">
+                                            Tanggal mulai tidak boleh setelah
+                                            tanggal akhir dan kedua tanggal
+                                            wajib diisi.
+                                        </p>
+                                    )}
+                                <MobileFilterActions
+                                    onReset={reset}
+                                    onApply={apply}
+                                    disabled={
+                                        form.period === 'custom' &&
+                                        (!form.start_date ||
+                                            !form.end_date ||
+                                            form.start_date > form.end_date)
+                                    }
+                                />
+                            </MobileFilterSheet>
+                        </div>
+                        <ActiveFilterSummary count={activeFilterCount} />
+                        <div className="hidden gap-3 md:grid md:grid-cols-2 xl:grid-cols-12">
                             <div className="relative xl:col-span-4">
                                 <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
@@ -306,7 +492,7 @@ export default function HistoryIndex({
                             )}
                             <Button
                                 type="submit"
-                                className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 xl:col-span-2"
+                                className="h-10 rounded-lg px-5 text-sm font-semibold xl:col-span-2"
                             >
                                 Terapkan Filter
                             </Button>
@@ -314,7 +500,7 @@ export default function HistoryIndex({
                     </form>
                 </section>
 
-                <section className="grid gap-3 sm:grid-cols-3">
+                <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {[
                         ['Total Aktivitas', summary.total],
                         ['Kunjungan Langsung', summary.visits],
@@ -322,9 +508,9 @@ export default function HistoryIndex({
                     ].map(([label, value]) => (
                         <div
                             key={label}
-                            className="neo-subtle rounded-2xl bg-card px-5 py-4"
+                            className={`neo-subtle rounded-xl border border-border bg-card px-3 py-3 sm:px-4 sm:py-4 ${label === 'Total Aktivitas' ? 'col-span-2 sm:col-span-1' : ''}`}
                         >
-                            <p className="text-2xl font-bold tabular-nums text-foreground">
+                            <p className="text-2xl font-bold text-foreground tabular-nums">
                                 {value}
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -336,7 +522,7 @@ export default function HistoryIndex({
 
                 <section
                     className={cn(
-                        'neo-subtle min-w-0 overflow-hidden rounded-2xl bg-card transition-opacity',
+                        'neo-sunken min-w-0 overflow-hidden rounded-xl border border-border bg-card transition-opacity',
                         loading && 'opacity-60',
                     )}
                 >
@@ -405,13 +591,23 @@ export default function HistoryIndex({
                                 <table className="w-full text-left text-sm">
                                     <thead>
                                         <tr className="border-b border-border bg-muted/30 text-xs font-semibold tracking-[0.05em] text-muted-foreground/80 uppercase">
-                                            <th className="px-5 py-4">Pengunjung</th>
+                                            <th className="px-5 py-4">
+                                                Pengunjung
+                                            </th>
                                             <th className="px-5 py-4">Jenis</th>
-                                            <th className="px-5 py-4">Layanan</th>
-                                            <th className="px-5 py-4">Pegawai</th>
+                                            <th className="px-5 py-4">
+                                                Layanan
+                                            </th>
+                                            <th className="px-5 py-4">
+                                                Pegawai
+                                            </th>
                                             <th className="px-5 py-4">Waktu</th>
-                                            <th className="px-5 py-4">Status</th>
-                                            <th className="px-5 py-4 text-right">Aksi</th>
+                                            <th className="px-5 py-4">
+                                                Status
+                                            </th>
+                                            <th className="px-5 py-4 text-right">
+                                                Aksi
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-border/50">

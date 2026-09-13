@@ -48,7 +48,14 @@ it('filters period and service and calculates summary without hiding inactive se
         ->where('summary.active_services', 1)
         ->where('summary.average_rating', 4)
         ->where('summary.feedback_count', 1)
+        ->where('summary.rating_distribution.1', 0)
+        ->where('summary.rating_distribution.2', 0)
+        ->where('summary.rating_distribution.3', 0)
         ->where('summary.rating_distribution.4', 1)
+        ->where('summary.rating_distribution.5', 0)
+        ->has('services.data', 1)
+        ->where('services.per_page', 5)
+        ->where('services.data.0.total_activity', 2)
         ->has('activityServices', 1)
         ->where('activityServices.0.total_activity', 2)
         ->has('ratedServices', 1)
@@ -62,10 +69,33 @@ it('filters period and service and calculates summary without hiding inactive se
         ->where('trend.items.9.direct_visits', 1)
         ->where('trend.items.10.appointments', 1)
         ->has('insights', 3)
-        ->missing('services')
         ->missing('evaluationSummary')
         ->missing('priorities'),
     );
+});
+
+it('keeps activity and feedback aggregates internally consistent', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    $first = Service::factory()->create();
+    $second = Service::factory()->create();
+    $firstVisit = Visit::factory()->for($first)->walkIn()->create(['arrived_at' => '2026-09-03 03:00:00']);
+    $secondVisit = Visit::factory()->for($second)->walkIn()->create(['arrived_at' => '2026-09-04 03:00:00']);
+    Appointment::factory()->for($first)->create(['scheduled_at' => '2026-09-05 03:00:00']);
+    Feedback::factory()->for($firstVisit)->create(['rating' => 5, 'submitted_at' => '2026-09-03 04:00:00']);
+    Feedback::factory()->for($secondVisit)->create(['rating' => 2, 'submitted_at' => '2026-09-04 04:00:00']);
+
+    $response = $this->actingAs($admin)->get(route('service-monitoring.index', [
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-09-07',
+    ]))->assertOk();
+    $props = $response->viewData('page')['props'];
+
+    expect($props['summary']['total_activity'])
+        ->toBe($props['summary']['direct_visits'] + $props['summary']['appointments'])
+        ->toBe(collect($props['activityServices'])->sum('total_activity'))
+        ->and(array_sum($props['summary']['rating_distribution']))
+        ->toBe($props['summary']['feedback_count']);
 });
 
 it('returns visual rankings without evaluation table payload', function () {
@@ -91,8 +121,7 @@ it('returns visual rankings without evaluation table payload', function () {
         ->where('lowestRatedService.id', $attention->id)
         ->has('insights', 4)
         ->missing('evaluationSummary')
-        ->missing('priorities')
-        ->missing('services'),
+        ->missing('priorities'),
     );
 
     $this->actingAs($admin)->get(route('service-monitoring.index', [
@@ -120,7 +149,8 @@ it('handles no activity and feedback with compact empty payload', function () {
             ->has('insights', 1)
             ->where('trend.grouping', 'day')
             ->has('trend.items', 30)
-            ->missing('services'),
+            ->has('services.data', 5)
+            ->where('services.total', 11),
         );
 });
 

@@ -12,8 +12,8 @@ export default function VisitorFeedbackShow({ feedback }: Props) {
         const d = new Date(iso);
 
         if (isNaN(d.getTime())) {
-return iso;
-}
+            return iso;
+        }
 
         return d.toLocaleDateString('id-ID', {
             weekday: 'long',
@@ -53,7 +53,7 @@ return iso;
                     <div className="relative mb-5 flex items-start">
                         <div className="relative z-10 -mt-1 -ml-2 shrink-0">
                             <Link
-                                href="/feedback"
+                                href="/feedback-saya"
                                 className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-muted-foreground transition-all hover:text-primary focus:ring-2 focus:ring-ring focus:outline-none"
                                 aria-label="Kembali ke Feedback"
                             >

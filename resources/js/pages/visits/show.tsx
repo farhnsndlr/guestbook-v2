@@ -10,12 +10,10 @@ import {
     MessageSquare,
     MoreVertical,
     Pencil,
-    Phone,
     QrCode,
     Star,
     Trash2,
     Upload,
-    User,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -40,9 +38,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { VisitorInfoCard } from '@/components/visitor-info-card';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
-import { onRatingKey } from '@/lib/rating';
 import { cn } from '@/lib/utils';
 import { visitStatusConfig, visitStatusLabel } from '@/lib/visit-status';
 import type { Visit } from '@/types';
@@ -66,100 +64,14 @@ type Props = {
         service: boolean;
         delete: boolean;
         recordResult: boolean;
+        viewVisitor: boolean;
     };
+    visitorDetailUrl: string | null;
     layout_variant: 'admin' | 'staff' | 'front_office' | 'visitor';
 };
 
 const inputCls =
     'w-full rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground/60 resize-y';
-
-function FeedbackForm({ visitId }: { visitId: string }) {
-    const { data, setData, post, processing, errors } = useForm({
-        rating: 0,
-        comment: '',
-    });
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        post(`/visits/${visitId}/feedback`, {
-            onSuccess: () =>
-                toast.success('Feedback berhasil dikirim. Terima kasih!'),
-            onError: () => toast.error('Gagal mengirim feedback.'),
-        });
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-                <Label className="text-sm font-semibold text-muted-foreground">
-                    Rating <span className="text-destructive">*</span>
-                </Label>
-                <div
-                    role="slider"
-                    aria-labelledby="visit-rating-label"
-                    aria-valuemin={1}
-                    aria-valuemax={5}
-                    aria-valuenow={data.rating}
-                    aria-valuetext={
-                        data.rating > 0
-                            ? `${data.rating} dari 5`
-                            : 'Belum dipilih'
-                    }
-                    tabIndex={0}
-                    onKeyDown={(e) =>
-                        onRatingKey(e.key, data.rating, (n) =>
-                            setData('rating', n),
-                        )
-                    }
-                    className="mt-1 flex w-fit items-center gap-1 rounded-lg focus:ring-2 focus:ring-ring focus:outline-none"
-                >
-                    <span id="visit-rating-label" className="sr-only">
-                        Rating
-                    </span>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                        <Star
-                            key={star}
-                            onClick={() => setData('rating', star)}
-                            className={`h-8 w-8 cursor-pointer transition-colors ${star <= data.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30 hover:text-amber-300'}`}
-                        />
-                    ))}
-                </div>
-                {errors.rating && (
-                    <p className="mt-1 text-xs text-destructive">
-                        {errors.rating}
-                    </p>
-                )}
-            </div>
-            <div>
-                <Label
-                    htmlFor="comment"
-                    className="text-sm font-semibold text-muted-foreground"
-                >
-                    Komentar{' '}
-                    <span className="text-xs font-normal text-muted-foreground/70">
-                        (Opsional)
-                    </span>
-                </Label>
-                <Textarea
-                    id="comment"
-                    rows={3}
-                    placeholder="Tulis komentar..."
-                    value={data.comment}
-                    onChange={(e) => setData('comment', e.target.value)}
-                    className={cn(inputCls, 'mt-1')}
-                />
-            </div>
-            <button
-                type="submit"
-                disabled={processing || data.rating === 0}
-                className="neo-raised active:neo-recessed inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-                {processing && <Spinner className="h-4 w-4" />}
-                Kirim Feedback
-            </button>
-        </form>
-    );
-}
 
 function StatusBadge({ status }: { status: string }) {
     const config = visitStatusConfig(status);
@@ -243,9 +155,9 @@ export default function VisitShow({
     feedbackSubmitted,
     transitions,
     can,
+    visitorDetailUrl,
     layout_variant,
 }: Props) {
-    const isStaffPortal = layout_variant === 'staff';
     const isVisitorPortal = layout_variant === 'visitor';
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -299,9 +211,6 @@ export default function VisitShow({
             onFinish: () => setPendingAction(null),
         });
     };
-
-    const loadingLabel = (action: string) =>
-        action === 'verify' ? 'Memverifikasi...' : 'Memproses...';
 
     const handleUploadLetter = (e: React.FormEvent) => {
         e.preventDefault();
@@ -526,7 +435,7 @@ export default function VisitShow({
                 {isVisitorPortal &&
                     visit.queue_type === 'walk_in' &&
                     visit.queue_number != null && (
-                        <section className="neo-raised rounded-xl border border-emerald-500/30 bg-card p-5 text-center">
+                        <section className="neo-subtle rounded-xl border border-emerald-500/30 bg-card p-5 text-center">
                             <p className="flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
                                 <Check className="size-5" aria-hidden="true" />
                                 Anda Sudah Masuk Antrean
@@ -548,26 +457,24 @@ export default function VisitShow({
                     {/* Left column */}
                     <div className="flex flex-col gap-4">
                         {/* Informasi Pengunjung */}
-                        <section className="neo-subtle rounded-xl border border-border bg-card p-5">
-                            <SectionTitle icon={User}>
-                                Informasi Pengunjung
-                            </SectionTitle>
+                        <VisitorInfoCard
+                            visitorName={visit.visitor?.name ?? 'Pengunjung'}
+                            href={visitorDetailUrl}
+                            canView={can.viewVisitor}
+                            email={visit.visitor?.contact_email}
+                        >
                             {visit.visitor ? (
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <InfoItem
                                         label="Nama"
                                         primary
+                                        value={visit.visitor.name}
+                                    />
+                                    <InfoItem
+                                        label="Email"
                                         value={
-                                            isStaffPortal ? (
-                                                visit.visitor.name
-                                            ) : (
-                                                <Link
-                                                    href={`/visitors/${visit.visitor.id}`}
-                                                    className="text-primary hover:underline"
-                                                >
-                                                    {visit.visitor.name}
-                                                </Link>
-                                            )
+                                            visit.visitor.contact_email ||
+                                            'Email belum tersedia'
                                         }
                                     />
                                     <InfoItem
@@ -591,7 +498,7 @@ export default function VisitShow({
                                     —
                                 </p>
                             )}
-                        </section>
+                        </VisitorInfoCard>
 
                         {/* Informasi Kunjungan Langsung */}
                         <section className="neo-subtle rounded-xl border border-border bg-card p-5">
@@ -940,7 +847,7 @@ export default function VisitShow({
                                     <Button
                                         type="button"
                                         onClick={() => setQrModalOpen(true)}
-                                        className="inline-flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 sm:w-auto"
+                                        className="neo-subtle inline-flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
                                     >
                                         <QrCode className="h-4 w-4" />
                                         Tampilkan QR Feedback
@@ -1215,7 +1122,7 @@ export default function VisitShow({
                                         type="button"
                                         variant="outline"
                                         onClick={handleCopyUrl}
-                                        className="min-h-11 gap-1.5 rounded-xl border-border bg-card text-xs shadow-sm hover:text-primary"
+                                        className="neo-subtle min-h-11 gap-1.5 rounded-xl border-border bg-card text-xs hover:text-primary"
                                     >
                                         {copied ? (
                                             <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -1228,7 +1135,7 @@ export default function VisitShow({
                                         href={feedbackQr.url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:text-primary"
+                                        className="neo-subtle inline-flex size-11 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
                                         aria-label="Buka tautan feedback di tab baru"
                                     >
                                         <ExternalLink className="h-4 w-4" />
@@ -1241,7 +1148,7 @@ export default function VisitShow({
                             type="button"
                             variant="outline"
                             onClick={() => setQrModalOpen(false)}
-                            className="min-h-11 w-full rounded-xl border-border bg-card px-5 text-xs shadow-sm hover:text-primary sm:ml-auto sm:w-auto"
+                            className="neo-subtle min-h-11 w-full rounded-xl border-border bg-card px-5 text-xs hover:text-primary sm:ml-auto sm:w-auto"
                         >
                             Tutup
                         </Button>

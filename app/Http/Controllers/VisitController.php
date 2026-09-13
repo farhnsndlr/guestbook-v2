@@ -177,12 +177,20 @@ class VisitController extends Controller
     {
         $this->authorize('view', $visit);
 
-        $visit->load(['visitor', 'appointment', 'staff', 'service', 'resultRecorder:id,name', 'logs.actor', 'assignmentLetter', 'feedback']);
+        $visit->load(['visitor.user:id,name,email', 'appointment', 'staff', 'service', 'resultRecorder:id,name', 'logs.actor', 'assignmentLetter', 'feedback']);
         $feedbackSubmitted = $visit->feedback()->exists();
         $user = $request->user();
         $isVisitorPortal = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+        $canViewVisitor = ! $isVisitorPortal
+            && $visit->visitor !== null
+            && ($user?->can('view', $visit->visitor) ?? false);
+        $visitorDetailUrl = $canViewVisitor
+            ? ($isStaffPortal
+                ? route('staff-visitors.show', ['visitor' => $visit->visitor, 'return_to' => $request->getRequestUri()])
+                : route('visitors.show', ['visitor' => $visit->visitor, 'return_to' => $request->getRequestUri()]))
+            : null;
 
         $feedbackQr = null;
         if ($visit->visit_status === 'Completed' && $visit->visit_source === 'Walk-in' && ! $feedbackSubmitted && ! $isVisitorPortal) {
@@ -216,7 +224,9 @@ class VisitController extends Controller
                 'service' => $request->user()?->can('service', $visit) ?? false,
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
                 'recordResult' => $request->user()?->can('recordResult', $visit) ?? false,
+                'viewVisitor' => $canViewVisitor,
             ],
+            'visitorDetailUrl' => $visitorDetailUrl,
             'layout_variant' => $isVisitorPortal ? 'visitor' : ($isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
         ]);
     }

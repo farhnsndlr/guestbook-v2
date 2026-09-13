@@ -22,6 +22,7 @@ class ServiceMonitoringRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', Rule::in(['activity_desc', 'activity_asc', 'rating_desc', 'rating_asc', 'name_asc'])],
             'page' => ['nullable', 'integer', 'min:1'],
+            'return_to' => ['nullable', 'string', 'max:2048'],
         ];
     }
 

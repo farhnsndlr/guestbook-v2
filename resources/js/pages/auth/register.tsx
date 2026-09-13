@@ -152,7 +152,7 @@ result.phone = errors.phone;
         <>
             <Head title="Daftar Akun" />
             {translatedErrors.general && (
-                <div className="mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600 shadow-sm">
+                <div className="mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600 neo-subtle">
                     {translatedErrors.general}
                 </div>
             )}

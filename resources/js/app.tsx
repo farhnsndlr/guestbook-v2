@@ -28,6 +28,8 @@ createInertiaApp({
             case name.startsWith('service-hours/'):
             case name.startsWith('service-monitoring/'):
             case name.startsWith('staff-attendances/'):
+            case name.startsWith('staff-self-attendance/'):
+            case name.startsWith('staff-visitors/'):
             case name.startsWith('history/'):
             case name === 'settings/profile':
             case name === 'settings/profile-visitor':

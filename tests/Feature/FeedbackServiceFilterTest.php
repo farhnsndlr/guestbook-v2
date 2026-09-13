@@ -40,7 +40,7 @@ test('administrator filters visit and appointment feedback by service with searc
     feedbackForService($serviceB, 'Farhan other');
     feedbackForService($serviceA, 'Different visitor');
 
-    $this->actingAs($admin)->get(route('feedback.index', [
+    $this->actingAs($admin)->get(route('feedback.redirect', [
         'service_id' => $serviceA->id,
         'search' => 'Farhan',
     ]))->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -49,7 +49,7 @@ test('administrator filters visit and appointment feedback by service with searc
         ->where('filters.service_id', $serviceA->id)
         ->has('serviceOptions', 2));
 
-    $this->actingAs($admin)->get(route('feedback.index'))
+    $this->actingAs($admin)->get(route('feedback.redirect'))
         ->assertInertia(fn (Assert $page) => $page->has('feedback.data', 4)->where('filters.service_id', ''));
 });
 
@@ -61,7 +61,7 @@ test('service filter persists through pagination', function () {
         feedbackForService($service, "Feedback {$index}");
     }
 
-    $this->actingAs($admin)->get(route('feedback.index', ['service_id' => $service->id, 'page' => 2]))
+    $this->actingAs($admin)->get(route('feedback.redirect', ['service_id' => $service->id, 'page' => 2]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->has('feedback.data', 1)
@@ -72,7 +72,7 @@ test('service filter persists through pagination', function () {
 test('invalid service id is rejected safely', function (string $serviceId) {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
 
-    $this->actingAs($admin)->get(route('feedback.index', ['service_id' => $serviceId]))
+    $this->actingAs($admin)->get(route('feedback.redirect', ['service_id' => $serviceId]))
         ->assertSessionHasErrors('service_id');
 })->with(['not-a-uuid', '00000000-0000-4000-8000-000000000000']);
 
@@ -87,12 +87,12 @@ test('service filter cannot bypass staff scope and front office keeps global rea
     $staffUser->assignRole(RoleName::STAFF);
     $frontOffice = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE);
 
-    $this->actingAs($staffUser)->get(route('feedback.index', ['service_id' => $service->id]))
+    $this->actingAs($staffUser)->get(route('feedback.redirect', ['service_id' => $service->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->has('feedback.data', 1)
             ->where('feedback.data.0.id', $own->id));
 
-    $this->actingAs($frontOffice)->get(route('feedback.index', ['service_id' => $service->id]))
+    $this->actingAs($frontOffice)->get(route('feedback.redirect', ['service_id' => $service->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->has('feedback.data', 2)
             ->where('feedback.data', fn ($data) => collect($data)->pluck('id')->contains($other->id)));

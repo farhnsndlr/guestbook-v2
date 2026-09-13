@@ -44,6 +44,8 @@ class StaffController extends Controller
             ],
             'can' => [
                 'create' => $request->user()?->can('create', Staff::class) ?? false,
+                'update' => $request->user()?->can('create', Staff::class) ?? false,
+                'delete' => $request->user()?->can('create', Staff::class) ?? false,
             ],
         ]);
     }

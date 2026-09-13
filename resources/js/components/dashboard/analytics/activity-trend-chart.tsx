@@ -74,8 +74,8 @@ export default function ActivityTrendChart({
 
     const makeLinePath = (points: Array<{ x: number; y: number }>) => {
         if (points.length === 0) {
-return '';
-}
+            return '';
+        }
 
         return points.reduce(
             (acc, curr, i) =>
@@ -88,8 +88,8 @@ return '';
 
     const makeAreaPath = (points: Array<{ x: number; y: number }>) => {
         if (points.length === 0) {
-return '';
-}
+            return '';
+        }
 
         const line = makeLinePath(points);
         const last = points[points.length - 1];
@@ -110,8 +110,8 @@ return '';
         const count = rawItems.length;
 
         if (count <= 5) {
-return rawItems.map((_, i) => i);
-}
+            return rawItems.map((_, i) => i);
+        }
 
         return [
             0,
@@ -128,7 +128,7 @@ return rawItems.map((_, i) => i);
         <section
             aria-labelledby="activity-trend-title"
             className={cn(
-                'neo-raised flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4',
+                'neo-subtle flex min-w-0 flex-col rounded-xl border border-border bg-card p-4',
                 className,
             )}
         >
@@ -144,7 +144,7 @@ return rawItems.map((_, i) => i);
                         </span>
                         <h2
                             id="activity-trend-title"
-                            className="truncate text-sm font-semibold text-foreground"
+                            className="text-sm leading-snug font-semibold break-words text-foreground"
                         >
                             Tren Aktivitas
                         </h2>
@@ -281,8 +281,8 @@ return rawItems.map((_, i) => i);
                                 const item = rawItems[idx];
 
                                 if (!item) {
-return null;
-}
+                                    return null;
+                                }
 
                                 const x = getX(idx);
                                 const isFirst = idx === 0;

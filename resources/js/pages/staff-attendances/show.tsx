@@ -6,14 +6,29 @@ import {
     Check,
     Circle,
     Clock,
+    Search,
     UserRound,
     X,
 } from 'lucide-react';
+import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { AttendanceStatCard } from '@/components/attendance-stat-card';
+import { Pagination } from '@/components/pagination';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type { PaginatedData } from '@/types';
 
 type AttendanceStatus = 'present' | 'absent';
+
 type Staff = {
     id: string;
     name: string;
@@ -24,17 +39,27 @@ type Staff = {
         recorded_at: string | null;
         recorded_by: string | null;
         updated_by: string | null;
+        logs?: {
+            previous_status: AttendanceStatus | null;
+            new_status: AttendanceStatus;
+            changed_by: string;
+            created_at: string;
+        }[];
     };
 };
+
 type Service = {
     id: string;
     name: string;
+};
+
+type Summary = {
     staff_count: number;
     present_count: number;
     absent_count: number;
     unrecorded_count: number;
-    staff: Staff[];
 };
+
 type Filters = {
     mode: 'daily' | 'range';
     date: string;
@@ -44,9 +69,13 @@ type Filters = {
     service_id: string | null;
     status: string | null;
 };
+
 type Props = {
     service: Service;
+    summary: Summary;
+    staff: PaginatedData<Staff>;
     filters: Filters;
+    return_to: string;
     layout_variant: 'admin' | 'front_office';
 };
 
@@ -58,12 +87,14 @@ const dateLabel = (date: string) =>
         month: 'long',
         year: 'numeric',
     }).format(new Date(`${date}T00:00:00+07:00`));
+
 const timeLabel = (date: string) =>
     new Intl.DateTimeFormat('id-ID', {
         timeZone: 'Asia/Jakarta',
         hour: '2-digit',
         minute: '2-digit',
     }).format(new Date(date));
+
 const statusLabel = (status: AttendanceStatus | null) =>
     status === 'present'
         ? 'Hadir'
@@ -71,62 +102,104 @@ const statusLabel = (status: AttendanceStatus | null) =>
           ? 'Tidak Hadir'
           : 'Belum Diabsen';
 
+const fieldClass =
+    'neo-recessed h-10 w-full rounded-lg border-0 bg-background text-sm focus-visible:ring-primary/20';
+
 export default function StaffAttendanceShow({
     service,
+    summary,
+    staff,
     filters,
+    return_to,
     layout_variant,
 }: Props) {
     const [processingStaffId, setProcessingStaffId] = useState<string | null>(
         null,
     );
+    const [search, setSearch] = useState(filters.search ?? '');
+    const [status, setStatus] = useState(filters.status ?? 'all');
     const [loading, setLoading] = useState(false);
-    const query = new URLSearchParams(
-        Object.entries(filters).filter(
-            (entry): entry is [string, string] =>
-                typeof entry[1] === 'string' && entry[1] !== '',
-        ),
-    );
+
     const period =
         filters.mode === 'range'
             ? `${filters.start_date} – ${filters.end_date}`
             : dateLabel(filters.date);
-    const setAttendance = (staff: Staff, status: AttendanceStatus) => {
+
+    const queryData = (overrides: Record<string, string | undefined> = {}) => ({
+        mode: filters.mode,
+        date: filters.date,
+        start_date: filters.start_date ?? undefined,
+        end_date: filters.end_date ?? undefined,
+        search: search || undefined,
+        status: status === 'all' ? undefined : status,
+        return_to,
+        ...overrides,
+    });
+
+    const apply = (event?: FormEvent) => {
+        event?.preventDefault();
+        router.get(
+            `/staff-attendances/services/${service.id}`,
+            queryData({ staff_page: '1' }),
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onStart: () => setLoading(true),
+                onFinish: () => setLoading(false),
+            },
+        );
+    };
+
+    const setAttendance = (person: Staff, nextStatus: AttendanceStatus) => {
         if (
             processingStaffId ||
-            staff.attendance.status === status ||
+            person.attendance.status === nextStatus ||
             filters.mode === 'range'
-        )
+        ) {
             return;
-        setProcessingStaffId(staff.id);
+        }
+
+        setProcessingStaffId(person.id);
         const options = {
             preserveScroll: true,
+            data: { return_to },
             onSuccess: () =>
-                toast.success(`Kehadiran ${staff.name} berhasil diperbarui.`),
+                toast.success(`Kehadiran ${person.name} berhasil diperbarui.`),
             onError: () => toast.error('Gagal memperbarui kehadiran pegawai.'),
             onFinish: () => setProcessingStaffId(null),
         };
-        staff.attendance.id
-            ? router.patch(
-                  `/staff-attendances/${staff.attendance.id}`,
-                  { status },
-                  options,
-              )
-            : router.post(
-                  '/staff-attendances',
-                  { staff_id: staff.id, attendance_date: filters.date, status },
-                  options,
-              );
+
+        if (person.attendance.id) {
+            router.patch(
+                `/staff-attendances/${person.attendance.id}`,
+                { status: nextStatus },
+                options,
+            );
+        } else {
+            router.post(
+                '/staff-attendances',
+                {
+                    staff_id: person.id,
+                    attendance_date: filters.date,
+                    status: nextStatus,
+                },
+                options,
+            );
+        }
     };
+
+    const staffRows = staff?.data ?? [];
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Kehadiran - ${service.name}`} />
-            <main className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-5 p-3 sm:p-5 md:p-6">
+            <main className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 p-3 sm:gap-5 sm:p-5 md:p-6">
                 <header className="p-1 sm:p-2">
                     <Link
-                        href={`/staff-attendances?${query}`}
-                        onStart={() => setLoading(true)}
-                        className="inline-flex items-center gap-2 text-sm font-semibold text-primary"
+                        href={return_to}
+                        preserveScroll
+                        className="inline-flex items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
                     >
                         <ArrowLeft className="size-4" />
                         Kehadiran Pegawai
@@ -140,59 +213,109 @@ export default function StaffAttendanceShow({
                     </p>
                 </header>
 
-                {loading ? (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {Array.from({ length: 4 }, (_, index) => (
-                            <div
-                                key={index}
-                                className="h-20 animate-pulse rounded-xl bg-muted"
-                            />
-                        ))}
-                    </div>
-                ) : (
-                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        <Summary value={service.staff_count} label="Pegawai" />
-                        <Summary
-                            value={service.present_count}
-                            label="Hadir"
-                            tone="text-emerald-600"
-                        />
-                        <Summary
-                            value={service.absent_count}
-                            label="Tidak Hadir"
-                            tone="text-rose-600"
-                        />
-                        <Summary
-                            value={service.unrecorded_count}
-                            label="Belum Diabsen"
-                            tone="text-amber-700"
-                        />
-                    </section>
-                )}
+                <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <AttendanceStatCard
+                        value={summary?.staff_count ?? 0}
+                        label="Total Pegawai"
+                        tone="blue"
+                    />
+                    <AttendanceStatCard
+                        value={summary?.present_count ?? 0}
+                        label="Hadir"
+                        tone="green"
+                    />
+                    <AttendanceStatCard
+                        value={summary?.absent_count ?? 0}
+                        label="Tidak Hadir"
+                        tone="red"
+                    />
+                    <AttendanceStatCard
+                        value={summary?.unrecorded_count ?? 0}
+                        label="Belum Diabsen"
+                        tone="amber"
+                    />
+                </section>
 
-                <section>
-                    <div className="mb-3">
-                        <h2 className="font-semibold">Daftar Pegawai</h2>
-                        <p className="text-xs text-muted-foreground">
-                            Status, waktu absensi, dan pencatat kehadiran.
-                        </p>
+                <section
+                    className={`neo-sunken min-w-0 overflow-hidden rounded-xl bg-background transition-opacity ${loading ? 'opacity-60' : ''}`}
+                    aria-busy={loading}
+                >
+                    <div className="border-b border-border px-4 py-4 sm:px-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h2 className="font-semibold">
+                                    Daftar Pegawai
+                                </h2>
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                    {staff?.total ?? 0} pegawai ditemukan
+                                </p>
+                            </div>
+                        </div>
+                        <form
+                            onSubmit={apply}
+                            className="mt-4 flex flex-col gap-3 sm:flex-row"
+                        >
+                            <label className="relative min-w-0 flex-1">
+                                <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    aria-label="Cari nama pegawai"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Cari nama pegawai..."
+                                    className={`${fieldClass} pl-10`}
+                                />
+                            </label>
+                            <div className="w-full sm:w-48">
+                                <Select
+                                    value={status}
+                                    onValueChange={(val) => setStatus(val)}
+                                >
+                                    <SelectTrigger
+                                        aria-label="Status Kehadiran"
+                                        className={fieldClass}
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">
+                                            Semua Status
+                                        </SelectItem>
+                                        <SelectItem value="present">
+                                            Hadir
+                                        </SelectItem>
+                                        <SelectItem value="absent">
+                                            Tidak Hadir
+                                        </SelectItem>
+                                        <SelectItem value="unrecorded">
+                                            Belum Diabsen
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Button type="submit" className="neo-raised h-10">
+                                Cari
+                            </Button>
+                        </form>
                     </div>
-                    {service.staff.length === 0 ? (
-                        <div className="neo-sunken rounded-2xl bg-card p-10 text-center">
+
+                    {staffRows.length === 0 ? (
+                        <div className="px-6 py-14 text-center">
                             <UserRound className="mx-auto size-9 text-muted-foreground/50" />
                             <h3 className="mt-3 font-semibold">
                                 Belum Ada Pegawai
                             </h3>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Belum ada pegawai pada layanan ini.
+                                Tidak ada pegawai pada layanan ini sesuai
+                                filter.
                             </p>
                         </div>
                     ) : (
-                        <div className="space-y-3">
-                            {service.staff.map((staff) => (
+                        <div className="divide-y divide-border/60 p-3 sm:p-4">
+                            {staffRows.map((person) => (
                                 <StaffRow
-                                    key={staff.id}
-                                    staff={staff}
+                                    key={person.id}
+                                    staff={person}
                                     serviceName={service.name}
                                     editable={filters.mode === 'daily'}
                                     processing={processingStaffId !== null}
@@ -201,30 +324,19 @@ export default function StaffAttendanceShow({
                             ))}
                         </div>
                     )}
+
+                    {staff && (
+                        <Pagination
+                            {...staff}
+                            className="border-t border-border p-4"
+                        />
+                    )}
                 </section>
             </main>
         </AdminDashboardLayout>
     );
 }
 
-function Summary({
-    value,
-    label,
-    tone = '',
-}: {
-    value: number;
-    label: string;
-    tone?: string;
-}) {
-    return (
-        <article className="neo-subtle rounded-2xl bg-card p-4">
-            <strong className={`block text-xl tabular-nums ${tone}`}>
-                {value}
-            </strong>
-            <span className="text-xs text-muted-foreground">{label}</span>
-        </article>
-    );
-}
 function StaffRow({
     staff,
     serviceName,
@@ -240,28 +352,31 @@ function StaffRow({
 }) {
     const statusStyle =
         staff.attendance.status === 'present'
-            ? 'text-emerald-700'
+            ? 'text-emerald-700 dark:text-emerald-300'
             : staff.attendance.status === 'absent'
-              ? 'text-rose-700'
-              : 'text-amber-700';
+              ? 'text-rose-700 dark:text-rose-300'
+              : 'text-amber-700 dark:text-amber-300';
     const StatusIcon =
         staff.attendance.status === 'present'
             ? Check
             : staff.attendance.status === 'absent'
               ? X
               : Circle;
+
     return (
-        <article className="neo-subtle rounded-2xl bg-card p-4 sm:p-5">
+        <article className="neo-subtle my-2 rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="flex flex-col gap-4">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div className="min-w-0">
-                        <h3 className="font-semibold">{staff.name}</h3>
+                        <h3 className="font-semibold break-words text-foreground">
+                            {staff.name}
+                        </h3>
                         <p className="mt-1 text-xs text-muted-foreground">
                             Informasi Pegawai
                         </p>
                     </div>
                     <span
-                        className={`inline-flex items-center gap-1.5 self-start text-sm font-semibold ${statusStyle}`}
+                        className={`inline-flex items-center gap-1.5 self-start text-xs font-semibold sm:text-sm ${statusStyle}`}
                     >
                         <StatusIcon className="size-4" />
                         {statusLabel(staff.attendance.status)}
@@ -273,7 +388,7 @@ function StaffRow({
                             <BriefcaseBusiness className="size-3.5" />
                             Jabatan
                         </dt>
-                        <dd className="mt-1 font-medium">
+                        <dd className="mt-1 font-medium text-foreground">
                             {staff.position ?? 'Belum tersedia'}
                         </dd>
                     </div>
@@ -282,14 +397,16 @@ function StaffRow({
                             <UserRound className="size-3.5" />
                             Layanan
                         </dt>
-                        <dd className="mt-1 font-medium">{serviceName}</dd>
+                        <dd className="mt-1 font-medium text-foreground">
+                            {serviceName}
+                        </dd>
                     </div>
                     <div>
                         <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <CalendarDays className="size-3.5" />
                             Status
                         </dt>
-                        <dd className="mt-1 font-medium">
+                        <dd className="mt-1 font-medium text-foreground">
                             {statusLabel(staff.attendance.status)}
                         </dd>
                     </div>
@@ -298,7 +415,7 @@ function StaffRow({
                             <Clock className="size-3.5" />
                             Waktu Absen
                         </dt>
-                        <dd className="mt-1 font-medium">
+                        <dd className="mt-1 font-medium text-foreground">
                             {staff.attendance.recorded_at
                                 ? `${timeLabel(staff.attendance.recorded_at)} WIB`
                                 : 'Belum tersedia'}
@@ -308,7 +425,7 @@ function StaffRow({
                         <dt className="text-xs text-muted-foreground">
                             Dicatat oleh
                         </dt>
-                        <dd className="mt-1 font-medium">
+                        <dd className="mt-1 font-medium text-foreground">
                             {staff.attendance.recorded_by ?? 'Belum tersedia'}
                         </dd>
                     </div>
@@ -316,23 +433,25 @@ function StaffRow({
                 {editable && (
                     <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
                         <button
+                            type="button"
                             disabled={
                                 processing ||
                                 staff.attendance.status === 'present'
                             }
                             onClick={() => setAttendance(staff, 'present')}
-                            className={`h-10 rounded-lg border px-3 text-xs font-semibold disabled:opacity-50 ${staff.attendance.status === 'present' ? 'border-emerald-600 bg-emerald-600 text-white' : ''}`}
+                            className={`neo-raised inline-flex h-10 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${staff.attendance.status === 'present' ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500' : 'border-border bg-card text-foreground hover:bg-muted/40'}`}
                         >
                             <Check className="mr-1 inline size-3.5" />
                             Hadir
                         </button>
                         <button
+                            type="button"
                             disabled={
                                 processing ||
                                 staff.attendance.status === 'absent'
                             }
                             onClick={() => setAttendance(staff, 'absent')}
-                            className={`h-10 rounded-lg border px-3 text-xs font-semibold disabled:opacity-50 ${staff.attendance.status === 'absent' ? 'border-rose-600 bg-rose-600 text-white' : ''}`}
+                            className={`neo-raised inline-flex h-10 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${staff.attendance.status === 'absent' ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-500' : 'border-border bg-card text-foreground hover:bg-muted/40'}`}
                         >
                             <X className="mr-1 inline size-3.5" />
                             Tidak Hadir

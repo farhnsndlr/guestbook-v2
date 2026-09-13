@@ -42,7 +42,7 @@ class StoreVisitorRequest extends FormRequest
                 'max:20',
             ],
             'email' => [
-                'nullable',
+                'required',
                 'email',
                 'max:255',
             ],
@@ -89,6 +89,7 @@ class StoreVisitorRequest extends FormRequest
             'phone.required' => 'Nomor telepon wajib diisi.',
             'phone.string' => 'Nomor telepon harus berupa teks.',
             'phone.max' => 'Nomor telepon tidak boleh lebih dari 20 karakter.',
+            'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.max' => 'Email tidak boleh lebih dari 255 karakter.',
             'address.string' => 'Alamat harus berupa teks.',

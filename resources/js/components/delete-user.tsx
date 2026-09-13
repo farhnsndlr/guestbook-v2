@@ -58,7 +58,7 @@ export default function DeleteUser() {
     };
 
     return (
-        <section className="neo-raised rounded-xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6">
+        <section className="neo-subtle rounded-xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
                     <h2 className="text-base font-semibold text-destructive">

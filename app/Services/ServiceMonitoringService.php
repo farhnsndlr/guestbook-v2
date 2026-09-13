@@ -105,7 +105,7 @@ class ServiceMonitoringService
                 'result_recorded_at' => $visit->result_recorded_at,
                 'result_recorder' => $visit->resultRecorder?->name,
             ]);
-        $appointments = Appointment::query()
+        $appointments = $this->countedAppointments(Appointment::query())
             ->whereIn('service_id', $serviceIds)
             ->whereBetween('scheduled_at', [$start, $end])
             ->with(['service:id,name', 'visitor:id,name', 'staff:id,name', 'resultRecorder:id,name'])
@@ -134,10 +134,10 @@ class ServiceMonitoringService
         [$start, $end] = $this->bounds($filters);
         $service = fn (Builder $query) => $query->when($filters['service_id'], fn (Builder $query, string $id) => $query->where('service_id', $id));
         $directVisits = $service(Visit::query())->whereNull('appointment_id')->whereBetween('arrived_at', [$start, $end])->count();
-        $appointments = $service(Appointment::query())->whereBetween('scheduled_at', [$start, $end])->count();
+        $appointments = $this->countedAppointments($service(Appointment::query()))->whereBetween('scheduled_at', [$start, $end])->count();
         $activeServices = collect([
             ...$service(Visit::query())->whereBetween('arrived_at', [$start, $end])->pluck('service_id'),
-            ...$service(Appointment::query())->whereBetween('scheduled_at', [$start, $end])->pluck('service_id'),
+            ...$this->countedAppointments($service(Appointment::query()))->whereBetween('scheduled_at', [$start, $end])->pluck('service_id'),
         ])->unique()->count();
 
         return [
@@ -234,7 +234,7 @@ class ServiceMonitoringService
         };
         $service = fn (Builder $query) => $query->when($filters['service_id'], fn (Builder $query, string $id) => $query->where('service_id', $id));
         $visits = $aggregate($service(Visit::query())->whereNull('appointment_id'), 'arrived_at');
-        $appointments = $aggregate($service(Appointment::query()), 'scheduled_at');
+        $appointments = $aggregate($this->countedAppointments($service(Appointment::query())), 'scheduled_at');
 
         if ($grouping === 'hour') {
             $buckets = collect(range(0, 23))->map(fn (int $hour): array => [
@@ -285,7 +285,7 @@ class ServiceMonitoringService
     {
         [$start, $end] = $this->bounds($filters);
         $visits = Visit::query()->where('service_id', $service->id)->whereNull('appointment_id')->whereBetween('arrived_at', [$start, $end])->get(['arrived_at']);
-        $appointments = Appointment::query()->where('service_id', $service->id)->whereBetween('scheduled_at', [$start, $end])->get(['scheduled_at']);
+        $appointments = $this->countedAppointments(Appointment::query())->where('service_id', $service->id)->whereBetween('scheduled_at', [$start, $end])->get(['scheduled_at']);
         $feedback = Feedback::query()->where(fn (Builder $query) => $query->whereHas('visit', fn (Builder $query) => $query->where('service_id', $service->id)->whereBetween('arrived_at', [$start, $end]))->orWhereHas('appointment', fn (Builder $query) => $query->where('service_id', $service->id)->whereBetween('scheduled_at', [$start, $end])))->get(['rating']);
         $daily = collect(Carbon::parse($filters['start_date'], self::TIMEZONE)->toPeriod(Carbon::parse($filters['end_date'], self::TIMEZONE)))->mapWithKeys(fn (Carbon $date) => [$date->toDateString() => ['date' => $date->toDateString(), 'direct_visits' => 0, 'appointments' => 0, 'total' => 0]]);
         $this->addTrend($daily, $visits, 'arrived_at', 'direct_visits');
@@ -316,7 +316,7 @@ class ServiceMonitoringService
             ->with('staff:id,name')
             ->withCount([
                 'visits as direct_visits_count' => fn (Builder $query) => $query->whereNull('appointment_id')->whereBetween('arrived_at', [$start, $end]),
-                'appointments as appointments_count' => fn (Builder $query) => $query->whereBetween('scheduled_at', [$start, $end]),
+                'appointments as appointments_count' => fn (Builder $query) => $this->countedAppointments($query)->whereBetween('scheduled_at', [$start, $end]),
                 'visits as completed_visits_count' => fn (Builder $query) => $query->where('visit_status', VisitStatus::COMPLETED->value)->whereBetween('arrived_at', [$start, $end]),
                 'appointments as completed_appointments_count' => fn (Builder $query) => $query->where('status', AppointmentStatus::COMPLETED->value)->whereBetween('scheduled_at', [$start, $end]),
                 'appointments as cancelled_appointments_count' => fn (Builder $query) => $query->whereIn('status', [AppointmentStatus::CANCELLED->value, AppointmentStatus::REJECTED->value])->whereBetween('scheduled_at', [$start, $end]),
@@ -329,6 +329,18 @@ class ServiceMonitoringService
         $this->sort($query, $filters['sort']);
 
         return $query;
+    }
+
+    /**
+     * Cancelled and rejected appointments are not service activities. Other
+     * statuses count on scheduled_at; direct visits count on arrived_at.
+     */
+    private function countedAppointments(Builder $query): Builder
+    {
+        return $query->whereNotIn('status', [
+            AppointmentStatus::CANCELLED->value,
+            AppointmentStatus::REJECTED->value,
+        ]);
     }
 
     private function bounds(array $filters): array

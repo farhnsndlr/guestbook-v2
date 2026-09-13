@@ -66,6 +66,7 @@ class HandleInertiaRequests extends Middleware
                     'manageServices' => $this->canManageServices($user),
                     'manageServiceHours' => $this->canManageServiceHours($user),
                     'viewMonitoring' => $this->canViewMonitoring($user),
+                    'viewAssignedVisitors' => $this->canViewAssignedVisitors($user),
                 ],
                 'notifications' => $this->notificationData($user),
             ],
@@ -156,6 +157,19 @@ class HandleInertiaRequests extends Middleware
             return $user->hasRole(RoleName::ADMINISTRATOR->value)
                 || $user->hasRole(RoleName::FRONT_OFFICE->value)
                 || $user->can('update', ServiceHour::class);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function canViewAssignedVisitors(?User $user): bool
+    {
+        if (! $user || ! $user->hasRole(RoleName::STAFF->value) || $user->staff === null) {
+            return false;
+        }
+
+        try {
+            return $user->hasPermissionTo('visitors.view');
         } catch (\Throwable) {
             return false;
         }

@@ -20,18 +20,6 @@ export type Feedback = {
     updated_at: string;
 };
 
-export type FeedbackFilters = {
-    search?: string;
-    sort_by?: string;
-    sort_direction?: 'asc' | 'desc';
-    service_id?: string;
-    staff_id?: string;
-    rating?: string;
-    period?: string;
-    start_date?: string;
-    end_date?: string;
-};
-
 export type FeedbackRatingDistribution = {
     1: number;
     2: number;

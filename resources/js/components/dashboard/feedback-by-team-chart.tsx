@@ -58,7 +58,7 @@ export default function FeedbackByTeamChart({ data }: Props) {
     return (
         <section
             aria-labelledby="feedback-evaluation-title"
-            className="neo-raised flex min-w-0 flex-col rounded-2xl border border-white/60 bg-card p-3 sm:p-4 lg:p-3 xl:p-4"
+            className="neo-subtle flex min-w-0 flex-col rounded-xl border border-white/60 bg-card p-3 sm:p-4 lg:p-3 xl:p-4"
         >
             {/* Header & Controls */}
             <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -73,7 +73,7 @@ export default function FeedbackByTeamChart({ data }: Props) {
                         >
                             <BarChart3 className="h-4 w-4" />
                         </span>
-                        <span className="truncate">
+                        <span className="leading-snug break-words">
                             Evaluasi Kualitas Layanan
                         </span>
                     </h2>
@@ -257,7 +257,7 @@ export default function FeedbackByTeamChart({ data }: Props) {
                                                         </TooltipTrigger>
                                                         <TooltipContent
                                                             side="top"
-                                                            className="min-w-[200px] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md"
+                                                            className="neo-subtle min-w-[200px] rounded-lg border border-border bg-popover p-3 text-popover-foreground"
                                                         >
                                                             <div className="space-y-2">
                                                                 <div className="border-b border-border/50 pb-1.5">

@@ -29,6 +29,7 @@ class UpdateVisitorProfileRequest extends FormRequest
         $visitor = $this->user()?->visitor;
 
         return [
+            'email' => ['required', 'email', 'max:255'],
             'gender' => [
                 'required',
                 'string',
@@ -73,6 +74,9 @@ class UpdateVisitorProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email tidak boleh lebih dari 255 karakter.',
             'gender.required' => 'Jenis kelamin wajib dipilih.',
             'gender.in' => 'Jenis kelamin yang dipilih tidak valid.',
             'phone.required' => 'Nomor telepon wajib diisi.',
@@ -97,6 +101,7 @@ class UpdateVisitorProfileRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'email' => 'email',
             'gender' => 'jenis kelamin',
             'phone' => 'nomor telepon',
             'identification_type' => 'jenis identitas',

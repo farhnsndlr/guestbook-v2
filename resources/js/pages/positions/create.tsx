@@ -63,7 +63,7 @@ export default function PositionCreate() {
                     onSubmit={handleSubmit}
                     className="flex max-w-3xl flex-col gap-5"
                 >
-                    <section className="neo-raised space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <section className="neo-sunken space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="flex items-center gap-2 border-b border-border/50 pb-3 text-sm font-semibold text-foreground">
                             <Briefcase className="h-4 w-4 text-primary" />
                             Informasi Jabatan

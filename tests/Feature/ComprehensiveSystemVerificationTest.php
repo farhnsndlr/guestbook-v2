@@ -189,7 +189,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('appointments.index'))->assertOk();
         $this->get(route('visits.index'))->assertOk();
         $this->get(route('visitors.index'))->assertOk();
-        $this->get(route('feedback.index'))->assertOk();
+        $this->get(route('feedback.redirect'))->assertOk();
     }
 
     public function test_front_office_can_view_feedback_but_is_restricted_from_admin_management(): void
@@ -202,7 +202,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('appointments.index'))->assertOk();
         $this->get(route('visits.index'))->assertOk();
         $this->get(route('visitors.index'))->assertOk();
-        $this->get(route('feedback.index'))->assertOk();
+        $this->get(route('feedback.redirect'))->assertOk();
 
         // Forbidden
         $this->get(route('users.index'))->assertForbidden();
@@ -217,7 +217,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('dashboard'))->assertOk();
         $this->get(route('appointments.index'))->assertOk();
         $this->get(route('visits.index'))->assertOk();
-        $this->get(route('feedback.index'))->assertOk();
+        $this->get(route('feedback.redirect'))->assertOk();
 
         // Forbidden
         $this->get(route('users.index'))->assertForbidden();
@@ -233,7 +233,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         // Allowed
         $this->get(route('dashboard'))->assertOk();
         $this->get(route('appointments.index'))->assertOk();
-        $this->get(route('feedback.index'))->assertOk();
+        $this->get(route('feedback.redirect'))->assertOk();
 
         // Forbidden
         $this->get(route('users.index'))->assertForbidden();
@@ -326,7 +326,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
 
         // 1. Staff A sees only Staff A feedback
         $this->actingAs($this->staffUserA);
-        $responseA = $this->get(route('feedback.index'))->assertOk();
+        $responseA = $this->get(route('feedback.redirect'))->assertOk();
         $responseA->assertInertia(fn ($page) => $page
             ->has('feedback.data', 1)
             ->where('feedback.data.0.comment', 'Pelayanan Staff A sangat memuaskan')
@@ -334,7 +334,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
 
         // 2. Admin sees both feedbacks
         $this->actingAs($this->admin);
-        $responseAdmin = $this->get(route('feedback.index'))->assertOk();
+        $responseAdmin = $this->get(route('feedback.redirect'))->assertOk();
         $responseAdmin->assertInertia(fn ($page) => $page
             ->has('feedback.data', 2)
         );

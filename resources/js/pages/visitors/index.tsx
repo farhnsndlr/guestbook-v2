@@ -1,27 +1,19 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
-    CheckCircle2,
+    ChevronDown,
     Download,
     Eye,
-    Pencil,
+    Filter,
     Plus,
+    RotateCcw,
     Search,
-    Trash2,
     Users,
-    XCircle,
-    MoreVertical,
 } from 'lucide-react';
+import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -43,125 +35,31 @@ type Props = {
         delete: boolean;
         viewIdentity: boolean;
     };
-    layout_variant: 'admin' | 'staff';
+    layout_variant: 'admin' | 'front_office' | 'staff';
 };
 
-function initials(name: string): string {
-    return (
-        name
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part) => part[0]?.toUpperCase() ?? '')
-            .join('') || '?'
-    );
-}
+const inputClass =
+    'neo-recessed h-10 w-full rounded-lg border-0 bg-background text-sm focus-visible:ring-primary/20';
 
-function ActiveBadge({ active }: { active: boolean }) {
-    if (active) {
-        return (
-            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-emerald-600">
-                <CheckCircle2 className="h-3 w-3" />
-                Aktif
-            </span>
-        );
-    }
-
+function StatusBadge({ active }: { active: boolean }) {
     return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
-            <XCircle className="h-3 w-3" />
-            Tidak Aktif
-        </span>
-    );
-}
-
-function RowActions({
-    visitor,
-    canUpdate,
-    canDelete,
-    onDelete,
-}: {
-    visitor: Visitor;
-    canUpdate: boolean;
-    canDelete: boolean;
-    onDelete: (visitor: Visitor) => void;
-}) {
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Aksi pengunjung"
-                    className="h-8 w-8 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                >
-                    <MoreVertical className="h-4 w-4" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align="end"
-                className="neo-subtle border-border bg-card"
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
+            <span
+                className={cn(
+                    'size-1.5 rounded-full',
+                    active ? 'bg-emerald-500' : 'bg-muted-foreground/60',
+                )}
+            />
+            <span
+                className={
+                    active
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-muted-foreground'
+                }
             >
-                <DropdownMenuItem
-                    asChild
-                    className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10"
-                >
-                    <Link
-                        href={`/visitors/${visitor.id}`}
-                        className="flex items-center gap-2"
-                    >
-                        <Eye className="h-4 w-4" />
-                        Lihat
-                    </Link>
-                </DropdownMenuItem>
-                {canUpdate && (
-                    <DropdownMenuItem
-                        asChild
-                        className="text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary focus:bg-primary/10"
-                    >
-                        <Link
-                            href={`/visitors/${visitor.id}/edit`}
-                            className="flex items-center gap-2"
-                        >
-                            <Pencil className="h-4 w-4" />
-                            Ubah
-                        </Link>
-                    </DropdownMenuItem>
-                )}
-                {canDelete && (
-                    <DropdownMenuItem
-                        onClick={() => onDelete(visitor)}
-                        className="flex cursor-pointer items-center gap-2 text-sm text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        Hapus
-                    </DropdownMenuItem>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
-function VisitorIdentity({ visitor }: { visitor: Visitor }) {
-    return (
-        <div className="flex items-center gap-3">
-            <div className="neo-sunken flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
-                {initials(visitor.name)}
-            </div>
-            <div className="min-w-0">
-                <Link
-                    href={`/visitors/${visitor.id}`}
-                    className="block truncate text-sm font-semibold text-foreground hover:text-primary"
-                >
-                    {visitor.name}
-                </Link>
-                <p className="truncate text-xs text-muted-foreground/70">
-                    {[visitor.institution_name, visitor.phone]
-                        .filter(Boolean)
-                        .join(' · ') || '—'}
-                </p>
-            </div>
-        </div>
+                {active ? 'Aktif' : 'Tidak Aktif'}
+            </span>
+        </span>
     );
 }
 
@@ -173,66 +71,142 @@ export default function VisitorIndex({
 }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(
-        filters.is_active !== undefined ? String(filters.is_active) : 'all',
+        filters.is_active !== undefined && filters.is_active !== ''
+            ? String(filters.is_active)
+            : 'all',
     );
     const [startDate, setStartDate] = useState(filters.start_date || '');
     const [endDate, setEndDate] = useState(filters.end_date || '');
     const [isExporting, setIsExporting] = useState(false);
-    const [sortBy, setSortBy] = useState(filters.sort_by || 'created_at');
-    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(
-        filters.sort_direction || 'desc',
-    );
+    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-    const [selectedVisitor, setSelectedVisitor] = useState<Visitor | null>(
-        null,
-    );
-    const [isDeleting, setIsDeleting] = useState(false);
+    const currentSortKey = (() => {
+        const by = filters.sort_by || 'name';
+        const dir = filters.sort_direction || 'asc';
 
-    const applyFilters = (overrides?: Partial<typeof filters>) => {
+        if (by === 'name' && dir === 'asc') {
+            return 'name_asc';
+        }
+
+        if (by === 'name' && dir === 'desc') {
+            return 'name_desc';
+        }
+
+        if (by === 'created_at' && dir === 'asc') {
+            return 'oldest';
+        }
+
+        return 'latest';
+    })();
+
+    const [sortOption, setSortOption] = useState<string>(currentSortKey);
+
+    const applyFilters = (overrides?: Partial<VisitorFilters>) => {
+        let nextSortBy: string = filters.sort_by || 'name';
+        let nextSortDir: 'asc' | 'desc' = filters.sort_direction || 'asc';
+
+        if (overrides?.sort_by !== undefined) {
+            nextSortBy = overrides.sort_by;
+        }
+
+        if (overrides?.sort_direction !== undefined) {
+            nextSortDir = overrides.sort_direction;
+        }
+
         const query: Record<string, string | undefined> = {
             search: search || undefined,
             is_active: statusFilter !== 'all' ? statusFilter : undefined,
-            sort_by: sortBy !== 'created_at' ? sortBy : undefined,
-            sort_direction:
-                sortDirection !== 'desc' ? sortDirection : undefined,
+            sort_by: nextSortBy,
+            sort_direction: nextSortDir,
             start_date: startDate || undefined,
             end_date: endDate || undefined,
             ...overrides,
         };
-        Object.keys(query).forEach(
-            (k) => query[k] === undefined && delete query[k],
-        );
-        router.get('/visitors', query as any, {
+
+        Object.keys(query).forEach((k) => {
+            if (query[k] === undefined || query[k] === '') {
+                delete query[k];
+            }
+        });
+
+        router.get('/visitors', query, {
             preserveState: true,
+            preserveScroll: true,
             replace: true,
         });
     };
 
-    const handleSearchSubmit = (e: React.FormEvent) => {
+    const handleSearchSubmit = (e: FormEvent) => {
         e.preventDefault();
+
         if (startDate && endDate && startDate > endDate) {
             toast.error('Tanggal mulai tidak boleh setelah tanggal akhir.');
+
             return;
         }
+
         applyFilters();
+    };
+
+    const handleSortOptionChange = (value: string) => {
+        setSortOption(value);
+        let sortBy = 'name';
+        let sortDirection: 'asc' | 'desc' = 'asc';
+
+        if (value === 'name_asc') {
+            sortBy = 'name';
+            sortDirection = 'asc';
+        } else if (value === 'name_desc') {
+            sortBy = 'name';
+            sortDirection = 'desc';
+        } else if (value === 'latest') {
+            sortBy = 'created_at';
+            sortDirection = 'desc';
+        } else if (value === 'oldest') {
+            sortBy = 'created_at';
+            sortDirection = 'asc';
+        }
+
+        applyFilters({ sort_by: sortBy, sort_direction: sortDirection });
     };
 
     const exportVisitors = async () => {
         setIsExporting(true);
         const params = new URLSearchParams();
-        if (search) params.set('search', search);
-        if (statusFilter !== 'all') params.set('is_active', statusFilter);
-        if (startDate) params.set('start_date', startDate);
-        if (endDate) params.set('end_date', endDate);
+
+        if (search) {
+            params.set('search', search);
+        }
+
+        if (statusFilter !== 'all') {
+            params.set('is_active', statusFilter);
+        }
+
+        if (startDate) {
+            params.set('start_date', startDate);
+        }
+
+        if (endDate) {
+            params.set('end_date', endDate);
+        }
+
         try {
-            const response = await fetch(`/visitors/export?${params.toString()}`);
-            if (!response.ok) throw new Error();
+            const response = await fetch(
+                `/visitors/export?${params.toString()}`,
+            );
+
+            if (!response.ok) {
+                throw new Error();
+            }
+
             const blob = await response.blob();
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = response.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1] || 'Pengunjung.xlsx';
+            link.download =
+                response.headers
+                    .get('content-disposition')
+                    ?.match(/filename="?([^";]+)"?/)?.[1] || 'Pengunjung.xlsx';
             link.click();
             URL.revokeObjectURL(url);
         } catch {
@@ -242,65 +216,30 @@ export default function VisitorIndex({
         }
     };
 
-    const handleStatusChange = (val: string) => {
-        setStatusFilter(val);
-        applyFilters({ is_active: val !== 'all' ? (val as any) : undefined });
-    };
-
-    const handleSortChange = (field: string) => {
-        const nextDirection =
-            sortBy === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortBy(field);
-        setSortDirection(nextDirection);
-        applyFilters({ sort_by: field, sort_direction: nextDirection });
-    };
-
     const resetFilters = () => {
         setSearch('');
         setStatusFilter('all');
         setStartDate('');
         setEndDate('');
-        setSortBy('created_at');
-        setSortDirection('desc');
-        router.get('/visitors', {}, { preserveState: true, replace: true });
+        setSortOption('name_asc');
+        router.get(
+            '/visitors',
+            {},
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
     };
 
-    const handleDeleteClick = (visitor: Visitor) => {
-        setSelectedVisitor(visitor);
-        setDeleteModalOpen(true);
-    };
-
-    const handleConfirmDelete = () => {
-        if (!selectedVisitor) {
-return;
-}
-
-        setIsDeleting(true);
-        router.delete(`/visitors/${selectedVisitor.id}`, {
-            onSuccess: () => {
-                setDeleteModalOpen(false);
-                setSelectedVisitor(null);
-                toast.success('Pengunjung berhasil dihapus.');
-            },
-            onError: () => {
-                toast.error('Gagal menghapus pengunjung.');
-            },
-            onFinish: () => {
-                setIsDeleting(false);
-            },
-        });
-    };
-
-    const hasFilter = Boolean(search || startDate || endDate) || statusFilter !== 'all';
+    const hasFilter =
+        Boolean(search || startDate || endDate) || statusFilter !== 'all';
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
             <Head title="Pengunjung" />
 
-            <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
-                {/* Header */}
-                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
+                {/* 1. Header Halaman */}
+                <section className="neo-subtle rounded-xl border border-border bg-card p-4 sm:p-5">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                                 Pengunjung
@@ -314,278 +253,511 @@ return;
                         {can.create && (
                             <Link
                                 href="/visitors/create"
-                                className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:text-sm"
+                                className={cn(
+                                    buttonVariants({ size: 'default' }),
+                                    'neo-raised inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 px-4 text-xs font-semibold sm:w-auto sm:text-sm',
+                                )}
                             >
-                                <Plus className="h-3.5 w-3.5" />
+                                <Plus className="size-4" />
                                 Tambah Pengunjung
                             </Link>
                         )}
                     </div>
                 </section>
 
-                {/* Toolbar */}
-                <section className="neo-sunken rounded-xl border border-border bg-card p-3">
+                {/* 2. Panel Filter */}
+                <section className="neo-sunken rounded-xl bg-background p-4 sm:p-5">
                     <form
                         onSubmit={handleSearchSubmit}
-                        className="flex flex-col gap-3"
+                        className="flex flex-col gap-4"
                     >
-                        <div className="relative flex-1">
-                            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        {/* Baris 1: Search Full Width */}
+                        <div className="relative w-full">
+                            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="search"
                                 aria-label="Cari pengunjung"
                                 placeholder="Cari nama, telepon, atau nomor identitas..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="h-10 rounded-lg border border-border bg-card pl-9 text-sm text-foreground placeholder:text-muted-foreground/60"
+                                className={cn(inputClass, 'pl-10')}
                             />
                         </div>
 
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                            <label className="text-xs font-medium text-muted-foreground">
-                                Tanggal Mulai
-                                <Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 h-10" />
-                            </label>
-                            <label className="text-xs font-medium text-muted-foreground">
-                                Tanggal Akhir
-                                <Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 h-10" />
-                            </label>
-                            <Select
-                                value={statusFilter}
-                                onValueChange={handleStatusChange}
-                            >
-                                <SelectTrigger
-                                    aria-label="Filter status"
-                                    className="h-10 w-full flex-1 rounded-lg border border-border bg-card text-sm sm:w-[130px] sm:flex-initial"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua Status
-                                    </SelectItem>
-                                    <SelectItem value="1">Aktif</SelectItem>
-                                    <SelectItem value="0">
-                                        Tidak Aktif
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
+                        {/* Desktop Controls */}
+                        <div className="hidden flex-col gap-4 md:flex">
+                            {/* Baris 2: Grid 12 Kolom (3 | 3 | 3 | 3) */}
+                            <div className="grid grid-cols-12 items-end gap-3">
+                                <div className="col-span-3 flex flex-col gap-1.5">
+                                    <label
+                                        htmlFor="start_date_desktop"
+                                        className="text-xs font-medium text-muted-foreground"
+                                    >
+                                        Tanggal Mulai
+                                    </label>
+                                    <Input
+                                        id="start_date_desktop"
+                                        type="date"
+                                        value={startDate}
+                                        onChange={(e) =>
+                                            setStartDate(e.target.value)
+                                        }
+                                        className={inputClass}
+                                    />
+                                </div>
 
-                            <Button
-                                type="submit"
-                                className="neo-raised active:neo-recessed h-10 rounded-lg bg-primary px-4 text-sm text-primary-foreground hover:bg-primary/90"
-                            >
-                                Cari
-                            </Button>
+                                <div className="col-span-3 flex flex-col gap-1.5">
+                                    <label
+                                        htmlFor="end_date_desktop"
+                                        className="text-xs font-medium text-muted-foreground"
+                                    >
+                                        Tanggal Akhir
+                                    </label>
+                                    <Input
+                                        id="end_date_desktop"
+                                        type="date"
+                                        value={endDate}
+                                        onChange={(e) =>
+                                            setEndDate(e.target.value)
+                                        }
+                                        className={inputClass}
+                                    />
+                                </div>
 
-                            {hasFilter && (
+                                <div className="col-span-3 flex flex-col gap-1.5">
+                                    <label
+                                        htmlFor="status_select_desktop"
+                                        className="text-xs font-medium text-muted-foreground"
+                                    >
+                                        Status
+                                    </label>
+                                    <Select
+                                        value={statusFilter}
+                                        onValueChange={setStatusFilter}
+                                    >
+                                        <SelectTrigger
+                                            id="status_select_desktop"
+                                            aria-label="Status"
+                                            className={inputClass}
+                                        >
+                                            <SelectValue placeholder="Semua Status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">
+                                                Semua Status
+                                            </SelectItem>
+                                            <SelectItem value="1">
+                                                Aktif
+                                            </SelectItem>
+                                            <SelectItem value="0">
+                                                Tidak Aktif
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="col-span-3">
+                                    <Button
+                                        type="submit"
+                                        className="neo-raised h-10 w-full text-xs font-semibold sm:text-sm"
+                                    >
+                                        Terapkan Filter
+                                    </Button>
+                                </div>
+                            </div>
+
+                            {/* Baris 3: Reset di Kiri, Export Excel di Kanan */}
+                            <div className="flex items-center justify-between border-t border-border/60 pt-3">
+                                <div>
+                                    {hasFilter && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={resetFilters}
+                                            className="neo-subtle h-9 gap-1.5 border-border bg-card px-3 text-xs text-muted-foreground hover:text-foreground"
+                                        >
+                                            <RotateCcw className="size-3.5" />
+                                            Reset Filter
+                                        </Button>
+                                    )}
+                                </div>
+
                                 <Button
                                     type="button"
-                                    variant="ghost"
-                                    onClick={resetFilters}
-                                    className="h-10 rounded-lg px-3 text-sm text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                                    variant="outline"
+                                    disabled={isExporting}
+                                    onClick={exportVisitors}
+                                    className="neo-raised h-9 gap-1.5 border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-muted/40"
                                 >
-                                    Reset
+                                    <Download className="size-3.5" />
+                                    {isExporting
+                                        ? 'Mempersiapkan...'
+                                        : 'Export Excel'}
                                 </Button>
+                            </div>
+                        </div>
+
+                        {/* Mobile Controls */}
+                        <div className="flex flex-col gap-3 md:hidden">
+                            <div className="flex items-center justify-between gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setMobileFilterOpen(!mobileFilterOpen)
+                                    }
+                                    className="neo-subtle h-9 flex-1 justify-between border-border bg-card px-3 text-xs"
+                                >
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <Filter className="size-3.5 text-primary" />
+                                        Filter Lanjutan
+                                    </span>
+                                    <ChevronDown
+                                        className={cn(
+                                            'size-3.5 transition-transform',
+                                            mobileFilterOpen && 'rotate-180',
+                                        )}
+                                    />
+                                </Button>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={isExporting}
+                                    onClick={exportVisitors}
+                                    className="neo-raised h-9 gap-1.5 border-border bg-card px-3 text-xs font-medium"
+                                >
+                                    <Download className="size-3.5" />
+                                    Export
+                                </Button>
+                            </div>
+
+                            {mobileFilterOpen && (
+                                <div className="flex flex-col gap-3 border-t border-border/60 pt-3">
+                                    <div className="flex flex-col gap-1.5">
+                                        <label
+                                            htmlFor="start_date_mobile"
+                                            className="text-xs font-medium text-muted-foreground"
+                                        >
+                                            Tanggal Mulai
+                                        </label>
+                                        <Input
+                                            id="start_date_mobile"
+                                            type="date"
+                                            value={startDate}
+                                            onChange={(e) =>
+                                                setStartDate(e.target.value)
+                                            }
+                                            className={inputClass}
+                                        />
+                                    </div>
+
+                                    <div className="flex flex-col gap-1.5">
+                                        <label
+                                            htmlFor="end_date_mobile"
+                                            className="text-xs font-medium text-muted-foreground"
+                                        >
+                                            Tanggal Akhir
+                                        </label>
+                                        <Input
+                                            id="end_date_mobile"
+                                            type="date"
+                                            value={endDate}
+                                            onChange={(e) =>
+                                                setEndDate(e.target.value)
+                                            }
+                                            className={inputClass}
+                                        />
+                                    </div>
+
+                                    <div className="flex flex-col gap-1.5">
+                                        <label
+                                            htmlFor="status_select_mobile"
+                                            className="text-xs font-medium text-muted-foreground"
+                                        >
+                                            Status
+                                        </label>
+                                        <Select
+                                            value={statusFilter}
+                                            onValueChange={setStatusFilter}
+                                        >
+                                            <SelectTrigger
+                                                id="status_select_mobile"
+                                                aria-label="Status"
+                                                className={inputClass}
+                                            >
+                                                <SelectValue placeholder="Semua Status" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">
+                                                    Semua Status
+                                                </SelectItem>
+                                                <SelectItem value="1">
+                                                    Aktif
+                                                </SelectItem>
+                                                <SelectItem value="0">
+                                                    Tidak Aktif
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    <div className="flex gap-2 pt-1">
+                                        <Button
+                                            type="submit"
+                                            className="neo-raised h-10 flex-1 text-xs font-semibold"
+                                        >
+                                            Terapkan Filter
+                                        </Button>
+                                        {hasFilter && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={resetFilters}
+                                                className="neo-subtle h-10 border-border bg-card px-3 text-xs text-muted-foreground"
+                                            >
+                                                <RotateCcw className="size-3.5" />
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
                             )}
-                            <Button type="button" variant="outline" disabled={isExporting} onClick={exportVisitors} className="h-10 gap-2">
-                                <Download className="h-4 w-4" />
-                                {isExporting ? 'Mempersiapkan file...' : 'Export Excel'}
-                            </Button>
                         </div>
                     </form>
                 </section>
 
-                {/* Data Surface */}
-                {visitors.data.length === 0 ? (
-                    <section className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center">
-                        <div className="neo-raised mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/50">
-                            <Users className="h-6 w-6" />
+                {/* 3. Panel Tabel & Data (Mengikuti Pola Riwayat Pertemuan) */}
+                <section className="neo-sunken min-w-0 overflow-hidden rounded-xl bg-background">
+                    {/* Header Panel */}
+                    <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                        <div>
+                            <h2 className="font-semibold text-foreground">
+                                Daftar Pengunjung
+                            </h2>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                {visitors.total} pengunjung ditemukan
+                            </p>
                         </div>
-                        <h3 className="text-sm font-semibold text-foreground">
-                            {hasFilter
-                                ? 'Pengunjung Tidak Ditemukan'
-                                : 'Belum Ada Pengunjung'}
-                        </h3>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {hasFilter
-                                ? 'Tidak ada pengunjung yang sesuai dengan pencarian atau filter.'
-                                : 'Belum ada data pengunjung yang tersedia.'}
-                        </p>
-                        {hasFilter ? (
-                            <button
-                                type="button"
-                                onClick={resetFilters}
-                                className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-xs font-medium text-primary"
+
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-medium text-muted-foreground">
+                                Urutkan:
+                            </span>
+                            <Select
+                                value={sortOption}
+                                onValueChange={handleSortOptionChange}
                             >
-                                Reset Filter
-                            </button>
-                        ) : can.create ? (
-                            <Link
-                                href="/visitors/create"
-                                className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
-                            >
-                                <Plus className="h-3.5 w-3.5" />
-                                Tambah Pengunjung
-                            </Link>
-                        ) : null}
-                    </section>
-                ) : (
-                    <section className="neo-sunken overflow-hidden rounded-xl border border-border bg-card">
-                        {/* Desktop Table */}
-                        <div className="hidden lg:block">
-                            <table className="w-full text-left text-sm">
-                                <thead>
-                                    <tr className="border-b border-border text-xs tracking-wide text-muted-foreground uppercase">
-                                        <th
-                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
-                                            onClick={() =>
-                                                handleSortChange('name')
-                                            }
-                                        >
-                                            <span className="flex items-center gap-1">
-                                                Nama
-                                                {sortBy === 'name' && (
-                                                    <span className="text-primary">
-                                                        {sortDirection === 'asc'
-                                                            ? '↑'
-                                                            : '↓'}
+                                <SelectTrigger
+                                    aria-label="Urutkan Pengunjung"
+                                    className="neo-subtle h-9 w-[150px] border-border bg-card text-xs"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="name_asc">
+                                        Nama A–Z
+                                    </SelectItem>
+                                    <SelectItem value="name_desc">
+                                        Nama Z–A
+                                    </SelectItem>
+                                    <SelectItem value="latest">
+                                        Terbaru
+                                    </SelectItem>
+                                    <SelectItem value="oldest">
+                                        Terlama
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+
+                    {visitors.data.length === 0 ? (
+                        <div className="px-6 py-12 text-center">
+                            <div className="neo-subtle mb-4 inline-flex size-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground/50">
+                                <Users className="size-6" />
+                            </div>
+                            <h3 className="text-sm font-semibold text-foreground">
+                                {hasFilter
+                                    ? 'Pengunjung Tidak Ditemukan'
+                                    : 'Belum Ada Pengunjung'}
+                            </h3>
+                            <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
+                                {hasFilter
+                                    ? 'Tidak ada pengunjung yang sesuai dengan filter yang dipilih.'
+                                    : 'Belum ada data master pengunjung yang tersedia.'}
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            {/* Desktop Table */}
+                            <div className="hidden overflow-x-auto md:block">
+                                <table className="w-full text-left text-sm">
+                                    <thead>
+                                        <tr className="border-b border-border bg-muted/30 text-xs font-semibold tracking-[0.05em] text-muted-foreground/80 uppercase">
+                                            <th
+                                                style={{ width: '30%' }}
+                                                className="px-5 py-4 font-semibold"
+                                            >
+                                                PENGUNJUNG
+                                            </th>
+                                            <th
+                                                style={{ width: '25%' }}
+                                                className="px-5 py-4 font-semibold"
+                                            >
+                                                INSTANSI
+                                            </th>
+                                            <th
+                                                style={{ width: '20%' }}
+                                                className="px-5 py-4 font-semibold"
+                                            >
+                                                TELEPON
+                                            </th>
+                                            <th
+                                                style={{ width: '15%' }}
+                                                className="px-5 py-4 font-semibold"
+                                            >
+                                                STATUS
+                                            </th>
+                                            <th
+                                                style={{ width: '10%' }}
+                                                className="px-5 py-4 text-right font-semibold"
+                                            >
+                                                AKSI
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-border/50">
+                                        {visitors.data.map((v) => (
+                                            <tr
+                                                key={v.id}
+                                                className="transition-colors hover:bg-muted/20"
+                                            >
+                                                <td className="px-5 py-4">
+                                                    <p className="font-medium break-words text-foreground">
+                                                        {v.name}
+                                                    </p>
+                                                    <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                                                        {v.contact_email ||
+                                                            'Email belum tersedia'}
+                                                    </p>
+                                                    {can.viewIdentity &&
+                                                        (v.identification_number ||
+                                                            v.identification_type) && (
+                                                            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+                                                                {[
+                                                                    v.identification_type,
+                                                                    v.identification_number,
+                                                                ]
+                                                                    .filter(
+                                                                        Boolean,
+                                                                    )
+                                                                    .join(
+                                                                        ' - ',
+                                                                    )}
+                                                            </p>
+                                                        )}
+                                                </td>
+                                                <td className="px-5 py-4 text-sm text-foreground">
+                                                    <span className="line-clamp-2">
+                                                        {v.institution_name ||
+                                                            '—'}
                                                     </span>
-                                                )}
-                                            </span>
-                                        </th>
-                                        <th className="px-4 py-3 font-semibold">
-                                            Instansi
-                                        </th>
-                                        <th className="px-4 py-3 font-semibold">
-                                            Telepon
-                                        </th>
-                                        <th
-                                            className="cursor-pointer px-4 py-3 font-semibold hover:text-primary"
-                                            onClick={() =>
-                                                handleSortChange('is_active')
-                                            }
-                                        >
-                                            <span className="flex items-center gap-1">
-                                                Status
-                                                {sortBy === 'is_active' && (
-                                                    <span className="text-primary">
-                                                        {sortDirection === 'asc'
-                                                            ? '↑'
-                                                            : '↓'}
-                                                    </span>
-                                                )}
-                                            </span>
-                                        </th>
-                                        <th className="px-4 py-3 text-right font-semibold">
-                                            Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {visitors.data.map((v) => (
-                                        <tr
-                                            key={v.id}
-                                            className="hover:bg-primary/[0.02]"
-                                        >
-                                            <td className="px-4 py-3">
-                                                <VisitorIdentity visitor={v} />
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <span className="truncate text-sm text-muted-foreground">
+                                                </td>
+                                                <td className="px-5 py-4 text-sm text-foreground tabular-nums">
+                                                    {v.phone || '—'}
+                                                </td>
+                                                <td className="px-5 py-4">
+                                                    <StatusBadge
+                                                        active={v.is_active}
+                                                    />
+                                                </td>
+                                                <td className="px-5 py-4 text-right">
+                                                    <Link
+                                                        href={`/visitors/${v.id}`}
+                                                        className="neo-raised active:neo-recessed inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+                                                    >
+                                                        <Eye className="size-3.5" />
+                                                        Detail
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Mobile Card List */}
+                            <div className="space-y-3 p-4 md:hidden">
+                                {visitors.data.map((v) => (
+                                    <article
+                                        key={v.id}
+                                        className="neo-sunken rounded-xl bg-card p-4"
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="font-semibold break-words text-foreground">
+                                                    {v.name}
+                                                </p>
+                                                {can.viewIdentity &&
+                                                    (v.identification_number ||
+                                                        v.identification_type) && (
+                                                        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+                                                            {[
+                                                                v.identification_type,
+                                                                v.identification_number,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' - ')}
+                                                        </p>
+                                                    )}
+                                            </div>
+                                            <StatusBadge active={v.is_active} />
+                                        </div>
+
+                                        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/40 pt-2 text-xs">
+                                            <div>
+                                                <span className="text-muted-foreground">
+                                                    Instansi:
+                                                </span>{' '}
+                                                <span className="font-medium text-foreground">
                                                     {v.institution_name || '—'}
                                                 </span>
-                                            </td>
-                                            <td className="px-4 py-3 text-xs text-muted-foreground">
-                                                {v.phone}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <ActiveBadge
-                                                    active={v.is_active}
-                                                />
-                                            </td>
-                                            <td className="px-4 py-3 text-right">
-                                                <RowActions
-                                                    visitor={v}
-                                                    canUpdate={can.update}
-                                                    canDelete={can.delete}
-                                                    onDelete={handleDeleteClick}
-                                                />
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {/* Mobile List */}
-                        <div className="divide-y divide-border lg:hidden">
-                            {visitors.data.map((v) => (
-                                <div
-                                    key={v.id}
-                                    className="flex items-start justify-between gap-3 p-4"
-                                >
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-3">
-                                            <div className="neo-sunken flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-primary">
-                                                {initials(v.name)}
                                             </div>
-                                            <div className="min-w-0">
-                                                <Link
-                                                    href={`/visitors/${v.id}`}
-                                                    className="block truncate text-sm font-semibold text-foreground"
-                                                >
-                                                    {v.name}
-                                                </Link>
-                                                <p className="truncate text-xs text-muted-foreground">
-                                                    {v.phone}
-                                                </p>
+                                            <div>
+                                                <span className="text-muted-foreground">
+                                                    Telepon:
+                                                </span>{' '}
+                                                <span className="font-medium text-foreground tabular-nums">
+                                                    {v.phone || '—'}
+                                                </span>
                                             </div>
                                         </div>
-                                        <p className="mt-2 truncate text-xs text-muted-foreground">
-                                            {v.institution_name ||
-                                                'Tanpa instansi'}
-                                        </p>
-                                        <div className="mt-2">
-                                            <ActiveBadge active={v.is_active} />
-                                        </div>
-                                    </div>
-                                    <div className="shrink-0">
-                                        <RowActions
-                                            visitor={v}
-                                            canUpdate={can.update}
-                                            canDelete={can.delete}
-                                            onDelete={handleDeleteClick}
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
 
-                        {/* Pagination */}
-                        <div className="border-t border-border p-4">
-                            <Pagination
-                                links={visitors.links}
-                                from={visitors.from}
-                                to={visitors.to}
-                                total={visitors.total}
-                            />
-                        </div>
-                    </section>
-                )}
+                                        <div className="mt-3 flex justify-end border-t border-border/40 pt-2.5">
+                                            <Link
+                                                href={`/visitors/${v.id}`}
+                                                className="neo-raised active:neo-recessed inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-primary sm:w-auto"
+                                            >
+                                                <Eye className="size-3.5" />
+                                                Detail
+                                            </Link>
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+                        </>
+                    )}
+
+                    {/* Footer & Pagination */}
+                    <Pagination
+                        links={visitors.links}
+                        from={visitors.from}
+                        to={visitors.to}
+                        total={visitors.total}
+                        className="border-t border-border p-4"
+                    />
+                </section>
             </div>
-
-            {/* Confirmation Dialog */}
-            <ConfirmationDialog
-                open={deleteModalOpen}
-                onOpenChange={setDeleteModalOpen}
-                title="Hapus Pengunjung"
-                description={`Apakah Anda yakin ingin menghapus "${selectedVisitor?.name}"? Data akan dihapus secara lunak (soft-delete).`}
-                confirmText="Hapus"
-                variant="destructive"
-                loading={isDeleting}
-                onConfirm={handleConfirmDelete}
-            />
         </AdminDashboardLayout>
     );
 }

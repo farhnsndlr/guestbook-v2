@@ -8,11 +8,10 @@ import {
     CheckCircle,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Spinner } from '@/components/ui/spinner';
 import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { onRatingKey } from '@/lib/rating';
-import { show } from '@/routes/feedback';
+import { show } from '@/routes/visitor/feedback';
 import type { Feedback, PaginatedData } from '@/types';
 
 type EligibleVisit = {
@@ -71,7 +70,6 @@ export default function VisitorFeedbackIndex({
     const ratingRef = useRef<HTMLDivElement>(null);
 
     const {
-        data: formData,
         setData: setFormData,
         post,
         processing,
@@ -86,8 +84,8 @@ export default function VisitorFeedbackIndex({
         const d = new Date(iso);
 
         if (isNaN(d.getTime())) {
-return iso;
-}
+            return iso;
+        }
 
         return d.toLocaleDateString('id-ID', {
             weekday: 'long',
@@ -101,8 +99,8 @@ return iso;
         const d = new Date(iso);
 
         if (isNaN(d.getTime())) {
-return '';
-}
+            return '';
+        }
 
         return (
             d.toLocaleTimeString('id-ID', {
@@ -156,28 +154,17 @@ return '';
 
     const closeForm = () => {
         if (processing) {
-return;
-}
+            return;
+        }
 
         setFormOpen(false);
         setFormItem(null);
     };
 
-    const goToConfirm = () => {
-        if (rating === 0) {
-            setClientError('Silakan berikan penilaian.');
-
-            return;
-        }
-
-        setClientError('');
-        setConfirmOpen(true);
-    };
-
     const handleSubmit = () => {
         if (!formItem) {
-return;
-}
+            return;
+        }
 
         setConfirmOpen(false);
         setFormData('rating', String(rating));
@@ -313,7 +300,7 @@ return;
                                 <div className="mt-6 flex items-center justify-center gap-1">
                                     {feedback.links?.map((link, i) => {
                                         if (!link.url) {
-return (
+                                            return (
                                                 <span
                                                     key={i}
                                                     className="inline-flex h-8 w-8 items-center justify-center text-xs text-muted-foreground/30 select-none"
@@ -322,7 +309,7 @@ return (
                                                     }}
                                                 />
                                             );
-}
+                                        }
 
                                         return (
                                             <Link

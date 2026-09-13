@@ -169,7 +169,7 @@ export default function NotificationCenter({
                         align="end"
                         side="right"
                         sideOffset={12}
-                        className="flex max-h-[min(32rem,calc(100vh-2rem))] w-[22rem] flex-col overflow-hidden rounded-xl border-border bg-card p-0 shadow-xl"
+                        className="neo-subtle flex max-h-[min(32rem,calc(100vh-2rem))] w-[22rem] flex-col overflow-hidden rounded-xl border-border bg-card p-0"
                     >
                         <NotificationList
                             data={data}

@@ -35,7 +35,7 @@ class VisitorExport implements Export, FromArray, ShouldAutoSize, WithEvents
             $rows[] = [
                 $index + 1,
                 $visitor->name,
-                $visitor->email ?: '-',
+                $visitor->contact_email ?: 'Email belum tersedia',
                 $visitor->phone,
                 $visitor->institution_name ?: '-',
                 match ($visitor->gender) {

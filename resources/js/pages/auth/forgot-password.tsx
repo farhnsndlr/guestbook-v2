@@ -48,8 +48,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
             {/* Custom Neumorphic Success Modal */}
             {showModal && (
                 <div className="fixed inset-0 z-50 flex animate-in items-center justify-center bg-black/20 p-4 backdrop-blur-sm duration-200 ease-out fade-in-0 motion-reduce:animate-none motion-reduce:backdrop-blur-none sm:p-6">
-                    <div className="flex w-full max-w-md animate-in flex-col items-center rounded-2xl border border-white/40 bg-card p-6 text-center shadow-[0_24px_64px_-28px_rgba(13,28,46,0.38),0_8px_24px_-16px_rgba(13,28,46,0.22)] duration-200 ease-out fade-in-0 slide-in-from-bottom-2 zoom-in-[0.97] motion-reduce:animate-none sm:rounded-3xl sm:p-8">
-                        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/50 bg-card text-primary shadow-[inset_2px_2px_6px_rgba(209,217,230,0.7),inset_-2px_-2px_6px_rgba(255,255,255,0.55)] sm:mb-6 sm:h-20 sm:w-20">
+                    <div className="flex w-full max-w-md animate-in flex-col items-center rounded-2xl border border-white/40 bg-card p-6 text-center neo-subtle duration-200 ease-out fade-in-0 slide-in-from-bottom-2 zoom-in-[0.97] motion-reduce:animate-none sm:rounded-3xl sm:p-8">
+                        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/50 bg-card text-primary neo-sunken sm:mb-6 sm:h-20 sm:w-20">
                             <Mail
                                 className="h-8 w-8 opacity-90 sm:h-10 sm:w-10"
                                 strokeWidth={1.5}
@@ -70,7 +70,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                         <TextLink
                             href={login()}
-                            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground shadow-[0_6px_16px_-8px_rgba(6,122,193,0.55)] transition-all duration-200 hover:bg-primary/90 hover:shadow-[0_8px_18px_-9px_rgba(6,122,193,0.5)] focus:ring-2 focus:ring-ring focus:outline-none active:shadow-[inset_2px_2px_5px_rgba(4,82,130,0.4)]"
+                            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground neo-raised transition-all duration-200 hover:bg-primary/90  focus:ring-2 focus:ring-ring focus:outline-none active:neo-recessed"
                         >
                             Baik, Saya Mengerti
                         </TextLink>

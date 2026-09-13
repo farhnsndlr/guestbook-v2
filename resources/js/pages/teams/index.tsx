@@ -160,7 +160,7 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                 </div>
 
                 {/* Filters & Search */}
-                <Card>
+                <Card className="neo-sunken rounded-xl">
                     <CardContent className="p-4">
                         <form
                             onSubmit={handleSearchSubmit}
@@ -206,7 +206,7 @@ export default function TeamIndex({ teams, filters, can }: Props) {
 
                 {/* Table or Empty State */}
                 {teams.data.length === 0 ? (
-                    <Card className="flex flex-col items-center justify-center p-12 text-center">
+                    <Card className="neo-sunken flex flex-col items-center justify-center rounded-xl p-12 text-center">
                         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
                             <Users className="h-8 w-8 text-muted-foreground" />
                         </div>
@@ -228,10 +228,11 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                         )}
                     </Card>
                 ) : (
-                    <Card>
+                    <>
+                    <Card className="neo-sunken hidden overflow-hidden rounded-xl py-0 md:block">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="border-b bg-muted/50 text-xs font-medium text-muted-foreground uppercase">
+                                <thead className="border-b border-border bg-muted/30 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                     <tr>
                                         <th
                                             scope="col"
@@ -305,7 +306,7 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                                     {teams.data.map((team) => (
                                         <tr
                                             key={team.id}
-                                            className="transition-colors hover:bg-muted/40"
+                                            className="transition-colors hover:bg-primary/[0.02]"
                                         >
                                             <td className="px-6 py-4 font-mono font-medium text-foreground">
                                                 {team.code}
@@ -403,16 +404,59 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                             </table>
                         </div>
 
-                        {/* Pagination */}
-                        <div className="border-t px-6">
-                            <Pagination
-                                links={teams.links}
-                                from={teams.from}
-                                to={teams.to}
-                                total={teams.total}
-                            />
-                        </div>
                     </Card>
+
+                    <div className="neo-sunken divide-y divide-border/60 overflow-hidden rounded-xl border border-border md:hidden">
+                        {teams.data.map((team) => (
+                            <article key={team.id} className="space-y-3 p-4">
+                                <div className="flex min-w-0 items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <Link href={`/teams/${team.id}`} className="break-words text-sm font-semibold text-foreground hover:text-primary">
+                                            {team.name}
+                                        </Link>
+                                        <p className="mt-0.5 font-mono text-xs text-muted-foreground">{team.code}</p>
+                                    </div>
+                                    {team.is_active ? (
+                                        <Badge variant="default" className="shrink-0 gap-1 bg-emerald-600 text-white hover:bg-emerald-700">
+                                            <CheckCircle2 className="h-3 w-3" /> Aktif
+                                        </Badge>
+                                    ) : (
+                                        <Badge variant="secondary" className="shrink-0 gap-1 text-muted-foreground">
+                                            <XCircle className="h-3 w-3" /> Tidak Aktif
+                                        </Badge>
+                                    )}
+                                </div>
+                                <p className="break-words text-xs text-muted-foreground">{team.description || 'Tidak ada deskripsi.'}</p>
+                                <div className="flex justify-end">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" size="sm" className="gap-2">
+                                                <MoreHorizontal className="h-4 w-4" /> Aksi
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem asChild>
+                                                <Link href={`/teams/${team.id}`} className="gap-2"><Eye className="h-4 w-4" /> Lihat Detail</Link>
+                                            </DropdownMenuItem>
+                                            {can.create && <>
+                                                <DropdownMenuItem asChild>
+                                                    <Link href={`/teams/${team.id}/edit`} className="gap-2"><Pencil className="h-4 w-4" /> Ubah</Link>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => handleDeleteClick(team)} className="gap-2 text-destructive focus:text-destructive">
+                                                    <Trash2 className="h-4 w-4" /> Hapus
+                                                </DropdownMenuItem>
+                                            </>}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+
+                    <div className="neo-sunken rounded-xl border border-border px-4 sm:px-6">
+                        <Pagination links={teams.links} from={teams.from} to={teams.to} total={teams.total} />
+                    </div>
+                    </>
                 )}
             </div>
 

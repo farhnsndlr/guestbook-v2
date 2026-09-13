@@ -50,23 +50,23 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
     const isCurrentRoute = (path: string) => {
         if (path === '/dashboard') {
-return url.startsWith('/dashboard');
-}
+            return url.startsWith('/dashboard');
+        }
 
         // Appointment surfaces: index, detail, edit, and the /janji-temu create route.
         if (path === '/appointments') {
-return (
+            return (
                 url.startsWith('/appointments') || url.startsWith('/janji-temu')
             );
-}
+        }
 
-        if (path === '/feedback') {
-return url.startsWith('/feedback');
-}
+        if (path === '/feedback-saya') {
+            return url.startsWith('/feedback-saya');
+        }
 
         if (path === '/settings/profile') {
-return url.startsWith('/settings/profile');
-}
+            return url.startsWith('/settings/profile');
+        }
 
         return false;
     };
@@ -98,10 +98,10 @@ return url.startsWith('/settings/profile');
                 <span className="truncate">Janji Temu Saya</span>
             </Link>
             <Link
-                href="/feedback"
+                href="/feedback-saya"
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
-                    isCurrentRoute('/feedback')
+                    isCurrentRoute('/feedback-saya')
                         ? 'bg-primary/10 font-semibold text-primary'
                         : 'text-muted-foreground hover:bg-primary/5 hover:text-primary'
                 }`}

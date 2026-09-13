@@ -307,7 +307,7 @@ test('unlinked registered visitor is denied everywhere, never global', function 
         'rating' => 5,
         'submitted_at' => now(),
     ]);
-    $this->actingAs($rv)->get(route('feedback.show', $feedback))->assertForbidden();
+    $this->actingAs($rv)->get(route('visitor.feedback.show', $feedback))->assertForbidden();
 
     // Appointment creation cannot target another visitor.
     $this->actingAs($rv)->post(route('appointments.store'), [
@@ -321,7 +321,7 @@ test('unlinked registered visitor is denied everywhere, never global', function 
     $this->actingAs($rv)->get(route('appointments.index'))->assertForbidden();
 
     // Feedback index is denied (never the global list).
-    $this->actingAs($rv)->get(route('feedback.index'))->assertForbidden();
+    $this->actingAs($rv)->get(route('feedback.redirect'))->assertForbidden();
 
     // Feedback creation is denied (service-level ownership rejection, same
     // mechanism as the cross-visitor case in FeedbackTest).

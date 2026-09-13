@@ -29,6 +29,8 @@ class IndexStaffAttendanceRequest extends FormRequest
                 StaffAttendanceStatus::Absent->value,
                 'unrecorded',
             ])],
+            'completion' => ['nullable', Rule::in(['incomplete', 'complete'])],
+            'return_to' => ['nullable', 'string', 'max:2048'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }

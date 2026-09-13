@@ -440,7 +440,7 @@ return;
                         </p>
                         <Link
                             href="/"
-                            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#00609b] px-5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#004f80] sm:w-auto"
+                            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#00609b] px-5 text-sm font-semibold text-white neo-raised transition-colors hover:bg-[#004f80] sm:w-auto"
                         >
                             Selesai
                         </Link>
@@ -1385,7 +1385,7 @@ return;
                                                     ? 'surat_tugas-error'
                                                     : undefined
                                             }
-                                            className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#f0f2f5] p-8 shadow-[inset_2px_2px_5px_#d1d9e6,inset_-2px_-2px_5px_#ffffff] transition-colors hover:bg-[#f8f9ff] focus:ring-2 focus:outline-none ${
+                                            className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#f0f2f5] p-8 neo-sunken transition-colors hover:bg-[#f8f9ff] focus:ring-2 focus:outline-none ${
                                                 mergedErrors.surat_tugas
                                                     ? 'border-[#ba1a1a] focus:ring-[#ba1a1a]/30'
                                                     : 'border-[#dce9ff] focus:ring-[#00609b]/30'
@@ -1458,10 +1458,10 @@ return;
 
                 {/* Custom Neumorphic Confirmation Dialog */}
                 <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                    <DialogContent className="max-w-[440px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
+                    <DialogContent className="max-w-[440px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] neo-subtle sm:p-8">
                         <div className="flex flex-col items-center text-center">
                             {/* Subtle confirmation icon matching page theme */}
-                            <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#00609b] shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff]">
+                            <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#00609b] neo-subtle">
                                 <span className="material-symbols-outlined text-2xl">
                                     help_outline
                                 </span>
@@ -1487,7 +1487,7 @@ return;
                                     type="button"
                                     onClick={() => setIsConfirmOpen(false)}
                                     disabled={processing}
-                                    className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] transition-all duration-200 hover:shadow-[1px_1px_3px_#d1d9e6,-1px_-1px_3px_#ffffff] active:shadow-[inset_2px_2px_4px_#d1d9e6,inset_-2px_-2px_4px_#ffffff] disabled:opacity-50"
+                                    className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] neo-raised transition-all duration-200  active:neo-recessed disabled:opacity-50"
                                 >
                                     Batal
                                 </button>
@@ -1495,7 +1495,7 @@ return;
                                     type="button"
                                     onClick={handleConfirmSubmit}
                                     disabled={processing}
-                                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white shadow-[2px_2px_5px_#045282] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner disabled:opacity-50"
+                                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white neo-raised transition-all duration-200 hover:bg-[#00609b] active:neo-recessed disabled:opacity-50"
                                 >
                                     {processing && (
                                         <span className="material-symbols-outlined animate-spin text-sm">
@@ -1522,10 +1522,10 @@ return;
                         }
                     }}
                 >
-                    <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
+                    <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] neo-subtle sm:p-8">
                         <div className="flex flex-col items-center text-center">
                             {/* Warning/info icon */}
-                            <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a] shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff]">
+                            <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a] neo-subtle">
                                 <span className="material-symbols-outlined text-2xl">
                                     event_busy
                                 </span>
@@ -1541,7 +1541,7 @@ return;
                             </DialogHeader>
 
                             {/* Schedule Info Box */}
-                            <div className="mt-4 w-full rounded-xl border border-white/80 bg-[#f0f2f5] p-3.5 text-left shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff]">
+                            <div className="mt-4 w-full rounded-xl border border-white/80 bg-[#f0f2f5] p-3.5 text-left neo-sunken">
                                 <span className="mb-1.5 block text-[11px] font-semibold tracking-wider text-[#00609b] uppercase">
                                     Jadwal Layanan
                                 </span>
@@ -1561,14 +1561,14 @@ return;
                                 <button
                                     type="button"
                                     onClick={handleBackToHome}
-                                    className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] transition-all duration-200 hover:shadow-[1px_1px_3px_#d1d9e6,-1px_-1px_3px_#ffffff] active:shadow-[inset_2px_2px_4px_#d1d9e6,inset_-2px_-2px_4px_#ffffff]"
+                                    className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] neo-raised transition-all duration-200  active:neo-recessed"
                                 >
                                     Kembali
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleGoToAppointment}
-                                    className="flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white shadow-[2px_2px_5px_#045282] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner"
+                                    className="flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white neo-raised transition-all duration-200 hover:bg-[#00609b] active:neo-recessed"
                                 >
                                     Ajukan Janji Temu
                                 </button>

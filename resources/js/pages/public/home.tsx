@@ -94,7 +94,7 @@ export default function Home({
                 {/* Section 3: Service Cards */}
                 <div className="my-auto flex w-full flex-col items-stretch justify-center gap-4 py-3 sm:gap-6 sm:py-4 md:flex-row lg:gap-8">
                     {/* Card 1: Kunjungan Langsung */}
-                    <div className="neo-raised flex flex-1 flex-col items-center justify-between rounded-2xl border border-white/40 bg-[#f0f2f5] p-5 text-center transition-transform duration-200 hover:-translate-y-0.5 sm:rounded-3xl sm:p-6 lg:p-7">
+                    <div className="neo-subtle flex flex-1 flex-col items-center justify-between rounded-2xl border border-white/40 bg-background p-5 text-center sm:p-6 lg:p-7">
                         <div className="flex flex-col items-center">
                             <div className="neo-recessed mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full text-[#067ac1] sm:mb-4 sm:h-14 sm:w-14 lg:mb-4 lg:h-16 lg:w-16">
                                 <span
@@ -122,7 +122,7 @@ export default function Home({
                     </div>
 
                     {/* Card 2: Janji Temu */}
-                    <div className="neo-raised relative flex flex-1 flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/40 bg-[#f0f2f5] p-5 text-center transition-transform duration-200 hover:-translate-y-0.5 sm:rounded-3xl sm:p-6 lg:p-7">
+                    <div className="neo-subtle relative flex flex-1 flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/40 bg-background p-5 text-center sm:p-6 lg:p-7">
                         <div className="pointer-events-none absolute top-0 right-0 h-28 w-28 rounded-bl-full bg-[#fdab0c]/10 sm:h-32 sm:w-32" />
                         <div className="flex flex-col items-center">
                             <div className="neo-recessed mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full text-[#fdab0c] sm:mb-4 sm:h-14 sm:w-14 lg:mb-4 lg:h-16 lg:w-16">
@@ -223,7 +223,7 @@ export default function Home({
                 open={isRequirementModalOpen}
                 onOpenChange={setIsRequirementModalOpen}
             >
-                <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
+                <DialogContent className="max-w-[420px] rounded-2xl border border-white/40 bg-background p-6 text-foreground sm:p-8">
                     <DialogHeader className="space-y-2 text-center sm:text-center">
                         <DialogTitle className="text-[20px] font-bold text-[#00609b]">
                             Persyaratan Kunjungan
@@ -243,14 +243,14 @@ export default function Home({
                         <button
                             type="button"
                             onClick={() => setIsRequirementModalOpen(false)}
-                            className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff] transition-all duration-200"
+                            className="neo-recessed flex-1 rounded-xl border border-white/40 bg-background px-4 py-2.5 text-[14px] font-semibold text-primary transition-[color,background-color,box-shadow] duration-150"
                         >
                             Kembali
                         </button>
                         <button
                             type="button"
                             onClick={() => router.visit('/guestbook')}
-                            className="flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white shadow-[2px_2px_5px_#045282] transition-all duration-200 hover:bg-[#00609b] active:shadow-inner"
+                            className="neo-raised active:neo-recessed flex-1 rounded-xl bg-primary px-4 py-2.5 text-[14px] font-semibold text-primary-foreground transition-[color,background-color,box-shadow] duration-150 hover:bg-primary/90"
                         >
                             Saya Memiliki Surat Tugas
                         </button>
@@ -262,9 +262,9 @@ export default function Home({
                 open={isClosedModalOpen}
                 onOpenChange={setIsClosedModalOpen}
             >
-                <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-8">
+                <DialogContent className="max-w-[420px] rounded-2xl border border-white/40 bg-background p-6 text-foreground sm:p-8">
                     <div className="flex flex-col items-center text-center">
-                        <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a] shadow-[2px_2px_6px_#d1d9e6,-2px_-2px_6px_#ffffff]">
+                        <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a] neo-subtle">
                             <span className="material-symbols-outlined text-2xl">
                                 event_busy
                             </span>
@@ -277,7 +277,7 @@ export default function Home({
                                 {closedReason}
                             </DialogDescription>
                         </DialogHeader>
-                        <div className="mt-4 w-full rounded-xl border border-white/80 bg-[#f0f2f5] p-3.5 text-left shadow-[inset_1px_1px_3px_#d1d9e6,inset_-1px_-1px_3px_#ffffff]">
+                        <div className="neo-sunken mt-4 w-full rounded-xl border border-white/40 bg-background p-3.5 text-left">
                             <span className="mb-1.5 block text-[11px] font-semibold tracking-wider text-[#00609b] uppercase">
                                 Jadwal Layanan
                             </span>
@@ -292,14 +292,14 @@ export default function Home({
                             <button
                                 type="button"
                                 onClick={() => setIsClosedModalOpen(false)}
-                                className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] shadow-[2px_2px_5px_#d1d9e6,-2px_-2px_5px_#ffffff]"
+                                className="neo-recessed flex-1 rounded-xl border border-white/40 bg-background px-4 py-2.5 text-[14px] font-semibold text-primary"
                             >
                                 Kembali
                             </button>
                             <button
                                 type="button"
                                 onClick={() => router.visit('/janji-temu')}
-                                className="flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white shadow-[2px_2px_5px_#045282] hover:bg-[#00609b] active:shadow-inner"
+                                className="neo-raised active:neo-recessed flex-1 rounded-xl bg-primary px-4 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90"
                             >
                                 Ajukan Janji Temu
                             </button>

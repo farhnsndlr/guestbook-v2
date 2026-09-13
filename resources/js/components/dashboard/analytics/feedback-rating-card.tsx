@@ -35,7 +35,7 @@ export default function FeedbackRatingCard({
         <section
             aria-labelledby="feedback-rating-title"
             className={cn(
-                'neo-raised flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4',
+                'neo-subtle flex min-w-0 flex-col rounded-xl border border-border bg-card p-4',
                 className,
             )}
         >
@@ -52,7 +52,7 @@ export default function FeedbackRatingCard({
                         >
                             <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
                         </span>
-                        <span className="truncate">
+                        <span className="leading-snug break-words">
                             Rating & Kepuasan Pengunjung
                         </span>
                     </h2>
@@ -156,7 +156,7 @@ export default function FeedbackRatingCard({
                             {topService ? (
                                 <div className="mt-1.5">
                                     <p
-                                        className="truncate text-xs font-semibold text-foreground"
+                                        className="line-clamp-2 text-xs leading-snug font-semibold break-words text-foreground"
                                         title={topService.name}
                                     >
                                         {topService.name}
@@ -209,7 +209,7 @@ export default function FeedbackRatingCard({
                             {attentionService ? (
                                 <div className="mt-1.5">
                                     <p
-                                        className="truncate text-xs font-semibold text-foreground"
+                                        className="line-clamp-2 text-xs leading-snug font-semibold break-words text-foreground"
                                         title={attentionService.name}
                                     >
                                         {attentionService.name}

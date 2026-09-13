@@ -5,6 +5,7 @@ export type Visitor = {
     gender: string | null;
     phone: string;
     email: string | null;
+    contact_email: string | null;
     address: string | null;
     identification_type: 'NIK' | 'NUPTK' | null;
     identification_number: string | null;

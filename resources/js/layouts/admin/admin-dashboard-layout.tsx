@@ -5,12 +5,12 @@ import {
     ChevronDown,
     History,
     Clock,
+    CalendarCheck,
     UserCheck,
     Layers,
     LayoutDashboard,
     LogOut,
     Menu,
-    MessageSquare,
     Activity,
     UserCircle,
     UserCog,
@@ -51,7 +51,6 @@ const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
     { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran Pegawai' },
-    { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
 const frontOfficePrimaryNavigation: NavigationItem[] = [
@@ -59,14 +58,12 @@ const frontOfficePrimaryNavigation: NavigationItem[] = [
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
     { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran Pegawai' },
-    { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
 // Staff is an operational workspace: appointments and visits lead, the rest follow.
 const staffPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
-    { href: '/feedback', icon: MessageSquare, label: 'Feedback' },
 ];
 
 const secondaryNavigation: NavigationItem[] = [
@@ -104,6 +101,7 @@ export default function AdminDashboardLayout({
                 manageServices?: boolean;
                 manageServiceHours?: boolean;
                 viewMonitoring?: boolean;
+                viewAssignedVisitors?: boolean;
             };
             notifications?: NotificationData;
         };
@@ -111,7 +109,11 @@ export default function AdminDashboardLayout({
     const { url } = usePage();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [operationalOpen, setOperationalOpen] = useState(true);
-    const [managementOpen, setManagementOpen] = useState(false);
+    const [managementOpen, setManagementOpen] = useState(() =>
+        ['/users', '/staff', '/positions', '/services', '/service-hours'].some(
+            (path) => url === path || url.startsWith(`${path}/`),
+        ),
+    );
     const [logoutModalOpen, setLogoutModalOpen] = useState(false);
     const { post: logoutPost, processing: logoutProcessing } = useForm();
 
@@ -124,6 +126,18 @@ export default function AdminDashboardLayout({
     const branding = brand(variant);
     const operationalNavigation = [
         ...primaryNavigation.slice(1),
+        ...(variant === 'staff' && auth.can?.viewAssignedVisitors
+            ? [
+                  {
+                      href: '/pegawai/pengunjung',
+                      icon: Users,
+                      label: 'Pengunjung',
+                  },
+              ]
+            : []),
+        ...(variant === 'staff'
+            ? [{ href: '/pegawai/absen', icon: CalendarCheck, label: 'Absen' }]
+            : []),
         ...(auth.can?.viewMonitoring
             ? [
                   {
@@ -151,16 +165,6 @@ export default function AdminDashboardLayout({
             ? [{ href: '/service-hours', icon: Clock, label: 'Jadwal Layanan' }]
             : []),
     ];
-
-    useEffect(() => {
-        if (operationalNavigation.some((item) => isCurrentRoute(item.href))) {
-            setOperationalOpen(true);
-        }
-
-        if (managementNavigation.some((item) => isCurrentRoute(item.href))) {
-            setManagementOpen(true);
-        }
-    }, [url]);
 
     useEffect(() => {
         if (mobileOpen) {
@@ -250,7 +254,7 @@ export default function AdminDashboardLayout({
         </div>
     );
 
-    const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
+    const renderSidebarContent = (mobile = false) => (
         <>
             <div
                 className={
@@ -258,7 +262,7 @@ export default function AdminDashboardLayout({
                 }
             >
                 <Link href="/" className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center neo-recessed rounded-full bg-card p-1.5">
+                    <div className="neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5">
                         <img
                             alt="Logo"
                             className="h-full w-full rounded-full object-contain"
@@ -287,7 +291,7 @@ export default function AdminDashboardLayout({
             </div>
 
             <div className="flex flex-1 flex-col overflow-y-auto px-4 py-2">
-                <div className="mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3 neo-subtle">
+                <div className="neo-subtle mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3">
                     <span className="truncate text-sm font-semibold text-foreground">
                         {auth.user?.name}
                     </span>
@@ -335,7 +339,7 @@ export default function AdminDashboardLayout({
                         setMobileOpen(false);
                         setLogoutModalOpen(true);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-muted-foreground transition-[color,background-color,box-shadow] duration-200 hover:bg-destructive/10 hover:text-destructive hover:shadow-[0_3px_8px_rgb(15_23_42/0.08)]"
+                    className="active:neo-recessed flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-muted-foreground transition-[color,background-color,box-shadow] duration-200 hover:bg-destructive/10 hover:text-destructive"
                 >
                     <LogOut className="h-5 w-5 shrink-0" />
                     <span className="font-medium">Keluar</span>
@@ -354,8 +358,8 @@ export default function AdminDashboardLayout({
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-3 fixed" aria-hidden="true" />
 
-            <aside className="fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card shadow-[5px_0_16px_rgb(15_23_42/0.08),inset_-1px_0_0_rgb(255_255_255/0.3)] md:flex">
-                <SidebarContent />
+            <aside className="neo-subtle fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card md:flex">
+                {renderSidebarContent()}
             </aside>
 
             <Dialog
@@ -447,7 +451,7 @@ export default function AdminDashboardLayout({
 
             {mobileOpen ? (
                 <div className="fixed inset-0 z-50 flex animate-in bg-foreground/20 backdrop-blur-sm duration-200 fade-in-0 md:hidden">
-                    <div className="relative flex h-full w-64 animate-in flex-col bg-card shadow-[6px_0_18px_rgb(15_23_42/0.12),inset_-1px_0_0_rgb(255_255_255/0.3)] duration-250 ease-out slide-in-from-left">
+                    <div className="neo-subtle relative flex h-full w-64 animate-in flex-col bg-card duration-250 ease-out slide-in-from-left">
                         <button
                             type="button"
                             onClick={() => setMobileOpen(false)}
@@ -456,7 +460,7 @@ export default function AdminDashboardLayout({
                         >
                             <X className="h-4 w-4" />
                         </button>
-                        <SidebarContent mobile />
+                        {renderSidebarContent(true)}
                     </div>
                     <div
                         className="flex-1"

@@ -114,12 +114,12 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                                 </p>
                             </div>
                             {staff.is_active ? (
-                                <span className="neo-raised inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700">
+                                <span className="neo-subtle inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700">
                                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                                     Aktif
                                 </span>
                             ) : (
-                                <span className="neo-raised inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground">
+                                <span className="neo-subtle inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground">
                                     <XCircle className="h-3.5 w-3.5" />
                                     Tidak Aktif
                                 </span>
@@ -153,7 +153,7 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                 {/* Details Grid */}
                 <div className="grid gap-5 md:grid-cols-3">
                     {/* Profil Pegawai */}
-                    <section className="neo-raised space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6 md:col-span-2">
+                    <section className="neo-subtle space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6 md:col-span-2">
                         <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                             <User className="h-4 w-4 text-primary" />
                             Informasi Profil Pegawai
@@ -193,7 +193,7 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
                     </section>
 
                     {/* Metadata Card */}
-                    <section className="neo-raised space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <section className="neo-subtle space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                             <Shield className="h-4 w-4 text-primary" />
                             Metadata Sistem
@@ -238,7 +238,7 @@ export default function StaffShow({ staff, availableServices, can }: Props) {
 
                 {/* Layanan yang Ditangani */}
                 {staff.is_active && (
-                    <section className="neo-raised space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <section className="neo-subtle space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
                         <div className="flex items-center justify-between">
                             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <ClipboardList className="h-4 w-4 text-primary" />

@@ -86,7 +86,9 @@
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
+    --radius: 0.75rem;
+    --neo-light: rgb(255 255 255 / 0.76);
+    --neo-dark: rgb(190 199 210 / 0.58);
     --sidebar: #f0f2f5;
     --sidebar-foreground: #0d1c2e;
     --sidebar-primary: #067ac1;
@@ -144,20 +146,21 @@
 
 .neo-raised {
     box-shadow:
-        inset 1px 1px 2px rgb(255 255 255 / 0.72),
-        inset -1px -1px 3px rgb(190 199 210 / 0.4);
+        2px 2px 5px rgb(190 199 210 / 0.42),
+        -2px -2px 5px rgb(255 255 255 / 0.66),
+        inset 1px 1px 1px rgb(255 255 255 / 0.45);
 }
 
 .neo-recessed {
     box-shadow:
-        inset 3px 3px 7px rgb(190 199 210 / 0.58),
-        inset -3px -3px 7px rgb(255 255 255 / 0.76);
+        inset 3px 3px 7px var(--neo-dark),
+        inset -3px -3px 7px var(--neo-light);
 }
 
 .neo-subtle {
     box-shadow:
-        inset 2px 2px 5px rgb(190 199 210 / 0.46),
-        inset -2px -2px 5px rgb(255 255 255 / 0.68);
+        inset 1px 1px 3px rgb(190 199 210 / 0.34),
+        inset -1px -1px 3px rgb(255 255 255 / 0.58);
 }
 
 .neo-bg-shape-1 {
@@ -200,8 +203,8 @@
 
 .neo-sunken {
     box-shadow:
-        inset 3px 3px 7px rgb(190 199 210 / 0.58),
-        inset -3px -3px 7px rgb(255 255 255 / 0.76);
+        inset 3px 3px 7px var(--neo-dark),
+        inset -3px -3px 7px var(--neo-light);
 }
 
 .bg-pattern {

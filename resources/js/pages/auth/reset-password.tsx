@@ -111,10 +111,10 @@ export default function ResetPassword({
             <Dialog open={Boolean(status)}>
                 <DialogContent
                     overlayClassName="bg-black/20 backdrop-blur-sm duration-200 ease-out motion-reduce:animate-none motion-reduce:backdrop-blur-none"
-                    className="w-[calc(100%-2rem)] max-w-md gap-0 overflow-hidden rounded-2xl border border-white/40 bg-card p-6 text-center shadow-[0_24px_64px_-28px_rgba(13,28,46,0.38),0_8px_24px_-16px_rgba(13,28,46,0.22)] duration-200 ease-out outline-none data-[state=closed]:slide-out-to-bottom-2 data-[state=closed]:zoom-out-[0.97] data-[state=open]:slide-in-from-bottom-2 data-[state=open]:zoom-in-[0.97] motion-reduce:animate-none sm:rounded-3xl sm:p-8 [&>button]:hidden"
+                    className="w-[calc(100%-2rem)] max-w-md gap-0 overflow-hidden rounded-2xl border border-white/40 bg-card p-6 text-center neo-subtle duration-200 ease-out outline-none data-[state=closed]:slide-out-to-bottom-2 data-[state=closed]:zoom-out-[0.97] data-[state=open]:slide-in-from-bottom-2 data-[state=open]:zoom-in-[0.97] motion-reduce:animate-none sm:rounded-3xl sm:p-8 [&>button]:hidden"
                 >
                     <DialogHeader className="items-center gap-0 text-center">
-                        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/50 bg-card text-emerald-600 shadow-[inset_2px_2px_6px_rgba(209,217,230,0.7),inset_-2px_-2px_6px_rgba(255,255,255,0.55)] sm:mb-6 sm:h-20 sm:w-20">
+                        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/50 bg-card text-emerald-600 neo-sunken sm:mb-6 sm:h-20 sm:w-20">
                             <CheckCircle
                                 className="h-8 w-8 opacity-90 sm:h-10 sm:w-10"
                                 strokeWidth={1.5}
@@ -132,7 +132,7 @@ export default function ResetPassword({
                     <TextLink
                         href={login()}
                         autoFocus
-                        className="flex h-[52px] w-full items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground no-underline shadow-[0_6px_16px_-8px_rgba(6,122,193,0.55)] transition-all duration-200 hover:bg-primary/90 hover:no-underline hover:shadow-[0_8px_18px_-9px_rgba(6,122,193,0.5)] focus:ring-2 focus:ring-ring focus:outline-none active:shadow-[inset_2px_2px_5px_rgba(4,82,130,0.4)]"
+                        className="flex h-[52px] w-full items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground no-underline neo-raised transition-all duration-200 hover:bg-primary/90 hover:no-underline  focus:ring-2 focus:ring-ring focus:outline-none active:neo-recessed"
                     >
                         Masuk Kembali
                     </TextLink>

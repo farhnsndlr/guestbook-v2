@@ -74,7 +74,7 @@ class StaffAttendanceService
     }
 
     /**
-     * @param  array{date: string, search?: string|null, service_id?: string|null, status?: string|null}  $filters
+     * @param  array{date: string, search?: string|null, service_id?: string|null, status?: string|null, completion?: string|null}  $filters
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
     public function serviceOverview(array $filters): LengthAwarePaginator
@@ -91,6 +91,10 @@ class StaffAttendanceService
                 ->orWhereHas('staff', fn (Builder $staffQuery) => $staffQuery->active()->where('staff.name', 'like', "%{$search}%"))))
             ->when($status === 'unrecorded', fn (Builder $query) => $query->whereHas('staff', fn (Builder $staffQuery) => $staffQuery->active()->whereDoesntHave('attendances', fn (Builder $attendanceQuery) => $attendanceQuery->whereDate('attendance_date', $date))))
             ->when(in_array($status, ['present', 'absent'], true), fn (Builder $query) => $query->whereHas('staff', fn (Builder $staffQuery) => $staffQuery->active()->whereHas('attendances', fn (Builder $attendanceQuery) => $attendanceQuery->whereDate('attendance_date', $date)->where('status', $status))))
+            ->when(($filters['completion'] ?? null) === 'incomplete', fn (Builder $query) => $query->whereHas('staff', fn (Builder $staffQuery) => $staffQuery->active()->whereDoesntHave('attendances', fn (Builder $attendanceQuery) => $attendanceQuery->whereDate('attendance_date', $date))))
+            ->when(($filters['completion'] ?? null) === 'complete', fn (Builder $query) => $query
+                ->whereHas('staff', fn (Builder $staffQuery) => $staffQuery->active())
+                ->whereDoesntHave('staff', fn (Builder $staffQuery) => $staffQuery->active()->whereDoesntHave('attendances', fn (Builder $attendanceQuery) => $attendanceQuery->whereDate('attendance_date', $date))))
             ->with(['staff' => fn ($query) => $query
                 ->active()
                 ->with(['position:id,name', 'attendances' => fn ($attendanceQuery) => $attendanceQuery
@@ -98,7 +102,7 @@ class StaffAttendanceService
                     ->with(['recordedBy:id,name', 'updatedBy:id,name', 'logs' => fn ($logQuery) => $logQuery->with('changedBy:id,name')->oldest('created_at')])])
                 ->orderBy('staff.name')])
             ->orderBy('name')
-            ->paginate(10)
+            ->paginate(5)
             ->withQueryString();
 
         $services->setCollection($services->getCollection()
@@ -108,6 +112,58 @@ class StaffAttendanceService
         return $services;
     }
 
+    /**
+     * @param  array{date: string, search?: string|null, status?: string|null}  $filters
+     * @return LengthAwarePaginator<int, array<string, mixed>>
+     */
+    public function serviceStaff(Service $service, array $filters): LengthAwarePaginator
+    {
+        $date = $filters['date'];
+        $status = $filters['status'] ?? null;
+
+        $staff = $service->staff()
+            ->active()
+            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('staff.name', 'like', "%{$search}%"))
+            ->when($status === 'unrecorded', fn (Builder $query) => $query->whereDoesntHave('attendances', fn (Builder $attendanceQuery) => $attendanceQuery->whereDate('attendance_date', $date)))
+            ->when(in_array($status, ['present', 'absent'], true), fn (Builder $query) => $query->whereHas('attendances', fn (Builder $attendanceQuery) => $attendanceQuery->whereDate('attendance_date', $date)->where('status', $status)))
+            ->with(['position:id,name', 'attendances' => fn ($query) => $query->whereDate('attendance_date', $date)->with(['recordedBy:id,name', 'updatedBy:id,name', 'logs' => fn ($logQuery) => $logQuery->with('changedBy:id,name')->oldest('created_at')])])
+            ->orderBy('staff.name')
+            ->orderBy('staff.id')
+            ->paginate(5, ['staff.*'], 'staff_page')
+            ->withQueryString();
+
+        $staff->setCollection($staff->getCollection()->map(fn (Staff $staff): array => $this->mapStaff($staff))->values());
+
+        return $staff;
+    }
+
+    /** @return array{staff_count: int, present_count: int, absent_count: int, unrecorded_count: int} */
+    public function serviceSummary(Service $service, string $date): array
+    {
+        $staff = $service->staff()->active();
+        $staffCount = (clone $staff)->count();
+        $present = (clone $staff)->whereHas('attendances', fn (Builder $query) => $query->whereDate('attendance_date', $date)->where('status', StaffAttendanceStatus::Present->value))->count();
+        $absent = (clone $staff)->whereHas('attendances', fn (Builder $query) => $query->whereDate('attendance_date', $date)->where('status', StaffAttendanceStatus::Absent->value))->count();
+
+        return ['staff_count' => $staffCount, 'present_count' => $present, 'absent_count' => $absent, 'unrecorded_count' => $staffCount - $present - $absent];
+    }
+
+    /** @return array{staff_count: int, present_count: int, absent_count: int, unrecorded_count: int} */
+    public function overviewSummary(array $filters): array
+    {
+        $date = $filters['date'];
+        $staff = Staff::query()->active()
+            ->when($filters['service_id'] ?? null, fn (Builder $query, string $serviceId) => $query->whereHas('services', fn (Builder $serviceQuery) => $serviceQuery->whereKey($serviceId)))
+            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $searchQuery) => $searchQuery->where('name', 'like', "%{$search}%")->orWhereHas('services', fn (Builder $serviceQuery) => $serviceQuery->where('name', 'like', "%{$search}%"))))
+            ->when(($filters['status'] ?? null) === 'unrecorded', fn (Builder $query) => $query->whereDoesntHave('attendances', fn (Builder $attendanceQuery) => $attendanceQuery->whereDate('attendance_date', $date)))
+            ->when(in_array($filters['status'] ?? null, ['present', 'absent'], true), fn (Builder $query) => $query->whereHas('attendances', fn (Builder $attendanceQuery) => $attendanceQuery->whereDate('attendance_date', $date)->where('status', $filters['status'])));
+        $staffCount = (clone $staff)->count();
+        $present = (clone $staff)->whereHas('attendances', fn (Builder $query) => $query->whereDate('attendance_date', $date)->where('status', StaffAttendanceStatus::Present->value))->count();
+        $absent = (clone $staff)->whereHas('attendances', fn (Builder $query) => $query->whereDate('attendance_date', $date)->where('status', StaffAttendanceStatus::Absent->value))->count();
+
+        return ['staff_count' => $staffCount, 'present_count' => $present, 'absent_count' => $absent, 'unrecorded_count' => $staffCount - $present - $absent];
+    }
+
     /** @return Collection<int, array{id: string, name: string}> */
     public function serviceOptions(): Collection
     {
@@ -115,7 +171,7 @@ class StaffAttendanceService
     }
 
     /**
-     * @param  array{mode: string, date: string, start_date?: string|null, end_date?: string|null, search?: string|null, service_id?: string|null, status?: string|null}  $filters
+     * @param  array{mode: string, date: string, start_date?: string|null, end_date?: string|null, search?: string|null, service_id?: string|null, status?: string|null, completion?: string|null}  $filters
      * @return Collection<int, StaffAttendance>
      */
     public function exportRows(array $filters): Collection
@@ -186,30 +242,34 @@ class StaffAttendanceService
     }
 
     /** @return array<string, mixed> */
+    private function mapStaff(Staff $staff): array
+    {
+        $attendance = $staff->attendances->first();
+
+        return [
+            'id' => $staff->id,
+            'name' => $staff->name,
+            'position' => $staff->position?->name,
+            'attendance' => [
+                'id' => $attendance?->id,
+                'status' => $attendance?->status?->value,
+                'recorded_at' => $attendance?->recorded_at?->toISOString(),
+                'recorded_by' => $attendance?->recordedBy?->name,
+                'updated_by' => $attendance?->updatedBy?->name,
+                'logs' => $attendance?->logs->map(fn ($log): array => [
+                    'previous_status' => $log->previous_status?->value,
+                    'new_status' => $log->new_status->value,
+                    'changed_by' => $log->changedBy->name,
+                    'created_at' => $log->created_at->toISOString(),
+                ])->values() ?? [],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
     private function mapService(Service $service): array
     {
-        $staff = $service->staff->map(function (Staff $staff): array {
-            $attendance = $staff->attendances->first();
-
-            return [
-                'id' => $staff->id,
-                'name' => $staff->name,
-                'position' => $staff->position?->name,
-                'attendance' => [
-                    'id' => $attendance?->id,
-                    'status' => $attendance?->status?->value,
-                    'recorded_at' => $attendance?->recorded_at?->toISOString(),
-                    'recorded_by' => $attendance?->recordedBy?->name,
-                    'updated_by' => $attendance?->updatedBy?->name,
-                    'logs' => $attendance?->logs->map(fn ($log): array => [
-                        'previous_status' => $log->previous_status?->value,
-                        'new_status' => $log->new_status->value,
-                        'changed_by' => $log->changedBy->name,
-                        'created_at' => $log->created_at->toISOString(),
-                    ])->values() ?? [],
-                ],
-            ];
-        })->values();
+        $staff = $service->staff->map(fn (Staff $staff): array => $this->mapStaff($staff))->values();
         $present = $staff->where('attendance.status', StaffAttendanceStatus::Present->value)->count();
         $absent = $staff->where('attendance.status', StaffAttendanceStatus::Absent->value)->count();
         $unrecorded = $staff->whereNull('attendance.status')->count();

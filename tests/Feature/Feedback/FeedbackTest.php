@@ -116,29 +116,6 @@ test('rating must be between 1 and 5', function () {
         ->assertSessionHasErrors('rating');
 });
 
-test('admin can view feedback list', function () {
-    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    [$visit] = fbSetup('Completed');
-    Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 5]);
-
-    $response = $this->actingAs($admin)->get(route('feedback.index'));
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->component('feedback/index')->has('feedback.data', 1));
-});
-
-test('admin can delete feedback', function () {
-    $admin = User::factory()->create();
-    $admin->email_verified_at = now();
-    $admin->save();
-    $admin->assignRole(RoleName::ADMINISTRATOR);
-    [$visit] = fbSetup('Completed');
-    $feedback = Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 4]);
-
-    $this->actingAs($admin)->delete(route('feedback.destroy', $feedback))
-        ->assertRedirect();
-    $this->assertSoftDeleted('feedback', ['id' => $feedback->id]);
-});
-
 test('unauthenticated cannot submit feedback', function () {
     [$visit] = fbSetup('Completed');
     $this->post(route('feedback.store', $visit), ['rating' => 3])
@@ -195,7 +172,7 @@ test('registered visitor sees only own feedback on index', function () {
     Feedback::factory()->create(['visit_id' => $visitA->id, 'rating' => 4, 'comment' => 'Feedback A']);
     Feedback::factory()->create(['visit_id' => $visitB->id, 'rating' => 2, 'comment' => 'Feedback B']);
 
-    $response = $this->actingAs($rvA)->get(route('feedback.index'));
+    $response = $this->actingAs($rvA)->get(route('visitor.feedback.index'));
 
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
@@ -220,7 +197,7 @@ test('registered visitor can view detail of own feedback', function () {
     ]);
     $feedback = Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 5]);
 
-    $this->actingAs($rv)->get(route('feedback.show', $feedback))->assertOk();
+    $this->actingAs($rv)->get(route('visitor.feedback.show', $feedback))->assertOk();
 });
 
 test('registered visitor cannot view detail of another visitors feedback', function () {
@@ -240,67 +217,7 @@ test('registered visitor cannot view detail of another visitors feedback', funct
     ]);
     $feedbackB = Feedback::factory()->create(['visit_id' => $visitB->id, 'rating' => 3]);
 
-    $this->actingAs($rvA)->get(route('feedback.show', $feedbackB))->assertForbidden();
-});
-
-// ── SECURITY: Delete authorization ──
-
-test('registered visitor cannot delete feedback', function () {
-    $rv = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
-    $visitor = Visitor::factory()->create(['user_id' => $rv->id]);
-
-    $service = Service::factory()->create(['is_active' => true]);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $staff->services()->attach($service->id);
-
-    $visit = Visit::factory()->create([
-        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
-        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
-    ]);
-    $feedback = Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 4]);
-
-    $this->actingAs($rv)->delete(route('feedback.destroy', $feedback))->assertForbidden();
-    $this->assertNotSoftDeleted('feedback', ['id' => $feedback->id]);
-});
-
-// ── Admin regression ──
-
-test('admin can still view all feedback', function () {
-    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    $rvA = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
-    $visitorA = Visitor::factory()->create(['user_id' => $rvA->id]);
-
-    $rvB = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
-    $visitorB = Visitor::factory()->create(['user_id' => $rvB->id]);
-
-    $service = Service::factory()->create(['is_active' => true]);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $staff->services()->attach($service->id);
-
-    $visitA = Visit::factory()->create([
-        'visitor_id' => $visitorA->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
-        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
-    ]);
-    $visitB = Visit::factory()->create([
-        'visitor_id' => $visitorB->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
-        'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
-    ]);
-    Feedback::factory()->create(['visit_id' => $visitA->id, 'rating' => 5]);
-    Feedback::factory()->create(['visit_id' => $visitB->id, 'rating' => 3]);
-
-    $this->actingAs($admin)->get(route('feedback.index'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('feedback.data', 2));
-});
-
-test('admin can delete feedback with feedback.delete permission', function () {
-    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    [$visit] = fbSetup('Completed');
-    $feedback = Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 4]);
-
-    $this->actingAs($admin)->delete(route('feedback.destroy', $feedback))
-        ->assertRedirect();
-    $this->assertSoftDeleted('feedback', ['id' => $feedback->id]);
+    $this->actingAs($rvA)->get(route('visitor.feedback.show', $feedbackB))->assertForbidden();
 });
 
 // ── Validation ──
@@ -330,7 +247,7 @@ test('registered visitor sees eligible completed visit without feedback', functi
         'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
     ]);
 
-    $response = $this->actingAs($rv)->get(route('feedback.index'));
+    $response = $this->actingAs($rv)->get(route('visitor.feedback.index'));
 
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
@@ -353,7 +270,7 @@ test('registered visitor does not see completed visit that already has feedback'
     ]);
     Feedback::factory()->create(['visit_id' => $visit->id, 'rating' => 5]);
 
-    $response = $this->actingAs($rv)->get(route('feedback.index'));
+    $response = $this->actingAs($rv)->get(route('visitor.feedback.index'));
 
     $response->assertInertia(fn (Assert $page) => $page
         ->has('eligibleVisits', 0)
@@ -381,7 +298,7 @@ test('eligible visits do not include another visitors visits', function () {
         'visit_source' => 'Walk-in', 'visit_status' => 'Completed', 'completed_at' => now(),
     ]);
 
-    $response = $this->actingAs($rvA)->get(route('feedback.index'));
+    $response = $this->actingAs($rvA)->get(route('visitor.feedback.index'));
 
     $response->assertInertia(fn (Assert $page) => $page
         ->has('eligibleVisits', 1)
@@ -410,7 +327,7 @@ test('appointment-generated visit is not offered separately from its appointment
     ]);
     Feedback::factory()->create(['appointment_id' => $appointment->id, 'visit_id' => null]);
 
-    $this->actingAs($user)->get(route('feedback.index'))
+    $this->actingAs($user)->get(route('visitor.feedback.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('feedback.data', 1)
             ->where('feedback.data.0.appointment_id', $appointment->id)
@@ -441,7 +358,7 @@ test('visit and appointment with matching display data remain separate by activi
     ]);
     Feedback::factory()->create(['visit_id' => $visit->id]);
 
-    $this->actingAs($user)->get(route('feedback.index'))
+    $this->actingAs($user)->get(route('visitor.feedback.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('feedback.data', 1)
             ->where('feedback.data.0.visit_id', $visit->id)
@@ -465,7 +382,7 @@ test('submitting appointment feedback moves it from eligible activities to feedb
         'comment' => 'Pelayanan baik.',
     ])->assertSessionHas('success');
 
-    $this->actingAs($user)->get(route('feedback.index'))
+    $this->actingAs($user)->get(route('visitor.feedback.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('feedback.data', 1)
             ->where('feedback.data.0.appointment_id', $appointment->id)
@@ -488,7 +405,7 @@ test('incomplete visits are not eligible for feedback', function () {
         ]);
     }
 
-    $response = $this->actingAs($rv)->get(route('feedback.index'));
+    $response = $this->actingAs($rv)->get(route('visitor.feedback.index'));
 
     $response->assertInertia(fn (Assert $page) => $page
         ->has('eligibleVisits', 0)

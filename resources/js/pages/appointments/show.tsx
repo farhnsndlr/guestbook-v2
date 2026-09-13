@@ -1,7 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Building2,
     CalendarDays,
     CheckCircle,
     Download,
@@ -11,11 +10,9 @@ import {
     Info,
     MoreVertical,
     Pencil,
-    Phone,
     Play,
     Trash2,
     Upload,
-    User,
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -50,6 +47,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { VisitorInfoCard } from '@/components/visitor-info-card';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import {
     appointmentStatusConfig,
@@ -71,7 +69,13 @@ type Props = {
         can_start?: boolean;
         can_complete?: boolean;
     };
-    can: { update: boolean; delete: boolean; recordResult: boolean };
+    can: {
+        update: boolean;
+        delete: boolean;
+        recordResult: boolean;
+        viewVisitor: boolean;
+    };
+    visitorDetailUrl: string | null;
     disposition_staff: Array<{ id: string; name: string }>;
     layout_variant: 'admin' | 'staff';
 };
@@ -155,8 +159,13 @@ function startTiming(startedAt: string, scheduledAt: string) {
     const scheduled = new Date(scheduledAt).getTime();
     const minutes = Math.round(Math.abs(started - scheduled) / 60000);
 
-    if (started < scheduled) return `Dimulai ${minutes} menit lebih awal`;
-    if (started > scheduled) return `Dimulai ${minutes} menit setelah jadwal`;
+    if (started < scheduled) {
+        return `Dimulai ${minutes} menit lebih awal`;
+    }
+
+    if (started > scheduled) {
+        return `Dimulai ${minutes} menit setelah jadwal`;
+    }
 
     return 'Tepat waktu';
 }
@@ -180,6 +189,7 @@ export default function AppointmentShow({
     milestones,
     transitions,
     can,
+    visitorDetailUrl,
     disposition_staff,
     layout_variant,
 }: Props) {
@@ -378,8 +388,6 @@ export default function AppointmentShow({
         transitions.can_no_show ||
         transitions.can_start ||
         transitions.can_complete;
-    const isStaffPortal = layout_variant === 'staff';
-
     const schedule = formatJadwal(appointment.scheduled_at);
 
     const btnBase =
@@ -581,7 +589,7 @@ export default function AppointmentShow({
                         {showRejectForm && (
                             <form
                                 onSubmit={handleReject}
-                                className="neo-raised mt-4 space-y-3 rounded-lg border border-border bg-card p-4"
+                                className="neo-sunken mt-4 space-y-3 rounded-xl border border-border bg-card p-4"
                             >
                                 <div>
                                     <Label
@@ -639,7 +647,7 @@ export default function AppointmentShow({
                         {showRescheduleForm && (
                             <form
                                 onSubmit={handleReschedule}
-                                className="neo-raised mt-4 space-y-3 rounded-lg border border-border bg-card p-4"
+                                className="neo-sunken mt-4 space-y-3 rounded-xl border border-border bg-card p-4"
                             >
                                 <div>
                                     <DateTimePicker
@@ -806,26 +814,24 @@ export default function AppointmentShow({
                         url={`/appointments/${appointment.id}/service-result`}
                     />
 
-                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
-                        <SectionTitle icon={User}>
-                            Informasi Pengunjung
-                        </SectionTitle>
+                    <VisitorInfoCard
+                        visitorName={appointment.visitor?.name ?? 'Pengunjung'}
+                        href={visitorDetailUrl}
+                        canView={can.viewVisitor}
+                        email={appointment.visitor?.contact_email}
+                    >
                         {appointment.visitor ? (
                             <div className="grid gap-4">
                                 <InfoItem
                                     label="Nama"
                                     primary
+                                    value={appointment.visitor.name}
+                                />
+                                <InfoItem
+                                    label="Email"
                                     value={
-                                        isStaffPortal ? (
-                                            appointment.visitor.name
-                                        ) : (
-                                            <Link
-                                                href={`/visitors/${appointment.visitor.id}`}
-                                                className="text-primary hover:underline"
-                                            >
-                                                {appointment.visitor.name}
-                                            </Link>
-                                        )
+                                        appointment.visitor.contact_email ||
+                                        'Email belum tersedia'
                                     }
                                 />
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -845,7 +851,7 @@ export default function AppointmentShow({
                         ) : (
                             <p className="text-sm text-muted-foreground">—</p>
                         )}
-                    </section>
+                    </VisitorInfoCard>
                 </div>
 
                 {/* Rejection reason */}

@@ -31,10 +31,6 @@ import {
     show as showAppointment,
 } from '@/routes/appointments';
 import { index as appointmentsIndex } from '@/routes/appointments';
-import {
-    index as feedbackIndex,
-    show as showFeedback,
-} from '@/routes/feedback';
 import { show as showVisit, verify as verifyVisit } from '@/routes/visits';
 import { create as createVisit, index as visitsIndex } from '@/routes/visits';
 import type { Appointment, Auth, Feedback, Visit } from '@/types';
@@ -138,19 +134,19 @@ function KpiCard({ accent, icon: Icon, label, value }: KpiCardProps) {
     const colors = accentConfig[accent];
 
     return (
-        <div className="neo-raised hover:shadow-neo-subtle rounded-xl border border-border bg-card p-3 transition-[box-shadow,transform] duration-150 ease-out">
-            <div className="flex items-center justify-between gap-2">
+        <div className="neo-sunken h-full min-h-24 rounded-xl bg-background p-3 transition-[box-shadow] duration-150 ease-out sm:p-4">
+            <div className="flex h-full items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-muted-foreground">
+                    <p className="text-xs leading-snug font-medium break-words text-muted-foreground sm:text-[13px]">
                         {label}
                     </p>
-                    <p className="mt-0.5 text-xl font-semibold text-foreground tabular-nums">
+                    <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                         {value}
                     </p>
                 </div>
                 <div
                     className={cn(
-                        'neo-sunken flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card',
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background/70',
                         colors.icon,
                     )}
                 >
@@ -225,8 +221,8 @@ function SectionCard({
                 className,
             )}
         >
-            <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold break-words text-foreground">
                     {Icon ? <Icon className="h-4 w-4 text-primary" /> : null}
                     {title}
                     {unreadCount && unreadCount > 0 ? (
@@ -238,7 +234,7 @@ function SectionCard({
                         </span>
                     ) : null}
                 </h2>
-                {action}
+                <div className="shrink-0">{action}</div>
             </div>
             {children}
         </section>
@@ -253,7 +249,7 @@ function EmptyState({
     title: string;
 }) {
     return (
-        <div className="neo-sunken flex min-h-24 flex-col items-center justify-center rounded-xl border border-border bg-card py-6 text-center">
+        <div className="neo-sunken flex min-h-24 flex-col items-center justify-center rounded-xl border border-border bg-card px-3 py-6 text-center">
             <Icon className="mb-1.5 h-4 w-4 text-muted-foreground/40" />
             <p className="text-xs text-muted-foreground">{title}</p>
         </div>
@@ -372,16 +368,16 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-sm font-semibold text-foreground">
+                        <p className="min-w-0 text-sm font-semibold break-words text-foreground">
                             {apt.visitor?.name ?? '-'}
                         </p>
                         {apt.visitor?.institution_name && (
-                            <span className="truncate rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            <span className="max-w-full rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium break-words text-muted-foreground">
                                 {apt.visitor.institution_name}
                             </span>
                         )}
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    <p className="mt-0.5 line-clamp-2 text-xs break-words text-muted-foreground">
                         {apt.service?.name ?? '-'}
                     </p>
                     <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -584,16 +580,16 @@ function VisitCard({ visit }: { visit: Visit }) {
 
     return (
         <div className="rounded-xl border border-border bg-card px-3 py-2.5">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col items-start justify-between gap-2 sm:flex-row">
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
+                    <p className="text-sm font-medium break-words text-foreground">
                         {visit.visitor?.name ?? '-'}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="line-clamp-2 text-xs break-words text-muted-foreground">
                         {visit.service?.name ?? '-'}
                     </p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
+                <div className="flex shrink-0 flex-wrap items-center gap-1 sm:flex-col sm:items-end">
                     <VisitStatusBadge status={visit.visit_status} />
                     <span className="text-xs text-muted-foreground/70">
                         {formatShortDate(visit.arrived_at ?? visit.created_at)}
@@ -879,8 +875,11 @@ export default function Dashboard({
                 <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
-                            <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                                Selamat Datang, {auth.user.name}
+                            <h1 className="text-xl leading-tight font-bold tracking-tight break-words text-foreground sm:text-2xl">
+                                <span className="block sm:inline">
+                                    Selamat Datang,
+                                </span>{' '}
+                                {auth.user.name}
                             </h1>
                             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                                 {today}
@@ -890,7 +889,7 @@ export default function Dashboard({
                         {can.create_visit ? (
                             <Link
                                 href={createVisit().url}
-                                className="neo-raised active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:text-sm"
+                                className="neo-raised active:neo-recessed inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-center text-xs leading-snug font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto sm:text-sm"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Kunjungan Langsung
@@ -916,7 +915,7 @@ export default function Dashboard({
                 ) : (
                     <>
                         {layout_variant === 'staff' && today_attendance ? (
-                            <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+                            <section className="neo-sunken rounded-xl bg-background p-4 sm:p-5">
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="min-w-0">
                                         <h2 className="text-sm font-semibold text-foreground">
@@ -994,7 +993,7 @@ export default function Dashboard({
                                         }
                                         onClick={() =>
                                             router.post(
-                                                '/staff-attendances/self-check-in',
+                                                '/pegawai/absen',
                                                 {},
                                                 {
                                                     preserveScroll: true,
@@ -1010,7 +1009,7 @@ export default function Dashboard({
                                                 },
                                             )
                                         }
-                                        className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
+                                        className="neo-raised inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 sm:w-auto"
                                     >
                                         <ClipboardCheck className="size-4" />
                                         {today_attendance.status ===
@@ -1031,18 +1030,18 @@ export default function Dashboard({
                             ))}
                         </section>
 
-                        <section className="neo-raised min-w-0 rounded-xl border border-border bg-card">
-                            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 rounded-t-xl border-b border-border bg-card px-3 py-3 sm:px-4">
-                                <h2 className="text-sm font-semibold text-foreground">
+                        <section className="neo-sunken min-w-0 overflow-hidden rounded-xl bg-background">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/60 px-3 py-3 sm:px-4">
+                                <h2 className="min-w-0 text-sm font-semibold break-words text-foreground">
                                     Antrean Aktivitas
                                 </h2>
-                                <div className="flex items-center gap-3">
+                                <div className="ml-auto flex shrink-0 items-center gap-3">
                                     <span className="shrink-0 text-xs font-medium text-muted-foreground">
                                         {queue.total} Aktivitas
                                     </span>
                                     <Link
                                         href={`/riwayat?period=custom&start_date=${activeDate}&end_date=${activeDate}`}
-                                        className="text-xs font-semibold text-primary hover:underline"
+                                        className="shrink-0 text-xs font-semibold text-primary hover:underline"
                                     >
                                         Lihat Semua
                                     </Link>
@@ -1062,7 +1061,7 @@ export default function Dashboard({
                                         ))}
                                     </div>
                                 ) : queue.items.length === 0 ? (
-                                    <div className="neo-sunken rounded-xl p-4 text-center">
+                                    <div className="p-4 text-center">
                                         <p className="text-sm font-semibold">
                                             Belum Ada Aktivitas
                                         </p>
@@ -1197,18 +1196,7 @@ export default function Dashboard({
                         />
 
                         {layout_variant === 'staff' ? (
-                            <SectionCard
-                                title="Feedback Terbaru"
-                                action={
-                                    <Link
-                                        href={feedbackIndex().url}
-                                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                                    >
-                                        Lihat
-                                        <ArrowRight className="size-3" />
-                                    </Link>
-                                }
-                            >
+                            <SectionCard title="Feedback Terbaru">
                                 {latestFeedback.length === 0 ? (
                                     <EmptyState
                                         title="Belum Ada Feedback"
@@ -1217,21 +1205,16 @@ export default function Dashboard({
                                 ) : (
                                     <div className="space-y-2">
                                         {latestFeedback.map((feedback) => (
-                                            <Link
+                                            <div
                                                 key={feedback.id}
-                                                href={
-                                                    showFeedback({
-                                                        feedback: feedback.id,
-                                                    }).url
-                                                }
-                                                className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-primary/[0.02]"
+                                                className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2.5"
                                             >
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm font-medium">
+                                                    <p className="text-sm font-medium break-words">
                                                         {feedback.visit?.visitor
                                                             ?.name ?? '-'}
                                                     </p>
-                                                    <p className="line-clamp-1 text-xs text-muted-foreground">
+                                                    <p className="line-clamp-2 text-xs break-words text-muted-foreground">
                                                         {feedback.comment ||
                                                             'Tanpa komentar'}
                                                     </p>
@@ -1239,7 +1222,7 @@ export default function Dashboard({
                                                 <span className="text-xs text-muted-foreground">
                                                     {feedback.rating}/5
                                                 </span>
-                                            </Link>
+                                            </div>
                                         ))}
                                     </div>
                                 )}

@@ -11,6 +11,11 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import {
+    ActiveFilterSummary,
+    MobileFilterActions,
+    MobileFilterSheet,
+} from '@/components/mobile-filter-sheet';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -66,6 +71,56 @@ const roleLabels: Record<string, string> = {
     'Registered Visitor': 'Pengunjung',
 };
 
+function UserAdvancedFilters({
+    roleFilter,
+    roleOptions,
+    setRoleFilter,
+    statusFilter,
+    setStatusFilter,
+}: {
+    roleFilter: string;
+    roleOptions: string[];
+    setRoleFilter: (value: string) => void;
+    statusFilter: string;
+    setStatusFilter: (value: string) => void;
+}) {
+    return (
+        <div className="space-y-3">
+            <label className="block space-y-1.5 text-xs font-medium">
+                Peran
+                <Select value={roleFilter} onValueChange={setRoleFilter}>
+                    <SelectTrigger className="neo-recessed h-11 w-full bg-background">
+                        <SelectValue placeholder="Semua Peran" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Semua Peran</SelectItem>
+                        {roleOptions.map((role) => (
+                            <SelectItem key={role} value={role}>
+                                {roleLabels[role] ?? role}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </label>
+            <label className="block space-y-1.5 text-xs font-medium">
+                Status
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="neo-recessed h-11 w-full bg-background">
+                        <SelectValue placeholder="Semua Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Semua Status</SelectItem>
+                        <SelectItem value="verified">Terverifikasi</SelectItem>
+                        <SelectItem value="unverified">
+                            Belum Terverifikasi
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+            </label>
+        </div>
+    );
+}
+
 export default function UserIndex({
     users,
     filters,
@@ -81,6 +136,7 @@ export default function UserIndex({
     const [search, setSearch] = useState(filters.search || '');
     const [roleFilter, setRoleFilter] = useState(filters.role || 'all');
     const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
+    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
@@ -93,8 +149,8 @@ export default function UserIndex({
 
     const handleConfirmDelete = () => {
         if (!selectedUser) {
-return;
-}
+            return;
+        }
 
         setIsDeleting(true);
         router.delete(`/users/${selectedUser.id}`, {
@@ -121,7 +177,7 @@ return;
                 role: roleFilter !== 'all' ? roleFilter : undefined,
                 status: statusFilter !== 'all' ? statusFilter : undefined,
             },
-            { preserveState: true, replace: true },
+            { preserveState: true, preserveScroll: true, replace: true },
         );
     };
 
@@ -129,10 +185,22 @@ return;
         setSearch('');
         setRoleFilter('all');
         setStatusFilter('all');
-        router.get('/users', {}, { preserveState: true, replace: true });
+        setMobileFilterOpen(false);
+        router.get(
+            '/users',
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     };
 
     const hasFilter = Boolean(filters.search || filters.role || filters.status);
+    const activeFilterCount = [filters.role, filters.status].filter(
+        Boolean,
+    ).length;
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -171,21 +239,45 @@ return;
                             e.preventDefault();
                             applyFilters();
                         }}
-                        className="flex flex-col gap-3 sm:flex-row sm:items-center"
+                        className="space-y-3"
                     >
-                        <div className="relative flex-1">
-                            <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                aria-label="Cari pengguna"
-                                placeholder="Cari berdasarkan nama atau email..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="h-11 rounded-xl border border-border bg-card pl-10 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-primary/20"
-                            />
+                        <div className="flex gap-2">
+                            <div className="relative min-w-0 flex-1">
+                                <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    aria-label="Cari pengguna"
+                                    placeholder="Cari berdasarkan nama atau email..."
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    className="h-11 rounded-xl border border-border bg-card pl-10 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-primary/20"
+                                />
+                            </div>
+                            <MobileFilterSheet
+                                title="Filter Pengguna"
+                                activeCount={activeFilterCount}
+                                open={mobileFilterOpen}
+                                onOpenChange={setMobileFilterOpen}
+                            >
+                                <UserAdvancedFilters
+                                    roleFilter={roleFilter}
+                                    roleOptions={roleOptions}
+                                    setRoleFilter={setRoleFilter}
+                                    statusFilter={statusFilter}
+                                    setStatusFilter={setStatusFilter}
+                                />
+                                <MobileFilterActions
+                                    onReset={resetFilters}
+                                    onApply={() => {
+                                        setMobileFilterOpen(false);
+                                        applyFilters();
+                                    }}
+                                />
+                            </MobileFilterSheet>
                         </div>
+                        <ActiveFilterSummary count={activeFilterCount} />
 
-                        <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="hidden flex-wrap items-center gap-2.5 md:flex">
                             <Select
                                 value={roleFilter}
                                 onValueChange={(v) => {

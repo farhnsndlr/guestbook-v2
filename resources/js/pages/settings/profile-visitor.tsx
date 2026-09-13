@@ -197,26 +197,26 @@ export default function VisitorProfile({
                 </div>
 
                 {successMsg && (
-                    <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-sm font-medium text-emerald-700 shadow-sm">
+                    <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-sm font-medium text-emerald-700 neo-subtle">
                         {successMsg}
                     </div>
                 )}
 
                 {flash?.error && (
-                    <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-center text-sm font-medium text-amber-700 shadow-sm">
+                    <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-center text-sm font-medium text-amber-700 neo-subtle">
                         <AlertCircle className="-mt-0.5 mr-1.5 inline h-4 w-4" />
                         {flash.error}
                     </div>
                 )}
 
                 {flash?.success && !successMsg && (
-                    <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-sm font-medium text-emerald-700 shadow-sm">
+                    <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-sm font-medium text-emerald-700 neo-subtle">
                         {flash.success}
                     </div>
                 )}
 
                 {!profileComplete && (
-                    <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 shadow-sm sm:p-5">
+                    <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 neo-subtle sm:p-5">
                         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div className="flex items-start gap-3">
                                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />

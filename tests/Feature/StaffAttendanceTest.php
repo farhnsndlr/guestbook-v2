@@ -88,8 +88,8 @@ test('staff can check in itself once using server time and admin reads same atte
         ->assertInertia(fn (Assert $page) => $page->where('services.data.0.present_count', 1));
     $this->actingAs($admin)->get(route('staff-attendances.services.show', ['service' => $service, 'date' => '2026-09-12']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('service.staff.0.attendance.status', 'present')
-            ->where('service.staff.0.attendance.recorded_at', $attendance->recorded_at->toISOString()));
+            ->where('staff.data.0.attendance.status', 'present')
+            ->where('staff.data.0.attendance.recorded_at', $attendance->recorded_at->toISOString()));
 });
 
 test('non staff and unlinked staff cannot self check in', function () {
@@ -158,6 +158,65 @@ test('date query includes active unrecorded staff without creating attendance', 
         ->and(StaffAttendance::query()->count())->toBe(1);
 });
 
+test('completion filter applies before service pagination and excludes services without staff', function () {
+    $user = attendanceUser(RoleName::ADMINISTRATOR);
+    $completeService = Service::factory()->create(['is_active' => true]);
+    $incompleteService = Service::factory()->create(['is_active' => true]);
+    $emptyService = Service::factory()->create(['is_active' => true]);
+    $completeStaff = Staff::factory()->create(['is_active' => true]);
+    $incompleteStaff = Staff::factory()->create(['is_active' => true]);
+    $completeStaff->services()->attach($completeService);
+    $incompleteStaff->services()->attach($incompleteService);
+    StaffAttendance::factory()->create([
+        'staff_id' => $completeStaff->id,
+        'attendance_date' => '2026-09-05',
+        'status' => StaffAttendanceStatus::Absent,
+        'recorded_by' => $user->id,
+    ]);
+
+    $this->actingAs($user)->get(route('staff-attendances.index', [
+        'date' => '2026-09-05',
+        'completion' => 'complete',
+    ]))->assertInertia(fn (Assert $page) => $page
+        ->where('services.total', 1)
+        ->where('services.data.0.id', $completeService->id));
+
+    $this->actingAs($user)->get(route('staff-attendances.index', [
+        'date' => '2026-09-05',
+        'completion' => 'incomplete',
+    ]))->assertInertia(fn (Assert $page) => $page
+        ->where('services.total', 1)
+        ->where('services.data.0.id', $incompleteService->id));
+});
+
+test('service detail return_to preserves index query and ignores invalid external return_to', function () {
+    $user = attendanceUser(RoleName::ADMINISTRATOR);
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service);
+
+    $this->actingAs($user)->get(route('staff-attendances.services.show', [
+        'service' => $service,
+        'date' => '2026-09-05',
+        'return_to' => '/staff-attendances?date=2026-09-05&page=2&search=alpha',
+    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('staff-attendances/show')
+        ->where('service.id', $service->id)
+        ->where('summary.staff_count', 1)
+        ->where('staff.total', 1)
+        ->where('return_to', '/staff-attendances?date=2026-09-05&page=2&search=alpha')
+        ->where('filters.service_id', null));
+
+    $this->actingAs($user)->get(route('staff-attendances.services.show', [
+        'service' => $service,
+        'date' => '2026-09-05',
+        'return_to' => 'https://evil.com/phishing',
+    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('staff-attendances/show')
+        ->where('return_to', '/staff-attendances?date=2026-09-05')
+        ->where('filters.service_id', null));
+});
+
 test('administrator and front office can open service attendance detail', function (RoleName $role) {
     $user = attendanceUser($role);
     $service = Service::factory()->create(['is_active' => true]);
@@ -176,8 +235,9 @@ test('administrator and front office can open service attendance detail', functi
     ]))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('staff-attendances/show')
         ->where('service.id', $service->id)
-        ->where('service.staff.0.id', $staff->id)
-        ->where('service.staff.0.attendance.status', 'present'));
+        ->where('staff.per_page', 5)
+        ->where('staff.data.0.id', $staff->id)
+        ->where('staff.data.0.attendance.status', 'present'));
 })->with([RoleName::ADMINISTRATOR, RoleName::FRONT_OFFICE]);
 
 test('staff cannot open service attendance detail', function () {

@@ -160,20 +160,20 @@ test('staff visitor detail exposes only history assigned to that staff', functio
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('visitors/show')
-        ->has('appointments', 1)
-        ->where('appointments.0.id', $appointmentA->id)
-        ->has('visits', 1)
-        ->where('visits.0.id', $visitA->id)
-        ->has('feedback', 1)
-        ->where('feedback.0.id', $feedbackA->id)
+        ->has('appointments.data', 1)
+        ->where('appointments.data.0.id', $appointmentA->id)
+        ->has('visits.data', 1)
+        ->where('visits.data.0.id', $visitA->id)
+        ->has('feedback.data', 1)
+        ->where('feedback.data.0.id', $feedbackA->id)
         ->missing('visitor.user_id')
         ->missing('visitor.identification_type')
         ->missing('visitor.identification_number'));
 
     $props = $response->viewData('page')['props'];
-    expect(collect($props['appointments'])->pluck('id'))->not->toContain($appointmentB->id)
-        ->and(collect($props['visits'])->pluck('id'))->not->toContain($visitB->id)
-        ->and(collect($props['feedback'])->pluck('id'))->not->toContain($feedbackB->id);
+    expect(collect($props['appointments']['data'])->pluck('id'))->not->toContain($appointmentB->id)
+        ->and(collect($props['visits']['data'])->pluck('id'))->not->toContain($visitB->id)
+        ->and(collect($props['feedback']['data'])->pluck('id'))->not->toContain($feedbackB->id);
 });
 
 test('staff a cannot update staff b visit', function () {

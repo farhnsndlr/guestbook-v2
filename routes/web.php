@@ -14,6 +14,8 @@ use App\Http\Controllers\ServiceHourController;
 use App\Http\Controllers\ServiceMonitoringController;
 use App\Http\Controllers\StaffAttendanceController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffSelfAttendanceController;
+use App\Http\Controllers\StaffVisitorController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VisitController;
@@ -50,6 +52,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard/calendar', [DashboardController::class, 'calendar'])->name('dashboard.calendar');
     Route::get('riwayat/export', [HistoryController::class, 'export'])->name('history.export');
     Route::get('riwayat', [HistoryController::class, 'index'])->name('history.index');
+    Route::redirect('feedback', '/monitoring-layanan')->name('feedback.redirect');
+    Route::get('feedback-saya', [FeedbackController::class, 'visitorIndex'])->name('visitor.feedback.index');
+    Route::get('feedback-saya/{feedback}', [FeedbackController::class, 'visitorShow'])->name('visitor.feedback.show');
     Route::get('monitoring-layanan', [ServiceMonitoringController::class, 'index'])->name('service-monitoring.index');
     Route::get('monitoring-layanan/export', [ServiceMonitoringController::class, 'export'])->name('service-monitoring.export');
     Route::get('monitoring-layanan/{service}', [ServiceMonitoringController::class, 'show'])->name('service-monitoring.show');
@@ -68,19 +73,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('service-hours', [ServiceHourController::class, 'index'])->name('service-hours.index');
     Route::put('service-hours', [ServiceHourController::class, 'update'])->name('service-hours.update');
     Route::resource('staff', StaffController::class);
+    Route::get('pegawai/absen', [StaffSelfAttendanceController::class, 'index'])->name('staff.attendance.index');
+    Route::post('pegawai/absen', [StaffSelfAttendanceController::class, 'store'])->name('staff.attendance.store');
     Route::post('staff-attendances/self-check-in', [StaffAttendanceController::class, 'selfCheckIn'])->name('staff-attendances.self-check-in');
     Route::get('staff-attendances/export', [StaffAttendanceController::class, 'export'])->name('staff-attendances.export');
     Route::get('staff-attendances/services/{service}', [StaffAttendanceController::class, 'show'])->name('staff-attendances.services.show');
     Route::resource('staff-attendances', StaffAttendanceController::class)
         ->only(['index', 'store', 'update'])
         ->parameters(['staff-attendances' => 'attendance']);
+    Route::get('pegawai/pengunjung', [StaffVisitorController::class, 'index'])->name('staff-visitors.index');
+    Route::get('pegawai/pengunjung/{visitor}', [StaffVisitorController::class, 'show'])->name('staff-visitors.show');
     Route::get('visitors/export', [VisitorController::class, 'export'])->name('visitors.export');
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);
     Route::get('janji-temu', [AppointmentController::class, 'createVisitor'])->name('appointments.visitor.create');
     Route::resource('visits', VisitController::class);
-    Route::get('feedback/export', [FeedbackController::class, 'export'])->name('feedback.export');
-    Route::resource('feedback', FeedbackController::class)->only(['index', 'show', 'destroy']);
     Route::post('visits/{visit}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
     Route::post('appointments/{appointment}/feedback', [FeedbackController::class, 'storeAppointment'])->name('feedback.appointment.store');
 

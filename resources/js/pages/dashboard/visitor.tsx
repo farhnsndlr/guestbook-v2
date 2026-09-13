@@ -7,6 +7,7 @@ import {
     Star,
     User as UserIcon,
 } from 'lucide-react';
+import { useState } from 'react';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import {
@@ -28,7 +29,7 @@ export default function VisitorDashboard({
     completedAppointmentsWithoutFeedback,
 }: Props) {
     // Next upcoming (future, non-terminal) appointment from the own-data list.
-    const now = Date.now();
+    const [now] = useState(() => Date.now());
     const upcoming = latestAppointments
         .filter(
             (a) =>
@@ -45,8 +46,8 @@ export default function VisitorDashboard({
         const d = new Date(iso);
 
         if (isNaN(d.getTime())) {
-return iso;
-}
+            return iso;
+        }
 
         return d.toLocaleDateString('id-ID', {
             day: 'numeric',
@@ -61,8 +62,9 @@ return iso;
 
             <div className="mx-auto w-full max-w-4xl min-w-0 p-3 sm:p-6 md:p-8">
                 <div className="mb-8">
-                    <h1 className="mb-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl md:text-3xl">
-                        Selamat Datang, {auth.user?.name}
+                    <h1 className="mb-2 text-xl leading-tight font-bold tracking-tight break-words text-foreground sm:text-2xl md:text-3xl">
+                        <span className="block sm:inline">Selamat Datang,</span>{' '}
+                        {auth.user?.name}
                     </h1>
                     <p className="text-muted-foreground">
                         Kelola kunjungan dan janji temu Anda melalui portal ini.
@@ -78,21 +80,21 @@ return iso;
                                     key={apt.id}
                                     className="neo-raised flex flex-col items-start justify-between gap-4 rounded-2xl border-2 border-emerald-500/30 bg-card p-5 sm:flex-row sm:items-center"
                                 >
-                                    <div className="flex items-start gap-3.5">
+                                    <div className="flex min-w-0 items-start gap-3.5">
                                         <div className="neo-sunken flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                                             <MessageSquare className="h-5 w-5" />
                                         </div>
-                                        <div>
-                                            <h3 className="text-base font-bold text-foreground">
+                                        <div className="min-w-0">
+                                            <h3 className="text-base font-bold break-words text-foreground">
                                                 Janji Temu Anda Telah Selesai
                                             </h3>
-                                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                            <p className="mt-0.5 text-xs break-words text-muted-foreground sm:text-sm">
                                                 Terima kasih telah menggunakan
                                                 layanan{' '}
                                                 {apt.service?.name ?? 'Ditdaya'}
                                                 . Bagaimana pengalaman Anda?
                                             </p>
-                                            <p className="mt-1 text-xs text-muted-foreground/80">
+                                            <p className="mt-1 text-xs break-words text-muted-foreground/80">
                                                 Petugas:{' '}
                                                 <strong className="font-semibold text-foreground">
                                                     {apt.staff?.name ?? '-'}
@@ -107,7 +109,7 @@ return iso;
                                                 ? `/feedback/${apt.feedback_token}`
                                                 : `/feedback`
                                         }
-                                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-xs font-bold tracking-wide text-white uppercase transition-all duration-200 hover:bg-emerald-700 sm:text-sm"
+                                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-center text-xs leading-snug font-bold tracking-wide text-white uppercase transition-all duration-200 hover:bg-emerald-700 sm:w-auto sm:text-sm"
                                     >
                                         <Star className="h-4 w-4 fill-current" />
                                         Berikan Feedback
@@ -159,8 +161,8 @@ return iso;
                 {/* Upcoming Appointment */}
                 {upcoming && (
                     <div className="mb-6">
-                        <div className="mb-3 flex items-center justify-between">
-                            <h2 className="text-lg font-bold text-foreground">
+                        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                            <h2 className="min-w-0 text-lg font-bold break-words text-foreground">
                                 Janji Temu Berikutnya
                             </h2>
                             <Link
@@ -169,7 +171,7 @@ return iso;
                                         appointment: upcoming.id,
                                     }).url
                                 }
-                                className="text-sm font-semibold text-primary hover:text-primary/80"
+                                className="shrink-0 text-sm font-semibold text-primary hover:text-primary/80"
                             >
                                 Lihat Janji Temu
                             </Link>
@@ -177,10 +179,10 @@ return iso;
                         <div className="neo-subtle rounded-2xl border border-border bg-card p-5">
                             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                 <div className="min-w-0">
-                                    <h3 className="truncate text-base font-bold text-foreground">
+                                    <h3 className="line-clamp-2 text-base font-bold break-words text-foreground">
                                         {upcoming.service?.name ?? '-'}
                                     </h3>
-                                    <p className="mt-1 text-sm text-muted-foreground">
+                                    <p className="mt-1 text-sm break-words text-muted-foreground">
                                         {formatDate(upcoming.scheduled_at)} ·{' '}
                                         {upcoming.staff?.name ?? '-'}
                                     </p>
@@ -204,19 +206,19 @@ return iso;
 
                 {/* Appointment Summary */}
                 <div>
-                    <div className="mb-4 flex items-center justify-between">
-                        <h2 className="text-lg font-bold text-foreground">
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                        <h2 className="min-w-0 text-lg font-bold break-words text-foreground">
                             Janji Temu Terbaru
                         </h2>
                         <Link
                             href={appointmentsIndex().url}
-                            className="text-sm font-semibold text-primary hover:text-primary/80"
+                            className="shrink-0 text-sm font-semibold text-primary hover:text-primary/80"
                         >
                             Lihat Semua
                         </Link>
                     </div>
 
-                    <div className="neo-subtle rounded-2xl border border-border bg-card p-6">
+                    <div className="neo-subtle rounded-2xl border border-border bg-card p-4 sm:p-6">
                         {latestAppointments.length > 0 ? (
                             <div className="flex flex-col gap-3">
                                 {latestAppointments.map((apt) => (
@@ -227,13 +229,13 @@ return iso;
                                                 appointment: apt.id,
                                             }).url
                                         }
-                                        className="neo-sunken group flex items-center justify-between rounded-xl border border-border bg-card p-4 transition-all hover:border-primary/20"
+                                        className="neo-sunken group flex min-w-0 items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 transition-all hover:border-primary/20 sm:p-4"
                                     >
-                                        <div className="min-w-0 flex-1 pr-4">
-                                            <h4 className="mb-1 truncate text-sm font-semibold text-foreground">
+                                        <div className="min-w-0 flex-1 sm:pr-4">
+                                            <h4 className="mb-1 line-clamp-2 text-sm font-semibold break-words text-foreground">
                                                 {apt.service?.name ?? '-'}
                                             </h4>
-                                            <p className="truncate text-xs text-muted-foreground">
+                                            <p className="text-xs break-words text-muted-foreground">
                                                 {formatDate(apt.scheduled_at)} ·{' '}
                                                 {apt.staff?.name ?? '-'}
                                             </p>

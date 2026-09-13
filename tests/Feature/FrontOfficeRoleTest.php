@@ -139,7 +139,7 @@ test('front office can access visit and appointment feedback but cannot delete i
     $visitFeedback = Feedback::factory()->create();
     $appointmentFeedback = Feedback::factory()->for(Appointment::factory())->create(['visit_id' => null]);
 
-    $this->actingAs($fo)->get(route('feedback.index'))
+    $this->actingAs($fo)->get(route('feedback.redirect'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('feedback/index')
@@ -147,8 +147,8 @@ test('front office can access visit and appointment feedback but cannot delete i
             ->where('layout_variant', 'front_office')
             ->where('can.delete', false));
 
-    $this->actingAs($fo)->get(route('feedback.show', $visitFeedback))->assertOk();
-    $this->actingAs($fo)->get(route('feedback.show', $appointmentFeedback))->assertOk();
+    $this->actingAs($fo)->get(route('visitor.feedback.show', $visitFeedback))->assertOk();
+    $this->actingAs($fo)->get(route('visitor.feedback.show', $appointmentFeedback))->assertOk();
     $this->actingAs($fo)->delete(route('feedback.destroy', $visitFeedback))->assertForbidden();
 });
 

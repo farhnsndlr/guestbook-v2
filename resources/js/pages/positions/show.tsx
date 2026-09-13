@@ -97,7 +97,7 @@ export default function PositionShow({ position, can }: Props) {
 
                 {/* Details Grid */}
                 <div className="grid gap-5 lg:grid-cols-3">
-                    <section className="neo-raised space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:col-span-2">
+                    <section className="neo-subtle space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-2">
                         <h2 className="flex items-center gap-2 border-b border-border/50 pb-3 text-sm font-semibold text-foreground">
                             <Briefcase className="h-4 w-4 text-primary" />
                             Informasi Detail Jabatan
@@ -118,12 +118,12 @@ export default function PositionShow({ position, can }: Props) {
                             </p>
                             <div className="mt-1">
                                 {position.is_active ? (
-                                    <span className="neo-raised inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700">
+                                    <span className="neo-subtle inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-emerald-700">
                                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                                         Aktif (Dapat Ditugaskan)
                                     </span>
                                 ) : (
-                                    <span className="neo-raised inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground">
+                                    <span className="neo-subtle inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground">
                                         <XCircle className="h-3.5 w-3.5" />
                                         Nonaktif
                                     </span>
@@ -143,7 +143,7 @@ export default function PositionShow({ position, can }: Props) {
                     </section>
 
                     {/* Metadata Card */}
-                    <section className="neo-raised space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <section className="neo-subtle space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="flex items-center gap-2 border-b border-border/50 pb-3 text-sm font-semibold text-foreground">
                             <Shield className="h-4 w-4 text-primary" />
                             Informasi Sistem

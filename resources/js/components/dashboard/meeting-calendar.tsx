@@ -30,7 +30,6 @@ export default function MeetingCalendar({ activeDate, onDateChange }: Props) {
 
     useEffect(() => {
         const controller = new AbortController();
-        setStatus('loading');
 
         fetch(`/dashboard/calendar?month=${monthKey}`, {
             headers: { Accept: 'application/json' },
@@ -38,8 +37,8 @@ export default function MeetingCalendar({ activeDate, onDateChange }: Props) {
         })
             .then((response) => {
                 if (!response.ok) {
-throw new Error(`HTTP ${response.status}`);
-}
+                    throw new Error(`HTTP ${response.status}`);
+                }
 
                 return response.json() as Promise<CalendarMonthResponse>;
             })
@@ -52,8 +51,8 @@ throw new Error(`HTTP ${response.status}`);
                     error instanceof DOMException &&
                     error.name === 'AbortError'
                 ) {
-return;
-}
+                    return;
+                }
 
                 setEvents([]);
                 setStatus('error');
@@ -82,40 +81,47 @@ return;
     const todayKey = dayKey(now.getFullYear(), now.getMonth(), now.getDate());
 
     const goToday = () => {
+        setStatus('loading');
         setCursor(new Date(now.getFullYear(), now.getMonth(), 1));
         onDateChange(todayKey);
     };
 
     return (
-        <section className="neo-raised w-full min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
-                    <span className="neo-subtle flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+        <section className="neo-sunken w-full min-w-0 rounded-xl bg-background p-3 sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold break-words text-foreground">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <CalendarCheck2 className="size-4" aria-hidden="true" />
                     </span>
-                    <span className="truncate">Jadwal & Aktivitas</span>
+                    <span className="break-words">Jadwal & Aktivitas</span>
                 </h2>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="ml-auto flex shrink-0 items-center gap-1">
                     <button
                         type="button"
-                        onClick={() => setCursor(new Date(year, month - 1, 1))}
+                        onClick={() => {
+                            setStatus('loading');
+                            setCursor(new Date(year, month - 1, 1));
+                        }}
                         aria-label="Bulan sebelumnya"
-                        className="flex size-11 items-center justify-center rounded-xl hover:bg-secondary sm:size-9"
+                        className="neo-raised flex size-11 items-center justify-center rounded-xl bg-background hover:text-primary sm:size-9"
                     >
                         <ChevronLeft className="size-4" />
                     </button>
                     <button
                         type="button"
                         onClick={goToday}
-                        className="neo-subtle min-h-11 rounded-xl bg-secondary px-3 text-xs font-semibold text-primary sm:min-h-9"
+                        className="neo-raised min-h-11 rounded-xl bg-background px-3 text-xs font-semibold text-primary sm:min-h-9"
                     >
                         Hari Ini
                     </button>
                     <button
                         type="button"
-                        onClick={() => setCursor(new Date(year, month + 1, 1))}
+                        onClick={() => {
+                            setStatus('loading');
+                            setCursor(new Date(year, month + 1, 1));
+                        }}
                         aria-label="Bulan berikutnya"
-                        className="flex size-11 items-center justify-center rounded-xl hover:bg-secondary sm:size-9"
+                        className="neo-raised flex size-11 items-center justify-center rounded-xl bg-background hover:text-primary sm:size-9"
                     >
                         <ChevronRight className="size-4" />
                     </button>
@@ -164,7 +170,7 @@ return;
                                     year: 'numeric',
                                 })}
                                 className={cn(
-                                    'relative mx-auto flex size-10 items-center justify-center rounded-xl text-sm tabular-nums sm:size-11',
+                                    'relative mx-auto flex size-9 items-center justify-center rounded-xl text-sm tabular-nums min-[360px]:size-10 sm:size-11',
                                     cell.key === activeDate
                                         ? 'neo-raised bg-primary font-bold text-primary-foreground'
                                         : 'text-foreground hover:bg-secondary',

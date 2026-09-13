@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\FeedbackController;
 use App\Http\Requests\Feedback\StorePublicFeedbackRequest;
-use App\Models\Feedback;
 use App\Services\FeedbackManagementService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -26,16 +24,6 @@ class PublicFeedbackController extends Controller
         $appointment = $visit ? null : $this->feedbackService->findAppointmentByToken($token);
 
         if (! $visit && ! $appointment) {
-            // Check if this is an existing Feedback ID accessed by an authenticated user
-            $feedback = Feedback::find($token);
-            if ($feedback) {
-                if (auth()->check()) {
-                    return app(FeedbackController::class)->show(request(), $feedback);
-                }
-
-                abort(404, 'Tautan feedback tidak valid atau tidak ditemukan.');
-            }
-
             abort(404, 'Tautan feedback tidak valid atau tidak ditemukan.');
         }
 

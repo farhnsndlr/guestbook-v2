@@ -153,19 +153,23 @@ test('existing normalized email reuses visitor without changing profile or histo
         ->and($feedback->fresh()->visit_id)->toBe($visit->id);
 });
 
-test('empty email is not used as visitor identity', function () {
+test('email is required and normalized for new visitors', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
 
-    foreach (range(1, 2) as $index) {
-        $this->actingAs($frontOffice)->post(route('visitors.store'), [
-            'name' => "Tanpa Email {$index}",
-            'phone' => "08123456789{$index}",
-            'email' => ' ',
-        ])->assertSessionHasNoErrors();
-    }
+    $this->actingAs($frontOffice)->post(route('visitors.store'), [
+        'name' => 'Tanpa Email',
+        'phone' => '081234567891',
+        'email' => ' ',
+    ])->assertSessionHasErrors('email');
 
-    expect(Visitor::query()->whereNull('email')->count())->toBe(2);
+    $this->actingAs($frontOffice)->post(route('visitors.store'), [
+        'name' => 'Dengan Email',
+        'phone' => '081234567892',
+        'email' => ' Farhan@Example.COM ',
+    ])->assertSessionHasNoErrors();
+
+    expect(Visitor::query()->sole()->email)->toBe('farhan@example.com');
 });
 
 test('identification number must be unique when provided', function () {
@@ -214,6 +218,7 @@ test('front office can update a visitor', function () {
         'name' => 'New Name',
         'gender' => 'L',
         'phone' => '08222222222',
+        'email' => 'new@example.com',
         'address' => 'Jl. Baru',
         'identification_type' => 'NUPTK',
         'identification_number' => '9876543210987654',
@@ -245,6 +250,41 @@ test('administrator can soft delete a visitor', function () {
     $response->assertSessionHas('success');
 
     $this->assertSoftDeleted('visitors', ['id' => $visitor->id]);
+});
+
+test('partial user relation query does not trigger MissingAttributeException and respects precedence', function () {
+    $user = User::factory()->create([
+        'name' => 'User Account Name',
+        'email' => 'user-account@example.com',
+    ]);
+
+    $visitorWithExplicitName = Visitor::factory()->create([
+        'user_id' => $user->id,
+        'name' => 'Visitor Explicit Name',
+        'email' => 'visitor-explicit@example.com',
+    ]);
+
+    $visitorPartialEmailOnly = Visitor::query()
+        ->with('user:id,email')
+        ->findOrFail($visitorWithExplicitName->id);
+
+    expect($visitorPartialEmailOnly->name)->toBe('Visitor Explicit Name')
+        ->and($visitorPartialEmailOnly->contact_email)->toBe('visitor-explicit@example.com');
+
+    $visitorWithoutName = Visitor::query()->findOrFail($visitorWithExplicitName->id);
+    $visitorWithoutName->setAttribute('name', null);
+    $visitorWithoutName->setAttribute('email', null);
+    $visitorWithoutName->setRelation('user', $user);
+
+    expect($visitorWithoutName->name)->toBe('User Account Name')
+        ->and($visitorWithoutName->contact_email)->toBe('user-account@example.com');
+
+    $partialUser = new User;
+    $partialUser->setRawAttributes(['id' => $user->id, 'email' => 'user-partial@example.com']);
+    $visitorWithoutName->setRelation('user', $partialUser);
+
+    expect($visitorWithoutName->name)->toBeNull()
+        ->and($visitorWithoutName->contact_email)->toBe('user-partial@example.com');
 });
 
 test('visitor detail page shows user relation when present', function () {
@@ -307,6 +347,7 @@ test('valid identification types are accepted', function () {
         $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
             'name' => "Test User $type",
             'phone' => '081234567890',
+            'email' => strtolower($type).'@example.com',
             'identification_type' => $type,
             'identification_number' => $number,
         ]);
@@ -436,6 +477,7 @@ test('identity number must be exactly 16 digits', function () {
         $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
             'name' => 'Test User',
             'phone' => '081234567890',
+            'email' => md5($number).'@example.com',
             'identification_type' => 'NIK',
             'identification_number' => $number,
         ]);
@@ -449,6 +491,7 @@ test('identity number must be exactly 16 digits', function () {
         $response = $this->actingAs($frontOffice)->post(route('visitors.store'), [
             'name' => "Test User $index",
             'phone' => '081234567890',
+            'email' => "valid{$index}@example.com",
             'identification_type' => $index % 2 === 0 ? 'NIK' : 'NUPTK',
             'identification_number' => $number,
         ]);

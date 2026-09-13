@@ -245,16 +245,25 @@ class AppointmentController extends Controller
                 $appointment->hasChangedSchedule() ? null : 'original_scheduled_at',
             ]));
         } else {
-            $appointment->load(['visitor', 'service', 'staff', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
+            $appointment->load(['visitor.user:id,name,email', 'service', 'staff', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
         }
 
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+        $canViewVisitor = ! $isRegisteredVisitor
+            && $appointment->visitor !== null
+            && ($user?->can('view', $appointment->visitor) ?? false);
+        $visitorDetailUrl = $canViewVisitor
+            ? ($isStaffPortal
+                ? route('staff-visitors.show', ['visitor' => $appointment->visitor, 'return_to' => $request->getRequestUri()])
+                : route('visitors.show', ['visitor' => $appointment->visitor, 'return_to' => $request->getRequestUri()]))
+            : null;
         $can = [
             'update' => $user?->can('update', $appointment) ?? false,
             'delete' => $user?->can('delete', $appointment) ?? false,
             'recordResult' => $user?->can('recordResult', $appointment) ?? false,
+            'viewVisitor' => $canViewVisitor,
             // Registered Visitors may cancel their own Pending/Approved
             // appointment even though update() is now Pending-gated.
             'cancel' => $user?->can('cancel', $appointment) ?? false,
@@ -308,6 +317,7 @@ class AppointmentController extends Controller
                 : [],
             'transitions' => $transitions,
             'can' => $can,
+            'visitorDetailUrl' => $visitorDetailUrl,
             'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }

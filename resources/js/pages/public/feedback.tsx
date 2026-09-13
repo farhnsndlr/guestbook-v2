@@ -137,7 +137,7 @@ export default function PublicFeedback({
                         </p>
                     </div>
 
-                    <section className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5 sm:p-6">
                         <div className="border-b border-border pb-5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 className="text-sm font-semibold">

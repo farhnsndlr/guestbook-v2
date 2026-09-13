@@ -284,7 +284,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         $this->get(route('service-hours.index'))->assertOk();
 
         // 4. FO can view Feedback but remains blocked from administrative management
-        $this->get(route('feedback.index'))->assertOk();
+        $this->get(route('feedback.redirect'))->assertOk();
         $this->get(route('users.index'))->assertForbidden();
         $this->get(route('positions.index'))->assertForbidden();
     }
@@ -459,19 +459,19 @@ class UserAcceptanceTestingScenariosTest extends TestCase
 
         // 1. Staff 1 sees only own feedback
         $this->actingAs($this->staffUser1);
-        $resStaff = $this->get(route('feedback.index'))->assertOk();
+        $resStaff = $this->get(route('feedback.redirect'))->assertOk();
         $resStaff->assertInertia(fn ($page) => $page->has('feedback.data', 5));
 
         // 2. Admin sees full evaluation
         $this->actingAs($this->adminUser);
-        $resAdmin = $this->get(route('feedback.index'))->assertOk();
+        $resAdmin = $this->get(route('feedback.redirect'))->assertOk();
         $resAdmin->assertInertia(fn ($page) => $page
             ->has('feedback.data', 5)
         );
 
         // 3. Front Office can view operational feedback across visits
         $this->actingAs($this->foUser);
-        $this->get(route('feedback.index'))
+        $this->get(route('feedback.redirect'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->has('feedback.data', 5));
     }

@@ -62,7 +62,10 @@ test('visitor detail contains appointment history limited to 5', function () {
     $response = $this->actingAs($admin)->get("/visitors/{$visitor->id}");
 
     $response->assertInertia(fn ($page) => $page
-        ->has('appointments', 5)
+        ->has('appointments.data', 5)
+        ->where('appointments.per_page', 5)
+        ->where('appointments.total', 6)
+        ->where('summary.appointments', 6)
     );
 });
 
@@ -85,7 +88,10 @@ test('visitor detail contains visit history limited to 5', function () {
     $response = $this->actingAs($admin)->get("/visitors/{$visitor->id}");
 
     $response->assertInertia(fn ($page) => $page
-        ->has('visits', 5)
+        ->has('visits.data', 5)
+        ->where('visits.per_page', 5)
+        ->where('visits.total', 6)
+        ->where('summary.visits', 6)
     );
 });
 
@@ -114,7 +120,10 @@ test('visitor detail contains feedback history limited to 5', function () {
     $response = $this->actingAs($admin)->get("/visitors/{$visitor->id}");
 
     $response->assertInertia(fn ($page) => $page
-        ->has('feedback', 5)
+        ->has('feedback.data', 5)
+        ->where('feedback.per_page', 5)
+        ->where('feedback.total', 6)
+        ->where('summary.feedback', 6)
     );
 });
 
@@ -144,8 +153,8 @@ test('appointment history is scoped to the requested visitor', function () {
     $response = $this->actingAs($admin)->get("/visitors/{$visitor1->id}");
 
     $response->assertInertia(fn ($page) => $page
-        ->has('appointments', 1)
-        ->where('appointments.0.visitor_id', $visitor1->id)
+        ->has('appointments.data', 1)
+        ->where('appointments.data.0.visitor_id', $visitor1->id)
     );
 });
 
@@ -175,8 +184,8 @@ test('visit history is scoped to the requested visitor', function () {
     $response = $this->actingAs($admin)->get("/visitors/{$visitor1->id}");
 
     $response->assertInertia(fn ($page) => $page
-        ->has('visits', 1)
-        ->where('visits.0.visitor_id', $visitor1->id)
+        ->has('visits.data', 1)
+        ->where('visits.data.0.visitor_id', $visitor1->id)
     );
 });
 
@@ -209,8 +218,8 @@ test('feedback history is scoped through visit to the requested visitor', functi
     $response = $this->actingAs($admin)->get("/visitors/{$visitor1->id}");
 
     $response->assertInertia(fn ($page) => $page
-        ->has('feedback', 1)
-        ->where('feedback.0.visit_id', $visit1->id)
+        ->has('feedback.data', 1)
+        ->where('feedback.data.0.visit_id', $visit1->id)
     );
 });
 

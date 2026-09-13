@@ -72,8 +72,8 @@ export function Pagination({
                             preserveState
                             className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg px-2 text-xs font-medium transition-all sm:min-h-0 sm:min-w-[2rem] sm:px-3 sm:py-1.5 ${
                                 link.active
-                                    ? 'neo-raised bg-primary text-primary-foreground'
-                                    : 'hover:shadow-neo-subtle active:neo-recessed border border-border bg-card text-muted-foreground hover:text-primary'
+                                    ? 'neo-recessed bg-primary/10 text-primary'
+                                    : 'active:neo-recessed border border-border bg-card text-muted-foreground hover:bg-primary/5 hover:text-primary'
                             }`}
                             dangerouslySetInnerHTML={{ __html: cleanLabel }}
                         />

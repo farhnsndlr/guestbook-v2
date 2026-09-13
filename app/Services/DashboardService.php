@@ -139,7 +139,7 @@ class DashboardService
             ->map(fn (Visit $visit) => [
                 'id' => $visit->id,
                 'type' => 'visit',
-                'identifier' => 'A-'.str_pad((string) $visit->queue_number, 2, '0', STR_PAD_LEFT),
+                'identifier' => $visit->queueLabel(),
                 'visitor_name' => $visit->visitor->name,
                 'service_name' => $visit->service->name,
                 'staff_name' => $visit->staff?->name,

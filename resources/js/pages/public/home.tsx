@@ -41,7 +41,7 @@ export default function Home({
     };
 
     return (
-        <div className="relative box-border flex min-h-screen w-full flex-col justify-between overflow-y-auto bg-[#f0f2f5] p-4 font-sans text-[#0d1c2e] select-none sm:p-6 md:p-8 lg:h-screen lg:max-h-screen lg:overflow-hidden lg:p-10">
+        <div className="relative box-border flex min-h-dvh w-full flex-col overflow-hidden bg-background px-4 py-6 font-sans text-foreground sm:px-6 sm:py-8 lg:px-10">
             <Head>
                 <title>Portal Layanan Buku Tamu - Kemdiktisaintek</title>
                 <link
@@ -55,12 +55,11 @@ export default function Home({
             <div className="neo-bg-shape-2" aria-hidden="true" />
             <div className="neo-bg-shape-3" aria-hidden="true" />
 
-            <main className="relative z-10 mx-auto flex h-full w-full max-w-[1100px] flex-1 flex-col justify-between">
+            <main className="portal-enter relative z-10 mx-auto my-auto flex w-full max-w-[1100px] shrink-0 flex-col">
                 {/* Section 1 & 2: Brand and Header */}
-                <div className="flex w-full flex-col items-center justify-center gap-3 pt-1 sm:gap-4 md:gap-5">
-                    {/* Brand */}
-                    <div className="flex w-full flex-col items-center gap-2.5 text-center sm:gap-3">
-                        <div className="neo-raised flex h-16 w-16 items-center justify-center rounded-full bg-[#f0f2f5] p-2 sm:h-20 sm:w-20 lg:h-20 lg:w-20">
+                <header className="flex w-full flex-col items-center justify-center gap-3 text-center">
+                    <div className="flex w-full flex-col items-center gap-2 text-center">
+                        <div className="flex h-16 w-16 items-center justify-center p-2 sm:h-20 sm:w-20">
                             <img
                                 alt="Logo Kemdiktisaintek"
                                 className="h-full w-full rounded-full object-contain"
@@ -68,35 +67,34 @@ export default function Home({
                             />
                         </div>
                         <div>
-                            <h1 className="text-[18px] leading-[24px] font-bold tracking-tight text-[#067ac1] sm:text-[22px] sm:leading-[30px] lg:text-[26px] lg:leading-[34px]">
+                            <h1 className="text-lg leading-6 font-bold tracking-tight text-primary sm:text-2xl sm:leading-8">
                                 Direktorat Sumber Daya
                             </h1>
-                            <p className="mt-0.5 text-[12px] leading-[16px] font-normal text-[#404751] sm:text-[14px] sm:leading-[20px] lg:text-[14px]">
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
                                 Kementerian Pendidikan Tinggi, Sains, dan
                                 Teknologi
                             </p>
                         </div>
                     </div>
-
-                    {/* Header Text */}
                     <div className="mx-auto max-w-xl text-center">
-                        <h2 className="text-[20px] leading-[28px] font-bold tracking-tight text-[#0d1c2e] sm:text-[26px] sm:leading-[34px] lg:text-[34px] lg:leading-[42px]">
+                        <h2 className="text-xl leading-7 font-bold tracking-tight text-foreground sm:text-3xl sm:leading-10">
                             Portal Layanan Buku Tamu
                         </h2>
-                        <p className="mt-1 text-[12px] leading-relaxed text-[#404751] sm:text-[13px] lg:text-[14px]">
-                            Portal Layanan buku tamu digital untuk Direktorat
-                            Sumber Daya, <br />
-                            Kementerian Pendidikan Tinggi, Sains, dan Teknologi
+                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                            Portal layanan buku tamu digital untuk Direktorat
+                            Sumber Daya, Kementerian Pendidikan Tinggi, Sains,
+                            dan Teknologi
                         </p>
                     </div>
-                </div>
+                </header>
 
-                {/* Section 3: Service Cards */}
-                <div className="my-auto flex w-full flex-col items-stretch justify-center gap-4 py-3 sm:gap-6 sm:py-4 md:flex-row lg:gap-8">
-                    {/* Card 1: Kunjungan Langsung */}
-                    <div className="neo-subtle flex flex-1 flex-col items-center justify-between rounded-2xl border border-white/40 bg-background p-5 text-center sm:p-6 lg:p-7">
+                <section
+                    aria-label="Pilihan layanan"
+                    className="mt-4 grid w-full grid-cols-1 items-stretch gap-4 sm:mt-6 sm:gap-6 md:grid-cols-2 lg:gap-8"
+                >
+                    <article className="neo-sunken flex min-h-full flex-col items-center justify-between rounded-2xl bg-background p-5 text-center sm:p-7">
                         <div className="flex flex-col items-center">
-                            <div className="neo-recessed mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full text-[#067ac1] sm:mb-4 sm:h-14 sm:w-14 lg:mb-4 lg:h-16 lg:w-16">
+                            <div className="neo-raised mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-background text-primary sm:size-16">
                                 <span
                                     className="material-symbols-outlined !text-3xl sm:!text-4xl"
                                     data-icon="directions_walk"
@@ -107,25 +105,22 @@ export default function Home({
                             <h3 className="mb-1.5 text-[16px] leading-snug font-semibold text-[#0d1c2e] sm:mb-2 sm:text-[18px] lg:text-[20px]">
                                 Kunjungan Langsung
                             </h3>
-                            <p className="mb-4 text-[12px] leading-relaxed text-[#404751] sm:mb-6 sm:text-[13px] lg:text-[14px]">
-                                Bagi pengunjung tanpa janji temu <br />
-                                atau kunjungan langsung ke lokasi.
+                            <p className="mb-6 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                                Bagi pengunjung tanpa janji temu atau kunjungan
+                                langsung ke lokasi.
                             </p>
                         </div>
                         <button
                             type="button"
                             onClick={handleStartVisit}
-                            className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-block w-full rounded-xl bg-[#067ac1] px-6 py-3 text-center text-[11px] leading-[16px] font-semibold tracking-[0.05em] text-white uppercase transition-all duration-200 sm:py-3.5 sm:text-[12px] lg:py-4"
+                            className="neo-raised active:neo-recessed transition-neo min-h-11 w-full rounded-xl bg-primary px-6 py-3 text-center text-xs leading-4 font-semibold tracking-[0.05em] text-primary-foreground uppercase hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                         >
                             Isi Buku Tamu
                         </button>
-                    </div>
-
-                    {/* Card 2: Janji Temu */}
-                    <div className="neo-subtle relative flex flex-1 flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/40 bg-background p-5 text-center sm:p-6 lg:p-7">
-                        <div className="pointer-events-none absolute top-0 right-0 h-28 w-28 rounded-bl-full bg-[#fdab0c]/10 sm:h-32 sm:w-32" />
+                    </article>
+                    <article className="neo-sunken relative flex min-h-full flex-col items-center justify-between overflow-hidden rounded-2xl bg-background p-5 text-center sm:p-7">
                         <div className="flex flex-col items-center">
-                            <div className="neo-recessed mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full text-[#fdab0c] sm:mb-4 sm:h-14 sm:w-14 lg:mb-4 lg:h-16 lg:w-16">
+                            <div className="neo-raised mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-background text-[#fdab0c] sm:size-16">
                                 <span
                                     className="material-symbols-outlined !text-3xl sm:!text-4xl"
                                     data-icon="calendar_month"
@@ -136,7 +131,7 @@ export default function Home({
                             <h3 className="mb-1.5 text-[16px] leading-snug font-semibold text-[#0d1c2e] sm:mb-2 sm:text-[18px] lg:text-[20px]">
                                 Janji Temu
                             </h3>
-                            <p className="mb-4 text-[12px] leading-relaxed text-[#404751] sm:mb-6 sm:text-[13px] lg:text-[14px]">
+                            <p className="mb-6 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                                 Bagi tamu yang telah memiliki jadwal pertemuan.
                                 Masuk untuk melihat detail jadwal, atau daftar
                                 untuk mengajukan janji temu baru.
@@ -144,76 +139,45 @@ export default function Home({
                         </div>
                         <Link
                             href={appointmentHref}
-                            className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-block w-full rounded-xl border border-white/50 bg-[#f0f2f5] px-6 py-3 text-center text-[11px] leading-[16px] font-semibold tracking-[0.05em] text-[#067ac1] uppercase transition-all duration-200 sm:py-3.5 sm:text-[12px] lg:py-4"
+                            className="neo-raised active:neo-recessed transition-neo flex min-h-11 w-full items-center justify-center rounded-xl bg-background px-6 py-3 text-center text-xs leading-4 font-semibold tracking-[0.05em] text-primary uppercase hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                         >
                             Masuk atau Daftar
                         </Link>
-                    </div>
-                </div>
+                    </article>
+                </section>
 
-                {/* Section 4: Timeline */}
-                <div className="w-full py-3 sm:py-4">
-                    <div className="relative mx-auto flex max-w-2xl items-center justify-between">
-                        <div className="neo-recessed absolute top-1/2 left-0 z-0 h-[2px] w-full -translate-y-1/2 rounded-full bg-[#f0f2f5]" />
-                        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2">
-                            <div className="neo-raised flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#067ac1] sm:h-11 sm:w-11">
+                <section
+                    aria-label="Tahapan layanan"
+                    className="mt-8 w-full sm:mt-9 lg:mt-10"
+                >
+                    <div className="mx-auto grid max-w-2xl grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4 sm:gap-x-6">
+                        {[
+                            ['touch_app', 'Pilih Keperluan', 'text-primary'],
+                            ['verified_user', 'Verifikasi', 'text-primary'],
+                            ['support_agent', 'Pelayanan', 'text-primary'],
+                            ['thumb_up', 'Umpan Balik', 'text-[#fdab0c]'],
+                        ].map(([icon, label, color], index) => (
+                            <div
+                                key={label}
+                                className={`relative flex flex-col items-center gap-2 ${index % 2 === 0 ? "after:absolute after:top-4 after:left-[calc(50%+1.5rem)] after:h-px after:w-[calc(100%-3rem)] after:bg-muted-foreground/30 after:content-['']" : ''} ${index < 3 ? "sm:after:absolute sm:after:top-4 sm:after:left-[calc(50%+1.25rem)] sm:after:h-px sm:after:w-[calc(100%-2.5rem)] sm:after:bg-muted-foreground/30 sm:after:content-['']" : ''}`}
+                            >
                                 <span
-                                    className="material-symbols-outlined !text-lg sm:!text-xl"
-                                    data-icon="touch_app"
+                                    className={`material-symbols-outlined !text-3xl ${color}`}
+                                    aria-hidden="true"
                                 >
-                                    touch_app
+                                    {icon}
+                                </span>
+                                <span className="text-center text-xs leading-tight font-semibold tracking-[0.03em] text-foreground">
+                                    {label}
                                 </span>
                             </div>
-                            <span className="text-center text-[10px] leading-tight font-semibold tracking-[0.03em] text-[#404751] sm:text-[11px] lg:text-[12px]">
-                                Pilih Keperluan
-                            </span>
-                        </div>
-                        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2">
-                            <div className="neo-raised flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#067ac1] sm:h-11 sm:w-11">
-                                <span
-                                    className="material-symbols-outlined !text-lg sm:!text-xl"
-                                    data-icon="verified_user"
-                                >
-                                    verified_user
-                                </span>
-                            </div>
-                            <span className="text-center text-[10px] leading-tight font-semibold tracking-[0.03em] text-[#404751] sm:text-[11px] lg:text-[12px]">
-                                Verifikasi
-                            </span>
-                        </div>
-                        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2">
-                            <div className="neo-raised flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#067ac1] sm:h-11 sm:w-11">
-                                <span
-                                    className="material-symbols-outlined !text-lg sm:!text-xl"
-                                    data-icon="support_agent"
-                                >
-                                    support_agent
-                                </span>
-                            </div>
-                            <span className="text-center text-[10px] leading-tight font-semibold tracking-[0.03em] text-[#404751] sm:text-[11px] lg:text-[12px]">
-                                Pelayanan
-                            </span>
-                        </div>
-                        <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-2">
-                            <div className="neo-raised flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-[#f0f2f5] text-[#fdab0c] sm:h-11 sm:w-11">
-                                <span
-                                    className="material-symbols-outlined !text-lg sm:!text-xl"
-                                    data-icon="thumb_up"
-                                >
-                                    thumb_up
-                                </span>
-                            </div>
-                            <span className="text-center text-[10px] leading-tight font-semibold tracking-[0.03em] text-[#404751] sm:text-[11px] lg:text-[12px]">
-                                Umpan Balik
-                            </span>
-                        </div>
+                        ))}
                     </div>
-                </div>
+                </section>
 
-                {/* Section 5: Footer */}
-                <footer className="w-full pt-4 pb-2 text-center sm:pt-6 sm:pb-3">
+                <footer className="mt-8 w-full pb-2 text-center sm:mt-9 lg:mt-10">
                     <p className="text-[10px] font-medium tracking-[0.03em] text-[#404751]/70 sm:text-[11px] lg:text-[12px]">
-                        © 2026 Direktorat Sumber Daya - Kementerian Pendidikan
+                        � 2026 Direktorat Sumber Daya - Kementerian Pendidikan
                         Tinggi, Sains, dan Teknologi{' '}
                     </p>
                 </footer>
@@ -264,7 +228,7 @@ export default function Home({
             >
                 <DialogContent className="max-w-[420px] rounded-2xl border border-white/40 bg-background p-6 text-foreground sm:p-8">
                     <div className="flex flex-col items-center text-center">
-                        <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a] neo-subtle">
+                        <div className="neo-subtle mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a]">
                             <span className="material-symbols-outlined text-2xl">
                                 event_busy
                             </span>

@@ -19,6 +19,7 @@ createInertiaApp({
             case name.startsWith('visitors/'):
             case name.startsWith('appointments/'):
             case name.startsWith('visits/'):
+            case name.startsWith('queues/'):
             case name.startsWith('feedback/'):
             case name.startsWith('users/'):
             case name.startsWith('positions/'):

@@ -17,7 +17,9 @@ export default defineConfig({
                 }),
             ],
         }),
-        inertia(),
+        inertia({
+            ssr: process.env.INERTIA_SSR_ENABLED === 'true' ? {} : false,
+        }),
         react({
             babel: {
                 plugins: ['babel-plugin-react-compiler'],

@@ -60,7 +60,7 @@ test('queue uses lifecycle status and operational ordering without renumbering',
             ->where('queue.items.1.identifier', 'A-02')
             ->where('queue.items.2.id', $laterWaiting->id)
             ->where('queue.items.2.status', 'Waiting')
-            ->where('queue.items.2.identifier', 'A-07')
+            ->where('queue.items.2.identifier', 'B-07')
             ->where('queue.items.3.id', $completed->id)
             ->where('queue.items.3.status', 'Completed')
             ->where('queue.items.3.identifier', 'A-01'));

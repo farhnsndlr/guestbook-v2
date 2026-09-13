@@ -48,7 +48,7 @@ class AppointmentPolicy
     {
         // Registered visitors can only view their own appointments
         if ($user->hasRole('Registered Visitor')) {
-            return $appointment->visitor->user_id === $user->id;
+            return $appointment->visitor?->user_id === $user->id;
         }
 
         // Staff are isolated to their own assigned appointments

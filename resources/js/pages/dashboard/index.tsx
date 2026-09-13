@@ -1037,10 +1037,11 @@ export default function Dashboard({
                                 </h2>
                                 <div className="ml-auto flex shrink-0 items-center gap-3">
                                     <span className="shrink-0 text-xs font-medium text-muted-foreground">
-                                        {queue.total} Aktivitas
+                                        Menampilkan {queue.items.length} dari{' '}
+                                        {queue.total}
                                     </span>
                                     <Link
-                                        href={`/riwayat?period=custom&start_date=${activeDate}&end_date=${activeDate}`}
+                                        href={`/daftar-antrean?date=${activeDate}`}
                                         className="shrink-0 text-xs font-semibold text-primary hover:underline"
                                     >
                                         Lihat Semua

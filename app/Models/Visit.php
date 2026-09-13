@@ -91,6 +91,13 @@ class Visit extends Model
         });
     }
 
+    public function queueLabel(): string
+    {
+        $prefix = $this->queue_type === 'appointment' ? 'B' : 'A';
+
+        return $prefix.'-'.str_pad((string) $this->queue_number, 2, '0', STR_PAD_LEFT);
+    }
+
     public function ensureFeedbackToken(): string
     {
         if (empty($this->feedback_token)) {

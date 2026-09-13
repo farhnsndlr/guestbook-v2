@@ -286,6 +286,62 @@ test('registered visitor sees visitor specific detail page for their own appoint
     );
 });
 
+test('registered visitor detail exposes public service result without internal fields', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    $visitor->update(['user_id' => $user->id]);
+    $recorder = User::factory()->create();
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Completed',
+        'meeting_result' => 'Permohonan disetujui.',
+        'follow_up' => 'Ambil dokumen pada loket layanan.',
+        'follow_up_status' => 'Perlu Tindak Lanjut',
+        'result_recorded_at' => now(),
+        'result_recorded_by' => $recorder->id,
+        'feedback_token' => 'sensitive-feedback-token',
+    ]);
+
+    $this->actingAs($user)->get(route('appointments.show', $appointment))->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/visitor/show')
+        ->where('appointment.meeting_result', 'Permohonan disetujui.')
+        ->where('appointment.follow_up', 'Ambil dokumen pada loket layanan.')
+        ->where('appointment.follow_up_status', 'Perlu Tindak Lanjut')
+        ->where('appointment.result_recorder.name', $recorder->name)
+        ->missing('appointment.feedback_token')
+        ->missing('appointment.result_recorded_by')
+        ->missing('appointment.visitor')
+        ->missing('appointment.assignment_letter.file_path')
+    );
+});
+
+test('registered visitor detail handles empty public result', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    [$visitor, $staff, $service] = createAppointmentData();
+    $visitor->update(['user_id' => $user->id]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'meeting_result' => null,
+        'follow_up' => null,
+        'follow_up_status' => null,
+    ]);
+
+    $this->actingAs($user)->get(route('appointments.show', $appointment))->assertInertia(fn (Assert $page) => $page
+        ->where('appointment.meeting_result', null)
+        ->where('appointment.follow_up', null)
+        ->where('appointment.follow_up_status', null)
+        ->where('appointment.timeline', [])
+    );
+});
+
 test('registered visitor cannot view another visitors appointment', function () {
     $userA = User::factory()->create();
     $userA->assignRole(RoleName::REGISTERED_VISITOR->value);

@@ -232,18 +232,19 @@ class AppointmentController extends Controller
         $user = $request->user();
         $isRegisteredVisitor = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
 
+        $visitorAppointment = null;
+
         if ($isRegisteredVisitor) {
             $appointment->load([
                 'service:id,code,name',
                 'staff:id,name,is_active,deleted_at',
                 'staff.services:id',
-                'assignmentLetter',
+                'resultRecorder:id,name',
+                'assignmentLetter:id,assignable_id,assignable_type,file_name,file_size,created_at',
+                'logs:id,appointment_id,previous_status,new_status,created_at',
             ]);
-            $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
-            $appointment->makeHidden(array_filter([
-                'original_staff_id',
-                $appointment->hasChangedSchedule() ? null : 'original_scheduled_at',
-            ]));
+
+            $visitorAppointment = $this->visitorAppointmentPayload($appointment);
         } else {
             $appointment->load(['visitor.user:id,name,email', 'service', 'staff', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
@@ -310,7 +311,7 @@ class AppointmentController extends Controller
             : 'appointments/show';
 
         return Inertia::render($page, [
-            'appointment' => $appointment,
+            'appointment' => $visitorAppointment ?? $appointment,
             'milestones' => $isRegisteredVisitor ? [] : $this->meetingMilestoneService->forAppointment($appointment),
             'disposition_staff' => $transitions['can_dispose']
                 ? $appointment->service->staff()->active()->whereKeyNot($user?->staff?->id)->orderBy('name')->get(['staff.id', 'staff.name'])
@@ -320,6 +321,41 @@ class AppointmentController extends Controller
             'visitorDetailUrl' => $visitorDetailUrl,
             'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function visitorAppointmentPayload(Appointment $appointment): array
+    {
+        return [
+            'id' => $appointment->id,
+            'scheduled_at' => $appointment->scheduled_at,
+            'original_scheduled_at' => $appointment->hasChangedSchedule() ? $appointment->original_scheduled_at : null,
+            'schedule_changed' => $appointment->hasChangedSchedule(),
+            'started_at' => $appointment->started_at,
+            'completed_at' => $appointment->completed_at,
+            'purpose' => $appointment->purpose,
+            'description' => $appointment->description,
+            'status' => $appointment->status,
+            'rejection_reason' => $appointment->rejection_reason,
+            'rescheduled_to' => $appointment->rescheduled_to,
+            'meeting_result' => $appointment->meeting_result,
+            'follow_up' => $appointment->follow_up,
+            'follow_up_status' => $appointment->follow_up_status,
+            'result_recorded_at' => $appointment->result_recorded_at,
+            'result_recorder' => $appointment->resultRecorder?->only(['id', 'name']),
+            'created_at' => $appointment->created_at,
+            'updated_at' => $appointment->updated_at,
+            'service' => $appointment->service?->only(['id', 'code', 'name']),
+            'staff' => $appointment->staff?->only(['id', 'name']),
+            'assignment_letter' => $appointment->assignmentLetter?->only(['id', 'file_name', 'file_size', 'created_at']),
+            'has_feedback' => $appointment->feedback()->exists(),
+            'timeline' => $appointment->logs->map(fn ($log): array => [
+                'status' => $log->new_status,
+                'created_at' => $log->created_at,
+            ])->values(),
+        ];
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\Public\GuestbookController;
 use App\Http\Controllers\Public\PublicFeedbackController;
+use App\Http\Controllers\QueueController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceHourController;
 use App\Http\Controllers\ServiceMonitoringController;
@@ -87,6 +88,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);
     Route::get('janji-temu', [AppointmentController::class, 'createVisitor'])->name('appointments.visitor.create');
+    Route::get('daftar-antrean', [QueueController::class, 'index'])->name('queues.index');
     Route::resource('visits', VisitController::class);
     Route::post('visits/{visit}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
     Route::post('appointments/{appointment}/feedback', [FeedbackController::class, 'storeAppointment'])->name('feedback.appointment.store');

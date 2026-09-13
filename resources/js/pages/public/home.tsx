@@ -177,8 +177,8 @@ export default function Home({
 
                 <footer className="mt-8 w-full pb-2 text-center sm:mt-9 lg:mt-10">
                     <p className="text-[10px] font-medium tracking-[0.03em] text-[#404751]/70 sm:text-[11px] lg:text-[12px]">
-                        � 2026 Direktorat Sumber Daya - Kementerian Pendidikan
-                        Tinggi, Sains, dan Teknologi{' '}
+                        {'\u00A9'} 2026 Direktorat Sumber Daya - Kementerian
+                        Pendidikan Tinggi, Sains, dan Teknologi{' '}
                     </p>
                 </footer>
             </main>

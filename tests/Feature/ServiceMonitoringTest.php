@@ -57,7 +57,11 @@ it('filters period and service and calculates summary without hiding inactive se
         ->where('unratedServicesCount', 0)
         ->where('mostPopularService.id', $target->id)
         ->where('lowestRatedService.id', $target->id)
-        ->has('insights', 2)
+        ->where('trend.grouping', 'day')
+        ->has('trend.items', 30)
+        ->where('trend.items.9.direct_visits', 1)
+        ->where('trend.items.10.appointments', 1)
+        ->has('insights', 3)
         ->missing('services')
         ->missing('evaluationSummary')
         ->missing('priorities'),
@@ -82,9 +86,10 @@ it('returns visual rankings without evaluation table payload', function () {
         'start_date' => '2026-09-01', 'end_date' => '2026-09-05', 'search' => 'Beasiswa',
     ]))->assertInertia(fn (Assert $page) => $page
         ->has('activityServices', 3)
-        ->where('ratedServices.0.id', $attention->id)
-        ->where('ratedServices.0.rating_average', 2)
-        ->has('insights', 3)
+        ->where('ratedServices.0.id', $good->id)
+        ->where('ratedServices.0.rating_average', 4)
+        ->where('lowestRatedService.id', $attention->id)
+        ->has('insights', 4)
         ->missing('evaluationSummary')
         ->missing('priorities')
         ->missing('services'),
@@ -113,8 +118,29 @@ it('handles no activity and feedback with compact empty payload', function () {
             ->where('mostPopularService', null)
             ->where('lowestRatedService', null)
             ->has('insights', 1)
+            ->where('trend.grouping', 'day')
+            ->has('trend.items', 30)
             ->missing('services'),
         );
+});
+
+it('aggregates hourly trend for a single day without exposing records', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    $service = Service::factory()->create();
+    Visit::factory()->for($service)->walkIn()->create(['arrived_at' => '2026-09-03 03:15:00']);
+    Appointment::factory()->for($service)->create(['scheduled_at' => '2026-09-03 04:30:00']);
+
+    $this->actingAs($admin)->get(route('service-monitoring.index', [
+        'start_date' => '2026-09-03',
+        'end_date' => '2026-09-03',
+    ]))->assertInertia(fn (Assert $page) => $page
+        ->where('trend.grouping', 'hour')
+        ->has('trend.items', 24)
+        ->where('trend.items.10.label', '10.00')
+        ->where('trend.items.10.direct_visits', 1)
+        ->where('trend.items.11.appointments', 1)
+    );
 });
 
 it('authorizes monitoring exports', function () {

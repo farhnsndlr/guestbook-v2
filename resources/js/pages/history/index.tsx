@@ -1,9 +1,23 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Download, Eye, Filter, History as HistoryIcon, Search } from 'lucide-react';
+import {
+    CalendarRange,
+    Download,
+    Eye,
+    Filter,
+    History as HistoryIcon,
+    Search,
+} from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { Pagination } from '@/components/pagination';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { cn } from '@/lib/utils';
@@ -11,9 +25,29 @@ import { visitStatusConfig } from '@/lib/visit-status';
 import type { PaginationLink } from '@/types';
 
 type Option = { id: string; name: string };
-type Row = { id: string; type: 'visit' | 'appointment'; type_label: string; reference: string; activity_at: string; scheduled_at: string | null; started_at: string | null; completed_at: string | null; start_timing: { label: string; minutes: number } | null; visitor: Option; service: Option; staff: Option | null; status: string };
+type Row = {
+    id: string;
+    type: 'visit' | 'appointment';
+    type_label: string;
+    reference: string;
+    activity_at: string;
+    scheduled_at: string | null;
+    started_at: string | null;
+    completed_at: string | null;
+    start_timing: { label: string; minutes: number } | null;
+    visitor: Option;
+    service: Option;
+    staff: Option | null;
+    status: string;
+};
 type Props = {
-    history: { data: Row[]; links: PaginationLink[]; from: number | null; to: number | null; total: number };
+    history: {
+        data: Row[];
+        links: PaginationLink[];
+        from: number | null;
+        to: number | null;
+        total: number;
+    };
     summary: { total: number; visits: number; appointments: number };
     filters: Record<string, string>;
     services: Option[];
@@ -21,59 +55,551 @@ type Props = {
     staffContext: Option | null;
     layout_variant: 'admin' | 'front_office' | 'staff';
 };
+type FilterForm = {
+    search: string;
+    type: string;
+    service_id: string;
+    staff_id: string;
+    period: string;
+    start_date: string;
+    end_date: string;
+    sort_direction: string;
+    per_page: string;
+};
 
-const fieldClass = 'h-10 rounded-xl border-border bg-card text-sm';
-const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(' pukul ', ' · ') + ' WIB';
+const fieldClass =
+    'h-11 w-full rounded-xl border-border bg-card text-sm focus-visible:ring-primary/20';
 
-export default function HistoryIndex({ history, summary, filters, services, staff, staffContext, layout_variant }: Props) {
-    const [form, setForm] = useState({ search: filters.search ?? '', type: filters.type ?? 'all', service_id: filters.service_id ?? 'all', staff_id: filters.staff_id ?? 'all', period: filters.period ?? 'all', start_date: filters.start_date ?? '', end_date: filters.end_date ?? '', sort_direction: filters.sort_direction ?? 'desc', per_page: filters.per_page ?? '20' });
+const dateTime = (value: string) => {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return { date: value, time: '' };
+    }
+
+    return {
+        date: date.toLocaleDateString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'Asia/Jakarta',
+        }),
+        time: `${date.toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: 'Asia/Jakarta',
+        })} WIB`,
+    };
+};
+
+export default function HistoryIndex({
+    history,
+    summary,
+    filters,
+    services,
+    staff,
+    staffContext,
+    layout_variant,
+}: Props) {
+    const [form, setForm] = useState<FilterForm>({
+        search: filters.search ?? '',
+        type: filters.type ?? 'all',
+        service_id: filters.service_id ?? 'all',
+        staff_id: filters.staff_id ?? 'all',
+        period: filters.period ?? 'all',
+        start_date: filters.start_date ?? '',
+        end_date: filters.end_date ?? '',
+        sort_direction: filters.sort_direction ?? 'desc',
+        per_page: filters.per_page ?? '20',
+    });
     const [loading, setLoading] = useState(false);
-    const query = () => Object.fromEntries(Object.entries(form).filter(([, value]) => value && value !== 'all'));
+    const [exporting, setExporting] = useState(false);
+
+    const query = (values = form) =>
+        Object.fromEntries(
+            Object.entries(values).filter(
+                ([, value]) => value && value !== 'all',
+            ),
+        );
+
+    const visit = (values: FilterForm) => {
+        router.get('/riwayat', query(values), {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onStart: () => setLoading(true),
+            onFinish: () => setLoading(false),
+        });
+    };
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        router.get('/riwayat', query(), { preserveState: true, preserveScroll: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) });
+        visit(form);
     };
-    const update = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }));
 
-    return <AdminDashboardLayout variant={layout_variant}>
-        <Head title="Riwayat Pertemuan" />
-        <div className="flex min-w-0 flex-col gap-4 p-3 sm:p-4 md:p-6">
-            <header className="neo-raised flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div><h1 className="text-xl font-bold sm:text-2xl">Riwayat Pertemuan</h1><p className="mt-1 text-sm text-muted-foreground">Pantau riwayat kunjungan langsung dan janji temu pengunjung.</p>{staffContext && <p className="mt-1 text-xs font-medium text-primary">Menampilkan riwayat untuk: {staffContext.name}</p>}</div>
-                <a href={`/riwayat/export?${new URLSearchParams(query()).toString()}`} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"><Download className="size-4" />Export Excel</a>
-            </header>
+    const update = (key: keyof FilterForm, value: string) =>
+        setForm((current) => ({ ...current, [key]: value }));
 
-            <form onSubmit={submit} className="neo-raised rounded-xl border border-border bg-card p-3 sm:p-4">
-                <div className="mb-3 flex items-center gap-2 text-sm font-semibold"><Filter className="size-4" />Filter Riwayat Pertemuan</div>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                    <div className="relative"><Search className="absolute top-3 left-3 size-4 text-muted-foreground" /><Input aria-label="Cari pengunjung" placeholder="Cari pengunjung..." value={form.search} onChange={(e) => update('search', e.target.value)} className={`${fieldClass} pl-9`} /></div>
-                    <FilterSelect value={form.type} onChange={(v) => update('type', v)} placeholder="Jenis Aktivitas" items={[['all', 'Semua Aktivitas'], ['visit', 'Kunjungan Langsung'], ['appointment', 'Janji Temu']]} />
-                    <FilterSelect value={form.service_id} onChange={(v) => update('service_id', v)} placeholder="Layanan" items={[['all', 'Semua Layanan'], ...services.map((x) => [x.id, x.name] as [string, string])]} />
-                    {!staffContext && <FilterSelect value={form.staff_id} onChange={(v) => update('staff_id', v)} placeholder="Pegawai" items={[['all', 'Semua Pegawai'], ...staff.map((x) => [x.id, x.name] as [string, string])]} />}
-                    <FilterSelect value={form.period} onChange={(v) => update('period', v)} placeholder="Periode" items={[['all', 'Semua Tanggal'], ['today', 'Hari Ini'], ['7_days', '7 Hari'], ['this_month', 'Bulan Ini'], ['this_year', 'Tahun Ini'], ['custom', 'Pilih Periode']]} />
-                    <FilterSelect value={form.sort_direction} onChange={(v) => update('sort_direction', v)} placeholder="Urutan" items={[['desc', 'Tanggal Terbaru'], ['asc', 'Tanggal Terlama']]} />
-                </div>
-                {form.period === 'custom' && <div className="mt-3 grid gap-2 sm:grid-cols-2"><Input aria-label="Tanggal Mulai" type="date" value={form.start_date} onChange={(e) => update('start_date', e.target.value)} className={fieldClass} /><Input aria-label="Tanggal Akhir" type="date" value={form.end_date} onChange={(e) => update('end_date', e.target.value)} className={fieldClass} /></div>}
-                <button type="submit" className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground sm:w-auto">Cari</button>
-            </form>
+    const changeSort = (sortDirection: string) => {
+        const next = { ...form, sort_direction: sortDirection };
+        setForm(next);
+        visit(next);
+    };
 
-            <section className="grid grid-cols-3 gap-2">{[['Total Aktivitas', summary.total], ['Kunjungan Langsung', summary.visits], ['Janji Temu', summary.appointments]].map(([label, value]) => <div key={label} className="neo-raised rounded-xl border border-border bg-card p-3"><p className="text-xl font-bold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>)}</section>
+    const exportUrl = `/riwayat/export?${new URLSearchParams(query()).toString()}`;
 
-            <section className={cn('neo-raised min-w-0 rounded-xl border border-border bg-card transition-opacity', loading && 'opacity-60')}>
-                {loading ? <div className="space-y-2 p-4">{[1,2,3,4].map((x) => <div key={x} className="h-20 animate-pulse rounded-xl bg-muted" />)}</div> : history.data.length === 0 ? <div className="p-10 text-center"><HistoryIcon className="mx-auto size-9 text-muted-foreground" /><h2 className="mt-3 font-semibold">{Object.keys(filters).length ? 'Riwayat Pertemuan Tidak Ditemukan' : 'Belum Ada Riwayat Pertemuan'}</h2><p className="mt-1 text-sm text-muted-foreground">Tidak ada aktivitas yang sesuai dengan filter yang dipilih.</p></div> : <>
-                    <div className="hidden overflow-hidden md:block"><table className="w-full table-fixed text-left text-sm"><thead className="border-b bg-muted/40 text-xs text-muted-foreground"><tr>{['PENGUNJUNG','JENIS','LAYANAN','PEGAWAI','TANGGAL','STATUS','AKSI'].map((x) => <th key={x} className="px-3 py-3 font-semibold">{x}</th>)}</tr></thead><tbody>{history.data.map((row) => <HistoryRow key={`${row.type}-${row.id}`} row={row} />)}</tbody></table></div>
-                    <div className="space-y-2 p-3 md:hidden">{history.data.map((row) => <HistoryCard key={`${row.type}-${row.id}`} row={row} />)}</div>
-                </>}
-                <Pagination links={history.links} from={history.from} to={history.to} total={history.total} className="border-t p-3" />
-            </section>
-        </div>
-    </AdminDashboardLayout>;
+    return (
+        <AdminDashboardLayout variant={layout_variant}>
+            <Head title="Riwayat Pertemuan" />
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
+                <section className="px-1 py-2 sm:px-2">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                Riwayat Pertemuan
+                            </h1>
+                            <p className="mt-1 max-w-2xl text-xs text-muted-foreground sm:text-sm">
+                                Kelola dan telusuri seluruh riwayat kunjungan
+                                langsung dan janji temu pengunjung.
+                            </p>
+                            {staffContext && (
+                                <p className="mt-2 text-xs font-medium text-primary">
+                                    Menampilkan riwayat untuk: {staffContext.name}
+                                </p>
+                            )}
+                        </div>
+                        <a
+                            href={exportUrl}
+                            onClick={() => setExporting(true)}
+                            aria-disabled={exporting}
+                            className={cn(
+                                'neo-raised active:neo-recessed inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90',
+                                exporting && 'pointer-events-none opacity-60',
+                            )}
+                        >
+                            <Download className="size-4" />
+                            {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
+                        </a>
+                    </div>
+                </section>
+
+                <section className="neo-sunken rounded-2xl bg-card p-4 sm:p-5">
+                    <div className="mb-4 flex items-center gap-2">
+                        <Filter className="size-4 text-primary" />
+                        <h2 className="text-sm font-semibold text-foreground">
+                            Filter Riwayat Pertemuan
+                        </h2>
+                    </div>
+                    <form onSubmit={submit} className="space-y-3">
+                        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-12">
+                            <div className="relative xl:col-span-4">
+                                <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    aria-label="Cari pengunjung"
+                                    placeholder="Cari nama pengunjung..."
+                                    value={form.search}
+                                    onChange={(event) =>
+                                        update('search', event.target.value)
+                                    }
+                                    className={`${fieldClass} pl-10`}
+                                />
+                            </div>
+                            <div className="xl:col-span-2">
+                                <FilterSelect
+                                    value={form.type}
+                                    onChange={(value) => update('type', value)}
+                                    label="Jenis aktivitas"
+                                    items={[
+                                        ['all', 'Semua Aktivitas'],
+                                        ['visit', 'Kunjungan Langsung'],
+                                        ['appointment', 'Janji Temu'],
+                                    ]}
+                                />
+                            </div>
+                            <div className="xl:col-span-3">
+                                <FilterSelect
+                                    value={form.service_id}
+                                    onChange={(value) =>
+                                        update('service_id', value)
+                                    }
+                                    label="Layanan"
+                                    items={[
+                                        ['all', 'Semua Layanan'],
+                                        ...services.map(
+                                            (service) =>
+                                                [service.id, service.name] as [
+                                                    string,
+                                                    string,
+                                                ],
+                                        ),
+                                    ]}
+                                />
+                            </div>
+                            {!staffContext && (
+                                <div className="xl:col-span-3">
+                                    <FilterSelect
+                                        value={form.staff_id}
+                                        onChange={(value) =>
+                                            update('staff_id', value)
+                                        }
+                                        label="Pegawai"
+                                        items={[
+                                            ['all', 'Semua Pegawai'],
+                                            ...staff.map(
+                                                (employee) =>
+                                                    [
+                                                        employee.id,
+                                                        employee.name,
+                                                    ] as [string, string],
+                                            ),
+                                        ]}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-12">
+                            <div className="xl:col-span-3">
+                                <FilterSelect
+                                    value={form.period}
+                                    onChange={(value) =>
+                                        update('period', value)
+                                    }
+                                    label="Rentang tanggal"
+                                    items={[
+                                        ['all', 'Semua Tanggal'],
+                                        ['today', 'Hari Ini'],
+                                        ['7_days', '7 Hari Terakhir'],
+                                        ['this_month', 'Bulan Ini'],
+                                        ['this_year', 'Tahun Ini'],
+                                        ['custom', 'Pilih Rentang Tanggal'],
+                                    ]}
+                                />
+                            </div>
+                            {form.period === 'custom' && (
+                                <>
+                                    <Input
+                                        aria-label="Tanggal mulai"
+                                        type="date"
+                                        value={form.start_date}
+                                        onChange={(event) =>
+                                            update(
+                                                'start_date',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className={`${fieldClass} xl:col-span-3`}
+                                    />
+                                    <Input
+                                        aria-label="Tanggal akhir"
+                                        type="date"
+                                        value={form.end_date}
+                                        onChange={(event) =>
+                                            update(
+                                                'end_date',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className={`${fieldClass} xl:col-span-3`}
+                                    />
+                                </>
+                            )}
+                            <Button
+                                type="submit"
+                                className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 xl:col-span-2"
+                            >
+                                Terapkan Filter
+                            </Button>
+                        </div>
+                    </form>
+                </section>
+
+                <section className="grid gap-3 sm:grid-cols-3">
+                    {[
+                        ['Total Aktivitas', summary.total],
+                        ['Kunjungan Langsung', summary.visits],
+                        ['Janji Temu', summary.appointments],
+                    ].map(([label, value]) => (
+                        <div
+                            key={label}
+                            className="neo-subtle rounded-2xl bg-card px-5 py-4"
+                        >
+                            <p className="text-2xl font-bold tabular-nums text-foreground">
+                                {value}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                {label}
+                            </p>
+                        </div>
+                    ))}
+                </section>
+
+                <section
+                    className={cn(
+                        'neo-subtle min-w-0 overflow-hidden rounded-2xl bg-card transition-opacity',
+                        loading && 'opacity-60',
+                    )}
+                >
+                    <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                        <div>
+                            <h2 className="text-sm font-semibold text-foreground">
+                                Daftar Riwayat
+                            </h2>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                {history.total} aktivitas ditemukan
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                                Urutkan:
+                            </span>
+                            <Select
+                                value={form.sort_direction}
+                                onValueChange={changeSort}
+                            >
+                                <SelectTrigger
+                                    aria-label="Urutkan riwayat"
+                                    className="h-9 w-[170px] rounded-lg border-border bg-card text-xs"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="desc">
+                                        Tanggal Terbaru
+                                    </SelectItem>
+                                    <SelectItem value="asc">
+                                        Tanggal Terlama
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+
+                    {loading ? (
+                        <div className="space-y-3 p-4 sm:p-5">
+                            {[1, 2, 3, 4].map((item) => (
+                                <div
+                                    key={item}
+                                    className="h-16 animate-pulse rounded-xl bg-muted"
+                                />
+                            ))}
+                        </div>
+                    ) : history.data.length === 0 ? (
+                        <div className="px-6 py-14 text-center">
+                            <div className="mx-auto flex size-12 items-center justify-center rounded-full border border-border bg-muted/40 text-muted-foreground">
+                                <HistoryIcon className="size-6" />
+                            </div>
+                            <h2 className="mt-4 font-semibold text-foreground">
+                                {Object.keys(filters).length
+                                    ? 'Riwayat Pertemuan Tidak Ditemukan'
+                                    : 'Belum Ada Riwayat Pertemuan'}
+                            </h2>
+                            <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
+                                Tidak ada aktivitas yang sesuai dengan filter
+                                yang dipilih.
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="hidden overflow-x-auto lg:block">
+                                <table className="w-full text-left text-sm">
+                                    <thead>
+                                        <tr className="border-b border-border bg-muted/30 text-xs font-semibold tracking-[0.05em] text-muted-foreground/80 uppercase">
+                                            <th className="px-5 py-4">Pengunjung</th>
+                                            <th className="px-5 py-4">Jenis</th>
+                                            <th className="px-5 py-4">Layanan</th>
+                                            <th className="px-5 py-4">Pegawai</th>
+                                            <th className="px-5 py-4">Waktu</th>
+                                            <th className="px-5 py-4">Status</th>
+                                            <th className="px-5 py-4 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-border/50">
+                                        {history.data.map((row) => (
+                                            <HistoryRow
+                                                key={`${row.type}-${row.id}`}
+                                                row={row}
+                                            />
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div className="space-y-3 p-4 lg:hidden">
+                                {history.data.map((row) => (
+                                    <HistoryCard
+                                        key={`${row.type}-${row.id}`}
+                                        row={row}
+                                    />
+                                ))}
+                            </div>
+                        </>
+                    )}
+                    <Pagination
+                        links={history.links}
+                        from={history.from}
+                        to={history.to}
+                        total={history.total}
+                        className="border-t border-border p-4"
+                    />
+                </section>
+            </div>
+        </AdminDashboardLayout>
+    );
 }
 
-function FilterSelect({ value, onChange, placeholder, items }: { value: string; onChange: (value: string) => void; placeholder: string; items: [string,string][] }) { return <Select value={value} onValueChange={onChange}><SelectTrigger className={fieldClass}><SelectValue placeholder={placeholder} /></SelectTrigger><SelectContent>{items.map(([id,name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent></Select>; }
-function badge(row: Row) { return row.type === 'appointment' ? appointmentStatusConfig(row.status) : visitStatusConfig(row.status); }
-function detail(row: Row) { return row.type === 'appointment' ? `/appointments/${row.id}` : `/visits/${row.id}`; }
-function HistoryRow({ row }: { row: Row }) { const status = badge(row); return <tr className="border-b last:border-0"><td className="px-3 py-3"><p className="font-semibold break-words">{row.visitor.name}</p><p className="text-xs text-muted-foreground">{row.reference}</p></td><td className="px-3 py-3"><TypeBadge row={row} /></td><td className="px-3 py-3 break-words">{row.service.name}</td><td className="px-3 py-3 break-words">{row.staff?.name ?? '-'}</td><td className="px-3 py-3 text-xs"><Timing row={row} /></td><td className={cn('px-3 py-3 text-xs font-semibold', status.textColor)}>{status.label}</td><td className="px-3 py-3"><Link href={detail(row)} className="inline-flex items-center gap-1 font-semibold text-primary"><Eye className="size-4" />Detail</Link></td></tr>; }
-function HistoryCard({ row }: { row: Row }) { const status = badge(row); return <article className="rounded-xl border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><TypeBadge row={row} /><span className={cn('text-xs font-semibold', status.textColor)}>{status.label}</span></div><p className="mt-3 font-semibold">{row.visitor.name}</p><p className="text-sm text-muted-foreground">{row.service.name}</p><p className="text-xs text-muted-foreground">{row.staff?.name ?? '-'}</p><div className="mt-2"><Timing row={row} /></div><Link href={detail(row)} className="mt-3 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary">Lihat Detail →</Link></article>; }
-function Timing({ row }: { row: Row }) { if (row.type === 'visit') return <p className="text-muted-foreground">Aktual: {dateTime(row.activity_at)}</p>; return <div className="space-y-1"><p><span className="text-muted-foreground">Jadwal:</span> {dateTime(row.scheduled_at ?? row.activity_at)}</p><p><span className="text-muted-foreground">Mulai:</span> {row.started_at ? dateTime(row.started_at) : '—'}</p><p><span className="text-muted-foreground">Selesai:</span> {row.completed_at ? dateTime(row.completed_at) : '—'}</p>{row.start_timing && <span className="inline-flex rounded-full border border-border bg-muted px-2 py-0.5 font-semibold text-foreground">{row.start_timing.label}</span>}</div>; }
-function TypeBadge({ row }: { row: Row }) { return <span className={cn('inline-flex rounded-full border px-2 py-1 text-xs font-semibold', row.type === 'appointment' ? 'border-violet-200 bg-violet-50 text-violet-700' : 'border-blue-200 bg-blue-50 text-blue-700')}>{row.type_label}</span>; }
+function FilterSelect({
+    value,
+    onChange,
+    label,
+    items,
+}: {
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
+    items: [string, string][];
+}) {
+    return (
+        <Select value={value} onValueChange={onChange}>
+            <SelectTrigger aria-label={label} className={fieldClass}>
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+                {items.map(([id, name]) => (
+                    <SelectItem key={id} value={id}>
+                        {name}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+    );
+}
+
+function statusBadge(row: Row) {
+    return row.type === 'appointment'
+        ? appointmentStatusConfig(row.status)
+        : visitStatusConfig(row.status);
+}
+
+function detailUrl(row: Row) {
+    return row.type === 'appointment'
+        ? `/appointments/${row.id}`
+        : `/visits/${row.id}`;
+}
+
+function StatusBadge({ row }: { row: Row }) {
+    const status = statusBadge(row);
+
+    return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
+            <span className={cn('size-1.5 rounded-full', status.dotColor)} />
+            <span className={status.textColor}>{status.label}</span>
+        </span>
+    );
+}
+
+function TypeBadge({ row }: { row: Row }) {
+    return (
+        <span
+            className={cn(
+                'inline-flex rounded-full border px-2.5 py-1 text-xs font-medium',
+                row.type === 'appointment'
+                    ? 'border-violet-200 bg-violet-50 text-violet-700'
+                    : 'border-blue-200 bg-blue-50 text-blue-700',
+            )}
+        >
+            {row.type_label}
+        </span>
+    );
+}
+
+function MainTime({ row }: { row: Row }) {
+    const time = dateTime(row.activity_at);
+
+    return (
+        <div className="whitespace-nowrap">
+            <p className="text-sm font-medium text-foreground">{time.date}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{time.time}</p>
+        </div>
+    );
+}
+
+function HistoryRow({ row }: { row: Row }) {
+    return (
+        <tr className="transition-colors hover:bg-muted/20">
+            <td className="px-5 py-4">
+                <p className="max-w-[220px] font-semibold break-words text-foreground">
+                    {row.visitor.name}
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+                    {row.reference}
+                </p>
+            </td>
+            <td className="px-5 py-4">
+                <TypeBadge row={row} />
+            </td>
+            <td className="px-5 py-4">
+                <p className="max-w-[240px] text-sm leading-snug break-words text-foreground">
+                    {row.service.name}
+                </p>
+            </td>
+            <td className="px-5 py-4 text-sm text-foreground">
+                {row.staff?.name ?? '—'}
+            </td>
+            <td className="px-5 py-4">
+                <MainTime row={row} />
+            </td>
+            <td className="px-5 py-4">
+                <StatusBadge row={row} />
+            </td>
+            <td className="px-5 py-4 text-right">
+                <Link
+                    href={detailUrl(row)}
+                    className="neo-raised active:neo-recessed inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+                >
+                    <Eye className="size-3.5" />
+                    Detail
+                </Link>
+            </td>
+        </tr>
+    );
+}
+
+function HistoryCard({ row }: { row: Row }) {
+    return (
+        <article className="neo-sunken rounded-xl bg-card p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                    <p className="font-semibold break-words text-foreground">
+                        {row.visitor.name}
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+                        {row.reference}
+                    </p>
+                </div>
+                <StatusBadge row={row} />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                <TypeBadge row={row} />
+                <span className="text-xs text-muted-foreground">
+                    {row.staff?.name ?? 'Belum ditugaskan'}
+                </span>
+            </div>
+            <p className="mt-3 text-sm leading-snug break-words text-foreground">
+                {row.service.name}
+            </p>
+            <div className="mt-4 flex items-end justify-between gap-3 border-t border-border/60 pt-3">
+                <div className="flex items-center gap-2">
+                    <CalendarRange className="size-4 text-muted-foreground" />
+                    <MainTime row={row} />
+                </div>
+                <Link
+                    href={detailUrl(row)}
+                    className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-primary"
+                >
+                    <Eye className="size-3.5" />
+                    Detail
+                </Link>
+            </div>
+        </article>
+    );
+}

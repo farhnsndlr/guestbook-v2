@@ -170,7 +170,7 @@ function RowActions({
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
-                className="neo-raised border-border bg-card"
+                className="neo-subtle border-border bg-card"
             >
                 <DropdownMenuItem
                     asChild
@@ -356,7 +356,7 @@ return;
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
+                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">

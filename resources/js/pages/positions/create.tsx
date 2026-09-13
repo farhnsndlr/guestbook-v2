@@ -35,7 +35,7 @@ export default function PositionCreate() {
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/positions"

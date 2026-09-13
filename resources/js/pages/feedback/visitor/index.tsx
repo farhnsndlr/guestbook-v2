@@ -217,7 +217,7 @@ return;
 
                 <div className="flex flex-col gap-6 sm:gap-8">
                     {/* ── SECTION A: Feedback Saya ── */}
-                    <div className="neo-raised rounded-2xl border border-border bg-card p-6 sm:rounded-3xl sm:p-8">
+                    <div className="neo-subtle rounded-2xl border border-border bg-card p-6 sm:rounded-3xl sm:p-8">
                         <div className="mb-5">
                             <h2 className="mb-1 text-lg font-bold text-foreground">
                                 Feedback Saya
@@ -341,7 +341,7 @@ return (
                     </div>
 
                     {/* ── SECTION B: Berikan Feedback ── */}
-                    <div className="neo-raised rounded-2xl border border-border bg-card p-6 sm:rounded-3xl sm:p-8">
+                    <div className="neo-subtle rounded-2xl border border-border bg-card p-6 sm:rounded-3xl sm:p-8">
                         <div className="mb-5">
                             <h2 className="mb-1 text-lg font-bold text-foreground">
                                 Berikan Feedback

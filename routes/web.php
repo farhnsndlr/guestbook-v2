@@ -68,6 +68,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('service-hours', [ServiceHourController::class, 'index'])->name('service-hours.index');
     Route::put('service-hours', [ServiceHourController::class, 'update'])->name('service-hours.update');
     Route::resource('staff', StaffController::class);
+    Route::post('staff-attendances/self-check-in', [StaffAttendanceController::class, 'selfCheckIn'])->name('staff-attendances.self-check-in');
     Route::get('staff-attendances/export', [StaffAttendanceController::class, 'export'])->name('staff-attendances.export');
     Route::get('staff-attendances/services/{service}', [StaffAttendanceController::class, 'show'])->name('staff-attendances.services.show');
     Route::resource('staff-attendances', StaffAttendanceController::class)

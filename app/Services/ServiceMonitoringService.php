@@ -157,8 +157,9 @@ class ServiceMonitoringService
         $popularServices = $services->where('total_activity', '>', 0)->sortByDesc('total_activity')->values();
 
         $ratingServices = $services->sortBy([
+            ['rating_average', 'desc'],
             ['feedback_count', 'desc'],
-            ['rating_average', 'asc'],
+            ['name', 'asc'],
         ])->sortBy(fn (array $service): int => $service['feedback_count'] === 0 ? 1 : 0)->values()->map(fn (array $service) => [
             'id' => $service['id'],
             'name' => $service['name'],
@@ -168,18 +169,30 @@ class ServiceMonitoringService
         ]);
         $ratedServices = $ratingServices->where('feedback_count', '>', 0)->values();
         $unratedServicesCount = $ratingServices->where('feedback_count', 0)->count();
-        $lowestRated = $ratedServices->first();
+        $highestRated = $ratedServices->first();
+        $lowestRated = $ratedServices->last();
         $mostPopular = $popularServices->first();
         $insights = collect();
 
         if ($mostPopular) {
-            $insights->push(['type' => 'activity', 'message' => "{$mostPopular['name']} menjadi layanan dengan aktivitas tertinggi pada periode ini."]);
+            $insights->push(['type' => 'activity', 'message' => "{$mostPopular['name']} menjadi layanan dengan aktivitas tertinggi ({$mostPopular['total_activity']} aktivitas)."]);
         }
-        if ($lowestRated) {
-            $insights->push(['type' => 'warning', 'message' => "{$lowestRated['name']} memiliki rating terendah dibandingkan layanan lainnya."]);
+        if ($highestRated) {
+            $insights->push(['type' => 'feedback', 'message' => "{$highestRated['name']} memiliki rating tertinggi ({$highestRated['rating_average']} dari {$highestRated['feedback_count']} feedback)."]);
+        }
+        if ($lowestRated && $ratedServices->count() > 1) {
+            $insights->push(['type' => 'warning', 'message' => "{$lowestRated['name']} memiliki rating terendah ({$lowestRated['rating_average']} dari {$lowestRated['feedback_count']} feedback)."]);
         }
         if ($unratedServicesCount > 0) {
             $insights->push(['type' => 'feedback', 'message' => "{$unratedServicesCount} layanan belum memiliki feedback dari pengunjung."]);
+        }
+
+        $directVisits = $services->sum('direct_visits');
+        $appointments = $services->sum('appointments');
+        if ($directVisits + $appointments > 0) {
+            $dominantType = $directVisits >= $appointments ? 'kunjungan langsung' : 'janji temu';
+            $difference = abs($directVisits - $appointments);
+            $insights->push(['type' => 'activity', 'message' => "Aktivitas didominasi {$dominantType}, dengan selisih {$difference} aktivitas."]);
         }
 
         return [
@@ -194,7 +207,7 @@ class ServiceMonitoringService
                 'appointments' => $mostPopular['appointments'], 'total_activity' => $mostPopular['total_activity'],
             ] : null,
             'lowestRatedService' => $lowestRated,
-            'insights' => $insights->take(3),
+            'insights' => $insights->take(4)->values(),
         ];
     }
 
@@ -202,24 +215,38 @@ class ServiceMonitoringService
     public function trend(array $filters): array
     {
         [$start, $end] = $this->bounds($filters);
-        $days = Carbon::parse($filters['start_date'])->diffInDays(Carbon::parse($filters['end_date'])) + 1;
-        $grouping = $days <= 31 ? 'day' : ($days <= 120 ? 'week' : 'month');
-        $dateExpression = DB::connection()->getDriverName() === 'sqlite'
-            ? "strftime('%%Y-%%m-%%d', %s)"
-            : 'DATE(%s)';
-        $aggregate = function (Builder $query, string $column) use ($start, $end, $dateExpression): Collection {
-            $expression = sprintf($dateExpression, $column);
+        $days = (int) Carbon::parse($filters['start_date'])->diffInDays(Carbon::parse($filters['end_date'])) + 1;
+        $grouping = $days === 1 ? 'hour' : ($days <= 31 ? 'day' : ($days <= 120 ? 'week' : 'month'));
+        $driver = DB::connection()->getDriverName();
+        $dateExpression = $driver === 'sqlite'
+            ? "strftime('%%Y-%%m-%%d', %s, '+7 hours')"
+            : 'DATE(DATE_ADD(%s, INTERVAL 7 HOUR))';
+        $hourExpression = $driver === 'sqlite'
+            ? "strftime('%%H', %s, '+7 hours')"
+            : 'HOUR(DATE_ADD(%s, INTERVAL 7 HOUR))';
+        $aggregate = function (Builder $query, string $column) use ($start, $end, $dateExpression, $hourExpression, $grouping): Collection {
+            $expression = sprintf($grouping === 'hour' ? $hourExpression : $dateExpression, $column);
 
             return $query->whereBetween($column, [$start, $end])
-                ->selectRaw("{$expression} as activity_date, count(*) as total")
+                ->selectRaw("{$expression} as activity_bucket, count(*) as total")
                 ->groupByRaw($expression)
-                ->pluck('total', 'activity_date');
+                ->pluck('total', 'activity_bucket');
         };
         $service = fn (Builder $query) => $query->when($filters['service_id'], fn (Builder $query, string $id) => $query->where('service_id', $id));
         $visits = $aggregate($service(Visit::query())->whereNull('appointment_id'), 'arrived_at');
         $appointments = $aggregate($service(Appointment::query()), 'scheduled_at');
-        $buckets = [];
 
+        if ($grouping === 'hour') {
+            $buckets = collect(range(0, 23))->map(fn (int $hour): array => [
+                'label' => sprintf('%02d.00', $hour),
+                'direct_visits' => (int) ($visits[sprintf('%02d', $hour)] ?? $visits[$hour] ?? 0),
+                'appointments' => (int) ($appointments[sprintf('%02d', $hour)] ?? $appointments[$hour] ?? 0),
+            ])->all();
+
+            return ['grouping' => $grouping, 'items' => $buckets];
+        }
+
+        $buckets = [];
         foreach (Carbon::parse($filters['start_date'])->toPeriod(Carbon::parse($filters['end_date'])) as $date) {
             $key = match ($grouping) {
                 'week' => $date->copy()->startOfWeek()->toDateString(),

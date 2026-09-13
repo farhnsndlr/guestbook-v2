@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\RoleName;
 use App\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -15,7 +16,7 @@ class HistoryService
     /** @param array<string, mixed> $filters */
     public function paginate(User $user, array $filters): LengthAwarePaginator
     {
-        $paginator = $this->query($user, $filters)
+        $paginator = DB::query()->fromSub($this->query($user, $filters), 'history')
             ->orderBy('activity_at', $filters['sort_direction'] ?? 'desc')
             ->orderBy('id', $filters['sort_direction'] ?? 'desc')
             ->paginate((int) ($filters['per_page'] ?? 20))
@@ -43,7 +44,7 @@ class HistoryService
      */
     public function exportRows(User $user, array $filters): Collection
     {
-        return $this->query($user, $filters, true)
+        return DB::query()->fromSub($this->query($user, $filters, true), 'history')
             ->orderBy('activity_at', $filters['sort_direction'] ?? 'desc')
             ->get()
             ->map(fn (object $row) => (object) $this->present($row));
@@ -94,7 +95,7 @@ class HistoryService
     }
 
     /** @param array<string, mixed> $filters */
-    private function scope(Builder $query, array $filters, ?string $staffId, string $dateColumn, ?Carbon $start, ?Carbon $end): void
+    private function scope(Builder $query, array $filters, ?string $staffId, string $dateColumn, ?CarbonInterface $start, ?CarbonInterface $end): void
     {
         $table = str_contains($dateColumn, 'visits.') ? 'visits' : 'appointments';
         if ($staffId !== null) {
@@ -109,12 +110,12 @@ class HistoryService
             $query->where('visitors.name', 'like', '%'.trim($filters['search']).'%');
         }
         if ($start && $end) {
-            $query->whereBetween($dateColumn, [str_contains($dateColumn, 'queue_date') ? $start->toDateString() : $start->utc(), str_contains($dateColumn, 'queue_date') ? $end->toDateString() : $end->utc()]);
+            $query->whereBetween($dateColumn, [str_contains($dateColumn, 'queue_date') ? $start->toDateString() : $start->copy()->utc(), str_contains($dateColumn, 'queue_date') ? $end->toDateString() : $end->copy()->utc()]);
         }
     }
 
     /** @param array<string, mixed> $filters
-     * @return array{Carbon|null, Carbon|null}
+     * @return array{CarbonInterface|null, CarbonInterface|null}
      */
     private function period(array $filters): array
     {

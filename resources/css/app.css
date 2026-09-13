@@ -144,20 +144,20 @@
 
 .neo-raised {
     box-shadow:
-        6px 6px 12px #d1d9e6,
-        -6px -6px 12px #ffffff;
+        inset 1px 1px 2px rgb(255 255 255 / 0.72),
+        inset -1px -1px 3px rgb(190 199 210 / 0.4);
 }
 
 .neo-recessed {
     box-shadow:
-        inset 4px 4px 8px #d1d9e6,
-        inset -4px -4px 8px #ffffff;
+        inset 3px 3px 7px rgb(190 199 210 / 0.58),
+        inset -3px -3px 7px rgb(255 255 255 / 0.76);
 }
 
 .neo-subtle {
     box-shadow:
-        4px 4px 8px #d1d9e6,
-        -4px -4px 8px #ffffff;
+        inset 2px 2px 5px rgb(190 199 210 / 0.46),
+        inset -2px -2px 5px rgb(255 255 255 / 0.68);
 }
 
 .neo-bg-shape-1 {
@@ -200,8 +200,8 @@
 
 .neo-sunken {
     box-shadow:
-        inset 4px 4px 8px #d1d9e6,
-        inset -4px -4px 8px #ffffff;
+        inset 3px 3px 7px rgb(190 199 210 / 0.58),
+        inset -3px -3px 7px rgb(255 255 255 / 0.76);
 }
 
 .bg-pattern {

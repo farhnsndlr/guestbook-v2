@@ -48,7 +48,7 @@ return iso;
             <Head title="Detail Feedback" />
 
             <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col p-3 sm:p-6 md:p-8">
-                <div className="neo-raised flex-1 rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8">
+                <div className="neo-subtle flex-1 rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8">
                     {/* Back button */}
                     <div className="relative mb-5 flex items-start">
                         <div className="relative z-10 -mt-1 -ml-2 shrink-0">

@@ -7,6 +7,7 @@ use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\DashboardService;
@@ -97,6 +98,7 @@ class DashboardController extends Controller
                 'create_visit' => $request->user()?->can('create', Visit::class) ?? false,
             ],
             'staff_profile_linked' => $this->staffProfileLinked($user),
+            'today_attendance' => $this->todayAttendance($user),
             'layout_variant' => $layoutVariant,
         ];
 
@@ -132,6 +134,26 @@ class DashboardController extends Controller
      * be presented with empty operational data. Their dashboard is scoped to
      * nothing (see DashboardService), so surface the unlinked state explicitly.
      */
+    /** @return array{status: string, recorded_at: ?string, services: array<int, string>}|null */
+    private function todayAttendance(User $user): ?array
+    {
+        if (! $user->hasRole(RoleName::STAFF->value) || ! $user->staff) {
+            return null;
+        }
+
+        $staff = $user->staff;
+        $attendance = StaffAttendance::query()
+            ->where('staff_id', $staff->id)
+            ->whereDate('attendance_date', now('Asia/Jakarta')->toDateString())
+            ->first();
+
+        return [
+            'status' => $attendance?->status?->value ?? 'unrecorded',
+            'recorded_at' => $attendance?->recorded_at?->toISOString(),
+            'services' => $staff->services()->orderBy('name')->pluck('name')->all(),
+        ];
+    }
+
     private function staffProfileLinked(?User $user): bool
     {
         if (! $user || ! $user->hasRole(RoleName::STAFF->value)) {

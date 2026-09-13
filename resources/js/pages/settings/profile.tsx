@@ -36,7 +36,7 @@ export default function Profile({
             <Head title="Profil" />
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4 sm:p-6 md:p-8">
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <div className="flex flex-col gap-3">
                         <h1 className="text-2xl font-bold tracking-tight text-foreground">
                             Profil
@@ -65,7 +65,7 @@ export default function Profile({
                     </div>
                 </section>
 
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                         <UserPen className="h-4 w-4 text-primary" />
                         Informasi Pribadi

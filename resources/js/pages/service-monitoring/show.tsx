@@ -51,7 +51,7 @@ export default function MonitoringShow({
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Monitoring ${service.name}`} />
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-5 md:p-6">
-                <section className="neo-raised rounded-2xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-2xl border border-border bg-card p-5">
                     <Link
                         href={`/monitoring-layanan?start_date=${filters.start_date}&end_date=${filters.end_date}`}
                         className="mb-3 inline-flex items-center gap-1 text-xs font-medium text-primary"
@@ -78,7 +78,7 @@ export default function MonitoringShow({
                         return (
                             <div
                                 key={label as string}
-                                className="neo-raised rounded-xl border border-border bg-card p-3 last:col-span-2 sm:last:col-span-1"
+                                className="neo-subtle rounded-xl border border-border bg-card p-3 last:col-span-2 sm:last:col-span-1"
                             >
                                 <Component className="mb-2 h-4 w-4 text-primary" />
                                 <p className="text-xl font-bold">
@@ -91,7 +91,7 @@ export default function MonitoringShow({
                         );
                     })}
                 </section>
-                <section className="neo-raised min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-4">
+                <section className="neo-sunken min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-4">
                     <h2 className="mb-4 font-semibold">
                         Aktivitas Berdasarkan Waktu
                     </h2>
@@ -129,7 +129,7 @@ export default function MonitoringShow({
                     )}
                 </section>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <section className="neo-raised rounded-2xl border border-border bg-card p-4">
+                    <section className="neo-subtle rounded-2xl border border-border bg-card p-4">
                         <h2 className="mb-3 flex items-center gap-2 font-semibold">
                             <Star className="h-4 w-4 text-amber-500" />
                             Feedback
@@ -166,7 +166,7 @@ export default function MonitoringShow({
                             ))}
                         </div>
                     </section>
-                    <section className="neo-raised rounded-2xl border border-border bg-card p-4">
+                    <section className="neo-subtle rounded-2xl border border-border bg-card p-4">
                         <h2 className="mb-3 font-semibold">
                             Evaluasi & Pegawai
                         </h2>

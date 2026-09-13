@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\RbacService;
 use App\Services\StaffAttendanceService;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Date;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -57,6 +58,49 @@ test('staff and visitor cannot record or update attendance', function (RoleName 
         'status' => StaffAttendanceStatus::Absent->value,
     ])->assertForbidden();
 })->with([RoleName::STAFF, RoleName::REGISTERED_VISITOR]);
+
+test('staff can check in itself once using server time and admin reads same attendance', function () {
+    Date::setTestNow('2026-09-12 01:12:34 UTC');
+    $user = attendanceUser(RoleName::STAFF);
+    $staff = Staff::factory()->create(['user_id' => $user->id, 'is_active' => true]);
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service);
+
+    $this->actingAs($user)->post(route('staff-attendances.self-check-in'), [
+        'staff_id' => Staff::factory()->create()->id,
+        'attendance_date' => '2020-01-01',
+    ])->assertRedirect();
+    $this->actingAs($user)->post(route('staff-attendances.self-check-in'))->assertRedirect();
+
+    $attendance = StaffAttendance::query()->sole();
+    expect($attendance->staff_id)->toBe($staff->id)
+        ->and($attendance->status)->toBe(StaffAttendanceStatus::Present)
+        ->and($attendance->attendance_date->toDateString())->toBe('2026-09-12')
+        ->and($attendance->getRawOriginal('recorded_at'))->toBe('2026-09-12 08:12:34')
+        ->and($attendance->recorded_by)->toBe($user->id);
+
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('today_attendance.status', 'present')
+        ->where('today_attendance.recorded_at', $attendance->recorded_at->toISOString()));
+
+    $admin = attendanceUser(RoleName::ADMINISTRATOR);
+    $this->actingAs($admin)->get(route('staff-attendances.index', ['date' => '2026-09-12']))
+        ->assertInertia(fn (Assert $page) => $page->where('services.data.0.present_count', 1));
+    $this->actingAs($admin)->get(route('staff-attendances.services.show', ['service' => $service, 'date' => '2026-09-12']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('service.staff.0.attendance.status', 'present')
+            ->where('service.staff.0.attendance.recorded_at', $attendance->recorded_at->toISOString()));
+});
+
+test('non staff and unlinked staff cannot self check in', function () {
+    $visitor = attendanceUser(RoleName::REGISTERED_VISITOR);
+    $this->actingAs($visitor)->post(route('staff-attendances.self-check-in'))->assertForbidden();
+
+    $staffUser = attendanceUser(RoleName::STAFF);
+    $this->actingAs($staffUser)->post(route('staff-attendances.self-check-in'))->assertStatus(422);
+
+    expect(StaffAttendance::query()->count())->toBe(0);
+});
 
 test('status change creates log and preserves original recorder', function () {
     $recorder = attendanceUser(RoleName::FRONT_OFFICE);

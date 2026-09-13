@@ -399,19 +399,19 @@ export default function AppointmentShow({
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
+                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                             <Link
-                                href="/appointments"
-                                aria-label="Kembali ke Janji Temu"
+                                href="/riwayat"
+                                aria-label="Kembali ke Riwayat Pertemuan"
                                 className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                    Janji Temu
+                                    Riwayat Pertemuan
                                 </p>
                                 <h1 className="text-lg font-semibold break-words text-foreground">
                                     {appointment.service?.name ?? 'Janji Temu'}
@@ -453,7 +453,7 @@ export default function AppointmentShow({
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent
                                         align="end"
-                                        className="neo-raised border-border bg-card"
+                                        className="neo-subtle border-border bg-card"
                                     >
                                         {can.update && (
                                             <DropdownMenuItem
@@ -705,7 +705,7 @@ export default function AppointmentShow({
 
                 {/* Appointment + Visitor information */}
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <SectionTitle icon={CalendarDays}>
                             Informasi Janji Temu
                         </SectionTitle>
@@ -806,7 +806,7 @@ export default function AppointmentShow({
                         url={`/appointments/${appointment.id}/service-result`}
                     />
 
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <SectionTitle icon={User}>
                             Informasi Pengunjung
                         </SectionTitle>
@@ -863,7 +863,7 @@ export default function AppointmentShow({
                     )}
 
                 {/* Assignment letter */}
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <SectionTitle icon={FileText}>Surat Tugas</SectionTitle>
                     {appointment.assignment_letter ? (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
@@ -964,7 +964,7 @@ export default function AppointmentShow({
                 </section>
 
                 {/* Audit timeline */}
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <SectionTitle icon={History}>Riwayat Status</SectionTitle>
                     {milestones.length > 0 ? (
                         <ol className="relative space-y-6 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-[#d1d9e6]">

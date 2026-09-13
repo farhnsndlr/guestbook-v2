@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -59,7 +60,9 @@ export function DatePicker({
     popoverAlign = 'left',
 }: DatePickerProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const [popoverPosition, setPopoverPosition] = useState<React.CSSProperties>();
     const containerRef = useRef<HTMLDivElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
 
     // Initial calendar month view based on selected value or current date
     const initialDate = useMemo(() => {
@@ -91,7 +94,13 @@ export function DatePicker({
         if (!isOpen) return;
 
         const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+            const target = e.target as Node;
+
+            if (
+                containerRef.current &&
+                !containerRef.current.contains(target) &&
+                !popoverRef.current?.contains(target)
+            ) {
                 setIsOpen(false);
             }
         };
@@ -112,6 +121,70 @@ export function DatePicker({
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [isOpen]);
+
+    useLayoutEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        const updatePosition = () => {
+            const container = containerRef.current;
+            const popover = popoverRef.current;
+
+            if (!container || !popover) {
+                return;
+            }
+
+            const viewport = window.visualViewport;
+            const viewportTop = viewport?.offsetTop ?? 0;
+            const viewportLeft = viewport?.offsetLeft ?? 0;
+            const viewportWidth = viewport?.width ?? window.innerWidth;
+            const viewportHeight = viewport?.height ?? window.innerHeight;
+            const viewportPadding = 16;
+            const gap = 6;
+            const containerRect = container.getBoundingClientRect();
+            const popoverRect = popover.getBoundingClientRect();
+            const spaceBelow = viewportTop + viewportHeight - containerRect.bottom - viewportPadding;
+            const spaceAbove = containerRect.top - viewportTop - viewportPadding;
+            const opensAbove = spaceBelow < popoverRect.height + gap && spaceAbove > spaceBelow;
+            const desiredLeft = popoverAlign === 'right'
+                ? containerRect.right - popoverRect.width
+                : containerRect.left;
+            const clampedLeft = Math.min(
+                Math.max(desiredLeft, viewportLeft + viewportPadding),
+                viewportLeft + viewportWidth - popoverRect.width - viewportPadding,
+            );
+            const maxHeight = Math.max(opensAbove ? spaceAbove : spaceBelow, 0);
+            const desiredTop = opensAbove
+                ? containerRect.top - popoverRect.height - gap
+                : containerRect.bottom + gap;
+            const clampedTop = Math.min(
+                Math.max(desiredTop, viewportTop + viewportPadding),
+                viewportTop + viewportHeight - Math.min(popoverRect.height, maxHeight) - viewportPadding,
+            );
+
+            setPopoverPosition({
+                left: clampedLeft,
+                maxHeight,
+                overflowY: popoverRect.height > maxHeight ? 'auto' : undefined,
+                position: 'fixed',
+                top: clampedTop,
+            });
+        };
+
+        updatePosition();
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+        window.visualViewport?.addEventListener('resize', updatePosition);
+        window.visualViewport?.addEventListener('scroll', updatePosition);
+
+        return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+            window.visualViewport?.removeEventListener('resize', updatePosition);
+            window.visualViewport?.removeEventListener('scroll', updatePosition);
+        };
+    }, [isOpen, popoverAlign]);
 
     const handlePrevMonth = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -278,11 +351,13 @@ export function DatePicker({
             </button>
 
             {/* Calendar Popover */}
-            {isOpen && (
+            {isOpen && typeof document !== 'undefined' && createPortal(
                 <div
+                    ref={popoverRef}
                     role="dialog"
                     aria-label="Kalender Pilih Tanggal"
-                    className={cn('absolute top-[calc(100%+6px)] z-50 w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-border/80 bg-card p-4 shadow-xl neo-raised animate-in fade-in zoom-in-95 duration-150', popoverAlign === 'right' ? 'right-0' : 'left-0')}
+                    style={popoverPosition}
+                    className="neo-subtle z-[60] w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-white/40 bg-card p-4 animate-in fade-in zoom-in-95 duration-150"
                 >
                     {/* Header: Month & Year + Navigation */}
                     <div className="mb-3 flex items-center justify-between">
@@ -382,7 +457,8 @@ export function DatePicker({
                             Besok
                         </button>
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
 
             {error && <p className="mt-1 pl-1 text-sm font-medium text-destructive">{error}</p>}

@@ -72,7 +72,7 @@ export default function AnalyticsSection({
             className="flex flex-col gap-4"
         >
             {/* Main Section Header with Period Filter */}
-            <div className="neo-raised rounded-2xl border border-border bg-card p-4">
+            <div className="neo-subtle rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center gap-2">
                         <span

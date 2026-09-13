@@ -25,6 +25,7 @@ class ServiceMonitoringController extends Controller
         return Inertia::render('service-monitoring/index', [
             'summary' => $this->monitoring->summary($filters),
             ...$this->monitoring->visualizations($filters),
+            'trend' => $this->monitoring->trend($filters),
             'filters' => $filters,
             'layout_variant' => $user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin',
         ]);

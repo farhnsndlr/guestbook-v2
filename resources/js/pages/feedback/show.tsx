@@ -116,7 +116,7 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
-                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
+                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-wrap items-center gap-3">
                         <Link
                             href="/feedback"
@@ -157,7 +157,7 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent
                                         align="end"
-                                        className="neo-raised border-border bg-card"
+                                        className="neo-subtle border-border bg-card"
                                     >
                                         <DropdownMenuItem
                                             onClick={() =>
@@ -178,7 +178,7 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
                 {/* Summary columns */}
                 <div className="grid gap-4 lg:grid-cols-2">
                     {/* Informasi Pengunjung */}
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <SectionTitle icon={MessageSquare}>
                             Informasi Pengunjung
                         </SectionTitle>
@@ -214,7 +214,7 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
                     </section>
 
                     {/* Feedback */}
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <SectionTitle icon={Star}>Feedback</SectionTitle>
                         <div className="grid gap-4 sm:grid-cols-1">
                             <div className="space-y-1">
@@ -267,7 +267,7 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
                 </div>
 
                 {/* Komentar */}
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <h2 className="mb-4 text-sm font-semibold text-foreground">
                         Komentar
                     </h2>
@@ -286,7 +286,7 @@ export default function FeedbackShow({ feedback, can, layout_variant }: Props) {
 
                 {/* Konteks Kunjungan */}
                 {visit && (
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 text-sm font-semibold text-foreground">
                             Konteks Kunjungan
                         </h2>

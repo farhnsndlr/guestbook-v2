@@ -243,7 +243,7 @@ export default function VisitorProfile({
 
                 <div className="flex flex-1 flex-col gap-6">
                     {/* Account */}
-                    <div className="neo-raised rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8">
+                    <div className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8">
                         <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold text-foreground">
                             <User className="h-5 w-5 text-primary" />
                             Data Akun
@@ -395,7 +395,7 @@ export default function VisitorProfile({
                     {/* Visitor profile */}
                     <div
                         id="visitor-data"
-                        className="neo-raised rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8"
+                        className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8"
                     >
                         <div className="mb-5 flex flex-col justify-between gap-1 sm:flex-row sm:items-center sm:gap-4">
                             <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">

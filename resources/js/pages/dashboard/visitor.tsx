@@ -174,7 +174,7 @@ return iso;
                                 Lihat Janji Temu
                             </Link>
                         </div>
-                        <div className="neo-raised rounded-2xl border border-border bg-card p-5">
+                        <div className="neo-subtle rounded-2xl border border-border bg-card p-5">
                             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                 <div className="min-w-0">
                                     <h3 className="truncate text-base font-bold text-foreground">
@@ -216,7 +216,7 @@ return iso;
                         </Link>
                     </div>
 
-                    <div className="neo-raised rounded-2xl border border-border bg-card p-6">
+                    <div className="neo-subtle rounded-2xl border border-border bg-card p-6">
                         {latestAppointments.length > 0 ? (
                             <div className="flex flex-col gap-3">
                                 {latestAppointments.map((apt) => (

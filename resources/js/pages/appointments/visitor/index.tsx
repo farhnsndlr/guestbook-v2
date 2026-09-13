@@ -79,7 +79,7 @@ return '';
                     </div>
                 </div>
 
-                <div className="neo-raised flex-1 rounded-2xl border border-border bg-card p-6 sm:rounded-3xl sm:p-8">
+                <div className="neo-subtle flex-1 rounded-2xl border border-border bg-card p-6 sm:rounded-3xl sm:p-8">
                     {/* Status Filter */}
                     <form
                         onSubmit={(e) => {

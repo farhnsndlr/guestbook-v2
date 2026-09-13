@@ -136,7 +136,7 @@ export default function StaffIndex({
             <Head title="Daftar Pegawai - Master Data" />
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
-                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
                             <div className="neo-sunken flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -165,7 +165,7 @@ export default function StaffIndex({
                     </div>
                 </section>
 
-                <section className="neo-raised rounded-2xl border border-border bg-card p-4 sm:p-5">
+                <section className="neo-subtle rounded-2xl border border-border bg-card p-4 sm:p-5">
                     <form
                         onSubmit={handleSearchSubmit}
                         className="flex flex-col gap-3 lg:flex-row lg:items-center"
@@ -255,7 +255,7 @@ export default function StaffIndex({
                         )}
                     </section>
                 ) : (
-                    <section className="neo-raised flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
+                    <section className="neo-sunken flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
                         <div className="hidden overflow-x-auto md:block">
                             <table className="w-full text-left text-sm">
                                 <thead className="border-b border-border bg-muted/40 text-xs font-semibold tracking-wider text-muted-foreground uppercase">

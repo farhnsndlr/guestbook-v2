@@ -201,8 +201,8 @@ export default function AdminDashboardLayout({
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out ${
                     isCurrentRoute(href)
-                        ? 'bg-primary/10 font-semibold text-primary shadow-[0_3px_10px_color-mix(in_oklab,var(--primary)_12%,transparent),inset_0_1px_0_rgb(255_255_255/0.35)]'
-                        : 'text-muted-foreground hover:-translate-y-px hover:bg-primary/5 hover:text-primary hover:shadow-[0_3px_8px_rgb(15_23_42/0.08),inset_0_1px_0_rgb(255_255_255/0.28)]'
+                        ? 'bg-primary/10 font-semibold text-primary shadow-[inset_2px_2px_5px_rgb(190_199_210/0.48),inset_-2px_-2px_5px_rgb(255_255_255/0.68)]'
+                        : 'text-muted-foreground hover:bg-primary/5 hover:text-primary hover:shadow-[inset_1px_1px_3px_rgb(190_199_210/0.38),inset_-1px_-1px_3px_rgb(255_255_255/0.56)]'
                 }`}
             >
                 <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
@@ -229,7 +229,7 @@ export default function AdminDashboardLayout({
                 type="button"
                 aria-expanded={open}
                 onClick={onToggle}
-                className="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2.5 text-left text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase transition-[color,background-color,box-shadow] duration-200 hover:bg-primary/5 hover:text-primary hover:shadow-[0_2px_7px_rgb(15_23_42/0.07)] focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none"
+                className="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2.5 text-left text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase transition-[color,background-color,box-shadow] duration-200 hover:bg-primary/5 hover:text-primary hover:shadow-[inset_1px_1px_3px_rgb(190_199_210/0.38),inset_-1px_-1px_3px_rgb(255_255_255/0.56)] focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none"
             >
                 <span>{label}</span>
                 <ChevronDown
@@ -258,7 +258,7 @@ export default function AdminDashboardLayout({
                 }
             >
                 <Link href="/" className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5 shadow-[0_3px_10px_rgb(15_23_42/0.10),0_0_10px_color-mix(in_oklab,var(--primary)_8%,transparent),inset_0_1px_0_rgb(255_255_255/0.4)]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center neo-recessed rounded-full bg-card p-1.5">
                         <img
                             alt="Logo"
                             className="h-full w-full rounded-full object-contain"
@@ -287,7 +287,7 @@ export default function AdminDashboardLayout({
             </div>
 
             <div className="flex flex-1 flex-col overflow-y-auto px-4 py-2">
-                <div className="mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3 shadow-[inset_1px_1px_2px_rgb(255_255_255/0.38),inset_-1px_-1px_2px_rgb(15_23_42/0.04),0_4px_10px_rgb(15_23_42/0.07)]">
+                <div className="mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3 neo-subtle">
                     <span className="truncate text-sm font-semibold text-foreground">
                         {auth.user?.name}
                     </span>

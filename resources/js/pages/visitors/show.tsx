@@ -179,7 +179,7 @@ export default function VisitorShow({
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
+                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                             <Link
@@ -225,7 +225,7 @@ export default function VisitorShow({
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent
                                         align="end"
-                                        className="neo-raised border-border bg-card"
+                                        className="neo-subtle border-border bg-card"
                                     >
                                         <DropdownMenuItem
                                             onClick={() =>
@@ -244,7 +244,7 @@ export default function VisitorShow({
                 </section>
 
                 {/* Informasi Pengunjung */}
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <div className="mb-4 flex items-center justify-between">
                         <h2 className="text-sm font-semibold text-foreground">
                             Informasi Pengunjung
@@ -276,7 +276,7 @@ export default function VisitorShow({
 
                 {/* Identitas */}
                 {can.viewIdentity && (
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 text-sm font-semibold text-foreground">
                             Identitas
                         </h2>
@@ -294,7 +294,7 @@ export default function VisitorShow({
                 )}
 
                 {/* Riwayat Janji Temu */}
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <h2 className="mb-4 text-sm font-semibold text-foreground">
                         Riwayat Janji Temu
                     </h2>
@@ -336,7 +336,7 @@ export default function VisitorShow({
                 </section>
 
                 {/* Riwayat Kunjungan */}
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <h2 className="mb-4 text-sm font-semibold text-foreground">
                         Riwayat Kunjungan
                     </h2>
@@ -378,7 +378,7 @@ export default function VisitorShow({
                 </section>
 
                 {/* Feedback */}
-                <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                     <h2 className="mb-4 text-sm font-semibold text-foreground">
                         Feedback
                     </h2>

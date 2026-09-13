@@ -111,7 +111,7 @@ export default function UserCreate({
             <Head title="Tambah Pengguna" />
 
             <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
-                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex items-center gap-3.5">
                         <Link
                             href="/users"
@@ -137,7 +137,7 @@ export default function UserCreate({
                     className="flex flex-col gap-5"
                     noValidate
                 >
-                    <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <UserPlus className="h-4 w-4 text-primary" />
                             Informasi Akun
@@ -286,7 +286,7 @@ export default function UserCreate({
                     </section>
 
                     {isStaff && (
-                        <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                        <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                     <Building2 className="h-4 w-4 text-primary" />

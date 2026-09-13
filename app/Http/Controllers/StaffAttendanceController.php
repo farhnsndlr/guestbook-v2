@@ -12,6 +12,7 @@ use App\Models\Service;
 use App\Models\StaffAttendance;
 use App\Services\StaffAttendanceService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Excel;
@@ -68,6 +69,23 @@ class StaffAttendanceController extends Controller
         $this->staffAttendanceService->recordAttendance($request->staff(), $validated['attendance_date'], StaffAttendanceStatus::from($validated['status']), $request->user());
 
         return back()->with('success', 'Kehadiran pegawai berhasil dicatat.');
+    }
+
+    public function selfCheckIn(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->hasRole(RoleName::STAFF->value), 403);
+
+        $staff = $request->user()->staff;
+        abort_unless($staff?->is_active && ! $staff->trashed(), 422, 'Profil pegawai aktif tidak ditemukan.');
+
+        $attendance = $this->staffAttendanceService->selfCheckIn($staff, $request->user());
+
+        return back()->with(
+            'success',
+            $attendance->wasRecentlyCreated
+                ? 'Absensi berhasil dicatat.'
+                : "Anda sudah melakukan absensi hari ini pada {$attendance->recorded_at->timezone('Asia/Jakarta')->format('H.i')} WIB.",
+        );
     }
 
     public function update(UpdateStaffAttendanceRequest $request, StaffAttendance $attendance): RedirectResponse

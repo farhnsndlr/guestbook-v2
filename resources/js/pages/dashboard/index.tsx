@@ -37,12 +37,7 @@ import {
 } from '@/routes/feedback';
 import { show as showVisit, verify as verifyVisit } from '@/routes/visits';
 import { create as createVisit, index as visitsIndex } from '@/routes/visits';
-import type {
-    Appointment,
-    Auth,
-    Feedback,
-    Visit,
-} from '@/types';
+import type { Appointment, Auth, Feedback, Visit } from '@/types';
 
 type Props = {
     summary: {
@@ -63,6 +58,11 @@ type Props = {
         create_visit: boolean;
     };
     staff_profile_linked: boolean;
+    today_attendance: {
+        status: 'present' | 'absent' | 'unrecorded';
+        recorded_at: string | null;
+        services: string[];
+    } | null;
     layout_variant: 'admin' | 'staff' | 'front_office';
     activeDate: string;
     queue: {
@@ -117,14 +117,14 @@ function formatFullDate(date: Date): string {
 
 function formatShortDate(iso: string | null | undefined): string {
     if (!iso) {
-return '-';
-}
+        return '-';
+    }
 
     const value = new Date(iso);
 
     if (Number.isNaN(value.getTime())) {
-return iso;
-}
+        return iso;
+    }
 
     return value.toLocaleDateString('id-ID', {
         day: 'numeric',
@@ -221,7 +221,7 @@ function SectionCard({
     return (
         <section
             className={cn(
-                'neo-raised rounded-xl border border-border bg-card p-4',
+                'neo-subtle rounded-xl border border-border bg-card p-4',
                 className,
             )}
         >
@@ -368,7 +368,7 @@ function AppointmentCard({ apt }: { apt: Appointment }) {
     const isWaitingSchedule = isApproved && !caps?.can_start;
 
     return (
-        <div className="neo-raised rounded-xl border border-border bg-card p-3">
+        <div className="neo-subtle rounded-xl border border-border bg-card p-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -832,12 +832,14 @@ export default function Dashboard({
     latestFeedback,
     can,
     staff_profile_linked,
+    today_attendance,
     layout_variant,
     activeDate,
     queue,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
     const [isDashboardLoading, setIsDashboardLoading] = useState(false);
+    const [isCheckingIn, setIsCheckingIn] = useState(false);
 
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits },
@@ -874,7 +876,7 @@ export default function Dashboard({
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
+                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                             <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -913,6 +915,115 @@ export default function Dashboard({
                     </section>
                 ) : (
                     <>
+                        {layout_variant === 'staff' && today_attendance ? (
+                            <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+                                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0">
+                                        <h2 className="text-sm font-semibold text-foreground">
+                                            Absensi Hari Ini
+                                        </h2>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            Kehadiran Anda
+                                        </p>
+                                        <div
+                                            className={cn(
+                                                'mt-3 inline-flex items-center gap-2 text-sm font-semibold',
+                                                today_attendance.status ===
+                                                    'present'
+                                                    ? 'text-emerald-700'
+                                                    : today_attendance.status ===
+                                                        'absent'
+                                                      ? 'text-rose-700'
+                                                      : 'text-amber-700',
+                                            )}
+                                        >
+                                            {today_attendance.status ===
+                                            'present' ? (
+                                                <CheckCircle className="size-4" />
+                                            ) : today_attendance.status ===
+                                              'absent' ? (
+                                                <XCircle className="size-4" />
+                                            ) : (
+                                                <Clock className="size-4" />
+                                            )}
+                                            {today_attendance.status ===
+                                            'present'
+                                                ? 'Hadir'
+                                                : today_attendance.status ===
+                                                    'absent'
+                                                  ? 'Tidak Hadir'
+                                                  : 'Belum Diabsen'}
+                                        </div>
+                                        {today_attendance.recorded_at ? (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                Absen pada{' '}
+                                                {new Intl.DateTimeFormat(
+                                                    'id-ID',
+                                                    {
+                                                        timeZone:
+                                                            'Asia/Jakarta',
+                                                        hour: '2-digit',
+                                                        minute: '2-digit',
+                                                    },
+                                                )
+                                                    .format(
+                                                        new Date(
+                                                            today_attendance.recorded_at,
+                                                        ),
+                                                    )
+                                                    .replace('.', ':')}{' '}
+                                                WIB
+                                            </p>
+                                        ) : null}
+                                        {today_attendance.services.length >
+                                        0 ? (
+                                            <p className="mt-2 text-xs text-muted-foreground">
+                                                Layanan:{' '}
+                                                {today_attendance.services.join(
+                                                    ', ',
+                                                )}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={
+                                            isCheckingIn ||
+                                            today_attendance.status !==
+                                                'unrecorded'
+                                        }
+                                        onClick={() =>
+                                            router.post(
+                                                '/staff-attendances/self-check-in',
+                                                {},
+                                                {
+                                                    preserveScroll: true,
+                                                    only: ['today_attendance'],
+                                                    onStart: () =>
+                                                        setIsCheckingIn(true),
+                                                    onError: () =>
+                                                        toast.error(
+                                                            'Absensi gagal dicatat. Silakan coba kembali.',
+                                                        ),
+                                                    onFinish: () =>
+                                                        setIsCheckingIn(false),
+                                                },
+                                            )
+                                        }
+                                        className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
+                                    >
+                                        <ClipboardCheck className="size-4" />
+                                        {today_attendance.status ===
+                                        'unrecorded'
+                                            ? isCheckingIn
+                                                ? 'Mencatat...'
+                                                : 'Absen Sekarang'
+                                            : 'Sudah Absen'}
+                                    </button>
+                                </div>
+                            </section>
+                        ) : null}
+
                         {/* Ringkasan hari ini */}
                         <section className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                             {primaryMetrics.map((metric) => (
@@ -929,69 +1040,141 @@ export default function Dashboard({
                                     <span className="shrink-0 text-xs font-medium text-muted-foreground">
                                         {queue.total} Aktivitas
                                     </span>
-                                    <Link href={`/riwayat?period=custom&start_date=${activeDate}&end_date=${activeDate}`} className="text-xs font-semibold text-primary hover:underline">
+                                    <Link
+                                        href={`/riwayat?period=custom&start_date=${activeDate}&end_date=${activeDate}`}
+                                        className="text-xs font-semibold text-primary hover:underline"
+                                    >
                                         Lihat Semua
                                     </Link>
                                 </div>
                             </div>
                             <div className="max-h-[300px] overflow-y-auto p-3 sm:max-h-[340px] sm:p-4">
                                 {isDashboardLoading ? (
-                                    <div className="space-y-2" aria-label="Memuat antrean aktivitas">
+                                    <div
+                                        className="space-y-2"
+                                        aria-label="Memuat antrean aktivitas"
+                                    >
                                         {[1, 2, 3].map((item) => (
-                                            <div key={item} className="h-28 animate-pulse rounded-xl bg-muted" />
+                                            <div
+                                                key={item}
+                                                className="h-28 animate-pulse rounded-xl bg-muted"
+                                            />
                                         ))}
                                     </div>
                                 ) : queue.items.length === 0 ? (
                                     <div className="neo-sunken rounded-xl p-4 text-center">
-                                        <p className="text-sm font-semibold">Belum Ada Aktivitas</p>
+                                        <p className="text-sm font-semibold">
+                                            Belum Ada Aktivitas
+                                        </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            Belum terdapat Kunjungan Langsung atau Janji Temu pada tanggal ini.
+                                            Belum terdapat Kunjungan Langsung
+                                            atau Janji Temu pada tanggal ini.
                                         </p>
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
                                         {queue.items.map((item) => {
-                                            const status = item.type === 'appointment'
-                                                ? appointmentStatusConfig(item.status)
-                                                : visitStatusConfig(item.status);
-                                            const isActive = ['In Service', 'In Progress'].includes(item.status);
-                                            const isCompleted = item.status === 'Completed';
-                                            const StatusIcon = isCompleted ? CheckCircle : isActive ? Play : Clock;
+                                            const status =
+                                                item.type === 'appointment'
+                                                    ? appointmentStatusConfig(
+                                                          item.status,
+                                                      )
+                                                    : visitStatusConfig(
+                                                          item.status,
+                                                      );
+                                            const isActive = [
+                                                'In Service',
+                                                'In Progress',
+                                            ].includes(item.status);
+                                            const isCompleted =
+                                                item.status === 'Completed';
+                                            const StatusIcon = isCompleted
+                                                ? CheckCircle
+                                                : isActive
+                                                  ? Play
+                                                  : Clock;
 
                                             return (
-                                                <article key={`${item.type}-${item.id}`} className={cn(
-                                                    'min-w-0 rounded-xl border p-3 transition-colors',
-                                                    isActive && 'border-blue-400 bg-blue-50/60 ring-1 ring-blue-200 dark:bg-blue-950/20',
-                                                    isCompleted && 'border-border bg-muted/30 opacity-75',
-                                                    !isActive && !isCompleted && 'border-border bg-card',
-                                                )}>
+                                                <article
+                                                    key={`${item.type}-${item.id}`}
+                                                    className={cn(
+                                                        'min-w-0 rounded-xl border p-3 transition-colors',
+                                                        isActive &&
+                                                            'border-blue-400 bg-blue-50/60 ring-1 ring-blue-200 dark:bg-blue-950/20',
+                                                        isCompleted &&
+                                                            'border-border bg-muted/30 opacity-75',
+                                                        !isActive &&
+                                                            !isCompleted &&
+                                                            'border-border bg-card',
+                                                    )}
+                                                >
                                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                                         <div className="flex flex-wrap items-center gap-2">
                                                             <span className="rounded-lg bg-primary/10 px-2 py-1 text-sm font-bold text-primary tabular-nums">
-                                                                {item.identifier}
+                                                                {
+                                                                    item.identifier
+                                                                }
                                                             </span>
                                                             <span className="rounded-full border border-border px-2 py-1 text-[11px] font-semibold">
-                                                                {item.type === 'appointment' ? 'Janji Temu' : 'Kunjungan Langsung'}
+                                                                {item.type ===
+                                                                'appointment'
+                                                                    ? 'Janji Temu'
+                                                                    : 'Kunjungan Langsung'}
                                                             </span>
                                                         </div>
-                                                        <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold', status.textColor)}>
-                                                            <StatusIcon className="size-3.5" aria-hidden="true" />
+                                                        <span
+                                                            className={cn(
+                                                                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
+                                                                status.textColor,
+                                                            )}
+                                                        >
+                                                            <StatusIcon
+                                                                className="size-3.5"
+                                                                aria-hidden="true"
+                                                            />
                                                             {status.label}
                                                         </span>
                                                     </div>
-                                                    <p className="mt-2 text-sm font-semibold break-words text-foreground">{item.visitor_name}</p>
-                                                    <p className="mt-0.5 text-xs break-words text-muted-foreground">{item.service_name}</p>
-                                                    <p className="mt-0.5 text-xs break-words text-muted-foreground">
-                                                        Pegawai: {item.staff_name ?? 'Belum ditentukan'}
+                                                    <p className="mt-2 text-sm font-semibold break-words text-foreground">
+                                                        {item.visitor_name}
                                                     </p>
-                                                    {item.type === 'appointment' ? (
-                                                        <p className="mt-0.5 text-xs text-muted-foreground">Waktu: {formatShortDate(item.operational_at)}</p>
+                                                    <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                                                        {item.service_name}
+                                                    </p>
+                                                    <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                                                        Pegawai:{' '}
+                                                        {item.staff_name ??
+                                                            'Belum ditentukan'}
+                                                    </p>
+                                                    {item.type ===
+                                                    'appointment' ? (
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                                            Waktu:{' '}
+                                                            {formatShortDate(
+                                                                item.operational_at,
+                                                            )}
+                                                        </p>
                                                     ) : null}
                                                     <Link
-                                                        href={item.type === 'appointment' ? showAppointment({ appointment: item.id }).url : showVisit({ visit: item.id }).url}
+                                                        href={
+                                                            item.type ===
+                                                            'appointment'
+                                                                ? showAppointment(
+                                                                      {
+                                                                          appointment:
+                                                                              item.id,
+                                                                      },
+                                                                  ).url
+                                                                : showVisit({
+                                                                      visit: item.id,
+                                                                  }).url
+                                                        }
                                                         className="neo-raised active:neo-recessed mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary sm:w-auto"
                                                     >
-                                                        <Eye className="size-4" aria-hidden="true" />
+                                                        <Eye
+                                                            className="size-4"
+                                                            aria-hidden="true"
+                                                        />
                                                         Lihat Detail
                                                     </Link>
                                                 </article>

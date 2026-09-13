@@ -75,7 +75,7 @@ export default function ServiceShow({ service, can }: Props) {
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 flex-1 items-center gap-3.5">
                             <Link
@@ -136,7 +136,7 @@ export default function ServiceShow({ service, can }: Props) {
                     {/* Left 2 Cols: Service Information & Staff */}
                     <div className="flex flex-col gap-5 lg:col-span-2">
                         {/* Service Information */}
-                        <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                        <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <Layers className="h-4 w-4 text-primary" />
                                 Informasi Layanan
@@ -193,7 +193,7 @@ export default function ServiceShow({ service, can }: Props) {
                         </section>
 
                         {/* Pegawai yang Menangani Layanan */}
-                        <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                        <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                             <div className="mb-4 flex items-center justify-between gap-3">
                                 <div>
                                     <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -266,7 +266,7 @@ export default function ServiceShow({ service, can }: Props) {
 
                     {/* Right Col: Metadata */}
                     <div className="flex flex-col gap-5">
-                        <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                        <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <Shield className="h-4 w-4 text-primary" />
                                 Metadata Sistem

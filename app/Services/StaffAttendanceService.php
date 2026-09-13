@@ -147,6 +147,31 @@ class StaffAttendanceService
         ]));
     }
 
+    public function selfCheckIn(Staff $staff, User $actor): StaffAttendance
+    {
+        return DB::transaction(function () use ($staff, $actor): StaffAttendance {
+            Staff::query()->whereKey($staff->id)->lockForUpdate()->firstOrFail();
+            $now = now('Asia/Jakarta');
+            $existingAttendance = StaffAttendance::query()
+                ->where('staff_id', $staff->id)
+                ->whereDate('attendance_date', $now->toDateString())
+                ->first();
+
+            if ($existingAttendance) {
+                return $existingAttendance;
+            }
+
+            return StaffAttendance::create([
+                'staff_id' => $staff->id,
+                'attendance_date' => $now->toDateString(),
+                'status' => StaffAttendanceStatus::Present,
+                'recorded_by' => $actor->id,
+                'recorded_at' => $now,
+                'updated_by' => null,
+            ]);
+        });
+    }
+
     public function updateAttendanceStatus(StaffAttendance $attendance, StaffAttendanceStatus $status, User $actor): StaffAttendance
     {
         return DB::transaction(function () use ($attendance, $status, $actor): StaffAttendance {

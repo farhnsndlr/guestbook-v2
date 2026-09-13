@@ -140,7 +140,7 @@ return;
 
             <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -255,7 +255,7 @@ return;
                 </section>
 
                 {/* Desktop table */}
-                <section className="neo-raised hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
+                <section className="neo-sunken hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
@@ -372,7 +372,7 @@ return;
                     {users.data.map((user) => (
                         <div
                             key={user.id}
-                            className="neo-raised rounded-2xl border border-border bg-card p-4 sm:p-5"
+                            className="neo-subtle rounded-2xl border border-border bg-card p-4 sm:p-5"
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">

@@ -37,7 +37,7 @@ export function ServiceResultSection({ record, canRecord, url }: Props) {
     };
 
     return (
-        <section className="neo-raised rounded-xl border border-border bg-card p-5">
+        <section className="neo-subtle rounded-xl border border-border bg-card p-5">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                 <ClipboardCheck className="h-4 w-4 text-primary" />
                 Hasil Pelayanan

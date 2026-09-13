@@ -175,7 +175,7 @@ export default function VisitCreate({
 
             <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
-                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
+                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/visits"
@@ -198,7 +198,7 @@ export default function VisitCreate({
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     {/* Informasi Pengunjung */}
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <User className="h-4 w-4 text-primary" />
                             Informasi Pengunjung
@@ -256,7 +256,7 @@ export default function VisitCreate({
                     </section>
 
                     {/* Detail Kunjungan Langsung */}
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <ClipboardList className="h-4 w-4 text-primary" />
                             Detail Kunjungan Langsung
@@ -518,7 +518,7 @@ setData('appointment_id', '');
                     </section>
 
                     {/* Catatan */}
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <ClipboardList className="h-4 w-4 text-primary" />
                             Catatan
@@ -545,7 +545,7 @@ setData('appointment_id', '');
                     </section>
 
                     {/* Surat Tugas */}
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <FileText className="h-4 w-4 text-primary" />
                             Surat Tugas

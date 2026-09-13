@@ -86,7 +86,7 @@ export default function StaffEdit({
 
             <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
-                <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex items-center gap-3.5">
                         <Link
                             href={`/staff/${staff.id}`}
@@ -115,7 +115,7 @@ export default function StaffEdit({
                     className="flex flex-col gap-5"
                     noValidate
                 >
-                    <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
                             <UserPen className="h-4 w-4 text-primary" />
                             Informasi Profil Pegawai
@@ -266,7 +266,7 @@ export default function StaffEdit({
                     </section>
 
                     {/* Layanan yang Ditangani */}
-                    <section className="neo-raised rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <div className="mb-4">
                             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <ClipboardList className="h-4 w-4 text-primary" />
@@ -300,7 +300,7 @@ export default function StaffEdit({
                                             className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
                                                 isChecked
                                                     ? 'neo-sunken border-primary/40 bg-primary/5'
-                                                    : 'neo-raised border-border bg-card hover:bg-muted/10'
+                                                    : 'neo-subtle border-border bg-card hover:bg-muted/10'
                                             }`}
                                         >
                                             <Checkbox

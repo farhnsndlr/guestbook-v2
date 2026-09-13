@@ -413,19 +413,19 @@ export default function VisitShow({
 
             <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 {/* Header */}
-                <section className="neo-raised rounded-xl border border-border bg-card px-4 py-4">
+                <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                             <Link
-                                href="/visits"
-                                aria-label="Kembali ke Kunjungan Langsung"
+                                href="/riwayat"
+                                aria-label="Kembali ke Riwayat Pertemuan"
                                 className="neo-raised active:neo-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-primary"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                    Kunjungan Langsung
+                                    Riwayat Pertemuan
                                 </p>
                                 <h1 className="text-lg font-semibold break-words text-foreground">
                                     {visit.visitor?.name ??
@@ -457,7 +457,7 @@ export default function VisitShow({
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent
                                         align="end"
-                                        className="neo-raised border-border bg-card"
+                                        className="neo-subtle border-border bg-card"
                                     >
                                         {can.update && (
                                             <DropdownMenuItem
@@ -548,7 +548,7 @@ export default function VisitShow({
                     {/* Left column */}
                     <div className="flex flex-col gap-4">
                         {/* Informasi Pengunjung */}
-                        <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                        <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                             <SectionTitle icon={User}>
                                 Informasi Pengunjung
                             </SectionTitle>
@@ -594,7 +594,7 @@ export default function VisitShow({
                         </section>
 
                         {/* Informasi Kunjungan Langsung */}
-                        <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                        <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                             <SectionTitle icon={FileText}>
                                 Informasi Kunjungan Langsung
                             </SectionTitle>
@@ -658,7 +658,7 @@ export default function VisitShow({
                     {/* Right column */}
                     <div className="flex flex-col gap-4">
                         {/* Surat Tugas */}
-                        <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                        <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                             <SectionTitle icon={FileText}>
                                 Surat Tugas
                             </SectionTitle>
@@ -771,7 +771,7 @@ export default function VisitShow({
 
                 <div className="grid items-start gap-4 md:grid-cols-2">
                     {/* Riwayat Status */}
-                    <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                    <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                         <SectionTitle icon={History}>
                             Riwayat Status
                         </SectionTitle>
@@ -856,7 +856,7 @@ export default function VisitShow({
 
                     {/* Feedback */}
                     {!isVisitorPortal && (
-                        <section className="neo-raised rounded-xl border border-border bg-card p-5">
+                        <section className="neo-subtle rounded-xl border border-border bg-card p-5">
                             <SectionTitle icon={MessageSquare}>
                                 Feedback Pengunjung
                             </SectionTitle>

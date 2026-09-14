@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Visitor;
-use App\Services\VisitorIdentityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -97,27 +96,18 @@ class GoogleAuthController extends Controller
                 'password' => Str::password(32),
             ]);
 
-            // Email is verified since Google authenticated the identity
+            // Socialite's Google provider returns an email from Google's authenticated identity.
             $user->forceFill(['email_verified_at' => now()])->save();
 
             $user->assignRole(RoleName::REGISTERED_VISITOR->value);
 
-            $visitorIdentityService = app(VisitorIdentityService::class);
-            $visitor = $visitorIdentityService->findByEmail($email);
-
-            if ($visitor) {
-                if ($visitor->user_id === null) {
-                    $visitor->update(['user_id' => $user->id]);
-                }
-            } else {
-                Visitor::create([
-                    'user_id' => $user->id,
-                    'name' => $name,
-                    'email' => $visitorIdentityService->normalizeEmail($email),
-                    'phone' => '-',
-                    'is_active' => true,
-                ]);
-            }
+            Visitor::create([
+                'user_id' => $user->id,
+                'name' => $name,
+                'email' => strtolower(trim($email)),
+                'phone' => '-',
+                'is_active' => true,
+            ]);
 
             SocialAccount::create([
                 'user_id' => $user->id,

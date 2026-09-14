@@ -41,7 +41,7 @@ class AppointmentController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(IndexAppointmentRequest $request): Response
+    public function index(IndexAppointmentRequest $request): Response|RedirectResponse
     {
         $this->authorize('viewAny', Appointment::class);
 
@@ -50,27 +50,10 @@ class AppointmentController extends Controller
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $filters = $request->safe()->only(['date', 'start_date', 'end_date', 'search', 'status', 'service_id', 'staff_id', 'sort_by', 'sort_direction']);
 
-        // Visitor-specific: scope to own appointments, render visitor page.
-        // An RV without a linked Visitor profile is denied — never a global fallback.
-        if ($user && $user->hasRole('Registered Visitor')) {
+        if ($user && $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
             abort_unless($user->visitor !== null, 403);
 
-            $filters['visitor_id'] = $user->visitor->id;
-            $appointments = $this->appointmentService->list($filters, 10);
-            $appointments->getCollection()->each(function (Appointment $appointment): void {
-                $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
-                $appointment->makeHidden(array_filter([
-                    'original_staff_id',
-                    $appointment->hasChangedSchedule() ? null : 'original_scheduled_at',
-                ]));
-            });
-
-            return Inertia::render('appointments/visitor/index', [
-                'appointments' => $appointments,
-                'filters' => [
-                    'status' => $filters['status'] ?? '',
-                ],
-            ]);
+            return redirect()->route('history.index', ['type' => 'appointment']);
         }
 
         if (empty($filters['start_date']) && empty($filters['end_date'])) {

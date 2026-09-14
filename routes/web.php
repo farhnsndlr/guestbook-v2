@@ -23,6 +23,7 @@ use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\VisitorController;
 use App\Http\Controllers\VisitorEmailController;
+use App\Http\Controllers\VisitOwnershipConfirmationController;
 use App\Models\ServiceHour;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -45,6 +46,10 @@ Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->n
 // Public Guestbook Routes
 Route::get('guestbook', [GuestbookController::class, 'create'])->name('guestbook.create');
 Route::post('guestbook', [GuestbookController::class, 'store'])->name('guestbook.store');
+Route::get('konfirmasi-riwayat/{token}', [VisitOwnershipConfirmationController::class, 'show'])->name('visit-ownership-confirmations.show');
+Route::post('konfirmasi-riwayat/{token}', [VisitOwnershipConfirmationController::class, 'store'])
+    ->middleware(['auth', 'verified', 'throttle:5,10'])
+    ->name('visit-ownership-confirmations.store');
 
 // Public Feedback Routes (Walk-in QR feedback)
 Route::get('feedback/{token}', [PublicFeedbackController::class, 'show'])->name('public.feedback.show');

@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     CalendarRange,
     Download,
@@ -218,12 +218,6 @@ export default function HistoryIndex({
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-    const [claimOpen, setClaimOpen] = useState(false);
-    const claim = useForm({
-        visit_date: '',
-        service_id: '',
-        queue_reference: '',
-    });
 
     const query = (values = form) =>
         Object.fromEntries(
@@ -311,9 +305,7 @@ export default function HistoryIndex({
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                                {layout_variant === 'visitor'
-                                    ? 'Riwayat Pertemuan Saya'
-                                    : 'Riwayat Pertemuan'}
+                                Riwayat Pertemuan
                             </h1>
                             <p className="mt-1 max-w-2xl text-xs text-muted-foreground sm:text-sm">
                                 {layout_variant === 'visitor'
@@ -327,23 +319,26 @@ export default function HistoryIndex({
                                 </p>
                             )}
                         </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="lg"
-                            disabled={exporting}
-                            onClick={() => {
-                                setExporting(true);
-                                window.location.href = exportUrl;
-                            }}
-                            className={cn(
-                                'h-10 w-full shrink-0 gap-2 sm:w-auto',
-                                layout_variant === 'visitor' && 'hidden',
-                            )}
-                        >
-                            <Download className="size-4" />
-                            {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
-                        </Button>
+                        {layout_variant === 'visitor' ? (
+                            <Button asChild size="lg" className="neo-raised h-10 w-full shrink-0 sm:w-auto">
+                                <Link href="/janji-temu">Buat Janji Temu</Link>
+                            </Button>
+                        ) : (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="lg"
+                                disabled={exporting}
+                                onClick={() => {
+                                    setExporting(true);
+                                    window.location.href = exportUrl;
+                                }}
+                                className="h-10 w-full shrink-0 gap-2 sm:w-auto"
+                            >
+                                <Download className="size-4" />
+                                {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
+                            </Button>
+                        )}
                     </div>
                 </section>
 
@@ -541,81 +536,6 @@ export default function HistoryIndex({
                         </div>
                     ))}
                 </section>
-
-                {layout_variant === 'visitor' && (
-                    <section className="neo-sunken rounded-xl bg-card p-4">
-                        <button
-                            type="button"
-                            onClick={() => setClaimOpen((open) => !open)}
-                            className="font-semibold text-primary"
-                        >
-                            Riwayat kunjungan belum muncul?
-                        </button>
-                        {claimOpen && (
-                            <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    claim.post('/riwayat/klaim', {
-                                        onSuccess: () => {
-                                            claim.reset();
-                                            setClaimOpen(false);
-                                        },
-                                    });
-                                }}
-                                className="neo-recessed mt-3 grid gap-3 rounded-xl p-4 md:grid-cols-3"
-                            >
-                                <Input
-                                    type="date"
-                                    value={claim.data.visit_date}
-                                    onChange={(event) =>
-                                        claim.setData(
-                                            'visit_date',
-                                            event.target.value,
-                                        )
-                                    }
-                                    required
-                                />
-                                <select
-                                    value={claim.data.service_id}
-                                    onChange={(event) =>
-                                        claim.setData(
-                                            'service_id',
-                                            event.target.value,
-                                        )
-                                    }
-                                    required
-                                    className="h-10 rounded-lg border border-border bg-card px-3 text-sm"
-                                >
-                                    <option value="">Pilih layanan</option>
-                                    {services.map((service) => (
-                                        <option
-                                            key={service.id}
-                                            value={service.id}
-                                        >
-                                            {service.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                <Input
-                                    value={claim.data.queue_reference}
-                                    onChange={(event) =>
-                                        claim.setData(
-                                            'queue_reference',
-                                            event.target.value,
-                                        )
-                                    }
-                                    placeholder="Nomor antrean (opsional)"
-                                />
-                                <Button
-                                    disabled={claim.processing}
-                                    className="neo-raised md:col-span-3"
-                                >
-                                    Ajukan Klaim
-                                </Button>
-                            </form>
-                        )}
-                    </section>
-                )}
 
                 <section
                     className={cn(

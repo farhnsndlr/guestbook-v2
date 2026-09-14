@@ -1,7 +1,6 @@
 import { Link, usePage, router, useForm } from '@inertiajs/react';
 import {
     Home,
-    Calendar,
     User as UserIcon,
     LogOut,
     Menu,
@@ -54,13 +53,6 @@ export default function VisitorDashboardLayout({ children }: Props) {
             return url.startsWith('/dashboard');
         }
 
-        // Appointment surfaces: index, detail, edit, and the /janji-temu create route.
-        if (path === '/appointments') {
-            return (
-                url.startsWith('/appointments') || url.startsWith('/janji-temu')
-            );
-        }
-
         if (path === '/riwayat') {
             return url.startsWith('/riwayat');
         }
@@ -91,18 +83,6 @@ export default function VisitorDashboardLayout({ children }: Props) {
                 <span className="truncate">Beranda</span>
             </Link>
             <Link
-                href="/appointments"
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
-                    isCurrentRoute('/appointments')
-                        ? 'bg-primary/10 font-semibold text-primary'
-                        : 'text-muted-foreground hover:bg-primary/5 hover:text-primary'
-                }`}
-            >
-                <Calendar className="h-5 w-5 shrink-0" />
-                <span className="truncate">Janji Temu Saya</span>
-            </Link>
-            <Link
                 href="/riwayat"
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
@@ -112,7 +92,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
                 }`}
             >
                 <History className="h-5 w-5 shrink-0" />
-                <span className="truncate">Riwayat Pertemuan Saya</span>
+                <span className="truncate">Riwayat Pertemuan</span>
             </Link>
             <Link
                 href="/feedback-saya"

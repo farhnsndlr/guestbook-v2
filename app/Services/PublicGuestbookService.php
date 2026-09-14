@@ -4,15 +4,19 @@ namespace App\Services;
 
 use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
+use App\Mail\VisitOwnershipConfirmationMail;
 use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitLog;
 use App\Models\Visitor;
+use App\Models\VisitOwnershipConfirmation;
 use DateTimeInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class PublicGuestbookService
 {
@@ -59,7 +63,8 @@ class PublicGuestbookService
             }
         }
 
-        return DB::transaction(function () use ($data, $letter, $currentTime, $user) {
+        $token = null;
+        $visit = DB::transaction(function () use ($data, $letter, $currentTime, $user, &$token) {
             $email = $this->visitorIdentityService->normalizeEmail($data['email']);
             $visitor = $user?->hasVerifiedEmail() ? $user->visitor : null;
 
@@ -121,7 +126,26 @@ class PublicGuestbookService
                 $this->letterService->upload($visit, $letter);
             }
 
+            if ($user === null && $email !== null) {
+                $token = Str::random(64);
+                VisitOwnershipConfirmation::create([
+                    'visit_id' => $visit->id,
+                    'email' => $email,
+                    'token_hash' => hash('sha256', $token),
+                    'expires_at' => now()->addHours(24),
+                ]);
+            }
+
             return $visit;
         });
+
+        if ($token !== null) {
+            Mail::to($visit->visitor->email)->send(new VisitOwnershipConfirmationMail(
+                $visit,
+                route('visit-ownership-confirmations.show', $token),
+            ));
+        }
+
+        return $visit;
     }
 }

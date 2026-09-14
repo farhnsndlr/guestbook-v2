@@ -55,6 +55,7 @@ class HistoryService
     {
         [$start, $end] = $this->period($filters);
         $staffId = $this->staffScope($user);
+        $visitorId = $user->hasRole(RoleName::REGISTERED_VISITOR->value) ? $user->visitor?->id : null;
         $columns = $export
             ? ['visitors.email as visitor_email', 'visitors.phone as visitor_phone', 'visitors.institution_name as institution_name', 'services.code as service_code']
             : [];
@@ -65,14 +66,13 @@ class HistoryService
             ->leftJoin('staff', 'staff.id', '=', 'visits.staff_id')
             ->leftJoin('feedback', 'feedback.visit_id', '=', 'visits.id')
             ->whereNull('visits.deleted_at')
-            ->whereNull('visits.appointment_id')
             ->select([
                 'visits.id', DB::raw("'visit' as type"), DB::raw("'Kunjungan Langsung' as type_label"), 'visits.queue_number',
                 DB::raw('COALESCE(visits.arrived_at, visits.queue_date) as activity_at'), 'visitors.name as visitor_name',
                 'services.name as service_name', 'staff.name as staff_name', 'visits.visit_status as status', 'visits.notes as purpose',
                 'visits.meeting_result', 'visits.follow_up', DB::raw('NULL as scheduled_at'), DB::raw('COALESCE(visits.started_at, visits.arrived_at) as started_at'), 'visits.completed_at', 'feedback.rating', 'feedback.comment', ...$columns,
             ]);
-        $this->scope($visits, $filters, $staffId, 'visits.queue_date', $start, $end);
+        $this->scope($visits, $filters, $staffId, $visitorId, 'visits.queue_date', $start, $end);
 
         $appointments = DB::table('appointments')
             ->join('visitors', 'visitors.id', '=', 'appointments.visitor_id')
@@ -80,12 +80,13 @@ class HistoryService
             ->leftJoin('staff', 'staff.id', '=', 'appointments.staff_id')
             ->leftJoin('feedback', 'feedback.appointment_id', '=', 'appointments.id')
             ->whereNull('appointments.deleted_at')
+            ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('visits')->whereColumn('visits.appointment_id', 'appointments.id')->whereNull('visits.deleted_at'))
             ->select([
                 'appointments.id', DB::raw("'appointment' as type"), DB::raw("'Janji Temu' as type_label"), DB::raw('NULL as queue_number'), 'appointments.scheduled_at as activity_at',
                 'visitors.name as visitor_name', 'services.name as service_name', 'staff.name as staff_name', 'appointments.status',
                 'appointments.purpose', 'appointments.meeting_result', 'appointments.follow_up', 'appointments.scheduled_at', 'appointments.started_at', 'appointments.completed_at', 'feedback.rating', 'feedback.comment', ...$columns,
             ]);
-        $this->scope($appointments, $filters, $staffId, 'appointments.scheduled_at', $start, $end);
+        $this->scope($appointments, $filters, $staffId, $visitorId, 'appointments.scheduled_at', $start, $end);
 
         return match ($filters['type'] ?? null) {
             'visit' => $visits,
@@ -95,10 +96,12 @@ class HistoryService
     }
 
     /** @param array<string, mixed> $filters */
-    private function scope(Builder $query, array $filters, ?string $staffId, string $dateColumn, ?CarbonInterface $start, ?CarbonInterface $end): void
+    private function scope(Builder $query, array $filters, ?string $staffId, ?string $visitorId, string $dateColumn, ?CarbonInterface $start, ?CarbonInterface $end): void
     {
         $table = str_contains($dateColumn, 'visits.') ? 'visits' : 'appointments';
-        if ($staffId !== null) {
+        if ($visitorId !== null) {
+            $query->where("{$table}.visitor_id", $visitorId);
+        } elseif ($staffId !== null) {
             $query->where("{$table}.staff_id", $staffId);
         } elseif (! empty($filters['staff_id'])) {
             $query->where("{$table}.staff_id", $filters['staff_id']);
@@ -138,7 +141,7 @@ class HistoryService
             ...((array) $row),
             'reference' => $row->type === 'visit'
                 ? ($row->queue_number ? 'A-'.str_pad((string) $row->queue_number, 2, '0', STR_PAD_LEFT) : strtoupper(substr($row->id, 0, 8)))
-                : 'JT-'.strtoupper(substr($row->id, 0, 8)),
+                : 'B-'.strtoupper(substr($row->id, 0, 8)),
             'visitor' => ['name' => $row->visitor_name],
             'service' => ['name' => $row->service_name],
             'staff' => $row->staff_name ? ['name' => $row->staff_name] : null,

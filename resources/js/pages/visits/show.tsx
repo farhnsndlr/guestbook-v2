@@ -52,11 +52,8 @@ type Props = {
     feedbackSubmitted: boolean;
     transitions: {
         can_verify: boolean;
-        can_check_in: boolean;
-        can_waiting: boolean;
         can_start_service: boolean;
         can_complete: boolean;
-        can_enqueue: boolean;
     };
     can: {
         update: boolean;
@@ -177,9 +174,6 @@ export default function VisitShow({
 
     // Workflow dialogs
     const [verifyOpen, setVerifyOpen] = useState(false);
-    const [checkInOpen, setCheckInOpen] = useState(false);
-    const [waitingOpen, setWaitingOpen] = useState(false);
-    const [enqueueOpen, setEnqueueOpen] = useState(false);
     const [startOpen, setStartOpen] = useState(false);
     const [completeOpen, setCompleteOpen] = useState(false);
     const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -250,29 +244,18 @@ export default function VisitShow({
         });
     };
 
-    // Reception-stage actions (verify/check-in/waiting) are gated by can.reception;
-    // service-stage actions (start-service/complete) are separate from administrative updates.
-    const receptionKeys = new Set(['verify', 'check-in', 'waiting']);
+    // Reception verification and service actions retain separate policy gates.
+    const receptionKeys = new Set(['verify']);
     const hasWorkflowActions =
-        transitions.can_enqueue ||
-        (can.reception &&
-            (transitions.can_verify ||
-                transitions.can_check_in ||
-                transitions.can_waiting)) ||
+        (can.reception && transitions.can_verify) ||
         (can.service &&
             (transitions.can_start_service || transitions.can_complete));
 
     const orderedTransitions = [
-        { key: 'verify', label: 'Verifikasi', open: () => setVerifyOpen(true) },
         {
-            key: 'check-in',
-            label: 'Check-in',
-            open: () => setCheckInOpen(true),
-        },
-        {
-            key: 'waiting',
-            label: 'Masukkan ke Antrean',
-            open: () => setWaitingOpen(true),
+            key: 'verify',
+            label: 'Verifikasi Data',
+            open: () => setVerifyOpen(true),
         },
         {
             key: 'start-service',
@@ -288,8 +271,6 @@ export default function VisitShow({
 
     const transitionFlags: Record<string, boolean> = {
         verify: transitions.can_verify,
-        'check-in': transitions.can_check_in,
-        waiting: transitions.can_waiting,
         'start-service': transitions.can_start_service,
         complete: transitions.can_complete,
     };
@@ -403,32 +384,22 @@ export default function VisitShow({
                 {/* Workflow actions */}
                 {hasWorkflowActions && (
                     <section className="neo-sunken rounded-xl border border-border bg-card p-4">
-                        {transitions.can_enqueue ? (
-                            <button
-                                type="button"
-                                onClick={() => setEnqueueOpen(true)}
-                                className={`${btnPrimary} min-h-11 w-full sm:w-auto`}
-                            >
-                                Masukkan ke Antrean
-                            </button>
-                        ) : (
-                            <div className="flex flex-wrap items-center gap-2">
-                                {allowedTransitions.map((t) => (
-                                    <button
-                                        key={t.key}
-                                        type="button"
-                                        onClick={t.open}
-                                        className={
-                                            t.key === primaryKey
-                                                ? btnPrimary
-                                                : btnNeutral
-                                        }
-                                    >
-                                        {t.label}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {allowedTransitions.map((t) => (
+                                <button
+                                    key={t.key}
+                                    type="button"
+                                    onClick={t.open}
+                                    className={
+                                        t.key === primaryKey
+                                            ? btnPrimary
+                                            : btnNeutral
+                                    }
+                                >
+                                    {t.label}
+                                </button>
+                            ))}
+                        </div>
                     </section>
                 )}
 
@@ -462,6 +433,9 @@ export default function VisitShow({
                             href={visitorDetailUrl}
                             canView={can.viewVisitor}
                             email={visit.visitor?.contact_email}
+                            visitorId={layout_variant === 'staff' ? visit.visitor?.id : undefined}
+                            emailSubject={`Tindak Lanjut ${visit.service?.name ?? 'Layanan'} - Pertemuan ${visit.queue_type && visit.queue_number ? `${visit.queue_type === 'walk_in' ? 'A' : 'B'}-${String(visit.queue_number).padStart(2, '0')}` : visit.id}`}
+                            emailContext={{ type: 'visit', id: visit.id }}
                         >
                             {visit.visitor ? (
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -931,80 +905,6 @@ export default function VisitShow({
             </ConfirmationDialog>
 
             <ConfirmationDialog
-                open={checkInOpen}
-                onOpenChange={setCheckInOpen}
-                title="Check-in Pengunjung?"
-                description={`Apakah Anda yakin ingin melakukan check-in untuk pengunjung ini?\n\nPengunjung: ${visit.visitor?.name}\nLayanan: ${visit.service?.name}`}
-                confirmText={
-                    pendingAction === 'check-in' ? 'Memproses...' : 'Check-in'
-                }
-                loading={wfProcessing}
-                onConfirm={() =>
-                    workflow(
-                        'check-in',
-                        'Pengunjung berhasil melakukan check-in.',
-                        setCheckInOpen,
-                    )
-                }
-            >
-                <div className="grid gap-2">
-                    <Label
-                        htmlFor="remarks-check-in"
-                        className="text-sm font-semibold text-muted-foreground"
-                    >
-                        Catatan
-                    </Label>
-                    <Textarea
-                        id="remarks-check-in"
-                        rows={2}
-                        placeholder="Tambahkan catatan (opsional)"
-                        value={wfData.remarks}
-                        onChange={(e) => setWfData('remarks', e.target.value)}
-                        disabled={wfProcessing}
-                        className={inputCls}
-                    />
-                </div>
-            </ConfirmationDialog>
-
-            <ConfirmationDialog
-                open={waitingOpen}
-                onOpenChange={setWaitingOpen}
-                title="Masukkan ke Antrean?"
-                description={`Apakah Anda yakin ingin memasukkan pengunjung ini ke antrean?\n\nPengunjung: ${visit.visitor?.name}\nLayanan: ${visit.service?.name}`}
-                confirmText={
-                    pendingAction === 'waiting'
-                        ? 'Memproses...'
-                        : 'Masukkan ke Antrean'
-                }
-                loading={wfProcessing}
-                onConfirm={() =>
-                    workflow(
-                        'waiting',
-                        'Pengunjung berhasil dimasukkan ke antrean.',
-                        setWaitingOpen,
-                    )
-                }
-            >
-                <div className="grid gap-2">
-                    <Label
-                        htmlFor="remarks-waiting"
-                        className="text-sm font-semibold text-muted-foreground"
-                    >
-                        Catatan
-                    </Label>
-                    <Textarea
-                        id="remarks-waiting"
-                        rows={2}
-                        placeholder="Tambahkan catatan (opsional)"
-                        value={wfData.remarks}
-                        onChange={(e) => setWfData('remarks', e.target.value)}
-                        disabled={wfProcessing}
-                        className={inputCls}
-                    />
-                </div>
-            </ConfirmationDialog>
-
-            <ConfirmationDialog
                 open={startOpen}
                 onOpenChange={setStartOpen}
                 title="Mulai Melayani Pengunjung?"
@@ -1155,25 +1055,6 @@ export default function VisitShow({
                     </DialogContent>
                 </Dialog>
             )}
-            <ConfirmationDialog
-                open={enqueueOpen}
-                onOpenChange={setEnqueueOpen}
-                title="Masukkan ke Antrean?"
-                description="Anda akan mendapatkan nomor antrean untuk kunjungan ini."
-                confirmText={
-                    pendingAction === 'enqueue'
-                        ? 'Memproses...'
-                        : 'Masukkan ke Antrean'
-                }
-                loading={wfProcessing}
-                onConfirm={() =>
-                    workflow(
-                        'enqueue',
-                        'Kunjungan Anda berhasil masuk ke antrean.',
-                        setEnqueueOpen,
-                    )
-                }
-            />
         </Layout>
     );
 }

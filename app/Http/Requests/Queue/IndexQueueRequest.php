@@ -21,7 +21,7 @@ class IndexQueueRequest extends FormRequest
             'type' => ['nullable', Rule::in(['walk_in', 'appointment'])],
             'service_id' => ['nullable', 'uuid', Rule::exists('services', 'id')->whereNull('deleted_at')],
             'staff_id' => ['nullable', 'uuid'],
-            'status' => ['nullable', Rule::in(['Belum Check-in', 'Checked-in', 'Waiting', 'In Service', 'In Progress', 'Completed', 'Cancelled', 'Rejected', 'No Show'])],
+            'status' => ['nullable', Rule::in(['Belum Check-in', 'Created', 'Verified', 'Checked-in', 'Waiting', 'In Service', 'In Progress', 'Completed', 'Cancelled', 'Rejected', 'No Show'])],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }

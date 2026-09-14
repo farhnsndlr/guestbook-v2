@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Visit;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,8 +12,9 @@ class HistoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('viewAny', Visit::class) === true
-            && $this->user()?->can('viewAny', Appointment::class) === true;
+        return $this->user()?->hasRole(RoleName::REGISTERED_VISITOR->value) === true
+            || ($this->user()?->can('viewAny', Visit::class) === true
+                && $this->user()?->can('viewAny', Appointment::class) === true);
     }
 
     /** @return array<string, mixed> */

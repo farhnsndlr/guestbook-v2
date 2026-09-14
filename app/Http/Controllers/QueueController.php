@@ -63,14 +63,14 @@ class QueueController extends Controller
         }
         $summary = [
             'total' => (clone $summaryQuery)->count(),
-            'waiting' => (clone $summaryQuery)->whereIn('status', ['Waiting', 'Checked-in'])->count(),
+            'waiting' => (clone $summaryQuery)->whereIn('status', ['Created', 'Verified', 'Waiting', 'Checked-in'])->count(),
             'in_service' => (clone $summaryQuery)->whereIn('status', ['In Service', 'In Progress'])->count(),
             'completed' => (clone $summaryQuery)->where('status', 'Completed')->count(),
             'cancelled' => (clone $summaryQuery)->whereIn('status', ['Cancelled', 'Rejected', 'No Show'])->count(),
         ];
 
         $queues = $results
-            ->orderByRaw("CASE WHEN status IN ('In Service', 'In Progress') THEN 0 WHEN status IN ('Waiting', 'Checked-in') THEN 1 WHEN record_type = 'appointment' AND status IN ('Pending', 'Approved', 'Rescheduled') THEN 2 ELSE 3 END")
+            ->orderByRaw("CASE WHEN status IN ('In Service', 'In Progress') THEN 0 WHEN status IN ('Created', 'Verified', 'Waiting', 'Checked-in') THEN 1 WHEN record_type = 'appointment' AND status IN ('Pending', 'Approved', 'Rescheduled') THEN 2 ELSE 3 END")
             ->orderByRaw('CASE WHEN queue_number IS NULL THEN 1 ELSE 0 END')
             ->orderBy('queue_number')
             ->orderBy('operational_at')
@@ -97,7 +97,8 @@ class QueueController extends Controller
                 'status' => $item->record_type === 'appointment' && ! $isTerminal ? 'Belum Check-in' : $item->status,
                 'is_terminal' => $isTerminal,
                 'detail_url' => $visit ? route('visits.show', $visit) : route('appointments.show', $appointment),
-                'can_start' => $visit?->visit_status === 'Waiting' && $user->can('service', $visit),
+                'can_verify' => $visit?->visit_status === 'Created' && $user->can('reception', $visit),
+                'can_start' => $visit !== null && in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true) && $user->can('service', $visit),
                 'can_complete' => $visit?->visit_status === 'In Service' && $user->can('service', $visit),
             ];
         });

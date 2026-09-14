@@ -209,14 +209,8 @@ class VisitController extends Controller
             'feedbackSubmitted' => $feedbackSubmitted,
             'transitions' => [
                 'can_verify' => $visit->visit_status === 'Created',
-                'can_check_in' => $visit->visit_status === 'Verified',
-                'can_waiting' => $visit->visit_status === 'Checked-in',
-                'can_start_service' => $visit->visit_status === 'Waiting',
+                'can_start_service' => in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true),
                 'can_complete' => $visit->visit_status === 'In Service',
-                'can_enqueue' => $isVisitorPortal
-                    && $visit->visit_source === 'Walk-in'
-                    && $visit->visit_status === 'Verified'
-                    && $visit->queue_number === null,
             ],
             'can' => [
                 'update' => $request->user()?->can('update', $visit) ?? false,
@@ -333,43 +327,6 @@ class VisitController extends Controller
         }
 
         return redirect()->back()->with('success', 'Kunjungan langsung diverifikasi.');
-    }
-
-    public function checkIn(Request $request, Visit $visit): RedirectResponse
-    {
-        $this->authorize('reception', $visit);
-        try {
-            $this->workflowService->checkIn($visit, $request->input('remarks'), actor: $request->user());
-        } catch (\InvalidArgumentException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
-
-        return redirect()->back()->with('success', 'Pengunjung berhasil check-in.');
-    }
-
-    public function waiting(Request $request, Visit $visit): RedirectResponse
-    {
-        $this->authorize('reception', $visit);
-        try {
-            $this->workflowService->waiting($visit, $request->input('remarks'), actor: $request->user());
-        } catch (\InvalidArgumentException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
-
-        return redirect()->back()->with('success', 'Pengunjung menunggu.');
-    }
-
-    public function enqueue(Request $request, Visit $visit): RedirectResponse
-    {
-        $this->authorize('enqueue', $visit);
-
-        try {
-            $this->workflowService->enqueueWalkIn($visit, actor: $request->user());
-        } catch (\InvalidArgumentException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
-
-        return redirect()->back()->with('success', 'Kunjungan Anda berhasil masuk ke antrean.');
     }
 
     public function startService(Request $request, Visit $visit): RedirectResponse

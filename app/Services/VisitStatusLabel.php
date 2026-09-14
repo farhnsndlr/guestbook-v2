@@ -10,10 +10,10 @@ namespace App\Services;
 class VisitStatusLabel
 {
     protected static array $labels = [
-        'Created' => 'Dibuat',
-        'Verified' => 'Terverifikasi',
-        'Checked-in' => 'Check-in',
-        'Waiting' => 'Menunggu',
+        'Created' => 'Menunggu Verifikasi',
+        'Verified' => 'Menunggu Pelayanan',
+        'Checked-in' => 'Menunggu Pelayanan',
+        'Waiting' => 'Menunggu Pelayanan',
         'In Service' => 'Dalam Layanan',
         'Completed' => 'Selesai',
     ];

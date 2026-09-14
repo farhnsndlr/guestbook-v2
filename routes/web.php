@@ -4,6 +4,7 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\HistoryClaimController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PositionController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\VisitorController;
+use App\Http\Controllers\VisitorEmailController;
 use App\Models\ServiceHour;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -53,6 +55,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard/calendar', [DashboardController::class, 'calendar'])->name('dashboard.calendar');
     Route::get('riwayat/export', [HistoryController::class, 'export'])->name('history.export');
     Route::get('riwayat', [HistoryController::class, 'index'])->name('history.index');
+    Route::post('riwayat/klaim', [HistoryClaimController::class, 'store'])->middleware('throttle:3,60')->name('history-claims.store');
+    Route::get('permohonan-riwayat', [HistoryClaimController::class, 'index'])->name('history-claims.index');
+    Route::put('permohonan-riwayat/{historyClaim}', [HistoryClaimController::class, 'review'])->name('history-claims.review');
     Route::redirect('feedback', '/monitoring-layanan')->name('feedback.redirect');
     Route::get('feedback-saya', [FeedbackController::class, 'visitorIndex'])->name('visitor.feedback.index');
     Route::get('feedback-saya/{feedback}', [FeedbackController::class, 'visitorShow'])->name('visitor.feedback.show');
@@ -84,6 +89,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->parameters(['staff-attendances' => 'attendance']);
     Route::get('pegawai/pengunjung', [StaffVisitorController::class, 'index'])->name('staff-visitors.index');
     Route::get('pegawai/pengunjung/{visitor}', [StaffVisitorController::class, 'show'])->name('staff-visitors.show');
+    Route::post('pegawai/pengunjung/{visitor}/email', [VisitorEmailController::class, 'store'])
+        ->middleware('throttle:5,10')
+        ->name('staff-visitors.email.store');
     Route::get('visitors/export', [VisitorController::class, 'export'])->name('visitors.export');
     Route::resource('visitors', VisitorController::class);
     Route::resource('appointments', AppointmentController::class);
@@ -99,9 +107,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('letter', [VisitController::class, 'uploadLetter'])->name('letter.upload');
         Route::delete('letter', [VisitController::class, 'deleteLetter'])->name('letter.delete');
         Route::post('verify', [VisitController::class, 'verify'])->name('verify');
-        Route::post('check-in', [VisitController::class, 'checkIn'])->name('check-in');
-        Route::post('waiting', [VisitController::class, 'waiting'])->name('waiting');
-        Route::post('enqueue', [VisitController::class, 'enqueue'])->name('enqueue');
         Route::post('start-service', [VisitController::class, 'startService'])->name('start-service');
         Route::post('complete', [VisitController::class, 'complete'])->name('complete');
         Route::put('service-result', [VisitController::class, 'recordResult'])->name('service-result.update');

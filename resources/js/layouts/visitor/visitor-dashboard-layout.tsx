@@ -8,6 +8,7 @@ import {
     X,
     AlertCircle,
     MessageSquare,
+    History,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -60,6 +61,10 @@ export default function VisitorDashboardLayout({ children }: Props) {
             );
         }
 
+        if (path === '/riwayat') {
+            return url.startsWith('/riwayat');
+        }
+
         if (path === '/feedback-saya') {
             return url.startsWith('/feedback-saya');
         }
@@ -96,6 +101,18 @@ export default function VisitorDashboardLayout({ children }: Props) {
             >
                 <Calendar className="h-5 w-5 shrink-0" />
                 <span className="truncate">Janji Temu Saya</span>
+            </Link>
+            <Link
+                href="/riwayat"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
+                    isCurrentRoute('/riwayat')
+                        ? 'bg-primary/10 font-semibold text-primary'
+                        : 'text-muted-foreground hover:bg-primary/5 hover:text-primary'
+                }`}
+            >
+                <History className="h-5 w-5 shrink-0" />
+                <span className="truncate">Riwayat Pertemuan Saya</span>
             </Link>
             <Link
                 href="/feedback-saya"

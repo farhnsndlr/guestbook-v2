@@ -42,12 +42,11 @@ export type Visit = {
     } | null;
     feedback?: Feedback | null;
     /**
-     * Backend-computed quick-action flags for the dashboard (verify/check-in,
-     * start-service/complete). Absent on list/detail pages.
+     * Backend-computed quick-action flags for dashboard workflow.
+     * Absent on list/detail pages.
      */
     capabilities?: {
         can_verify: boolean;
-        can_check_in: boolean;
         can_start_service: boolean;
         can_complete: boolean;
     };

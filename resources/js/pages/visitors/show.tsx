@@ -5,7 +5,6 @@ import {
     CheckCircle2,
     ClipboardCheck,
     Eye,
-    Mail,
     MessageSquare,
     MoreVertical,
     Pencil,
@@ -18,6 +17,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
+import { SendVisitorEmailDialog } from '@/components/send-visitor-email-dialog';
 import { ServiceResultSection } from '@/components/service-result-section';
 import { Button } from '@/components/ui/button';
 import {
@@ -297,20 +297,8 @@ export default function VisitorShow(props: Props) {
                             <InfoItem label="Alamat" value={visitor.address} />
                         </div>
                         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                            {visitor.contact_email ? (
-                                <a
-                                    href={`mailto:${visitor.contact_email}?subject=${encodeURIComponent('Tindak Lanjut Layanan Ditdaya')}`}
-                                    aria-label={`Kirim email kepada ${visitor.name}`}
-                                    className="neo-raised active:neo-recessed inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-primary"
-                                >
-                                    <Mail className="size-4" />
-                                    Kirim Email
-                                </a>
-                            ) : (
-                                <Button disabled className="w-full sm:w-auto">
-                                    <Mail className="size-4" />
-                                    Kirim Email
-                                </Button>
+                            {layout_variant === 'staff' && (
+                                <SendVisitorEmailDialog visitorId={visitor.id} visitorName={visitor.name} email={visitor.contact_email} />
                             )}
                             <Button
                                 variant="outline"

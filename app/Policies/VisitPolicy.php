@@ -59,7 +59,7 @@ class VisitPolicy
     }
 
     /**
-     * Reception-stage operations (verify / check-in / waiting).
+     * Reception-stage verification.
      *
      * Front Office and Administrator perform reception globally;
      * Staff are isolated to their own assigned visits.
@@ -73,13 +73,6 @@ class VisitPolicy
         return $user->hasRole(RoleName::ADMINISTRATOR->value)
             || $user->hasRole(RoleName::FRONT_OFFICE->value)
             || $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_CHECK_IN->value);
-    }
-
-    public function enqueue(User $user, Visit $visit): bool
-    {
-        return $user->hasRole(RoleName::REGISTERED_VISITOR->value)
-            && $user->visitor !== null
-            && $user->visitor->id === $visit->visitor_id;
     }
 
     public function update(User $user, Visit $visit): bool

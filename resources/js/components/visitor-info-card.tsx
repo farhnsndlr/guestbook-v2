@@ -2,12 +2,17 @@ import { Link } from '@inertiajs/react';
 import { ArrowUpRight, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { SendVisitorEmailDialog } from '@/components/send-visitor-email-dialog';
+
 type Props = {
     visitorName: string;
     href: string | null;
     canView: boolean;
     children: ReactNode;
     email?: string | null;
+    visitorId?: string;
+    emailSubject?: string;
+    emailContext?: { type: 'visit' | 'appointment'; id: string };
 };
 
 export function VisitorInfoCard({
@@ -16,6 +21,9 @@ export function VisitorInfoCard({
     canView,
     children,
     email,
+    visitorId,
+    emailSubject,
+    emailContext,
 }: Props) {
     const content = (
         <>
@@ -52,14 +60,10 @@ export function VisitorInfoCard({
             >
                 {content}
             </Link>
-            {email ? (
-                <a
-                    href={`mailto:${email}?subject=${encodeURIComponent('Tindak Lanjut Layanan Ditdaya')}`}
-                    className="neo-raised active:neo-recessed mt-2 inline-flex h-9 items-center rounded-lg px-3 text-xs font-semibold text-primary"
-                    aria-label={`Kirim email kepada ${visitorName}`}
-                >
-                    Kirim Email
-                </a>
+            {visitorId ? (
+                <div className="mt-2">
+                    <SendVisitorEmailDialog visitorId={visitorId} visitorName={visitorName} email={email} initialSubject={emailSubject} context={emailContext} />
+                </div>
             ) : null}
         </section>
     );

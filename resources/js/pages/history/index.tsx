@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarRange,
     Download,
@@ -24,6 +24,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { cn } from '@/lib/utils';
 import { visitStatusConfig } from '@/lib/visit-status';
@@ -58,7 +59,7 @@ type Props = {
     services: Option[];
     staff: Option[];
     staffContext: Option | null;
-    layout_variant: 'admin' | 'front_office' | 'staff';
+    layout_variant: 'admin' | 'front_office' | 'staff' | 'visitor';
 };
 type FilterForm = {
     search: string;
@@ -217,6 +218,12 @@ export default function HistoryIndex({
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+    const [claimOpen, setClaimOpen] = useState(false);
+    const claim = useForm({
+        visit_date: '',
+        service_id: '',
+        queue_reference: '',
+    });
 
     const query = (values = form) =>
         Object.fromEntries(
@@ -287,19 +294,31 @@ export default function HistoryIndex({
         filters.period,
     ].filter((value) => value && value !== 'all').length;
 
+    const Layout =
+        layout_variant === 'visitor'
+            ? VisitorDashboardLayout
+            : AdminDashboardLayout;
+
     return (
-        <AdminDashboardLayout variant={layout_variant}>
+        <Layout
+            {...(layout_variant === 'visitor'
+                ? {}
+                : { variant: layout_variant })}
+        >
             <Head title="Riwayat Pertemuan" />
             <div className="flex w-full min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
                 <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                                Riwayat Pertemuan
+                                {layout_variant === 'visitor'
+                                    ? 'Riwayat Pertemuan Saya'
+                                    : 'Riwayat Pertemuan'}
                             </h1>
                             <p className="mt-1 max-w-2xl text-xs text-muted-foreground sm:text-sm">
-                                Kelola dan telusuri seluruh riwayat kunjungan
-                                langsung dan janji temu pengunjung.
+                                {layout_variant === 'visitor'
+                                    ? 'Lihat kunjungan langsung dan janji temu Anda dalam satu daftar.'
+                                    : 'Kelola dan telusuri seluruh riwayat kunjungan langsung dan janji temu pengunjung.'}
                             </p>
                             {staffContext && (
                                 <p className="mt-2 text-xs font-medium text-primary">
@@ -317,7 +336,10 @@ export default function HistoryIndex({
                                 setExporting(true);
                                 window.location.href = exportUrl;
                             }}
-                            className="h-10 w-full shrink-0 gap-2 sm:w-auto"
+                            className={cn(
+                                'h-10 w-full shrink-0 gap-2 sm:w-auto',
+                                layout_variant === 'visitor' && 'hidden',
+                            )}
                         >
                             <Download className="size-4" />
                             {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
@@ -520,6 +542,81 @@ export default function HistoryIndex({
                     ))}
                 </section>
 
+                {layout_variant === 'visitor' && (
+                    <section className="neo-sunken rounded-xl bg-card p-4">
+                        <button
+                            type="button"
+                            onClick={() => setClaimOpen((open) => !open)}
+                            className="font-semibold text-primary"
+                        >
+                            Riwayat kunjungan belum muncul?
+                        </button>
+                        {claimOpen && (
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    claim.post('/riwayat/klaim', {
+                                        onSuccess: () => {
+                                            claim.reset();
+                                            setClaimOpen(false);
+                                        },
+                                    });
+                                }}
+                                className="neo-recessed mt-3 grid gap-3 rounded-xl p-4 md:grid-cols-3"
+                            >
+                                <Input
+                                    type="date"
+                                    value={claim.data.visit_date}
+                                    onChange={(event) =>
+                                        claim.setData(
+                                            'visit_date',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                                <select
+                                    value={claim.data.service_id}
+                                    onChange={(event) =>
+                                        claim.setData(
+                                            'service_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                    className="h-10 rounded-lg border border-border bg-card px-3 text-sm"
+                                >
+                                    <option value="">Pilih layanan</option>
+                                    {services.map((service) => (
+                                        <option
+                                            key={service.id}
+                                            value={service.id}
+                                        >
+                                            {service.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <Input
+                                    value={claim.data.queue_reference}
+                                    onChange={(event) =>
+                                        claim.setData(
+                                            'queue_reference',
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="Nomor antrean (opsional)"
+                                />
+                                <Button
+                                    disabled={claim.processing}
+                                    className="neo-raised md:col-span-3"
+                                >
+                                    Ajukan Klaim
+                                </Button>
+                            </form>
+                        )}
+                    </section>
+                )}
+
                 <section
                     className={cn(
                         'neo-sunken min-w-0 overflow-hidden rounded-xl border border-border bg-card transition-opacity',
@@ -639,7 +736,7 @@ export default function HistoryIndex({
                     />
                 </section>
             </div>
-        </AdminDashboardLayout>
+        </Layout>
     );
 }
 

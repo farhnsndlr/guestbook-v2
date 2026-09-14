@@ -236,8 +236,7 @@ class DashboardService
 
         return [
             'can_verify' => $canReception && $visit->visit_status === 'Created',
-            'can_check_in' => $canReception && $visit->visit_status === 'Verified',
-            'can_start_service' => $canService && $visit->visit_status === 'Waiting',
+            'can_start_service' => $canService && in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true),
             'can_complete' => $canService && $visit->visit_status === 'In Service',
         ];
     }

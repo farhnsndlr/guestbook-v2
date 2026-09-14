@@ -8,15 +8,15 @@ use Illuminate\Support\Facades\DB;
 
 class VisitWorkflowService
 {
-    public function __construct(private VisitQueueService $visitQueueService) {}
-
     /**
-     * Valid next status from each current status.
+     * New walk-in flow maps Created to waiting verification, Verified to waiting
+     * service, In Service to active service, and Completed to finished. Legacy
+     * Checked-in and Waiting records remain valid starting points for service.
      */
     protected array $transitions = [
         'Created' => 'Verified',
-        'Verified' => 'Checked-in',
-        'Checked-in' => 'Waiting',
+        'Verified' => 'In Service',
+        'Checked-in' => 'In Service',
         'Waiting' => 'In Service',
         'In Service' => 'Completed',
     ];
@@ -26,49 +26,9 @@ class VisitWorkflowService
      */
     public function verify(Visit $visit, ?string $remarks = null, mixed $actor = null): void
     {
-        $this->transitionTo($visit, 'Verified', $remarks, $actor);
-    }
-
-    /**
-     * Check in the visitor (arrived).
-     */
-    public function checkIn(Visit $visit, ?string $remarks = null, mixed $actor = null): void
-    {
         DB::transaction(function () use ($visit, $remarks, $actor) {
-            $visit->update(['arrived_at' => now()]);
-            $this->transitionTo($visit, 'Checked-in', $remarks, $actor);
-        });
-    }
-
-    /**
-     * Set visitor to waiting for staff.
-     */
-    public function waiting(Visit $visit, ?string $remarks = null, mixed $actor = null): void
-    {
-        $this->transitionTo($visit, 'Waiting', $remarks, $actor);
-    }
-
-    /**
-     * Check in and move an eligible walk-in visit to waiting in one atomic action.
-     */
-    public function enqueueWalkIn(Visit $visit, mixed $actor = null): Visit
-    {
-        return DB::transaction(function () use ($visit, $actor): Visit {
             $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
-
-            if ($lockedVisit->visit_status === 'Waiting' && $lockedVisit->queue_type === 'walk_in' && $lockedVisit->queue_number !== null) {
-                return $lockedVisit;
-            }
-
-            if ($lockedVisit->visit_status !== 'Verified') {
-                throw new \InvalidArgumentException('Kunjungan belum dapat dimasukkan ke antrean.');
-            }
-
-            $lockedVisit = $this->visitQueueService->enqueueWalkIn($lockedVisit);
-            $this->checkIn($lockedVisit, 'Check-in otomatis saat pengunjung masuk antrean.', $actor);
-            $this->waiting($lockedVisit, 'Pengunjung masuk antrean.', $actor);
-
-            return $lockedVisit->refresh();
+            $this->transitionTo($lockedVisit, 'Verified', $remarks, $actor);
         }, 3);
     }
 
@@ -79,6 +39,10 @@ class VisitWorkflowService
     {
         DB::transaction(function () use ($visit, $remarks, $actor) {
             $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+
+            if (! in_array($lockedVisit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)) {
+                throw new \InvalidArgumentException('Kunjungan harus diverifikasi sebelum pelayanan dimulai.');
+            }
 
             if ($lockedVisit->started_at !== null) {
                 throw new \InvalidArgumentException('Pertemuan sudah pernah dimulai.');

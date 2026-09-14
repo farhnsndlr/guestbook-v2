@@ -375,32 +375,43 @@ export default function GuestbookCreate({
 
     if (successfulVisit) {
         return (
-            <div className="bg-pattern flex min-h-screen flex-col bg-[#f8f9ff] font-sans text-[#0d1c2e]">
+            <div className="bg-pattern flex min-h-dvh bg-background px-4 py-5 font-sans text-foreground sm:px-6 sm:py-8">
                 <Head title="Kunjungan Berhasil - Direktorat Sumber Daya" />
-                <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-6 sm:px-6">
-                    <section className="neo-raised w-full rounded-2xl border border-white/40 bg-[#f8f9ff] p-5 text-center sm:p-8">
-                        <div className="neo-raised mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                <main className="mx-auto my-auto flex w-full max-w-[580px] flex-col items-center">
+                    <header className="flex flex-col items-center text-center">
+                        <img
+                            alt="Logo Kemdiktisaintek"
+                            className="size-16 object-contain sm:size-[72px]"
+                            src="/logo-kemdiktisaintek.webp"
+                        />
+                        <p className="mt-2 text-lg font-bold tracking-tight text-primary sm:text-xl">
+                            Direktorat Sumber Daya
+                        </p>
+                        <p className="mt-0.5 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                            Kementerian Pendidikan Tinggi, Sains, dan Teknologi
+                        </p>
+                    </header>
+
+                    <section className="neo-sunken mt-5 w-full rounded-2xl bg-background p-5 text-center sm:mt-6 sm:p-7">
+                        <div className="mx-auto flex size-9 items-center justify-center rounded-full bg-emerald-100/70 text-emerald-700">
                             <CircleCheck
-                                className="size-8"
+                                className="size-5"
                                 aria-hidden="true"
                             />
                         </div>
-                        <h1 className="mt-5 text-xl font-bold text-[#00609b] sm:text-2xl">
+                        <h1 className="mt-3 text-xl font-bold text-primary sm:text-2xl">
                             Kunjungan Berhasil Dicatat
                         </h1>
-                        <p className="mt-2 text-sm leading-relaxed text-[#404751]">
+                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                             Terima kasih, kunjungan Anda telah berhasil
                             terdaftar.
                         </p>
 
-                        <div
-                            className="neo-sunken my-6 rounded-2xl border border-[#d5e3fc] bg-[#eef4ff] px-4 py-6"
-                            aria-label="Nomor antrean Anda"
-                        >
-                            <p className="text-xs font-bold tracking-[0.18em] text-[#404751]">
+                        <div className="my-5" aria-label="Nomor antrean Anda">
+                            <p className="text-xs font-bold tracking-[0.18em] text-muted-foreground">
                                 NOMOR ANTREAN ANDA
                             </p>
-                            <p className="mt-2 text-5xl font-extrabold tracking-tight text-[#00609b] sm:text-6xl">
+                            <p className="mt-1 text-5xl font-extrabold tracking-tight text-primary sm:text-6xl">
                                 {successfulVisit.queue_type === 'appointment'
                                     ? 'B'
                                     : 'A'}
@@ -412,35 +423,57 @@ export default function GuestbookCreate({
                             </p>
                         </div>
 
-                        <dl className="space-y-3 text-left">
-                            <div className="neo-sunken rounded-xl bg-[#f8f9ff] p-4">
-                                <dt className="text-xs font-semibold text-[#404751]">
+                        <dl className="grid min-w-0 gap-3 rounded-xl bg-muted/35 p-4 text-left sm:grid-cols-2">
+                            <div className="min-w-0">
+                                <dt className="text-xs font-semibold text-muted-foreground">
                                     Layanan
                                 </dt>
-                                <dd className="mt-1 text-sm font-bold break-words text-[#0d1c2e]">
+                                <dd className="mt-1 text-sm font-bold break-words text-foreground">
                                     {successfulVisit.service_name}
                                 </dd>
                             </div>
-                            <div className="neo-sunken rounded-xl bg-[#f8f9ff] p-4">
-                                <dt className="text-xs font-semibold text-[#404751]">
-                                    {successfulVisit.staff_name
-                                        ? 'Berkeinginan Bertemu'
-                                        : 'Langkah Selanjutnya'}
+                            <div className="min-w-0">
+                                <dt className="text-xs font-semibold text-muted-foreground">
+                                    Pegawai Tujuan
                                 </dt>
-                                <dd className="mt-1 text-sm font-bold break-words text-[#0d1c2e]">
+                                <dd className="mt-1 text-sm font-bold break-words text-foreground">
                                     {successfulVisit.staff_name ??
-                                        'Konsultasi Anda akan dibantu oleh Front Office.'}
+                                        'Front Office Ditdaya'}
                                 </dd>
                             </div>
                         </dl>
 
-                        <p className="mt-5 text-sm leading-relaxed text-[#404751]">
-                            Silakan menuju meja resepsionis untuk verifikasi,
-                            lalu menunggu arahan petugas.
+                        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                            Silakan menuju meja resepsionis untuk verifikasi
+                            data, kemudian tunggu giliran pelayanan.
                         </p>
+                        {!successfulVisit.staff_name && (
+                            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                Konsultasi Anda akan dibantu oleh Front Office.
+                            </p>
+                        )}
+                        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                            Kunjungan Anda telah tersimpan. Untuk melihat
+                            riwayat dan hasil pelayanan, masuk atau daftar
+                            menggunakan email yang digunakan pada kunjungan ini.
+                        </p>
+                        <div className="mt-3 flex justify-center gap-4 text-sm font-semibold">
+                            <Link
+                                href="/login"
+                                className="text-primary hover:underline"
+                            >
+                                Masuk
+                            </Link>
+                            <Link
+                                href="/register"
+                                className="text-primary hover:underline"
+                            >
+                                Daftar
+                            </Link>
+                        </div>
                         <Link
                             href="/"
-                            className="neo-raised mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#00609b] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#004f80] sm:w-auto"
+                            className="neo-raised mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none sm:w-auto sm:min-w-32"
                         >
                             Selesai
                         </Link>

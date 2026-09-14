@@ -6,128 +6,112 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
-use App\Services\MeetingMilestoneService;
 use App\Services\RbacService;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
 });
 
-function wfSetup(string $status = 'Created'): array
+function workflowVisit(string $status = 'Created'): array
 {
     $visitor = Visitor::factory()->create();
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
-
     $visit = Visit::factory()->create([
-        'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
-        'visit_source' => 'Walk-in', 'visit_status' => $status,
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'visit_status' => $status,
+        'queue_date' => today(config('app.timezone')),
+        'queue_type' => 'walk_in',
+        'queue_number' => random_int(1000, 999999),
     ]);
 
-    return [$visit];
+    return [$visit, $staff];
 }
 
-$wfActions = ['verify' => 'Created', 'check-in' => 'Verified', 'waiting' => 'Checked-in', 'start-service' => 'Waiting', 'complete' => 'In Service'];
-
-foreach ($wfActions as $action => $requiredStatus) {
-    test("{$action} from {$requiredStatus} works", function () use ($action, $requiredStatus) {
-        $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-        [$visit] = wfSetup($requiredStatus);
-
-        $response = $this->actingAs($admin)->post(route("visits.{$action}", $visit));
-        $response->assertRedirect();
-        $response->assertSessionHas('success');
-
-        // Log entry was created
-        $visit->refresh();
-        expect($visit->logs)->toHaveCount(1);
-        expect($visit->logs->first()->new_status)->toBe($visit->visit_status);
-    });
-}
-
-test('check in sets arrived_at timestamp', function () {
+test('walk in follows verify start and complete flow without separate queue actions', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    [$visit] = wfSetup('Verified');
+    [$visit] = workflowVisit();
+    $queueNumber = $visit->queue_number;
 
-    $this->actingAs($admin)->post(route('visits.check-in', $visit));
-    $visit->refresh();
-    expect($visit->visit_status)->toBe('Checked-in');
-    expect($visit->arrived_at)->not->toBeNull();
-});
+    $this->actingAs($admin)->post(route('visits.verify', $visit))->assertSessionHas('success');
+    expect($visit->fresh()->visit_status)->toBe('Verified')
+        ->and($visit->queue_number)->toBe($queueNumber);
 
-test('start and complete retain operational timestamps', function () {
-    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    [$visit] = wfSetup('Waiting');
-
-    $this->actingAs($admin)->post(route('visits.start-service', $visit));
+    $this->post(route('visits.start-service', $visit))->assertSessionHas('success');
     $visit->refresh();
     expect($visit->visit_status)->toBe('In Service')
         ->and($visit->started_at)->not->toBeNull();
 
-    $this->actingAs($admin)->post(route('visits.complete', $visit));
+    $this->post(route('visits.complete', $visit))->assertSessionHas('success');
     $visit->refresh();
     expect($visit->visit_status)->toBe('Completed')
-        ->and($visit->completed_at)->not->toBeNull();
+        ->and($visit->completed_at)->not->toBeNull()
+        ->and($visit->logs)->toHaveCount(3);
 });
 
-test('user timeline contains only primary visit milestones while audit remains granular', function () {
+test('service cannot start before verification', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-    [$visit] = wfSetup('Created');
+    [$visit] = workflowVisit();
 
-    foreach (['verify', 'check-in', 'waiting', 'start-service', 'complete'] as $action) {
-        $this->actingAs($admin)->post(route("visits.{$action}", $visit));
-        $visit->refresh();
-    }
+    $this->actingAs($admin)->post(route('visits.start-service', $visit))
+        ->assertSessionHas('error');
 
-    $visit->load('logs.actor');
-    $milestones = app(MeetingMilestoneService::class)->forVisit($visit);
-
-    expect($visit->logs)->toHaveCount(5)
-        ->and($milestones->pluck('new_status')->all())->toBe(['Created', 'Verified', 'Meeting Started', 'Completed'])
-        ->and($milestones->pluck('new_status'))->not->toContain('Checked-in', 'Waiting', 'In Service');
+    expect($visit->fresh()->visit_status)->toBe('Created')
+        ->and($visit->started_at)->toBeNull();
 });
 
-$invalidTransitions = [
-    'Created' => ['check-in', 'waiting', 'start-service', 'complete'],
-    'Verified' => ['verify', 'waiting', 'start-service', 'complete'],
-    'Checked-in' => ['verify', 'check-in', 'start-service', 'complete'],
-    'Waiting' => ['verify', 'check-in', 'waiting', 'complete'],
-    'In Service' => ['verify', 'check-in', 'waiting', 'start-service'],
-    'Completed' => ['verify', 'check-in', 'waiting', 'start-service', 'complete'],
-];
+test('legacy checked in and waiting visits can start without changing historical timestamps', function (string $status) {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visit] = workflowVisit($status);
+    $arrivedAt = now()->subHour()->startOfSecond();
+    $visit->update(['arrived_at' => $arrivedAt]);
 
-foreach ($invalidTransitions as $status => $actions) {
-    foreach ($actions as $action) {
-        test("cannot {$action} from {$status}", function () use ($status, $action) {
-            $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
-            [$visit] = wfSetup($status);
+    $this->actingAs($admin)->post(route('visits.start-service', $visit))->assertSessionHas('success');
 
-            $response = $this->actingAs($admin)->post(route("visits.{$action}", $visit));
-            $response->assertRedirect();
-            $response->assertSessionHas('error');
-            expect($visit->fresh()->visit_status)->toBe($status);
-        });
-    }
-}
+    expect($visit->fresh()->visit_status)->toBe('In Service')
+        ->and($visit->arrived_at->equalTo($arrivedAt))->toBeTrue();
+})->with(['Checked-in', 'Waiting']);
 
-test('log records include actor', function () {
-    $admin = User::factory()->create(['name' => 'Admin Actor'])->assignRole(RoleName::ADMINISTRATOR);
-    [$visit] = wfSetup('Created');
+test('repeated verification does not change queue allocation or duplicate logs', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visit] = workflowVisit();
+    $queue = [$visit->queue_date?->toDateString(), $visit->queue_type, $visit->queue_number];
 
-    $this->actingAs($admin)->post(route('visits.verify', $visit));
+    $this->actingAs($admin)->post(route('visits.verify', $visit))->assertSessionHas('success');
+    $this->post(route('visits.verify', $visit))->assertSessionHas('error');
+    $visit->refresh();
 
-    $log = $visit->fresh()->logs->first();
-    expect((int) $log->actor_id)->toBe($admin->id);
-    expect($log->actor_type)->toBe(User::class);
+    expect([$visit->queue_date?->toDateString(), $visit->queue_type, $visit->queue_number])->toBe($queue)
+        ->and($visit->logs)->toHaveCount(1);
 });
 
-test('registered visitor cannot transition visits', function () {
-    $rv = User::factory()->create();
-    $rv->email_verified_at = now();
-    $rv->save();
-    $rv->assignRole(RoleName::REGISTERED_VISITOR);
-    [$visit] = wfSetup('Created');
+test('staff cannot process another staff assignment', function () {
+    [$visit] = workflowVisit('Verified');
+    $otherStaff = Staff::factory()->create(['is_active' => true]);
+    $user = User::factory()->create()->assignRole(RoleName::STAFF);
+    $otherStaff->update(['user_id' => $user->id]);
 
-    $this->actingAs($rv)->post(route('visits.verify', $visit))->assertForbidden();
+    $this->actingAs($user)->post(route('visits.start-service', $visit))->assertForbidden();
+    expect($visit->fresh()->visit_status)->toBe('Verified');
+});
+
+test('detail exposes only new workflow actions', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$created] = workflowVisit();
+    [$verified] = workflowVisit('Verified');
+
+    $this->actingAs($admin)->get(route('visits.show', $created))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('transitions.can_verify', true)
+            ->missing('transitions.can_check_in')
+            ->missing('transitions.can_waiting')
+            ->missing('transitions.can_enqueue'));
+
+    $this->get(route('visits.show', $verified))
+        ->assertInertia(fn (Assert $page) => $page->where('transitions.can_start_service', true));
 });

@@ -819,6 +819,9 @@ export default function AppointmentShow({
                         href={visitorDetailUrl}
                         canView={can.viewVisitor}
                         email={appointment.visitor?.contact_email}
+                        visitorId={layout_variant === 'staff' ? appointment.visitor?.id : undefined}
+                        emailSubject={`Tindak Lanjut ${appointment.service?.name ?? 'Layanan'} - Pertemuan ${appointment.id}`}
+                        emailContext={{ type: 'appointment', id: appointment.id }}
                     >
                         {appointment.visitor ? (
                             <div className="grid gap-4">

@@ -6,6 +6,7 @@ use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
 use App\Models\ServiceHour;
 use App\Models\Staff;
+use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitLog;
 use App\Models\Visitor;
@@ -42,7 +43,7 @@ class PublicGuestbookService
      *
      * @throws \InvalidArgumentException
      */
-    public function registerWalkIn(array $data, ?UploadedFile $letter = null, ?DateTimeInterface $currentTime = null): Visit
+    public function registerWalkIn(array $data, ?UploadedFile $letter = null, ?DateTimeInterface $currentTime = null, ?User $user = null): Visit
     {
         // Enforce dynamic walk-in schedule from database configuration
         $check = ServiceHour::checkIsOpen($currentTime);
@@ -58,22 +59,21 @@ class PublicGuestbookService
             }
         }
 
-        return DB::transaction(function () use ($data, $letter, $currentTime) {
+        return DB::transaction(function () use ($data, $letter, $currentTime, $user) {
             $email = $this->visitorIdentityService->normalizeEmail($data['email']);
-            $visitor = $this->visitorIdentityService->findByEmail($email);
-            $visitorMatchedByEmail = $visitor !== null;
-            $visitor ??= Visitor::where('identification_number', trim($data['nomor_identitas']))->first();
+            $visitor = $user?->hasVerifiedEmail() ? $user->visitor : null;
 
-            if ($visitor && ! $visitorMatchedByEmail) {
-                $visitor->update([
-                    'name' => trim($data['nama_lengkap']),
-                    'gender' => $data['jenis_kelamin'],
-                    'phone' => trim($data['telepon']),
-                    'email' => $visitor->email ?: $email,
-                    'address' => trim($data['alamat']),
-                    'identification_type' => $data['jenis_identitas'],
-                ]);
-            } elseif (! $visitor) {
+            if ($visitor === null && $user !== null) {
+                throw new \InvalidArgumentException('Verifikasi email dan lengkapi profil sebelum mencatat kunjungan melalui akun.');
+            }
+
+            $visitor ??= Visitor::query()
+                ->whereNull('user_id')
+                ->where('identification_number', trim($data['nomor_identitas']))
+                ->lockForUpdate()
+                ->first();
+
+            if (! $visitor) {
                 $visitor = Visitor::create([
                     'name' => trim($data['nama_lengkap']),
                     'gender' => $data['jenis_kelamin'],
@@ -83,6 +83,15 @@ class PublicGuestbookService
                     'identification_type' => $data['jenis_identitas'],
                     'identification_number' => trim($data['nomor_identitas']),
                     'is_active' => true,
+                ]);
+            } elseif ($user === null) {
+                $visitor->update([
+                    'name' => trim($data['nama_lengkap']),
+                    'gender' => $data['jenis_kelamin'],
+                    'phone' => trim($data['telepon']),
+                    'email' => $email,
+                    'address' => trim($data['alamat']),
+                    'identification_type' => $data['jenis_identitas'],
                 ]);
             }
 

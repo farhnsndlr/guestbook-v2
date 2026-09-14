@@ -19,28 +19,28 @@ type StatusConfig = {
 
 export const VISIT_STATUS: Record<VisitStatus, StatusConfig> = {
     Created: {
-        label: 'Dibuat',
+        label: 'Menunggu Verifikasi',
         variant: 'secondary',
         textColor: 'text-gray-700',
         dotColor: 'bg-gray-400',
         semantic: 'neutral',
     },
     Verified: {
-        label: 'Terverifikasi',
+        label: 'Menunggu Pelayanan',
         variant: 'outline',
         textColor: 'text-blue-700',
         dotColor: 'bg-blue-500',
         semantic: 'info',
     },
     'Checked-in': {
-        label: 'Sudah Check-in',
+        label: 'Menunggu Pelayanan',
         variant: 'outline',
         textColor: 'text-blue-700',
         dotColor: 'bg-blue-500',
         semantic: 'info',
     },
     Waiting: {
-        label: 'Menunggu',
+        label: 'Menunggu Pelayanan',
         variant: 'outline',
         textColor: 'text-amber-700',
         dotColor: 'bg-amber-500',

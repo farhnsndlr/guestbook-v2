@@ -57,6 +57,9 @@ class GuestbookController extends Controller
             $visit = $this->guestbookService->registerWalkIn(
                 $request->validated(),
                 $request->file('surat_tugas'),
+                user: $request->user()?->hasVerifiedEmail() === true && $request->user()?->hasRole('Registered Visitor')
+                    ? $request->user()
+                    : null,
             );
 
             $this->notificationService->notifyNewWalkInVisit($visit);

@@ -18,6 +18,7 @@ type Queue = {
     staff_name: string;
     operational_at: string | null;
     status: string;
+    can_verify: boolean;
     can_start: boolean;
     can_complete: boolean;
     is_terminal: boolean;
@@ -41,8 +42,10 @@ type Props = {
 
 const statuses: Record<string, string> = {
     'Belum Check-in': 'Belum Check-in',
-    'Checked-in': 'Menunggu Giliran',
-    Waiting: 'Menunggu Giliran',
+    Created: 'Menunggu Verifikasi',
+    Verified: 'Menunggu Pelayanan',
+    'Checked-in': 'Menunggu Pelayanan',
+    Waiting: 'Menunggu Pelayanan',
     'In Service': 'Sedang Dilayani',
     'In Progress': 'Sedang Dilayani',
     Completed: 'Selesai',
@@ -255,6 +258,19 @@ function QueueIndex({
                                                         Detail
                                                     </Link>
                                                 </Button>
+                                                {queue.can_verify && (
+                                                    <Button
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            action(
+                                                                queue,
+                                                                'verify',
+                                                            )
+                                                        }
+                                                    >
+                                                        Verifikasi Data
+                                                    </Button>
+                                                )}
                                                 {queue.can_start && (
                                                     <Button
                                                         size="sm"
@@ -265,7 +281,7 @@ function QueueIndex({
                                                             )
                                                         }
                                                     >
-                                                        Layani
+                                                        Mulai Melayani
                                                     </Button>
                                                 )}
                                                 {queue.can_complete && (

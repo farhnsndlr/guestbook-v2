@@ -22,17 +22,22 @@ class HistoryController extends Controller
     {
         $filters = $request->validated();
         $user = $request->user();
+        $isVisitor = $user->hasRole(RoleName::REGISTERED_VISITOR->value);
         $isStaff = $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+
+        if ($isVisitor) {
+            abort_unless($user->visitor !== null, 403);
+        }
 
         return Inertia::render('history/index', [
             'history' => $this->history->paginate($user, $filters)->withQueryString(),
             'summary' => $this->history->summary($user, $filters),
             'filters' => $filters,
             'services' => Service::active()->orderBy('name')->get(['id', 'name']),
-            'staff' => $isStaff ? [] : Staff::active()->orderBy('name')->get(['id', 'name']),
+            'staff' => ($isStaff || $isVisitor) ? [] : Staff::active()->orderBy('name')->get(['id', 'name']),
             'staffContext' => $isStaff ? $user->staff?->only(['id', 'name']) : null,
-            'layout_variant' => $isStaff ? 'staff' : ($user->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
+            'layout_variant' => $isVisitor ? 'visitor' : ($isStaff ? 'staff' : ($user->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
         ]);
     }
 

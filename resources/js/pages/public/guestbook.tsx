@@ -330,8 +330,8 @@ export default function GuestbookCreate({
         }
 
         if (processing) {
-return;
-}
+            return;
+        }
 
         if (validateForm()) {
             setIsConfirmOpen(true);
@@ -350,8 +350,8 @@ return;
         }
 
         if (processing) {
-return;
-}
+            return;
+        }
 
         post('/guestbook', {
             forceFormData: true,
@@ -440,7 +440,7 @@ return;
                         </p>
                         <Link
                             href="/"
-                            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#00609b] px-5 text-sm font-semibold text-white neo-raised transition-colors hover:bg-[#004f80] sm:w-auto"
+                            className="neo-raised mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#00609b] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#004f80] sm:w-auto"
                         >
                             Selesai
                         </Link>
@@ -573,7 +573,7 @@ return;
                         <form
                             onSubmit={handleFormSubmit}
                             noValidate
-                            className="space-y-8"
+                            className="space-y-8 [&_.form-control]:box-border [&_.form-control]:!w-full [&_.form-control]:border [&_.form-control]:border-white/40 [&_.form-control:disabled]:border-white/30 [&_.form-control:disabled]:bg-[#e8ebf0] [&_.form-control:disabled]:text-[#68717d] [&_.form-control:disabled]:opacity-100 [&_.form-control:disabled]:shadow-[inset_1px_1px_3px_rgb(190_199_210/0.45),inset_-1px_-1px_3px_rgb(255_255_255/0.65)]"
                         >
                             {/* SECTION 1: DATA PENGUNJUNG */}
                             <div>
@@ -583,7 +583,7 @@ return;
                                     </span>
                                     Data Pengunjung
                                 </h2>
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 [&>*]:min-w-0">
                                     {/* Nama Lengkap */}
                                     <div className="flex flex-col">
                                         <label
@@ -647,21 +647,33 @@ return;
                                             name="jenis_kelamin"
                                             value={data.jenis_kelamin}
                                             onValueChange={(value) => {
-                                                clearFieldError('jenis_kelamin');
+                                                clearFieldError(
+                                                    'jenis_kelamin',
+                                                );
                                                 setData('jenis_kelamin', value);
                                             }}
                                         >
                                             <SelectTrigger
                                                 id="jenis_kelamin"
                                                 className="form-control"
-                                                aria-invalid={Boolean(mergedErrors.jenis_kelamin)}
-                                                aria-describedby={mergedErrors.jenis_kelamin ? 'jenis_kelamin-error' : undefined}
+                                                aria-invalid={Boolean(
+                                                    mergedErrors.jenis_kelamin,
+                                                )}
+                                                aria-describedby={
+                                                    mergedErrors.jenis_kelamin
+                                                        ? 'jenis_kelamin-error'
+                                                        : undefined
+                                                }
                                             >
                                                 <SelectValue placeholder="-- Pilih Jenis Kelamin --" />
                                             </SelectTrigger>
                                             <SelectContent align="start">
-                                                <SelectItem value="L">Laki-laki</SelectItem>
-                                                <SelectItem value="P">Perempuan</SelectItem>
+                                                <SelectItem value="L">
+                                                    Laki-laki
+                                                </SelectItem>
+                                                <SelectItem value="P">
+                                                    Perempuan
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
                                         {mergedErrors.jenis_kelamin && (
@@ -741,8 +753,12 @@ return;
                                             name="jenis_identitas"
                                             value={data.jenis_identitas}
                                             onValueChange={(value) => {
-                                                clearFieldError('jenis_identitas');
-                                                clearFieldError('nomor_identitas');
+                                                clearFieldError(
+                                                    'jenis_identitas',
+                                                );
+                                                clearFieldError(
+                                                    'nomor_identitas',
+                                                );
                                                 setData((prev) => ({
                                                     ...prev,
                                                     jenis_identitas: value,
@@ -753,14 +769,24 @@ return;
                                             <SelectTrigger
                                                 id="jenis_identitas"
                                                 className="form-control"
-                                                aria-invalid={Boolean(mergedErrors.jenis_identitas)}
-                                                aria-describedby={mergedErrors.jenis_identitas ? 'jenis_identitas-error' : undefined}
+                                                aria-invalid={Boolean(
+                                                    mergedErrors.jenis_identitas,
+                                                )}
+                                                aria-describedby={
+                                                    mergedErrors.jenis_identitas
+                                                        ? 'jenis_identitas-error'
+                                                        : undefined
+                                                }
                                             >
                                                 <SelectValue placeholder="Pilih Jenis Identitas" />
                                             </SelectTrigger>
                                             <SelectContent align="start">
-                                                <SelectItem value="NIK">NIK</SelectItem>
-                                                <SelectItem value="NUPTK">NUPTK</SelectItem>
+                                                <SelectItem value="NIK">
+                                                    NIK
+                                                </SelectItem>
+                                                <SelectItem value="NUPTK">
+                                                    NUPTK
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
                                         {mergedErrors.jenis_identitas && (
@@ -819,7 +845,7 @@ return;
                                             placeholder={
                                                 data.jenis_identitas
                                                     ? 'Masukkan 16 digit angka'
-                                                    : 'Pilih jenis identitas terlebih dahulu'
+                                                    : 'Pilih jenis identitas terlebih dahulu.'
                                             }
                                             value={data.nomor_identitas}
                                             disabled={!data.jenis_identitas}
@@ -933,7 +959,7 @@ return;
                                     </span>
                                     Informasi Pengunjung
                                 </h2>
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 [&>*]:min-w-0">
                                     {/* Instansi */}
                                     <div className="flex flex-col">
                                         <label
@@ -1099,7 +1125,7 @@ return;
                                     </span>
                                     Keperluan Kunjungan
                                 </h2>
-                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 [&>*]:min-w-0">
                                     {/* Layanan (Dynamic from backend) */}
                                     <div className="flex flex-col">
                                         <div className="mb-2 flex h-5 items-center">
@@ -1121,14 +1147,23 @@ return;
                                             <SelectTrigger
                                                 id="layanan"
                                                 className="form-control"
-                                                aria-invalid={Boolean(mergedErrors.layanan_id)}
-                                                aria-describedby={mergedErrors.layanan_id ? 'layanan_id-error' : undefined}
+                                                aria-invalid={Boolean(
+                                                    mergedErrors.layanan_id,
+                                                )}
+                                                aria-describedby={
+                                                    mergedErrors.layanan_id
+                                                        ? 'layanan_id-error'
+                                                        : undefined
+                                                }
                                             >
                                                 <SelectValue placeholder="-- Pilih Layanan --" />
                                             </SelectTrigger>
                                             <SelectContent align="start">
                                                 {services.map((service) => (
-                                                    <SelectItem key={service.id} value={service.id}>
+                                                    <SelectItem
+                                                        key={service.id}
+                                                        value={service.id}
+                                                    >
                                                         {service.name}
                                                     </SelectItem>
                                                 ))}
@@ -1189,7 +1224,10 @@ return;
                                         </div>
                                         <Select
                                             name="pegawai_id"
-                                            disabled={!data.layanan_id || filteredStaff.length === 0}
+                                            disabled={
+                                                !data.layanan_id ||
+                                                filteredStaff.length === 0
+                                            }
                                             value={data.pegawai_id}
                                             onValueChange={(value) => {
                                                 clearFieldError('pegawai_id');
@@ -1199,23 +1237,39 @@ return;
                                             <SelectTrigger
                                                 id="pegawai"
                                                 className="form-control"
-                                                aria-invalid={Boolean(mergedErrors.pegawai_id)}
-                                                aria-describedby={mergedErrors.pegawai_id ? 'pegawai_id-error' : undefined}
+                                                aria-invalid={Boolean(
+                                                    mergedErrors.pegawai_id,
+                                                )}
+                                                aria-describedby={
+                                                    mergedErrors.pegawai_id
+                                                        ? 'pegawai_id-error'
+                                                        : undefined
+                                                }
                                             >
                                                 <SelectValue
-                                                    placeholder={data.layanan_id
-                                                        ? filteredStaff.length > 0
-                                                            ? '-- Pilih Pegawai --'
-                                                            : '-- Belum ada pegawai tersedia --'
-                                                        : 'Pilih layanan terlebih dahulu'}
+                                                    placeholder={
+                                                        data.layanan_id
+                                                            ? filteredStaff.length >
+                                                              0
+                                                                ? '-- Pilih Pegawai --'
+                                                                : '-- Belum ada pegawai tersedia --'
+                                                            : 'Pilih layanan terlebih dahulu.'
+                                                    }
                                                 />
                                             </SelectTrigger>
                                             <SelectContent align="start">
-                                                {filteredStaff.map((staffMember) => (
-                                                    <SelectItem key={staffMember.id} value={staffMember.id}>
-                                                        {staffMember.name}
-                                                    </SelectItem>
-                                                ))}
+                                                {filteredStaff.map(
+                                                    (staffMember) => (
+                                                        <SelectItem
+                                                            key={staffMember.id}
+                                                            value={
+                                                                staffMember.id
+                                                            }
+                                                        >
+                                                            {staffMember.name}
+                                                        </SelectItem>
+                                                    ),
+                                                )}
                                             </SelectContent>
                                         </Select>
                                         {data.layanan_id &&
@@ -1308,7 +1362,7 @@ return;
                                             Keperluan
                                         </label>
                                         <textarea
-                                            className="form-textarea h-36 resize-none"
+                                            className="box-border form-textarea h-36 w-full resize-none border border-white/40"
                                             id="catatan"
                                             name="catatan"
                                             placeholder="Jelaskan keperluan kunjungan Anda..."
@@ -1385,7 +1439,7 @@ return;
                                                     ? 'surat_tugas-error'
                                                     : undefined
                                             }
-                                            className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#f0f2f5] p-8 neo-sunken transition-colors hover:bg-[#f8f9ff] focus:ring-2 focus:outline-none ${
+                                            className={`neo-sunken flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed bg-[#f0f2f5] p-8 transition-colors hover:bg-[#f8f9ff] focus:ring-2 focus:outline-none ${
                                                 mergedErrors.surat_tugas
                                                     ? 'border-[#ba1a1a] focus:ring-[#ba1a1a]/30'
                                                     : 'border-[#dce9ff] focus:ring-[#00609b]/30'
@@ -1458,10 +1512,10 @@ return;
 
                 {/* Custom Neumorphic Confirmation Dialog */}
                 <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                    <DialogContent className="max-w-[440px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] neo-subtle sm:p-8">
+                    <DialogContent className="neo-subtle max-w-[440px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] sm:p-8">
                         <div className="flex flex-col items-center text-center">
                             {/* Subtle confirmation icon matching page theme */}
-                            <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#00609b] neo-subtle">
+                            <div className="neo-subtle mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#00609b]">
                                 <span className="material-symbols-outlined text-2xl">
                                     help_outline
                                 </span>
@@ -1487,7 +1541,7 @@ return;
                                     type="button"
                                     onClick={() => setIsConfirmOpen(false)}
                                     disabled={processing}
-                                    className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] neo-raised transition-all duration-200  active:neo-recessed disabled:opacity-50"
+                                    className="neo-raised active:neo-recessed flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] transition-all duration-200 disabled:opacity-50"
                                 >
                                     Batal
                                 </button>
@@ -1495,7 +1549,7 @@ return;
                                     type="button"
                                     onClick={handleConfirmSubmit}
                                     disabled={processing}
-                                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white neo-raised transition-all duration-200 hover:bg-[#00609b] active:neo-recessed disabled:opacity-50"
+                                    className="neo-raised active:neo-recessed flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white transition-all duration-200 hover:bg-[#00609b] disabled:opacity-50"
                                 >
                                     {processing && (
                                         <span className="material-symbols-outlined animate-spin text-sm">
@@ -1522,10 +1576,10 @@ return;
                         }
                     }}
                 >
-                    <DialogContent className="max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] neo-subtle sm:p-8">
+                    <DialogContent className="neo-subtle max-w-[420px] rounded-2xl border border-white/60 bg-[#f8f9ff] p-6 text-[#0d1c2e] sm:p-8">
                         <div className="flex flex-col items-center text-center">
                             {/* Warning/info icon */}
-                            <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a] neo-subtle">
+                            <div className="neo-subtle mb-4 flex size-12 items-center justify-center rounded-full border border-white/70 bg-[#f0f2f5] p-2 text-[#ba1a1a]">
                                 <span className="material-symbols-outlined text-2xl">
                                     event_busy
                                 </span>
@@ -1541,7 +1595,7 @@ return;
                             </DialogHeader>
 
                             {/* Schedule Info Box */}
-                            <div className="mt-4 w-full rounded-xl border border-white/80 bg-[#f0f2f5] p-3.5 text-left neo-sunken">
+                            <div className="neo-sunken mt-4 w-full rounded-xl border border-white/80 bg-[#f0f2f5] p-3.5 text-left">
                                 <span className="mb-1.5 block text-[11px] font-semibold tracking-wider text-[#00609b] uppercase">
                                     Jadwal Layanan
                                 </span>
@@ -1561,14 +1615,14 @@ return;
                                 <button
                                     type="button"
                                     onClick={handleBackToHome}
-                                    className="flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] neo-raised transition-all duration-200  active:neo-recessed"
+                                    className="neo-raised active:neo-recessed flex-1 rounded-lg border border-white/70 bg-[#f8f9ff] px-4 py-2.5 text-[14px] font-semibold text-[#00609b] transition-all duration-200"
                                 >
                                     Kembali
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleGoToAppointment}
-                                    className="flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white neo-raised transition-all duration-200 hover:bg-[#00609b] active:neo-recessed"
+                                    className="neo-raised active:neo-recessed flex-1 rounded-lg bg-[#067ac1] px-4 py-2.5 text-[14px] font-semibold text-white transition-all duration-200 hover:bg-[#00609b]"
                                 >
                                     Ajukan Janji Temu
                                 </button>

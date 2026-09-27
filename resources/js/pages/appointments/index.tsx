@@ -3,8 +3,9 @@ import {
     Calendar,
     CalendarPlus,
     CalendarSearch,
+    ChevronLeft,
+    ChevronRight,
     Eye,
-    ListFilter,
     Pencil,
     Plus,
     Search,
@@ -14,6 +15,10 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import {
+    MobileFilterActions,
+    MobileFilterSheet,
+} from '@/components/mobile-filter-sheet';
 import { Pagination } from '@/components/pagination';
 import { TimeFilter } from '@/components/time-filter';
 import { Button } from '@/components/ui/button';
@@ -207,8 +212,8 @@ function formatSchedule(iso: string): { date: string; time: string } {
     const d = new Date(iso);
 
     if (isNaN(d.getTime())) {
-return { date: iso, time: '' };
-}
+        return { date: iso, time: '' };
+    }
 
     return {
         date: d.toLocaleDateString('id-ID', {
@@ -221,6 +226,158 @@ return { date: iso, time: '' };
             minute: '2-digit',
         }),
     };
+}
+
+function AppointmentFilters({
+    timeMode,
+    date,
+    startDate,
+    endDate,
+    statusFilter,
+    serviceFilter,
+    staffFilter,
+    staff,
+    services,
+    isStaffPortal,
+    onTimeModeChange,
+    onDateChange,
+    onStartDateChange,
+    onEndDateChange,
+    onStatusChange,
+    onServiceChange,
+    onStaffChange,
+    hideTime = false,
+}: {
+    timeMode: 'day' | 'period';
+    date: string;
+    startDate: string;
+    endDate: string;
+    statusFilter: string;
+    serviceFilter: string;
+    staffFilter: string;
+    staff: StaffType[];
+    services: Service[];
+    isStaffPortal: boolean;
+    onTimeModeChange: (value: 'day' | 'period') => void;
+    onDateChange: (value: string) => void;
+    onStartDateChange: (value: string) => void;
+    onEndDateChange: (value: string) => void;
+    onStatusChange: (value: string) => void;
+    onServiceChange: (value: string) => void;
+    onStaffChange: (value: string) => void;
+    hideTime?: boolean;
+}) {
+    return (
+        <div className="grid min-w-0 gap-3 md:grid-cols-3">
+            {!hideTime ? (
+                <>
+                    <Select
+                        value={timeMode}
+                        onValueChange={(value) =>
+                            onTimeModeChange(value as 'day' | 'period')
+                        }
+                    >
+                        <SelectTrigger
+                            aria-label="Mode waktu"
+                            className="h-11 w-full"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="day">Per Hari</SelectItem>
+                            <SelectItem value="period">
+                                Rentang Waktu
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                    {timeMode === 'day' ? (
+                        <Input
+                            aria-label="Tanggal"
+                            type="date"
+                            value={date}
+                            onChange={(event) =>
+                                onDateChange(event.target.value)
+                            }
+                            className="h-11"
+                        />
+                    ) : (
+                        <div className="grid min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-2 md:col-span-2">
+                            <Input
+                                aria-label="Tanggal mulai"
+                                type="date"
+                                value={startDate}
+                                max={endDate}
+                                onChange={(event) =>
+                                    onStartDateChange(event.target.value)
+                                }
+                                className="h-11"
+                            />
+                            <Input
+                                aria-label="Tanggal akhir"
+                                type="date"
+                                value={endDate}
+                                min={startDate}
+                                onChange={(event) =>
+                                    onEndDateChange(event.target.value)
+                                }
+                                className="h-11"
+                            />
+                        </div>
+                    )}
+                </>
+            ) : null}
+            <Select value={statusFilter} onValueChange={onStatusChange}>
+                <SelectTrigger
+                    aria-label="Filter status"
+                    className="h-11 w-full"
+                >
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Semua Status</SelectItem>
+                    {APPOINTMENT_STATUS_KEYS.map((key) => (
+                        <SelectItem key={key} value={key}>
+                            {appointmentStatusConfig(key).label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <Select value={serviceFilter} onValueChange={onServiceChange}>
+                <SelectTrigger
+                    aria-label="Filter layanan"
+                    className="h-11 w-full"
+                >
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Semua Layanan</SelectItem>
+                    {services.map((service) => (
+                        <SelectItem key={service.id} value={service.id}>
+                            {service.name}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            {!isStaffPortal ? (
+                <Select value={staffFilter} onValueChange={onStaffChange}>
+                    <SelectTrigger
+                        aria-label="Filter pegawai"
+                        className="h-11 w-full"
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Semua Pegawai</SelectItem>
+                        {staff.map((member) => (
+                            <SelectItem key={member.id} value={member.id}>
+                                {member.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            ) : null}
+        </div>
+    );
 }
 
 export default function AppointmentIndex({
@@ -252,6 +409,7 @@ export default function AppointmentIndex({
     const [staffFilter, setStaffFilter] = useState(filters.staff_id ?? 'all');
     const [selected, setSelected] = useState<Appointment | null>(null);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
     const applyFilters = (newFilters: Partial<AppointmentFilters>) => {
@@ -270,40 +428,40 @@ export default function AppointmentIndex({
         };
 
         if (merged.date) {
-query.date = merged.date;
-}
+            query.date = merged.date;
+        }
 
         if (merged.start_date) {
-query.start_date = merged.start_date;
-}
+            query.start_date = merged.start_date;
+        }
 
         if (merged.end_date) {
-query.end_date = merged.end_date;
-}
+            query.end_date = merged.end_date;
+        }
 
         if (merged.search) {
-query.search = merged.search;
-}
+            query.search = merged.search;
+        }
 
         if (merged.status && merged.status !== 'all') {
-query.status = merged.status;
-}
+            query.status = merged.status;
+        }
 
         if (merged.service_id && merged.service_id !== 'all') {
-query.service_id = merged.service_id;
-}
+            query.service_id = merged.service_id;
+        }
 
         if (merged.staff_id && merged.staff_id !== 'all') {
-query.staff_id = merged.staff_id;
-}
+            query.staff_id = merged.staff_id;
+        }
 
         if (merged.sort_by) {
-query.sort_by = merged.sort_by;
-}
+            query.sort_by = merged.sort_by;
+        }
 
         if (merged.sort_direction) {
-query.sort_direction = merged.sort_direction;
-}
+            query.sort_direction = merged.sort_direction;
+        }
 
         router.get('/appointments', query, {
             preserveState: true,
@@ -354,8 +512,8 @@ query.sort_direction = merged.sort_direction;
 
     const handleConfirmDelete = () => {
         if (!selected) {
-return;
-}
+            return;
+        }
 
         setIsDeleting(true);
         router.delete(`/appointments/${selected.id}`, {
@@ -370,12 +528,12 @@ return;
         });
     };
 
-    const hasFilter = Boolean(
-        filters.search ||
-        (filters.status && filters.status !== 'all') ||
-        (filters.service_id && filters.service_id !== 'all') ||
-        (!isStaffPortal && filters.staff_id && filters.staff_id !== 'all'),
-    );
+    const activeFilterCount = [
+        filters.status,
+        filters.service_id,
+        !isStaffPortal ? filters.staff_id : null,
+    ].filter((value) => value && value !== 'all').length;
+    const hasFilter = Boolean(filters.search || activeFilterCount > 0);
 
     const changeDate = (newDate: string) => {
         setDate(newDate);
@@ -399,8 +557,8 @@ return;
 
     const sortArrow = (field: string) => {
         if (filters.sort_by !== field) {
-return null;
-}
+            return null;
+        }
 
         return filters.sort_direction === 'asc' ? '↑' : '↓';
     };
@@ -438,169 +596,206 @@ return null;
 
                 <section className="neo-sunken rounded-xl border border-border bg-card p-3 sm:p-4">
                     <form onSubmit={handleSearchSubmit} className="space-y-3">
-                        <div className="relative">
-                            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                aria-label="Cari janji temu"
-                                placeholder="Cari nama tamu, instansi, atau layanan..."
-                                value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
-                                className="h-11 rounded-lg border border-border bg-card pl-9 text-sm"
-                            />
+                        <div className="flex min-w-0 gap-2">
+                            <div className="relative min-w-0 flex-1">
+                                <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    aria-label="Cari janji temu"
+                                    placeholder="Cari nama tamu, instansi, atau layanan..."
+                                    value={search}
+                                    onChange={(event) =>
+                                        setSearch(event.target.value)
+                                    }
+                                    className="h-11 rounded-lg border border-border bg-card pl-9 text-sm"
+                                />
+                            </div>
+                            <Button
+                                type="submit"
+                                className="h-11 shrink-0 px-3 sm:px-5"
+                            >
+                                Cari
+                            </Button>
                         </div>
 
-                        <TimeFilter
-                            mode={timeMode}
-                            date={date}
-                            startDate={startDate}
-                            endDate={endDate}
-                            onModeChange={(mode) => {
-                                setTimeMode(mode);
-
-                                if (mode === 'day') {
-changeDate(date);
-} else {
-applyFilters({
-                                        date: undefined,
-                                        start_date: startDate,
-                                        end_date: endDate,
-                                    });
-}
-                            }}
-                            onDayChange={changeDate}
-                            onPeriodChange={(start, end) => {
-                                setStartDate(start);
-                                setEndDate(end);
-
-                                if (start && end && start <= end) {
-applyFilters({
-                                        date: undefined,
-                                        start_date: start,
-                                        end_date: end,
-                                    });
-}
-                            }}
-                        />
-
-                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                            <Select
-                                value={statusFilter}
-                                onValueChange={handleStatusChange}
-                            >
-                                <SelectTrigger
-                                    aria-label="Filter status"
-                                    className="h-11 w-full sm:w-44"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua Status
-                                    </SelectItem>
-                                    {APPOINTMENT_STATUS_KEYS.map((key) => (
-                                        <SelectItem key={key} value={key}>
-                                            {appointmentStatusConfig(key).label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
+                        <div className="flex min-w-0 items-center gap-2 md:hidden">
+                            {timeMode === 'day' ? (
+                                <>
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="h-11 gap-2"
+                                        className="size-11 shrink-0 p-0"
+                                        aria-label="Tanggal sebelumnya"
+                                        onClick={() => moveDate(-1)}
                                     >
-                                        <ListFilter className="size-4" />
-                                        Filter lainnya
+                                        <ChevronLeft className="size-4" />
                                     </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                    align="start"
-                                    className="w-[min(20rem,calc(100vw-2rem))] space-y-3 p-3"
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setMobileFilterOpen(true)
+                                        }
+                                        className="neo-raised active:neo-recessed h-11 min-w-0 flex-1 truncate rounded-lg border border-border bg-card px-2 text-sm font-semibold text-foreground"
+                                    >
+                                        {formattedDate}
+                                    </button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="size-11 shrink-0 p-0"
+                                        aria-label="Tanggal berikutnya"
+                                        onClick={() => moveDate(1)}
+                                    >
+                                        <ChevronRight className="size-4" />
+                                    </Button>
+                                </>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setMobileFilterOpen(true)}
+                                    className="neo-raised active:neo-recessed h-11 min-w-0 flex-1 truncate rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
                                 >
-                                    <div>
-                                        <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                                            Layanan
-                                        </p>
-                                        <Select
-                                            value={serviceFilter}
-                                            onValueChange={(value) => {
-                                                setServiceFilter(value);
-                                                applyFilters({
-                                                    service_id:
-                                                        value !== 'all'
-                                                            ? value
-                                                            : undefined,
-                                                });
-                                            }}
-                                        >
-                                            <SelectTrigger className="h-11 w-full">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="all">
-                                                    Semua Layanan
-                                                </SelectItem>
-                                                {services.map((service) => (
-                                                    <SelectItem
-                                                        key={service.id}
-                                                        value={service.id}
-                                                    >
-                                                        {service.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    {!isStaffPortal ? (
-                                        <div>
-                                            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                                                Pegawai
-                                            </p>
-                                            <Select
-                                                value={staffFilter}
-                                                onValueChange={
-                                                    handleStaffChange
-                                                }
-                                            >
-                                                <SelectTrigger className="h-11 w-full">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="all">
-                                                        Semua Pegawai
-                                                    </SelectItem>
-                                                    {staff.map((member) => (
-                                                        <SelectItem
-                                                            key={member.id}
-                                                            value={member.id}
-                                                        >
-                                                            {member.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    ) : null}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                            <Button type="submit" className="h-11">
-                                Cari
-                            </Button>
-                            {hasFilter ? (
+                                    {new Date(
+                                        `${startDate}T00:00:00`,
+                                    ).toLocaleDateString('id-ID')}{' '}
+                                    –{' '}
+                                    {new Date(
+                                        `${endDate}T00:00:00`,
+                                    ).toLocaleDateString('id-ID')}
+                                </button>
+                            )}
+                            <MobileFilterSheet
+                                title="Filter Janji Temu"
+                                activeCount={activeFilterCount}
+                                open={mobileFilterOpen}
+                                onOpenChange={setMobileFilterOpen}
+                            >
+                                <TimeFilter
+                                    mode={timeMode}
+                                    date={date}
+                                    startDate={startDate}
+                                    endDate={endDate}
+                                    onModeChange={setTimeMode}
+                                    onDayChange={setDate}
+                                    onPeriodChange={(start, end) => {
+                                        setStartDate(start);
+                                        setEndDate(end);
+                                    }}
+                                />
+                                <AppointmentFilters
+                                    timeMode={timeMode}
+                                    date={date}
+                                    startDate={startDate}
+                                    endDate={endDate}
+                                    statusFilter={statusFilter}
+                                    serviceFilter={serviceFilter}
+                                    staffFilter={staffFilter}
+                                    staff={staff}
+                                    services={services}
+                                    isStaffPortal={isStaffPortal}
+                                    onTimeModeChange={setTimeMode}
+                                    onDateChange={setDate}
+                                    onStartDateChange={setStartDate}
+                                    onEndDateChange={setEndDate}
+                                    onStatusChange={setStatusFilter}
+                                    onServiceChange={setServiceFilter}
+                                    onStaffChange={setStaffFilter}
+                                    hideTime
+                                />
+                                <MobileFilterActions
+                                    onReset={resetFilters}
+                                    onApply={() => {
+                                        setMobileFilterOpen(false);
+                                        applyFilters({});
+                                    }}
+                                    disabled={
+                                        timeMode === 'period' &&
+                                        (!startDate ||
+                                            !endDate ||
+                                            startDate > endDate)
+                                    }
+                                />
+                            </MobileFilterSheet>
+                        </div>
+
+                        {activeFilterCount > 0 ? (
+                            <div className="flex items-center justify-between gap-2 md:hidden">
+                                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                                    {activeFilterCount} filter aktif
+                                </span>
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    className="h-11"
+                                    className="h-9 px-2 text-xs"
                                     onClick={resetFilters}
                                 >
-                                    Reset Filter
+                                    Reset
                                 </Button>
-                            ) : null}
+                            </div>
+                        ) : null}
+
+                        <div className="hidden space-y-3 md:block">
+                            <TimeFilter
+                                mode={timeMode}
+                                date={date}
+                                startDate={startDate}
+                                endDate={endDate}
+                                onModeChange={(mode) => {
+                                    setTimeMode(mode);
+                                    applyFilters(
+                                        mode === 'day'
+                                            ? {
+                                                  date,
+                                                  start_date: undefined,
+                                                  end_date: undefined,
+                                              }
+                                            : {
+                                                  date: undefined,
+                                                  start_date: startDate,
+                                                  end_date: endDate,
+                                              },
+                                    );
+                                }}
+                                onDayChange={changeDate}
+                                onPeriodChange={(start, end) => {
+                                    setStartDate(start);
+                                    setEndDate(end);
+
+                                    if (start && end && start <= end) {
+                                        applyFilters({
+                                            date: undefined,
+                                            start_date: start,
+                                            end_date: end,
+                                        });
+                                    }
+                                }}
+                            />
+                            <AppointmentFilters
+                                timeMode={timeMode}
+                                date={date}
+                                startDate={startDate}
+                                endDate={endDate}
+                                statusFilter={statusFilter}
+                                serviceFilter={serviceFilter}
+                                staffFilter={staffFilter}
+                                staff={staff}
+                                services={services}
+                                isStaffPortal={isStaffPortal}
+                                onTimeModeChange={setTimeMode}
+                                onDateChange={setDate}
+                                onStartDateChange={setStartDate}
+                                onEndDateChange={setEndDate}
+                                onStatusChange={handleStatusChange}
+                                onServiceChange={(value) => {
+                                    setServiceFilter(value);
+                                    applyFilters({
+                                        service_id:
+                                            value !== 'all' ? value : undefined,
+                                    });
+                                }}
+                                onStaffChange={handleStaffChange}
+                                hideTime
+                            />
                         </div>
                     </form>
                 </section>

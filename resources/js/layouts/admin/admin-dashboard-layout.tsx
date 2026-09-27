@@ -18,7 +18,7 @@ import {
     Users,
     X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import NotificationCenter from '@/components/notification-center';
 import {
     Dialog,
@@ -26,6 +26,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard, logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
@@ -169,18 +170,6 @@ export default function AdminDashboardLayout({
             ? [{ href: '/service-hours', icon: Clock, label: 'Jadwal Layanan' }]
             : []),
     ];
-
-    useEffect(() => {
-        if (mobileOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = '';
-        }
-
-        return () => {
-            document.body.style.overflow = '';
-        };
-    }, [mobileOpen]);
 
     const handleLogout = () => {
         logoutPost(logout().url, {
@@ -361,9 +350,18 @@ export default function AdminDashboardLayout({
 
     return (
         <div className="relative min-h-svh w-full min-w-0 bg-card font-sans text-foreground">
-            <div className="neo-bg-shape-1 fixed" aria-hidden="true" />
-            <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
-            <div className="neo-bg-shape-3 fixed" aria-hidden="true" />
+            <div
+                className="neo-bg-shape-1 fixed hidden md:block"
+                aria-hidden="true"
+            />
+            <div
+                className="neo-bg-shape-2 fixed hidden md:block"
+                aria-hidden="true"
+            />
+            <div
+                className="neo-bg-shape-3 fixed hidden md:block"
+                aria-hidden="true"
+            />
 
             <aside className="neo-subtle fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card md:flex">
                 {renderSidebarContent()}
@@ -448,36 +446,37 @@ export default function AdminDashboardLayout({
                     {auth.notifications ? (
                         <NotificationCenter data={auth.notifications} />
                     ) : null}
-                    <button
-                        type="button"
-                        onClick={() => setMobileOpen(true)}
-                        aria-label="Buka menu"
-                        className="neo-raised active:neo-recessed flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                        <Menu className="h-5 w-5" />
-                    </button>
+                    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                        <SheetTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label="Buka menu"
+                                aria-expanded={mobileOpen}
+                                aria-controls="mobile-navigation"
+                                className="neo-raised active:neo-recessed flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                                <Menu className="h-5 w-5" />
+                            </button>
+                        </SheetTrigger>
+                        <SheetContent
+                            id="mobile-navigation"
+                            side="left"
+                            aria-label={branding.mobileMenu}
+                            className="w-64 gap-0 border-r border-border bg-card p-0 [&>button]:hidden"
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setMobileOpen(false)}
+                                aria-label="Tutup menu"
+                                className="neo-raised active:neo-recessed absolute top-4 right-4 z-10 flex size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                            {renderSidebarContent(true)}
+                        </SheetContent>
+                    </Sheet>
                 </div>
             </header>
-
-            {mobileOpen ? (
-                <div className="fixed inset-0 z-50 flex animate-in bg-foreground/20 backdrop-blur-sm duration-200 fade-in-0 md:hidden">
-                    <div className="neo-subtle relative flex h-full w-64 animate-in flex-col bg-card duration-250 ease-out slide-in-from-left">
-                        <button
-                            type="button"
-                            onClick={() => setMobileOpen(false)}
-                            aria-label="Tutup menu"
-                            className="neo-raised active:neo-recessed absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-200 hover:text-foreground"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
-                        {renderSidebarContent(true)}
-                    </div>
-                    <div
-                        className="flex-1"
-                        onClick={() => setMobileOpen(false)}
-                    />
-                </div>
-            ) : null}
 
             <main
                 key={url}

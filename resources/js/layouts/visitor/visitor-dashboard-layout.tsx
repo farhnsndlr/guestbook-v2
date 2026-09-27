@@ -149,7 +149,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
     );
 
     return (
-        <div className="relative flex min-h-svh w-full overflow-x-hidden bg-card font-sans text-foreground">
+        <div className="relative flex min-h-svh w-full min-w-0 bg-card font-sans text-foreground">
             {/* Abstract Background Shapes */}
             <div className="neo-bg-shape-1 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
@@ -243,8 +243,11 @@ export default function VisitorDashboardLayout({ children }: Props) {
             </Dialog>
 
             {/* Mobile Header */}
-            <div className="neo-raised fixed top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur md:hidden">
-                <Link href={dashboard()} className="flex items-center gap-2">
+            <header className="neo-raised fixed inset-x-0 top-0 z-30 flex h-16 min-w-0 items-center gap-2 border-b border-border bg-card/90 px-3 backdrop-blur sm:px-4 md:hidden">
+                <Link
+                    href={dashboard()}
+                    className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden"
+                >
                     <div className="neo-raised flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card p-1">
                         <img
                             alt="Logo"
@@ -252,7 +255,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
                             src="/logo-kemdiktisaintek.webp"
                         />
                     </div>
-                    <span className="text-sm font-bold tracking-tight text-primary">
+                    <span className="truncate text-sm font-bold tracking-tight text-primary">
                         Portal Tamu
                     </span>
                 </Link>
@@ -260,11 +263,11 @@ export default function VisitorDashboardLayout({ children }: Props) {
                     type="button"
                     onClick={() => setMobileOpen(true)}
                     aria-label="Buka menu"
-                    className="neo-raised active:neo-recessed flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground"
+                    className="neo-raised active:neo-recessed ml-auto flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <Menu className="h-5 w-5" />
                 </button>
-            </div>
+            </header>
 
             {/* Mobile Drawer */}
             {mobileOpen && (
@@ -322,7 +325,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
             {/* Main Content */}
             <main
                 key={url}
-                className="relative z-10 flex min-h-svh w-full min-w-0 flex-1 animate-in flex-col pt-16 duration-150 ease-out fade-in-0 md:ml-64 md:pt-0"
+                className="relative z-10 flex min-h-svh w-0 min-w-0 flex-1 animate-in flex-col pt-16 duration-150 ease-out fade-in-0 md:ml-64 md:pt-0"
             >
                 {children}
             </main>

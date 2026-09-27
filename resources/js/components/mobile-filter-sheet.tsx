@@ -44,13 +44,13 @@ export function MobileFilterSheet({
             <SheetContent
                 id="mobile-filter-panel"
                 side="bottom"
-                className="max-h-[88svh] overflow-y-auto"
+                className="max-h-[calc(100dvh-0.5rem)] overflow-x-hidden overflow-y-auto"
             >
                 <SheetHeader>
                     <SheetTitle>{title}</SheetTitle>
                     <SheetDescription>{description}</SheetDescription>
                 </SheetHeader>
-                <div className="space-y-4 p-4 pt-2">{children}</div>
+                <div className="min-w-0 space-y-4 p-4 pt-2">{children}</div>
             </SheetContent>
         </Sheet>
     );
@@ -70,7 +70,7 @@ export function MobileFilterActions({
     onReset,
 }: ActionsProps) {
     return (
-        <div className="sticky bottom-0 grid grid-cols-2 gap-2 border-t border-border bg-background pt-4">
+        <div className="sticky bottom-0 grid grid-cols-1 gap-2 border-t border-border bg-background pt-4 min-[360px]:grid-cols-2">
             <Button
                 type="button"
                 variant="outline"

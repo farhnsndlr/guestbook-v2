@@ -70,7 +70,6 @@ type FilterForm = {
     start_date: string;
     end_date: string;
     sort_direction: string;
-    per_page: string;
 };
 
 const fieldClass =
@@ -213,7 +212,6 @@ export default function HistoryIndex({
         start_date: filters.start_date ?? '',
         end_date: filters.end_date ?? '',
         sort_direction: filters.sort_direction ?? 'desc',
-        per_page: filters.per_page ?? '20',
     });
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
@@ -264,7 +262,6 @@ export default function HistoryIndex({
             start_date: '',
             end_date: '',
             sort_direction: form.sort_direction,
-            per_page: form.per_page,
         };
         setForm(next);
         setMobileFilterOpen(false);
@@ -320,7 +317,11 @@ export default function HistoryIndex({
                             )}
                         </div>
                         {layout_variant === 'visitor' ? (
-                            <Button asChild size="lg" className="neo-raised h-10 w-full shrink-0 sm:w-auto">
+                            <Button
+                                asChild
+                                size="lg"
+                                className="neo-raised h-10 w-full shrink-0 sm:w-auto"
+                            >
                                 <Link href="/janji-temu">Buat Janji Temu</Link>
                             </Button>
                         ) : (
@@ -336,7 +337,9 @@ export default function HistoryIndex({
                                 className="h-10 w-full shrink-0 gap-2 sm:w-auto"
                             >
                                 <Download className="size-4" />
-                                {exporting ? 'Menyiapkan Excel...' : 'Export Excel'}
+                                {exporting
+                                    ? 'Menyiapkan Excel...'
+                                    : 'Export Excel'}
                             </Button>
                         )}
                     </div>

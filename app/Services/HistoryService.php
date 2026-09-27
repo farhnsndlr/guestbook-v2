@@ -19,7 +19,7 @@ class HistoryService
         $paginator = DB::query()->fromSub($this->query($user, $filters), 'history')
             ->orderBy('activity_at', $filters['sort_direction'] ?? 'desc')
             ->orderBy('id', $filters['sort_direction'] ?? 'desc')
-            ->paginate((int) ($filters['per_page'] ?? 20))
+            ->paginate(5)
             ->withQueryString();
 
         $paginator->setCollection($paginator->getCollection()->map(fn (object $row) => $this->present($row)));

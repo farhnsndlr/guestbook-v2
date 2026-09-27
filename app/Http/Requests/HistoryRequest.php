@@ -29,7 +29,6 @@ class HistoryRequest extends FormRequest
             'start_date' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'sort_direction' => ['nullable', Rule::in(['asc', 'desc'])],
-            'per_page' => ['nullable', Rule::in([10, 20, 25])],
             'page' => ['nullable', 'integer', 'min:1'],
             'user_id' => ['prohibited'],
         ];

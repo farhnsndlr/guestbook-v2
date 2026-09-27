@@ -2,8 +2,10 @@
 
 use App\Enums\RoleName;
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Models\User;
 use App\Models\Visit;
+use App\Models\Visitor;
 use App\Services\RbacService;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -34,6 +36,54 @@ test('history accepts immutable custom range for visits and appointments', funct
             ->where('summary.appointments', 1)
             ->has('history.data', 2));
 });
+
+test('history paginates filtered results by five without gaps or duplicates', function (int $count) {
+    $user = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create();
+
+    $visits = Visit::factory()->walkIn()->count($count)->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+    ]);
+
+    $firstPage = $this->actingAs($user)->get(route('history.index', [
+        'type' => 'visit',
+        'service_id' => $service->id,
+        'sort_direction' => 'asc',
+    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('summary.total', $count)
+        ->where('history.total', $count)
+        ->where('history.per_page', 5)
+        ->where('history.current_page', 1)
+        ->has('history.data', min($count, 5)));
+
+    if ($count <= 5) {
+        return;
+    }
+
+    $secondPage = $this->actingAs($user)->get(route('history.index', [
+        'type' => 'visit',
+        'service_id' => $service->id,
+        'sort_direction' => 'asc',
+        'page' => 2,
+    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('summary.total', $count)
+        ->where('history.total', $count)
+        ->where('history.current_page', 2)
+        ->has('history.data', $count - 5));
+
+    $firstIds = collect($firstPage->viewData('page')['props']['history']['data'])->pluck('id');
+    $secondIds = collect($secondPage->viewData('page')['props']['history']['data'])->pluck('id');
+
+    expect($firstIds->intersect($secondIds))->toBeEmpty()
+        ->and($firstIds->merge($secondIds)->sort()->values()->all())
+        ->toBe($visits->pluck('id')->sort()->values()->all());
+})->with([
+    'empty' => 0,
+    'one full page' => 5,
+    'more than one page' => 8,
+]);
 
 test('history custom range honors inclusive start and end dates', function (string $type, string $dateColumn) {
     $user = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);

@@ -1,6 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ListOrdered, Search } from 'lucide-react';
 import { useState } from 'react';
+import {
+    ActiveFilterSummary,
+    MobileFilterActions,
+    MobileFilterSheet,
+} from '@/components/mobile-filter-sheet';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,11 +69,25 @@ function QueueIndex({
     layout_variant,
 }: Props) {
     const [values, setValues] = useState(filters);
+    const [filterOpen, setFilterOpen] = useState(false);
+    const activeFilterCount = Object.entries(filters).filter(
+        ([key, value]) => key !== 'date' && value,
+    ).length;
     const apply = () =>
         router.get('/daftar-antrean', values, {
             preserveState: true,
             replace: true,
+            onSuccess: () => setFilterOpen(false),
         });
+    const reset = () => {
+        const resetValues = { date: values.date };
+        setValues(resetValues);
+        router.get('/daftar-antrean', resetValues, {
+            preserveState: true,
+            replace: true,
+            onSuccess: () => setFilterOpen(false),
+        });
+    };
     const update = (key: string, value: string) =>
         setValues((current) => ({ ...current, [key]: value }));
     const action = (queue: Queue, endpoint: string) =>
@@ -114,85 +133,62 @@ function QueueIndex({
                         </div>
                     ))}
                 </section>
-                <section className="neo-recessed grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-6">
-                    <Input
-                        aria-label="Tanggal antrean"
-                        type="date"
-                        value={values.date}
-                        onChange={(event) => update('date', event.target.value)}
-                    />
-                    <Input
-                        aria-label="Cari antrean"
-                        placeholder="Nama pengunjung"
-                        value={values.search}
-                        onChange={(event) =>
-                            update('search', event.target.value)
-                        }
-                    />
-                    <select
-                        aria-label="Jenis antrean"
-                        className="h-10 rounded-md bg-background px-3 text-sm"
-                        value={values.type}
-                        onChange={(event) => update('type', event.target.value)}
-                    >
-                        <option value="">Semua jenis</option>
-                        <option value="walk_in">Kunjungan Langsung</option>
-                        <option value="appointment">Janji Temu</option>
-                    </select>
-                    <select
-                        aria-label="Status antrean"
-                        className="h-10 rounded-md bg-background px-3 text-sm"
-                        value={values.status}
-                        onChange={(event) =>
-                            update('status', event.target.value)
-                        }
-                    >
-                        <option value="">Semua Status</option>
-                        {Object.entries(statuses).map(([value, label]) => (
-                            <option key={value} value={value}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
-                    <select
-                        aria-label="Layanan"
-                        className="h-10 rounded-md bg-background px-3 text-sm"
-                        value={values.service_id}
-                        onChange={(event) =>
-                            update('service_id', event.target.value)
-                        }
-                    >
-                        <option value="">Semua layanan</option>
-                        {services.map((service) => (
-                            <option key={service.id} value={service.id}>
-                                {service.name}
-                            </option>
-                        ))}
-                    </select>
-                    {can_filter_staff && (
-                        <select
-                            aria-label="Pegawai"
-                            className="h-10 rounded-md bg-background px-3 text-sm"
-                            value={values.staff_id}
+                <section className="neo-recessed rounded-2xl p-4">
+                    <div className="flex min-w-0 items-center gap-3 md:hidden">
+                        <Input
+                            aria-label="Tanggal antrean"
+                            type="date"
+                            value={values.date}
                             onChange={(event) =>
-                                update('staff_id', event.target.value)
+                                update('date', event.target.value)
                             }
+                        />
+                        <MobileFilterSheet
+                            activeCount={activeFilterCount}
+                            open={filterOpen}
+                            onOpenChange={setFilterOpen}
+                            title="Filter Antrean"
                         >
-                            <option value="">Semua pegawai</option>
-                            {staff.map((person) => (
-                                <option key={person.id} value={person.id}>
-                                    {person.name}
-                                </option>
-                            ))}
-                        </select>
-                    )}
-                    <Button
-                        className="neo-raised min-h-11 gap-2"
-                        onClick={apply}
-                    >
-                        <Search className="size-4" />
-                        Terapkan
-                    </Button>
+                            <QueueFilters
+                                values={values}
+                                services={services}
+                                staff={staff}
+                                statuses={statuses}
+                                canFilterStaff={can_filter_staff}
+                                update={update}
+                            />
+                            <MobileFilterActions
+                                onApply={apply}
+                                onReset={reset}
+                            />
+                        </MobileFilterSheet>
+                    </div>
+                    <ActiveFilterSummary count={activeFilterCount} />
+                    <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+                        <Input
+                            aria-label="Tanggal antrean"
+                            type="date"
+                            value={values.date}
+                            onChange={(event) =>
+                                update('date', event.target.value)
+                            }
+                        />
+                        <QueueFilters
+                            values={values}
+                            services={services}
+                            staff={staff}
+                            statuses={statuses}
+                            canFilterStaff={can_filter_staff}
+                            update={update}
+                        />
+                        <Button
+                            className="neo-raised min-h-11 gap-2"
+                            onClick={apply}
+                        >
+                            <Search className="size-4" />
+                            Terapkan
+                        </Button>
+                    </div>
                 </section>
                 <section className="neo-sunken overflow-hidden rounded-2xl">
                     <div className="overflow-x-auto">
@@ -319,6 +315,86 @@ function QueueIndex({
                 </section>
             </div>
         </AdminDashboardLayout>
+    );
+}
+
+type QueueFiltersProps = {
+    values: Record<string, string>;
+    services: Props['services'];
+    staff: Props['staff'];
+    statuses: Record<string, string>;
+    canFilterStaff: boolean;
+    update: (key: string, value: string) => void;
+};
+
+function QueueFilters({
+    values,
+    services,
+    staff,
+    statuses,
+    canFilterStaff,
+    update,
+}: QueueFiltersProps) {
+    return (
+        <>
+            <Input
+                aria-label="Cari antrean"
+                placeholder="Nama pengunjung"
+                value={values.search ?? ''}
+                onChange={(event) => update('search', event.target.value)}
+            />
+            <select
+                aria-label="Jenis antrean"
+                className="form-control"
+                value={values.type ?? ''}
+                onChange={(event) => update('type', event.target.value)}
+            >
+                <option value="">Semua jenis</option>
+                <option value="walk_in">Kunjungan Langsung</option>
+                <option value="appointment">Janji Temu</option>
+            </select>
+            <select
+                aria-label="Status antrean"
+                className="form-control"
+                value={values.status ?? ''}
+                onChange={(event) => update('status', event.target.value)}
+            >
+                <option value="">Semua Status</option>
+                {Object.entries(statuses).map(([value, label]) => (
+                    <option key={value} value={value}>
+                        {label}
+                    </option>
+                ))}
+            </select>
+            <select
+                aria-label="Layanan"
+                className="form-control"
+                value={values.service_id ?? ''}
+                onChange={(event) => update('service_id', event.target.value)}
+            >
+                <option value="">Semua layanan</option>
+                {services.map((service) => (
+                    <option key={service.id} value={service.id}>
+                        {service.name}
+                    </option>
+                ))}
+            </select>
+            {canFilterStaff ? (
+                <select
+                    aria-label="Pegawai"
+                    className="form-control"
+                    value={values.staff_id ?? ''}
+                    onChange={(event) => update('staff_id', event.target.value)}
+                >
+                    <option value="">Semua pegawai</option>
+                    {staff.map((person) => (
+                        <option key={person.id} value={person.id}>
+                            {person.name}
+                        </option>
+                    ))}
+                </select>
+            ) : null}
+        </>
     );
 }
 

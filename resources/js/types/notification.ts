@@ -6,7 +6,7 @@ export type NotificationItem = {
     created_at: string | null;
     created_at_human: string | null;
     read_at: string | null;
-    read_url: string;
+    url: string;
 };
 
 export type NotificationData = {

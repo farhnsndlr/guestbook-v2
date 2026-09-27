@@ -17,7 +17,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { logout } from '@/routes';
+import { dashboard, logout } from '@/routes';
 
 type Props = {
     children: React.ReactNode;
@@ -131,7 +131,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
     const SidebarBranding = () => (
         <div className="shrink-0 p-6">
-            <Link href="/" className="flex items-center gap-3">
+            <Link href={dashboard()} className="flex items-center gap-3">
                 <div className="neo-raised flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5">
                     <img
                         alt="Logo"
@@ -244,7 +244,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
             {/* Mobile Header */}
             <div className="neo-raised fixed top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur md:hidden">
-                <Link href="/" className="flex items-center gap-2">
+                <Link href={dashboard()} className="flex items-center gap-2">
                     <div className="neo-raised flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card p-1">
                         <img
                             alt="Logo"

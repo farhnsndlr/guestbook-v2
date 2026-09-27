@@ -16,18 +16,39 @@ class NotificationController extends Controller
     }
 
     /**
-     * Mark one of the authenticated user's notifications as read, then follow
-     * its stored target URL. Ownership is enforced server-side: a notification
-     * belonging to another user is never touched.
+     * Mark one of the authenticated user's notifications as read.
      */
     public function markRead(Request $request, DatabaseNotification $notification): RedirectResponse
     {
-        abort_unless($notification->notifiable_id == $request->user()->id, 403);
+        $this->authorizeOwnership($request, $notification);
 
         $notification->markAsRead();
 
-        $url = $notification->data['url'] ?? route('dashboard');
+        if ($request->boolean('stay')) {
+            return redirect()->back();
+        }
 
-        return redirect($url);
+        return redirect($notification->data['url'] ?? route('dashboard'));
+    }
+
+    /**
+     * Delete one of the authenticated user's notifications.
+     */
+    public function destroy(Request $request, DatabaseNotification $notification): RedirectResponse
+    {
+        $this->authorizeOwnership($request, $notification);
+
+        $notification->delete();
+
+        return redirect()->back();
+    }
+
+    private function authorizeOwnership(Request $request, DatabaseNotification $notification): void
+    {
+        abort_unless(
+            $notification->notifiable_type === $request->user()::class
+                && (string) $notification->notifiable_id === (string) $request->user()->getKey(),
+            403,
+        );
     }
 }

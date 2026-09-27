@@ -135,7 +135,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                     </div>
 
                     <Link
-                        href="/"
+                        href={dashboard()}
                         prefetch
                         className="flex items-center space-x-2"
                     >

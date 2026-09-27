@@ -27,7 +27,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { logout } from '@/routes';
+import { dashboard, logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import type { NotificationData } from '@/types';
 
@@ -265,7 +265,10 @@ export default function AdminDashboardLayout({
                     mobile ? 'shrink-0 px-5 pt-5 pr-14 pb-6' : 'shrink-0 p-6'
                 }
             >
-                <Link href="/" className="flex min-w-0 items-center gap-3">
+                <Link
+                    href={dashboard()}
+                    className="flex min-w-0 items-center gap-3"
+                >
                     <div className="neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5">
                         <img
                             alt="Logo"
@@ -421,7 +424,10 @@ export default function AdminDashboardLayout({
             </Dialog>
 
             <div className="neo-raised fixed top-0 z-30 flex h-16 w-full items-center justify-between gap-3 border-b border-border bg-card/90 px-3 backdrop-blur sm:px-4 md:hidden">
-                <Link href="/" className="flex min-w-0 items-center gap-2.5">
+                <Link
+                    href={dashboard()}
+                    className="flex min-w-0 items-center gap-2.5"
+                >
                     <div className="neo-raised flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card p-1">
                         <img
                             alt="Logo"

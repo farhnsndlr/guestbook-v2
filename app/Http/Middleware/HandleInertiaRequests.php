@@ -212,7 +212,7 @@ class HandleInertiaRequests extends Middleware
                     'created_at' => $notification->created_at,
                     'created_at_human' => $notification->created_at?->diffForHumans(),
                     'read_at' => $notification->read_at,
-                    'read_url' => route('notifications.read', $notification),
+                    'url' => $notification->data['url'] ?? route('dashboard'),
                 ];
             })->values(),
         ];

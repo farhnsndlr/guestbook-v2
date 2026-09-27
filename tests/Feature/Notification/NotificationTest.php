@@ -193,6 +193,90 @@ test('user tidak dapat mark as read notifikasi user lain', function () {
     expect($notification->fresh()->read_at)->toBeNull();
 });
 
+test('mark as read dapat tetap di halaman aktif untuk tindakan notification center', function () {
+    $targetUser = staffAccount('Staff Tujuan');
+    $notification = DatabaseNotification::forceCreate([
+        'id' => (string) Str::uuid(),
+        'type' => 'appointment.created',
+        'notifiable_type' => User::class,
+        'notifiable_id' => $targetUser->id,
+        'data' => json_encode(['title' => 'Janji Temu Baru', 'message' => '', 'url' => '/appointments/target']),
+    ]);
+
+    $this->actingAs($targetUser)
+        ->from(route('dashboard'))
+        ->post(route('notifications.read', $notification), ['stay' => true])
+        ->assertRedirect(route('dashboard'));
+
+    expect($notification->fresh()->read_at)->not->toBeNull();
+});
+
+test('user dapat menghapus notifikasi miliknya yang belum dibaca', function () {
+    $owner = staffAccount('Pemilik');
+    $notification = DatabaseNotification::forceCreate([
+        'id' => (string) Str::uuid(),
+        'type' => 'appointment.created',
+        'notifiable_type' => User::class,
+        'notifiable_id' => $owner->id,
+        'data' => json_encode(['title' => 'Baru', 'message' => '', 'url' => '/dashboard']),
+    ]);
+
+    $this->actingAs($owner)->delete(route('notifications.destroy', $notification))->assertRedirect();
+
+    expect($notification->fresh())->toBeNull()
+        ->and($owner->fresh()->unreadNotifications()->count())->toBe(0);
+});
+
+test('user dapat menghapus notifikasi miliknya yang sudah dibaca', function () {
+    $owner = staffAccount('Pemilik');
+    $notification = DatabaseNotification::forceCreate([
+        'id' => (string) Str::uuid(),
+        'type' => 'appointment.created',
+        'notifiable_type' => User::class,
+        'notifiable_id' => $owner->id,
+        'data' => json_encode(['title' => 'Dibaca', 'message' => '', 'url' => '/dashboard']),
+        'read_at' => now(),
+    ]);
+
+    $this->actingAs($owner)->delete(route('notifications.destroy', $notification))->assertRedirect();
+
+    expect($notification->fresh())->toBeNull()
+        ->and($owner->fresh()->unreadNotifications()->count())->toBe(0);
+});
+
+test('user tidak dapat menghapus notifikasi user lain', function () {
+    $owner = staffAccount('Pemilik');
+    $otherUser = staffAccount('Penyusup');
+    $notification = DatabaseNotification::forceCreate([
+        'id' => (string) Str::uuid(),
+        'type' => 'appointment.created',
+        'notifiable_type' => User::class,
+        'notifiable_id' => $owner->id,
+        'data' => json_encode(['title' => 'Milik orang lain', 'message' => '', 'url' => '/dashboard']),
+    ]);
+
+    $this->actingAs($otherUser)
+        ->delete(route('notifications.destroy', $notification))
+        ->assertForbidden();
+
+    expect($notification->fresh())->not->toBeNull();
+});
+
+test('endpoint notifikasi memerlukan autentikasi', function () {
+    $owner = staffAccount('Pemilik');
+    $notification = DatabaseNotification::forceCreate([
+        'id' => (string) Str::uuid(),
+        'type' => 'appointment.created',
+        'notifiable_type' => User::class,
+        'notifiable_id' => $owner->id,
+        'data' => json_encode(['title' => 'Aman', 'message' => '', 'url' => '/dashboard']),
+    ]);
+
+    $this->post(route('notifications.read', $notification))->assertRedirect(route('login'));
+    $this->delete(route('notifications.destroy', $notification))->assertRedirect(route('login'));
+    expect($notification->fresh())->not->toBeNull();
+});
+
 test('membuka notification center tidak menandai notifikasi sebagai dibaca', function () {
     $targetUser = staffAccount('Staff Tujuan');
     $notification = DatabaseNotification::forceCreate([

@@ -334,6 +334,7 @@ test('administrator receives global dashboard data', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('dashboard/index')
+        ->where('layout_variant', 'admin')
         ->where('summary.total_visits', 2)
         ->where('summary.total_appointments', 2)
         ->where('summary.walk_in_today', 2)
@@ -361,6 +362,7 @@ test('front office receives global dashboard data', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('dashboard/index')
+        ->where('layout_variant', 'front_office')
         ->where('summary.total_visits', 2)
         ->where('summary.total_appointments', 2)
         ->where('summary.rejected', 0)
@@ -382,6 +384,7 @@ test('staff receives only assigned dashboard data', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('dashboard/index')
+        ->where('layout_variant', 'staff')
         ->where('summary.total_visits', 1)
         ->where('summary.total_appointments', 1)
         ->where('summary.walk_in_today', 1)

@@ -149,7 +149,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
     );
 
     return (
-        <div className="relative flex min-h-svh w-full min-w-0 bg-card font-sans text-foreground">
+        <div className="relative min-h-svh w-full min-w-0 bg-card font-sans text-foreground">
             {/* Abstract Background Shapes */}
             <div className="neo-bg-shape-1 fixed" aria-hidden="true" />
             <div className="neo-bg-shape-2 fixed" aria-hidden="true" />
@@ -325,7 +325,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
             {/* Main Content */}
             <main
                 key={url}
-                className="relative z-10 flex min-h-svh w-0 min-w-0 flex-1 animate-in flex-col pt-16 duration-150 ease-out fade-in-0 md:ml-64 md:pt-0"
+                className="relative z-10 flex min-h-svh w-full max-w-full min-w-0 animate-in flex-col pt-16 duration-150 ease-out fade-in-0 md:ml-64 md:w-[calc(100%-16rem)] md:pt-0"
             >
                 {children}
             </main>

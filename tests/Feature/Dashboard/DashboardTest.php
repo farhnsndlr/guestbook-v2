@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -246,6 +247,80 @@ test('primary statistics use the same scoped records as the latest sections', fu
             ->has('latestAppointments', 1)
             ->has('latestVisits', 1),
         );
+});
+
+test('selected date synchronizes completed activity across dashboard queue and lists', function () {
+    Carbon::setTestNow(Carbon::parse('2026-09-20 03:00:00', 'UTC'));
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visitor, $staff, $service] = dashSetup();
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => AppointmentStatus::COMPLETED->value,
+        'scheduled_at' => '2026-09-15 03:00:00',
+        'started_at' => '2026-09-15 03:05:00',
+        'completed_at' => '2026-09-15 04:00:00',
+    ]);
+    $visit = Visit::factory()->completed()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'queue_date' => '2026-09-15',
+        'queue_type' => 'walk_in',
+        'queue_number' => 1,
+        'arrived_at' => '2026-09-15 02:00:00',
+        'started_at' => '2026-09-15 02:10:00',
+        'completed_at' => '2026-09-15 02:45:00',
+    ]);
+
+    $this->actingAs($admin)->get(route('dashboard', ['date' => '2026-09-15']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('activeDate', '2026-09-15')
+            ->where('summary.total_visits', 1)
+            ->where('summary.total_appointments', 1)
+            ->where('summary.completed', 2)
+            ->where('summary.waiting', 0)
+            ->where('queue.total', 2)
+            ->where('queue.items.0.id', $visit->id)
+            ->where('queue.items.1.id', $appointment->id)
+            ->where('latestVisits.0.id', $visit->id)
+            ->where('latestAppointments.0.id', $appointment->id));
+
+    $this->get(route('queues.index', ['date' => '2026-09-15']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total', 2)
+            ->where('summary.completed', 2)
+            ->where('queues.total', 2));
+
+    $this->get(route('history.index', [
+        'period' => 'custom',
+        'start_date' => '2026-09-15',
+        'end_date' => '2026-09-15',
+    ]))->assertInertia(fn (Assert $page) => $page
+        ->where('summary.total', 2)
+        ->where('summary.visits', 1)
+        ->where('summary.appointments', 1)
+        ->where('history.total', 2));
+
+    $this->get(route('dashboard', ['date' => '2026-09-16']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('activeDate', '2026-09-16')
+            ->where('summary.total_visits', 0)
+            ->where('summary.total_appointments', 0)
+            ->where('summary.completed', 0)
+            ->where('queue.total', 0)
+            ->has('latestVisits', 0)
+            ->has('latestAppointments', 0));
+
+    $this->get(route('dashboard', ['date' => '2026-09-20']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('activeDate', '2026-09-20')
+            ->where('summary.total_visits', 0)
+            ->where('summary.total_appointments', 0)
+            ->where('queue.total', 0));
 });
 
 test('primary statistics are zero when the scoped database is empty', function () {

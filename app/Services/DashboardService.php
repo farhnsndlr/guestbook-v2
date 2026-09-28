@@ -106,9 +106,10 @@ class DashboardService
      */
     public function latestVisits(User $user, Carbon $visitDate): Collection
     {
-        return $this->visitQuery($user)
-            ->where('queue_type', 'walk_in')
-            ->whereDate('queue_date', $visitDate->toDateString())
+        return $this->applyVisitOperationalDateScope(
+            $this->visitQuery($user)->whereNull('appointment_id'),
+            $visitDate,
+        )
             ->with(['visitor:id,name', 'staff:id,name', 'service:id,code,name'])
             ->orderBy('queue_number')
             ->limit(10)
@@ -128,10 +129,10 @@ class DashboardService
      */
     public function queue(User $user, Carbon $activeDate): array
     {
-        $visits = $this->visitQuery($user)
-            ->whereNull('appointment_id')
-            ->whereNotNull('queue_number')
-            ->whereDate('queue_date', $activeDate->toDateString());
+        $visits = $this->applyVisitOperationalDateScope(
+            $this->visitQuery($user)->whereNull('appointment_id'),
+            $activeDate,
+        )->whereNotNull('queue_number');
         $appointments = $this->applyDateScope($this->appointmentQuery($user), 'scheduled_at', $activeDate);
 
         $visitItems = (clone $visits)

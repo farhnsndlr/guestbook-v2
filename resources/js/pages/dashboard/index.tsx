@@ -744,7 +744,7 @@ function RecentDashboardCards({
                 title="Janji Temu"
                 action={
                     <Link
-                        href={appointmentsIndex().url}
+                        href={`${appointmentsIndex().url}?date=${selectedDate}`}
                         className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                     >
                         Lihat
@@ -785,7 +785,7 @@ function RecentDashboardCards({
                 title="Kunjungan Langsung"
                 action={
                     <Link
-                        href={visitsIndex().url}
+                        href={`${visitsIndex().url}?visit_date=${selectedDate}`}
                         className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                     >
                         Lihat

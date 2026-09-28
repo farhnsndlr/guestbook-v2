@@ -12,13 +12,6 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -432,29 +425,29 @@ setData('appointment_id', '');
                                         }
                                         className="relative z-10 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                         aria-label="Informasi Pegawai Tujuan"
-                                        aria-haspopup="dialog"
                                         aria-expanded={isStaffInfoOpen}
                                         aria-controls="staff-target-info"
                                     >
                                         <Info className="size-4" aria-hidden="true" />
                                     </button>
-                                    <Dialog
-                                        open={isStaffInfoOpen}
-                                        onOpenChange={setIsStaffInfoOpen}
-                                    >
-                                        <DialogContent
-                                            id="staff-target-info"
-                                            className="max-w-sm"
-                                        >
-                                            <DialogHeader>
-                                                <DialogTitle>Pegawai Tujuan</DialogTitle>
-                                                <DialogDescription>
-                                                    Pilih pegawai yang hadir, tersedia, dan melayani layanan pada tanggal kunjungan. Daftar diperbarui setelah layanan atau tanggal berubah.
-                                                </DialogDescription>
-                                            </DialogHeader>
-                                        </DialogContent>
-                                    </Dialog>
                                 </div>
+                                {isStaffInfoOpen ? (
+                                    <div
+                                        id="staff-target-info"
+                                        role="note"
+                                        className="relative z-20 rounded-xl border border-border bg-card p-3 pr-12 text-sm text-muted-foreground shadow-sm"
+                                    >
+                                        Pilih pegawai yang hadir, tersedia, dan melayani layanan pada tanggal kunjungan. Daftar diperbarui setelah layanan atau tanggal berubah.
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsStaffInfoOpen(false)}
+                                            className="absolute top-0 right-0 flex size-11 touch-manipulation items-center justify-center rounded-full hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            aria-label="Tutup informasi Pegawai Tujuan"
+                                        >
+                                            <X className="size-4" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                ) : null}
                                 <Select
                                     value={data.staff_id}
                                     onValueChange={(val) => {

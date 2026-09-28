@@ -14,7 +14,6 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import { Button } from '@/components/ui/button';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { Position } from '@/types';
 

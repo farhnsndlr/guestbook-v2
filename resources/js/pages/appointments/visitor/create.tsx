@@ -59,11 +59,6 @@ export default function CreateVisitorAppointment({
     const [letterFile, setLetterFile] = useState<File | null>(null);
     const [letterError, setLetterError] = useState<string | null>(null);
     const [serverError, setServerError] = useState<string | null>(null);
-    const [submittedData, setSubmittedData] = useState<{
-        service_id: string;
-        staff_id: string;
-        scheduled_at: string;
-    } | null>(null);
     const filteredStaff = useMemo(
         () => filterStaffByService(staff, data.service_id),
         [data.service_id, staff],

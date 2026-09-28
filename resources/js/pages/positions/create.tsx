@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Briefcase, Plus, Save } from 'lucide-react';
+import { ArrowLeft, Briefcase, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { Spinner } from '@/components/ui/spinner';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 
 export default function PositionCreate() {
-    const { data, setData, post, processing, errors, clearErrors } = useForm({
+    const { data, setData, post, processing, errors } = useForm({
         name: '',
         description: '',
         is_active: true,

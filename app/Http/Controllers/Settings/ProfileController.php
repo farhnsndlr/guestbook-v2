@@ -81,14 +81,15 @@ class ProfileController extends Controller
     {
         /** @var Visitor $visitor */
         $visitor = $request->user()->visitor;
+        $validated = $request->validated();
 
-        $visitor->update($request->validated());
+        $visitor->update($validated);
 
-        if ($visitor->wasChanged('name') || $visitor->wasChanged('email')) {
-            $request->user()->update(array_filter([
-                'name' => $visitor->name,
-                'email' => $visitor->email,
-            ]));
+        if ($visitor->wasChanged('email')) {
+            $request->user()->forceFill([
+                'email' => $validated['email'],
+                'email_verified_at' => null,
+            ])->save();
         }
 
         return to_route('profile.edit');

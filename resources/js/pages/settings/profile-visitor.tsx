@@ -69,6 +69,7 @@ export default function VisitorProfile({
 
     // Visitor profile fields — the single source of truth for appointment prefill
     const profileForm = useForm({
+        email: visitor?.email ?? auth.user.email,
         gender: visitor?.gender ?? '',
         phone: visitor?.phone ?? '',
         identification_type: visitor?.identification_type ?? '',

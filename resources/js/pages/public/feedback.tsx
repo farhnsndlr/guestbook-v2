@@ -92,6 +92,7 @@ export default function PublicFeedback({
         if (rating === 0) {
             setClientError('Silakan pilih penilaian rating (1-5 bintang).');
             ratingRef.current?.focus();
+
             return;
         }
 

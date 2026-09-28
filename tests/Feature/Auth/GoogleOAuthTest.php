@@ -6,9 +6,12 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -178,6 +181,47 @@ test('new visitor created via google has verified email and bypasses email verif
         'provider' => 'google',
         'provider_id' => 'google-fresh-user-777',
     ]);
+});
+
+test('repeated google login does not duplicate visitor account records', function () {
+    mockSocialiteUser('google-repeat-777', 'repeat@example.com', 'Repeat Visitor');
+
+    $this->get(route('auth.google.callback'))->assertRedirect(route('dashboard', absolute: false));
+    $this->post(route('logout'));
+
+    mockSocialiteUser('google-repeat-777', 'repeat@example.com', 'Repeat Visitor');
+    $this->get(route('auth.google.callback'))->assertRedirect(route('dashboard', absolute: false));
+
+    $user = User::where('email', 'repeat@example.com')->sole();
+    expect($user->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue()
+        ->and(User::where('email', 'repeat@example.com')->count())->toBe(1)
+        ->and(Visitor::where('user_id', $user->id)->count())->toBe(1)
+        ->and(SocialAccount::where('user_id', $user->id)->where('provider', 'google')->count())->toBe(1);
+});
+
+test('missing registered visitor role is logged and leaves no partial google account', function () {
+    Role::query()
+        ->where('name', RoleName::REGISTERED_VISITOR->value)
+        ->where('guard_name', 'web')
+        ->delete();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Log::spy();
+
+    mockSocialiteUser('google-missing-role-777', 'missing-role@example.com', 'Missing Role Visitor');
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHas('error', 'Konfigurasi akun pengunjung belum tersedia. Silakan hubungi administrator.');
+    $this->assertDatabaseMissing('users', ['email' => 'missing-role@example.com']);
+    $this->assertDatabaseMissing('visitors', ['email' => 'missing-role@example.com']);
+    $this->assertDatabaseMissing('social_accounts', ['provider_id' => 'google-missing-role-777']);
+    Log::shouldHaveReceived('critical')->once()->withArgs(
+        fn (string $message, array $context): bool => $message === 'Google OAuth registration failed because required role is missing'
+            && $context['role'] === RoleName::REGISTERED_VISITOR->value
+            && $context['guard'] === 'web',
+    );
 });
 
 test('new visitor created via google reaches dashboard without email verification and is redirected to profile edit because profile is incomplete', function () {

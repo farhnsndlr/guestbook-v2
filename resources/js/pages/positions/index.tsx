@@ -39,10 +39,8 @@ export default function PositionIndex({ positions, filters, can }: Props) {
     const [statusFilter, setStatusFilter] = useState(
         filters.is_active || 'all',
     );
-    const [sortBy, setSortBy] = useState(filters.sort_by || 'name');
-    const [sortDirection, setSortDirection] = useState(
-        filters.sort_direction || 'asc',
-    );
+    const [sortBy] = useState(filters.sort_by || 'name');
+    const [sortDirection] = useState(filters.sort_direction || 'asc');
 
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [selectedPosition, setSelectedPosition] = useState<Position | null>(

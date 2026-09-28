@@ -35,7 +35,7 @@ function umVisitorUser(): User
 {
     $user = User::factory()->create();
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);
-    $user->visitor()->create(Visitor::factory()->make(['user_id' => null])->toArray());
+    $user->visitor()->create(Visitor::factory()->make(['user_id' => null])->getAttributes());
 
     return $user;
 }

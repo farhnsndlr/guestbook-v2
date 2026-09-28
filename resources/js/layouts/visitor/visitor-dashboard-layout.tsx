@@ -57,7 +57,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
         return false;
     };
 
-    const NavLinks = () => (
+    const renderNavLinks = () => (
         <>
             <Link
                 href="/dashboard"
@@ -100,7 +100,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
     // Secondary navigation: Profil, kept compact and adjacent to the primary
     // list with a slim divider (mirrors the AdminDashboardLayout pattern).
-    const NavProfile = () => (
+    const renderNavProfile = () => (
         <>
             <div className="mt-3 border-t border-border pt-3" />
             <Link
@@ -118,7 +118,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
         </>
     );
 
-    const SidebarBranding = () => (
+    const renderSidebarBranding = () => (
         <div className="shrink-0 p-6">
             <Link href={dashboard()} className="flex items-center gap-3">
                 <div className="neo-raised flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5">
@@ -155,7 +155,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
 
             {/* Desktop Sidebar */}
             <aside className="neo-raised fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card md:flex">
-                <SidebarBranding />
+                {renderSidebarBranding()}
 
                 <div className="mt-2 flex flex-1 flex-col overflow-y-auto px-4 py-2">
                     <div className="neo-sunken mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3">
@@ -168,8 +168,8 @@ export default function VisitorDashboardLayout({ children }: Props) {
                     </div>
 
                     <nav className="flex flex-col gap-1">
-                        <NavLinks />
-                        <NavProfile />
+                        {renderNavLinks()}
+                        {renderNavProfile()}
                     </nav>
                 </div>
 
@@ -288,7 +288,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
-                        <SidebarBranding />
+                        {renderSidebarBranding()}
                         <div className="flex-1 overflow-y-auto p-4">
                             <div className="neo-sunken mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3">
                                 <span className="truncate text-sm font-semibold text-foreground">
@@ -299,8 +299,8 @@ export default function VisitorDashboardLayout({ children }: Props) {
                                 </span>
                             </div>
                             <nav className="flex flex-col gap-1">
-                                <NavLinks />
-                                <NavProfile />
+                                {renderNavLinks()}
+                                {renderNavProfile()}
                             </nav>
                         </div>
                         <div className="mt-auto shrink-0 border-t border-border p-4">

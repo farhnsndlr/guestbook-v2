@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
@@ -89,34 +90,46 @@ class GoogleAuthController extends Controller
         }
 
         // 3. New User -> Create as Registered Visitor with verified email, Visitor profile and SocialAccount
-        $newUser = DB::transaction(function () use ($name, $email, $providerId) {
-            $user = User::create([
-                'name' => $name,
-                'email' => $email,
-                'password' => Str::password(32),
+        try {
+            $newUser = DB::transaction(function () use ($name, $email, $providerId) {
+                $user = User::create([
+                    'name' => $name,
+                    'email' => $email,
+                    'password' => Str::password(32),
+                ]);
+
+                // Socialite's Google provider returns an email from Google's authenticated identity.
+                $user->forceFill(['email_verified_at' => now()])->save();
+
+                $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+
+                Visitor::create([
+                    'user_id' => $user->id,
+                    'name' => $name,
+                    'email' => strtolower(trim($email)),
+                    'phone' => '-',
+                    'is_active' => true,
+                ]);
+
+                SocialAccount::create([
+                    'user_id' => $user->id,
+                    'provider' => 'google',
+                    'provider_id' => $providerId,
+                ]);
+
+                return $user;
+            });
+        } catch (RoleDoesNotExist $exception) {
+            Log::critical('Google OAuth registration failed because required role is missing', [
+                'role' => RoleName::REGISTERED_VISITOR->value,
+                'guard' => 'web',
+                'message' => $exception->getMessage(),
             ]);
 
-            // Socialite's Google provider returns an email from Google's authenticated identity.
-            $user->forceFill(['email_verified_at' => now()])->save();
-
-            $user->assignRole(RoleName::REGISTERED_VISITOR->value);
-
-            Visitor::create([
-                'user_id' => $user->id,
-                'name' => $name,
-                'email' => strtolower(trim($email)),
-                'phone' => '-',
-                'is_active' => true,
-            ]);
-
-            SocialAccount::create([
-                'user_id' => $user->id,
-                'provider' => 'google',
-                'provider_id' => $providerId,
-            ]);
-
-            return $user;
-        });
+            return redirect()
+                ->route('login')
+                ->with('error', 'Konfigurasi akun pengunjung belum tersedia. Silakan hubungi administrator.');
+        }
 
         Auth::login($newUser, remember: true);
         $request->session()->regenerate();

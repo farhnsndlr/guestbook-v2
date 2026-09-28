@@ -135,6 +135,7 @@ export default function VisitCreate({
 
     const handleVisitDateChange = (date: string) => {
         setData((current) => ({ ...current, visit_date: date, staff_id: '' }));
+
         if (date && data.service_id) {
             fetchAvailableStaff(date, data.service_id);
         }
@@ -142,6 +143,7 @@ export default function VisitCreate({
 
     const handleServiceChange = (selectedServiceId: string) => {
         setData((current) => ({ ...current, service_id: selectedServiceId, staff_id: '' }));
+
         if (selectedServiceId && data.visit_date) {
             fetchAvailableStaff(data.visit_date, selectedServiceId);
         }

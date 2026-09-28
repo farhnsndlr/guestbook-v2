@@ -1,5 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { Check, X } from 'lucide-react';
+import { Head, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -50,18 +49,18 @@ export default function Register({ passwordRules }: Props) {
 
         if (errors.name) {
             if (errors.name.includes('required')) {
-result.name = 'Nama lengkap wajib diisi.';
-} else {
-result.name = errors.name;
-}
+                result.name = 'Nama lengkap wajib diisi.';
+            } else {
+                result.name = errors.name;
+            }
         }
 
         if (errors.phone) {
             if (errors.phone.includes('required')) {
-result.phone = 'Nomor telepon wajib diisi.';
-} else {
-result.phone = errors.phone;
-}
+                result.phone = 'Nomor telepon wajib diisi.';
+            } else {
+                result.phone = errors.phone;
+            }
         }
 
         if (errors.password) {
@@ -152,7 +151,7 @@ result.phone = errors.phone;
         <>
             <Head title="Daftar Akun" />
             {translatedErrors.general && (
-                <div className="mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600 neo-subtle">
+                <div className="neo-subtle mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600">
                     {translatedErrors.general}
                 </div>
             )}

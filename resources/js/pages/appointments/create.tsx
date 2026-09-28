@@ -39,7 +39,6 @@ export default function AppointmentCreate({
     visitors,
     staff,
     services,
-    layout_variant,
 }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         visitor_id: '',

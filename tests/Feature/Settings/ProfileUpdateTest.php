@@ -25,9 +25,9 @@ test('profile page is displayed for regular user', function () {
 });
 
 test('visitor sees visitor profile layout', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['email' => 'oauth@example.com']);
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);
-    Visitor::factory()->create(['user_id' => $user->id]);
+    Visitor::factory()->create(['user_id' => $user->id, 'email' => 'oauth@example.com']);
 
     $response = $this
         ->actingAs($user)
@@ -36,6 +36,7 @@ test('visitor sees visitor profile layout', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('settings/profile-visitor')
+        ->where('visitorProfile.email', 'oauth@example.com')
     );
 });
 
@@ -159,6 +160,7 @@ test('visitor can update their visitor profile with valid 16-digit NIK or NUPTK 
     $response = $this
         ->actingAs($user)
         ->patch(route('profile.visitor.update'), [
+            'email' => $user->email,
             'gender' => 'L',
             'phone' => '081234567890',
             'identification_type' => 'NIK',
@@ -185,6 +187,7 @@ test('visitor profile update fails when identification number is not 16 digits',
     $response = $this
         ->actingAs($user)
         ->patch(route('profile.visitor.update'), [
+            'email' => $user->email,
             'gender' => 'L',
             'phone' => '081234567890',
             'identification_type' => 'NUPTK',

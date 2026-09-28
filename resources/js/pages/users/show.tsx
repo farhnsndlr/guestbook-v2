@@ -66,7 +66,7 @@ export default function UserShow({
     const isAdmin = current_role === 'Administrator';
     const isUnchanged = role === '' || role === current_role;
 
-    const { data, setData, post, processing, errors, clearErrors } = useForm<{
+    const { setData, post, processing, errors, clearErrors } = useForm<{
         role: string;
     }>({ role: '' });
 

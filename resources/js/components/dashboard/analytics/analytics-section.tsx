@@ -23,7 +23,7 @@ export default function AnalyticsSection({
     role,
     activeDate,
 }: Props) {
-    const [loading, setLoading] = useState(false);
+    const [, setLoading] = useState(false);
 
     const handlePeriodChange = ({
         start_date,

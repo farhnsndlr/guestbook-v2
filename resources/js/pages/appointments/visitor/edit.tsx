@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, CalendarPlus } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useMemo } from 'react';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Spinner } from '@/components/ui/spinner';

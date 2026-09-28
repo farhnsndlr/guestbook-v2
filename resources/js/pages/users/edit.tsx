@@ -1,6 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Building2, UserPen } from 'lucide-react';
-import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -64,7 +63,6 @@ const roleLabels: Record<string, string> = {
 export default function UserEdit({
     user,
     current_role,
-    staffOptions = [],
     positions = [],
     roleOptions,
     layout_variant,

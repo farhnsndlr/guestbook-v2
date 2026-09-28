@@ -19,7 +19,6 @@ export default function VisitorAppointmentsIndex({
         data: filterData,
         setData,
         get,
-        processing,
     } = useForm({
         status: filters.status ?? '',
     });
@@ -28,8 +27,8 @@ export default function VisitorAppointmentsIndex({
         const d = new Date(iso);
 
         if (isNaN(d.getTime())) {
-return iso;
-}
+            return iso;
+        }
 
         return d.toLocaleDateString('id-ID', {
             weekday: 'long',
@@ -43,8 +42,8 @@ return iso;
         const d = new Date(iso);
 
         if (isNaN(d.getTime())) {
-return '';
-}
+            return '';
+        }
 
         return (
             d.toLocaleTimeString('id-ID', {
@@ -244,7 +243,7 @@ return '';
                                 {appointments.links?.map(
                                     (link: any, i: number) => {
                                         if (!link.url) {
-return (
+                                            return (
                                                 <span
                                                     key={i}
                                                     className="inline-flex h-8 w-8 items-center justify-center text-xs text-muted-foreground/30 select-none"
@@ -253,7 +252,7 @@ return (
                                                     }}
                                                 />
                                             );
-}
+                                        }
 
                                         return (
                                             <Link

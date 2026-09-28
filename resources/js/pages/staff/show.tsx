@@ -6,7 +6,6 @@ import {
     CheckCircle2,
     ClipboardList,
     Clock,
-    Hash,
     Mail,
     Pencil,
     Phone,

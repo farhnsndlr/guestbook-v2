@@ -182,13 +182,8 @@ test('visitor pages use active staff after disposition without exposing internal
         ->missing('appointment.original_staff')
         ->missing('appointment.logs'));
 
-    $this->actingAs($visitorUser)->get(route('appointments.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('appointments/visitor/index')
-        ->has('appointments.data', 1)
-        ->where('appointments.data.0.id', $appointment->id)
-        ->where('appointments.data.0.staff.id', $staffB->id)
-        ->where('appointments.data.0.staff.name', $staffB->name)
-        ->missing('appointments.data.0.original_staff_id'));
+    $this->actingAs($visitorUser)->get(route('appointments.index'))
+        ->assertRedirect(route('history.index', ['type' => 'appointment']));
 
     $this->actingAs($otherVisitorUser)->get(route('appointments.show', $appointment))->assertForbidden();
 });

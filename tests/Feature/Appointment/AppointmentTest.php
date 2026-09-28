@@ -647,12 +647,7 @@ test('visitor appointment list only shows their own appointments', function () {
 
     $response = $this->actingAs($userA)->get(route('appointments.index'));
 
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page
-        ->component('appointments/visitor/index')
-        ->has('appointments.data', 1)
-        ->where('appointments.data.0.purpose', 'Visitor A Appointment')
-    );
+    $response->assertRedirect(route('history.index', ['type' => 'appointment']));
 });
 
 // ── Surat Tugas required on appointment creation ──

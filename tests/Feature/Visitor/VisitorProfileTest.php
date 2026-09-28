@@ -30,6 +30,7 @@ test('registered visitor can complete their profile', function () {
     expect($visitor->isProfileComplete())->toBeFalse();
 
     $response = $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'email' => $user->email,
         'gender' => 'L',
         'phone' => '081234567890',
         'identification_type' => 'NIK',
@@ -55,6 +56,7 @@ test('registered visitor profile rejects missing address', function () {
     ]);
 
     $response = $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'email' => $user->email,
         'gender' => 'L',
         'phone' => '081234567890',
         'identification_type' => 'NIK',
@@ -190,6 +192,7 @@ test('registered visitor profile accepts NIK', function () {
     Visitor::factory()->create(['user_id' => $user->id]);
 
     $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'email' => $user->email,
         'gender' => 'P',
         'phone' => '081234567890',
         'identification_type' => 'NIK',
@@ -205,6 +208,7 @@ test('registered visitor profile accepts NUPTK', function () {
     Visitor::factory()->create(['user_id' => $user->id]);
 
     $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'email' => $user->email,
         'gender' => 'L',
         'phone' => '081234567890',
         'identification_type' => 'NUPTK',
@@ -221,6 +225,7 @@ test('registered visitor profile rejects KTP, NIDN, and Paspor', function () {
 
     foreach (['KTP', 'NIDN', 'Paspor'] as $type) {
         $this->actingAs($user)->patch(route('profile.visitor.update'), [
+            'email' => $user->email,
             'gender' => 'L',
             'phone' => '081234567890',
             'identification_type' => $type,
@@ -244,6 +249,7 @@ test('profile update ignores arbitrary visitor_id and only modifies own visitor'
     $otherVisitor = Visitor::factory()->create(['institution_name' => 'Instansi Lain']);
 
     $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'email' => $user->email,
         'visitor_id' => $otherVisitor->id, // attempt injection — must be ignored
         'gender' => 'L',
         'phone' => '081234567890',
@@ -266,6 +272,7 @@ test('non-visitor roles cannot update visitor profile', function () {
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
     $this->actingAs($admin)->patch(route('profile.visitor.update'), [
+        'email' => $admin->email,
         'gender' => 'L',
         'phone' => '081234567890',
         'identification_type' => 'NIK',

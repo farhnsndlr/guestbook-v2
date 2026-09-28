@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Briefcase, ClipboardList, UserPlus } from 'lucide-react';
+import { ArrowLeft, ClipboardList, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';

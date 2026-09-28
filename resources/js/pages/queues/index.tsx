@@ -221,7 +221,14 @@ function QueueIndex({
                                         )}
                                     >
                                         <td className="p-4 text-lg font-bold text-primary">
-                                            {queue.number}
+                                            {queue.number === '—' ? (
+                                                <span className="text-sm font-medium text-muted-foreground">
+                                                    Nomor B-* dialokasikan saat
+                                                    pelayanan dimulai
+                                                </span>
+                                            ) : (
+                                                queue.number
+                                            )}
                                         </td>
                                         <td className="p-4 font-semibold text-foreground">
                                             {queue.visitor_name}

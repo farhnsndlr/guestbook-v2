@@ -129,8 +129,8 @@ function formatSchedule(iso: string): { date: string; time: string } {
     const d = new Date(iso);
 
     if (isNaN(d.getTime())) {
-return { date: iso, time: '' };
-}
+        return { date: iso, time: '' };
+    }
 
     return {
         date: d.toLocaleDateString('id-ID', {
@@ -287,8 +287,8 @@ export default function VisitIndex({
 
     const handleConfirmDelete = () => {
         if (!selected) {
-return;
-}
+            return;
+        }
 
         setIsDeleting(true);
         router.delete(`/visits/${selected.id}`, {
@@ -331,17 +331,6 @@ return;
         setDate(nextDate);
         applyFilters({ date: nextDate });
     };
-
-    const moveDate = (days: number) => {
-        const next = new Date(`${date}T00:00:00`);
-        next.setDate(next.getDate() + days);
-        changeDate(next.toLocaleDateString('en-CA'));
-    };
-
-    const formattedDate = new Date(`${date}T00:00:00`).toLocaleDateString(
-        'id-ID',
-        { day: 'numeric', month: 'long', year: 'numeric' },
-    );
 
     const sortArrow = (col: string) =>
         sortBy === col ? (
@@ -412,14 +401,14 @@ return;
                                 setTimeMode(mode);
 
                                 if (mode === 'day') {
-changeDate(date);
-} else {
-applyFilters({
+                                    changeDate(date);
+                                } else {
+                                    applyFilters({
                                         date: undefined,
                                         start_date: startDate,
                                         end_date: endDate,
                                     });
-}
+                                }
                             }}
                             onDayChange={changeDate}
                             onPeriodChange={(start, end) => {
@@ -427,12 +416,12 @@ applyFilters({
                                 setEndDate(end);
 
                                 if (start && end && start <= end) {
-applyFilters({
+                                    applyFilters({
                                         date: undefined,
                                         start_date: start,
                                         end_date: end,
                                     });
-}
+                                }
                             }}
                         />
 

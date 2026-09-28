@@ -231,6 +231,47 @@ test('visit creation with an invalid assignment letter is rejected', function ()
     expect(Visit::count())->toBe(0);
 });
 
+test('visit creation rejects an assignment letter above 10 MB without creating a visit', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = visitSetup();
+
+    $this->actingAs($fo)->from(route('visits.create'))->post(route('visits.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'notes' => 'Isian harus tetap tersedia.',
+        'letter' => UploadedFile::fake()->create('surat-15mb.pdf', 15 * 1024, 'application/pdf'),
+    ])->assertRedirect(route('visits.create'))
+        ->assertSessionHasErrors([
+            'letter' => 'Ukuran PDF maksimal 10 MB. Pilih file yang lebih kecil.',
+        ])
+        ->assertSessionHasInput('notes', 'Isian harus tetap tersedia.');
+
+    expect(Visit::count())->toBe(0);
+});
+
+test('visit creation accepts an assignment letter at the 10 MB boundary once', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = visitSetup();
+    Storage::fake('assignment-letters');
+    $payload = [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => UploadedFile::fake()->create('surat-10mb.pdf', 10 * 1024, 'application/pdf'),
+    ];
+
+    $this->actingAs($fo)->post(route('visits.store'), $payload)
+        ->assertRedirect(route('visits.index'));
+
+    expect(Visit::count())->toBe(1);
+    Storage::disk('assignment-letters')->assertExists(Visit::firstOrFail()->assignmentLetter->file_path);
+});
+
 test('visit creation attaches the assignment letter', function () {
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);

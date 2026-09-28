@@ -66,7 +66,7 @@ export default function VisitCreate({
         }
 
         if (file.size > 10 * 1024 * 1024) {
-            return 'Ukuran file maksimal 10 MB.';
+            return 'Ukuran PDF maksimal 10 MB. Pilih file yang lebih kecil.';
         }
 
         return null;
@@ -83,18 +83,24 @@ export default function VisitCreate({
 
         if (err) {
             setLetterError(err);
+            setLetterFile(null);
+            setData('letter', null);
+            e.target.value = '';
+            toast.error(err);
 
             return;
         }
 
         setLetterError(null);
         setLetterFile(file);
+        setData('letter', file);
         e.target.value = '';
     };
 
     const handleRemoveLetter = () => {
         setLetterFile(null);
         setLetterError(null);
+        setData('letter', null);
     };
 
     const formatFileSize = (bytes: number) => {
@@ -158,10 +164,23 @@ export default function VisitCreate({
             return;
         }
 
-        setData('letter', letterFile);
+        const fileError = validateLetterFile(letterFile);
+
+        if (fileError) {
+            setLetterError(fileError);
+            toast.error(fileError);
+
+            return;
+        }
+
         post('/visits', {
+            preserveState: true,
             onSuccess: () => toast.success('Kunjungan langsung berhasil dibuat.'),
-            onError: () => toast.error('Periksa kembali formulir yang diisi.'),
+            onError: (submissionErrors) =>
+                toast.error(
+                    submissionErrors.letter ??
+                        'Periksa kembali formulir yang diisi.',
+                ),
         });
     };
 

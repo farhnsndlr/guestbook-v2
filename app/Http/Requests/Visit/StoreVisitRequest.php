@@ -28,4 +28,14 @@ class StoreVisitRequest extends FormRequest
             'letter' => ['required', 'file', 'mimes:pdf', 'max:10240'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'letter.required' => 'Surat tugas wajib dilampirkan.',
+            'letter.file' => 'Surat tugas harus berupa file PDF.',
+            'letter.mimes' => 'Surat tugas harus berformat PDF.',
+            'letter.max' => 'Ukuran PDF maksimal 10 MB. Pilih file yang lebih kecil.',
+        ];
+    }
 }

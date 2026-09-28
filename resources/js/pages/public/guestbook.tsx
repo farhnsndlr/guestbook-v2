@@ -17,11 +17,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 
 type ServiceItem = {
     id: string;
@@ -69,6 +64,7 @@ export default function GuestbookCreate({
     currentServiceSchedule,
 }: Props) {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const staffInfoButtonRef = useRef<HTMLButtonElement>(null);
     const dateInputId = useId();
     const timeInputId = useId();
     const { flash } = usePage<{
@@ -81,6 +77,7 @@ export default function GuestbookCreate({
     const successfulVisit = flash?.guestbookVisit;
 
     // Realtime live clock for current guestbook submission
+    const [isStaffInfoOpen, setIsStaffInfoOpen] = useState(false);
     const [currentTime, setCurrentTime] = React.useState(() => {
         const d = new Date();
 
@@ -244,6 +241,8 @@ export default function GuestbookCreate({
 
         if (!data.layanan_id) {
             newErrors.layanan_id = 'Layanan wajib dipilih.';
+        } else if (!data.pegawai_id) {
+            newErrors.pegawai_id = 'Pegawai tujuan wajib dipilih.';
         }
 
         if (data.catatan.length > 5000) {
@@ -1223,38 +1222,52 @@ export default function GuestbookCreate({
                                                 className="text-[12px] font-semibold tracking-wider text-[#404751]"
                                                 htmlFor="pegawai"
                                             >
-                                                Pegawai Tujuan
+                                                Pegawai Tujuan{' '}
+                                                <span className="text-[#ba1a1a]">
+                                                    *
+                                                </span>
                                             </label>
-                                            <span className="relative size-4 shrink-0">
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <button
-                                                            type="button"
-                                                            className="absolute top-1/2 left-1/2 inline-flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[#00609b] focus-visible:ring-2 focus-visible:ring-[#00609b] focus-visible:ring-offset-1 focus-visible:outline-none"
-                                                            aria-label="Informasi konsultasi janji temu"
-                                                        >
-                                                            <Info
-                                                                className="size-4"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent
-                                                        side="top"
-                                                        align="start"
-                                                        collisionPadding={12}
-                                                        className="max-w-[min(20rem,calc(100vw-1.5rem))] text-left leading-relaxed"
-                                                    >
-                                                        Untuk bertemu dengan
-                                                        pegawai atau membuat
-                                                        janji temu, silakan
-                                                        berkonsultasi terlebih
-                                                        dahulu dengan Front
-                                                        Office Ditdaya.
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            </span>
+                                            <button
+                                                ref={staffInfoButtonRef}
+                                                type="button"
+                                                className="inline-flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-[#00609b] focus-visible:ring-2 focus-visible:ring-[#00609b] focus-visible:ring-offset-1 focus-visible:outline-none"
+                                                aria-label="Informasi konsultasi pegawai tujuan"
+                                                aria-expanded={isStaffInfoOpen}
+                                                aria-controls="pegawai-info"
+                                                onClick={() =>
+                                                    setIsStaffInfoOpen(
+                                                        (open) => !open,
+                                                    )
+                                                }
+                                            >
+                                                <Info
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
                                         </div>
+                                        <Dialog
+                                            open={isStaffInfoOpen}
+                                            onOpenChange={setIsStaffInfoOpen}
+                                        >
+                                            <DialogContent
+                                                id="pegawai-info"
+                                                className="max-w-[calc(100%-2rem)] sm:max-w-sm"
+                                                onCloseAutoFocus={(event) => {
+                                                    event.preventDefault();
+                                                    staffInfoButtonRef.current?.focus();
+                                                }}
+                                            >
+                                                <DialogHeader>
+                                                    <DialogTitle>
+                                                        Pegawai Tujuan
+                                                    </DialogTitle>
+                                                    <DialogDescription className="leading-relaxed">
+                                                        Untuk bertemu dengan pegawai atau membuat janji temu, silakan berkonsultasi terlebih dahulu dengan Front Office Ditdaya.
+                                                    </DialogDescription>
+                                                </DialogHeader>
+                                            </DialogContent>
+                                        </Dialog>
                                         <Select
                                             name="pegawai_id"
                                             disabled={

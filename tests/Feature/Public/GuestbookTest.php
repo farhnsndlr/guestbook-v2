@@ -104,6 +104,9 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
 
 test('guest can submit public walk-in guestbook without purpose', function () {
     $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+    StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
     $response = $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Tamu Tanpa Keperluan',
@@ -116,7 +119,7 @@ test('guest can submit public walk-in guestbook without purpose', function () {
         'instansi' => 'Instansi',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
-        'pegawai_id' => null,
+        'pegawai_id' => $staff->id,
         'catatan' => '',
     ]);
 
@@ -127,30 +130,6 @@ test('guest can submit public walk-in guestbook without purpose', function () {
         'visit_source' => 'Walk-in',
         'notes' => null,
     ]);
-});
-
-test('success data uses front office guidance when no staff is selected', function () {
-    $service = Service::factory()->create(['is_active' => true]);
-
-    $response = $this->post(route('guestbook.store'), [
-        'nama_lengkap' => 'Tamu Front Office',
-        'jenis_kelamin' => 'L',
-        'alamat' => 'Jakarta',
-        'jenis_identitas' => 'NIK',
-        'nomor_identitas' => '3171012345670099',
-        'telepon' => '081234567899',
-        'email' => 'tamu@example.com',
-        'instansi' => 'Instansi',
-        'jabatan' => 'Staf',
-        'layanan_id' => $service->id,
-        'pegawai_id' => null,
-        'catatan' => 'Konsultasi melalui Front Office.',
-    ]);
-
-    $response->assertRedirect(route('guestbook.create'));
-    $response->assertSessionHas('guestbookVisit', fn (array $queue) => $queue['queue_number'] === 1
-        && $queue['service_name'] === $service->name
-        && $queue['staff_name'] === null);
 });
 
 test('existing visitor is updated instead of duplicated on matching identity number', function () {
@@ -236,6 +215,7 @@ test('public guestbook validates required fields', function () {
         'instansi' => 'Nama instansi wajib diisi.',
         'jabatan' => 'Jabatan wajib diisi.',
         'layanan_id' => 'Layanan wajib dipilih.',
+        'pegawai_id' => 'Pegawai tujuan wajib dipilih.',
     ]);
 });
 
@@ -287,7 +267,7 @@ test('public guestbook only sends active present staff and validates availabilit
     }
 });
 
-test('walk-in can continue through front office without selecting staff', function () {
+test('walk-in cannot continue without selecting staff', function () {
     $service = Service::factory()->create(['is_active' => true]);
 
     $this->post(route('guestbook.store'), [
@@ -303,9 +283,9 @@ test('walk-in can continue through front office without selecting staff', functi
         'layanan_id' => $service->id,
         'pegawai_id' => null,
         'catatan' => 'Konsultasi melalui Front Office.',
-    ])->assertSessionHas('success');
+    ])->assertSessionHasErrors('pegawai_id');
 
-    expect(Visit::query()->firstOrFail()->staff_id)->toBeNull();
+    expect(Visit::count())->toBe(0);
 });
 
 test('invalid identity type is rejected', function () {

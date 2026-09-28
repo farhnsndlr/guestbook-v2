@@ -38,7 +38,7 @@ class StorePublicGuestbookRequest extends FormRequest
             'instansi' => ['required', 'string', 'max:255'],
             'jabatan' => ['required', 'string', 'max:255'],
             'layanan_id' => ['required', 'string', 'exists:services,id'],
-            'pegawai_id' => ['nullable', 'string', 'exists:staff,id'],
+            'pegawai_id' => ['required', 'string', 'exists:staff,id'],
             'catatan' => ['nullable', 'string', 'max:5000'],
 
             // Document
@@ -76,6 +76,7 @@ class StorePublicGuestbookRequest extends FormRequest
             'jabatan.max' => 'Jabatan maksimal 255 karakter.',
             'layanan_id.required' => 'Layanan wajib dipilih.',
             'layanan_id.exists' => 'Layanan yang dipilih tidak valid.',
+            'pegawai_id.required' => 'Pegawai tujuan wajib dipilih.',
             'pegawai_id.exists' => 'Pegawai yang dipilih tidak valid.',
             'catatan.string' => 'Keperluan harus berupa teks.',
             'catatan.max' => 'Keperluan maksimal 5000 karakter.',

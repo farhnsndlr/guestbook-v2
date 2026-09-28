@@ -29,7 +29,10 @@ class DashboardService
     public function summary(User $user, Carbon $activeDate): array
     {
         $appointments = fn (): Builder => $this->applyDateScope($this->appointmentQuery($user), 'scheduled_at', $activeDate);
-        $visits = fn (): Builder => $this->applyDateScope($this->visitQuery($user), 'arrived_at', $activeDate);
+        $visits = fn (): Builder => $this->applyVisitOperationalDateScope(
+            $this->visitQuery($user)->whereNull('appointment_id'),
+            $activeDate,
+        );
         $waitingAppointments = $appointments()
             ->where('status', AppointmentStatus::PENDING->value)
             ->count();
@@ -44,10 +47,10 @@ class DashboardService
             ->where('visit_status', VisitStatus::IN_SERVICE->value)
             ->count();
 
-        $completedAppointments = $this->applyDateScope($this->appointmentQuery($user), 'completed_at', $activeDate)
+        $completedAppointments = $appointments()
             ->where('status', AppointmentStatus::COMPLETED->value)
             ->count();
-        $completedVisits = $this->applyDateScope($this->visitQuery($user), 'completed_at', $activeDate)
+        $completedVisits = $visits()
             ->where('visit_status', VisitStatus::COMPLETED->value)
             ->count();
 
@@ -439,6 +442,20 @@ class DashboardService
             $activeDate->copy()->timezone($timezone)->startOfDay()->utc(),
             $activeDate->copy()->timezone($timezone)->endOfDay()->utc(),
         ]);
+    }
+
+    private function applyVisitOperationalDateScope(Builder $query, Carbon $activeDate): Builder
+    {
+        $date = $activeDate->toDateString();
+        $startUtc = $activeDate->copy()->timezone('Asia/Jakarta')->startOfDay()->utc();
+        $endUtc = $activeDate->copy()->timezone('Asia/Jakarta')->endOfDay()->utc();
+
+        return $query->where(function (Builder $query) use ($date, $startUtc, $endUtc): void {
+            $query->whereDate('queue_date', $date)
+                ->orWhere(function (Builder $query) use ($startUtc, $endUtc): void {
+                    $query->whereNull('queue_date')->whereBetween('arrived_at', [$startUtc, $endUtc]);
+                });
+        });
     }
 
     private function staffScopeId(User $user): ?string

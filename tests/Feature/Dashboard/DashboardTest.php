@@ -129,6 +129,42 @@ test('dashboard shows waiting and in-service counts', function () {
     $response->assertInertia(fn (Assert $page) => $page->where('summary.waiting', 1)->where('summary.in_service', 1));
 });
 
+test('completed statistics use operational date instead of completion date', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visitor, $staff, $service] = dashSetup();
+
+    Visit::factory()->completed()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'queue_date' => '2026-09-27',
+        'arrived_at' => '2026-09-27 03:00:00',
+        'completed_at' => '2026-09-28 03:00:00',
+    ]);
+    Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => AppointmentStatus::COMPLETED->value,
+        'scheduled_at' => '2026-09-27 03:00:00',
+        'completed_at' => '2026-09-28 03:00:00',
+    ]);
+
+    $this->actingAs($admin)->get(route('dashboard', ['date' => '2026-09-28']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total_visits', 0)
+            ->where('summary.total_appointments', 0)
+            ->where('summary.completed', 0)
+            ->where('summary.waiting', 0));
+
+    $this->get(route('dashboard', ['date' => '2026-09-27']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total_visits', 1)
+            ->where('summary.total_appointments', 1)
+            ->where('summary.completed', 2));
+});
+
 test('dashboard shows latest appointments', function () {
     $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
     [$visitor, $staff, $service] = dashSetup();

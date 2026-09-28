@@ -150,7 +150,7 @@ export default function Home({
                     aria-label="Tahapan layanan"
                     className="mt-8 w-full sm:mt-9 lg:mt-10"
                 >
-                    <div className="mx-auto grid max-w-2xl grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4 sm:gap-x-6">
+                    <div className="mx-auto grid w-full max-w-2xl grid-cols-4 gap-x-1 sm:gap-x-4">
                         {[
                             ['touch_app', 'Pilih Keperluan', 'text-primary'],
                             ['verified_user', 'Verifikasi', 'text-primary'],
@@ -159,15 +159,15 @@ export default function Home({
                         ].map(([icon, label, color], index) => (
                             <div
                                 key={label}
-                                className={`relative flex flex-col items-center gap-2 ${index % 2 === 0 ? "after:absolute after:top-4 after:left-[calc(50%+1.5rem)] after:h-px after:w-[calc(100%-3rem)] after:bg-muted-foreground/30 after:content-['']" : ''} ${index < 3 ? "sm:after:absolute sm:after:top-4 sm:after:left-[calc(50%+1.25rem)] sm:after:h-px sm:after:w-[calc(100%-2.5rem)] sm:after:bg-muted-foreground/30 sm:after:content-['']" : ''}`}
+                                className={`relative flex min-w-0 flex-col items-center gap-1.5 px-0.5 sm:gap-2 ${index < 3 ? "after:absolute after:top-3 after:left-[calc(50%+0.9rem)] after:h-px after:w-[calc(100%-1.8rem)] after:bg-muted-foreground/30 after:content-[''] sm:after:top-4 sm:after:left-[calc(50%+1.25rem)] sm:after:w-[calc(100%-2.5rem)]" : ''}`}
                             >
                                 <span
-                                    className={`material-symbols-outlined !text-3xl ${color}`}
+                                    className={`material-symbols-outlined !text-2xl sm:!text-3xl ${color}`}
                                     aria-hidden="true"
                                 >
                                     {icon}
                                 </span>
-                                <span className="text-center text-xs leading-tight font-semibold tracking-[0.03em] text-foreground">
+                                <span className="w-full text-center text-[9px] leading-[1.25] font-semibold break-words text-foreground min-[375px]:text-[10px] sm:text-xs sm:tracking-[0.03em]">
                                     {label}
                                 </span>
                             </div>
@@ -175,7 +175,7 @@ export default function Home({
                     </div>
                 </section>
 
-                <footer className="mt-8 w-full pb-2 text-center sm:mt-9 lg:mt-10">
+                <footer className="mt-9 w-full pb-2 text-center sm:mt-10 lg:mt-11">
                     <p className="text-[10px] font-medium tracking-[0.03em] text-[#404751]/70 sm:text-[11px] lg:text-[12px]">
                         {'\u00A9'} 2026 Direktorat Sumber Daya - Kementerian
                         Pendidikan Tinggi, Sains, dan Teknologi{' '}

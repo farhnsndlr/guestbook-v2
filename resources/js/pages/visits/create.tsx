@@ -18,7 +18,6 @@ import {
     DialogDescription,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -67,6 +66,7 @@ export default function VisitCreate({
 
     const [letterFile, setLetterFile] = useState<File | null>(null);
     const [letterError, setLetterError] = useState<string | null>(null);
+    const [isStaffInfoOpen, setIsStaffInfoOpen] = useState(false);
     const [staffError, setStaffError] = useState<string | null>(null);
     const [staffLoading, setStaffLoading] = useState(false);
 
@@ -425,17 +425,27 @@ setData('appointment_id', '');
                                         Pegawai Tujuan{' '}
                                         <span className="text-destructive">*</span>
                                     </Label>
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <button
-                                                type="button"
-                                                className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                                aria-label="Informasi Pegawai Tujuan"
-                                            >
-                                                <Info className="size-4" aria-hidden="true" />
-                                            </button>
-                                        </DialogTrigger>
-                                        <DialogContent className="max-w-sm">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setIsStaffInfoOpen((open) => !open)
+                                        }
+                                        className="relative z-10 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-label="Informasi Pegawai Tujuan"
+                                        aria-haspopup="dialog"
+                                        aria-expanded={isStaffInfoOpen}
+                                        aria-controls="staff-target-info"
+                                    >
+                                        <Info className="size-4" aria-hidden="true" />
+                                    </button>
+                                    <Dialog
+                                        open={isStaffInfoOpen}
+                                        onOpenChange={setIsStaffInfoOpen}
+                                    >
+                                        <DialogContent
+                                            id="staff-target-info"
+                                            className="max-w-sm"
+                                        >
                                             <DialogHeader>
                                                 <DialogTitle>Pegawai Tujuan</DialogTitle>
                                                 <DialogDescription>

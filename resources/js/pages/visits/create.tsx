@@ -3,6 +3,7 @@ import {
     ArrowLeft,
     ClipboardList,
     FileText,
+    Info,
     Upload,
     User,
     X,
@@ -11,6 +12,14 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -58,6 +67,7 @@ export default function VisitCreate({
 
     const [letterFile, setLetterFile] = useState<File | null>(null);
     const [letterError, setLetterError] = useState<string | null>(null);
+    const [staffError, setStaffError] = useState<string | null>(null);
     const [staffLoading, setStaffLoading] = useState(false);
 
     const validateLetterFile = (file: File): string | null => {
@@ -148,6 +158,7 @@ export default function VisitCreate({
     };
 
     const handleServiceChange = (selectedServiceId: string) => {
+        setStaffError(null);
         setData((current) => ({ ...current, service_id: selectedServiceId, staff_id: '' }));
 
         if (selectedServiceId && data.visit_date) {
@@ -157,6 +168,17 @@ export default function VisitCreate({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (data.service_id && !data.staff_id) {
+            const message =
+                staff.length === 0
+                    ? 'Tidak ada pegawai tersedia untuk layanan dan tanggal ini. Pilih layanan atau tanggal lain.'
+                    : 'Pegawai Tujuan wajib dipilih.';
+            setStaffError(message);
+            toast.error(message);
+
+            return;
+        }
 
         if (!letterFile) {
             setLetterError('Surat tugas wajib dilampirkan.');
@@ -395,18 +417,40 @@ setData('appointment_id', '');
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="staff_id"
-                                    className={labelClass}
-                                >
-                                    Pegawai{' '}
-                                    <span className="text-destructive">*</span>
-                                </Label>
+                                <div className="flex items-center gap-1">
+                                    <Label
+                                        htmlFor="staff_id"
+                                        className={labelClass}
+                                    >
+                                        Pegawai Tujuan{' '}
+                                        <span className="text-destructive">*</span>
+                                    </Label>
+                                    <Dialog>
+                                        <DialogTrigger asChild>
+                                            <button
+                                                type="button"
+                                                className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                aria-label="Informasi Pegawai Tujuan"
+                                            >
+                                                <Info className="size-4" aria-hidden="true" />
+                                            </button>
+                                        </DialogTrigger>
+                                        <DialogContent className="max-w-sm">
+                                            <DialogHeader>
+                                                <DialogTitle>Pegawai Tujuan</DialogTitle>
+                                                <DialogDescription>
+                                                    Pilih pegawai yang hadir, tersedia, dan melayani layanan pada tanggal kunjungan. Daftar diperbarui setelah layanan atau tanggal berubah.
+                                                </DialogDescription>
+                                            </DialogHeader>
+                                        </DialogContent>
+                                    </Dialog>
+                                </div>
                                 <Select
                                     value={data.staff_id}
-                                    onValueChange={(val) =>
-                                        setData('staff_id', val)
-                                    }
+                                    onValueChange={(val) => {
+                                        setStaffError(null);
+                                        setData('staff_id', val);
+                                    }}
                                     disabled={
                                         !data.service_id ||
                                         staffLoading ||
@@ -455,7 +499,12 @@ setData('appointment_id', '');
                                         )}
                                     </SelectContent>
                                 </Select>
-                                <InputError message={errors.staff_id} />
+                                <InputError message={errors.staff_id ?? staffError ?? undefined} />
+                                {!staffLoading && data.service_id && staff.length === 0 ? (
+                                    <p className="text-sm font-medium text-destructive">
+                                        Tidak ada pegawai tersedia untuk layanan dan tanggal ini. Pilih layanan atau tanggal lain.
+                                    </p>
+                                ) : null}
                             </div>
 
                             <div className="space-y-1.5">

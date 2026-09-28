@@ -217,6 +217,21 @@ test('visit creation without an assignment letter is rejected', function () {
     expect(Visit::count())->toBe(0);
 });
 
+test('visit creation requires a target staff member', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    [$visitor, $staff, $service] = visitSetup();
+
+    $this->actingAs($fo)->post(route('visits.store'), [
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+        'letter' => visitLetter(),
+    ])->assertSessionHasErrors('staff_id');
+
+    expect(Visit::count())->toBe(0);
+});
+
 test('visit creation with an invalid assignment letter is rejected', function () {
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);

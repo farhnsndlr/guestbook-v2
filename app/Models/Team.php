@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -56,6 +59,48 @@ class Team extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    /** @return HasMany<TeamMembership, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(TeamMembership::class);
+    }
+
+    /** @return BelongsToMany<Staff> */
+    public function staff(): BelongsToMany
+    {
+        return $this->belongsToMany(Staff::class, 'team_memberships')->withPivot(['id', 'is_active', 'is_leader', 'joined_at', 'left_at'])->withTimestamps();
+    }
+
+    /** @return BelongsToMany<Staff> */
+    public function activeStaff(): BelongsToMany
+    {
+        return $this->staff()->wherePivot('is_active', true)->where('staff.is_active', true)->whereNull('staff.deleted_at');
+    }
+
+    /** @return HasOne<TeamMembership, $this> */
+    public function leaderMembership(): HasOne
+    {
+        return $this->hasOne(TeamMembership::class)->where('is_active', true)->where('is_leader', true);
+    }
+
+    /** @return BelongsToMany<Staff> */
+    public function leader(): BelongsToMany
+    {
+        return $this->activeStaff()->wherePivot('is_leader', true);
+    }
+
+    /** @return BelongsToMany<Service> */
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class, 'team_service')->withPivot(['id', 'is_active'])->withTimestamps();
+    }
+
+    /** @return BelongsToMany<Service> */
+    public function activeServices(): BelongsToMany
+    {
+        return $this->services()->wherePivot('is_active', true)->where('services.is_active', true)->whereNull('services.deleted_at');
     }
 
     /**

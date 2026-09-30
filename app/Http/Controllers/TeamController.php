@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RoleName;
 use App\Http\Requests\Team\StoreTeamRequest;
 use App\Http\Requests\Team\UpdateTeamRequest;
+use App\Models\Service;
+use App\Models\Staff;
 use App\Models\Team;
+use App\Models\User;
+use App\Services\TeamManagementService;
 use App\Services\TeamService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,107 +18,103 @@ use Inertia\Response;
 
 class TeamController extends Controller
 {
-    public function __construct(
-        protected TeamService $teamService,
-    ) {}
+    public function __construct(protected TeamService $teamService, protected TeamManagementService $teamManagementService) {}
 
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request): Response
     {
         $this->authorize('viewAny', Team::class);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        if ($user->hasRole(RoleName::STAFF->value)) {
+            $teams = $user->staff?->activeTeams()->with(['activeServices:id,name'])->get()->map(fn (Team $team): array => [
+                'id' => $team->id, 'code' => $team->code, 'name' => $team->name, 'is_active' => $team->is_active,
+                'is_leader' => (bool) $team->pivot?->is_leader,
+                'services' => $team->activeServices->map->only(['id', 'name'])->values(),
+            ]) ?? collect();
+
+            return Inertia::render('teams/my-teams', ['teams' => $teams]);
+        }
 
         $filters = $request->only(['search', 'sort_by', 'sort_direction', 'is_active']);
-        $teams = $this->teamService->list($filters, 10);
+        $teams = $this->teamService->list($filters, 10)->through(fn (Team $team): array => [
+            'id' => $team->id, 'code' => $team->code, 'name' => $team->name, 'description' => $team->description,
+            'is_active' => $team->is_active, 'leader' => $team->leader->first()?->only(['id', 'name']),
+            'active_members_count' => $team->active_members_count, 'active_services_count' => $team->active_services_count,
+        ]);
 
         return Inertia::render('teams/index', [
             'teams' => $teams,
-            'filters' => [
-                'search' => $filters['search'] ?? '',
-                'sort_by' => $filters['sort_by'] ?? 'name',
-                'sort_direction' => $filters['sort_direction'] ?? 'asc',
-                'is_active' => $filters['is_active'] ?? '',
-            ],
-            'can' => [
-                'create' => $request->user()?->can('create', Team::class) ?? false,
-            ],
+            'filters' => ['search' => $filters['search'] ?? '', 'sort_by' => $filters['sort_by'] ?? 'name', 'sort_direction' => $filters['sort_direction'] ?? 'asc', 'is_active' => $filters['is_active'] ?? ''],
+            'can' => ['create' => $user->can('create', Team::class), 'update' => $user->hasRole(RoleName::ADMINISTRATOR->value)],
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(Request $request): Response
     {
         $this->authorize('create', Team::class);
 
-        return Inertia::render('teams/create');
+        return Inertia::render('teams/create', $this->options());
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreTeamRequest $request): RedirectResponse
     {
-        $this->teamService->create($request->validated());
+        $this->teamManagementService->create($request->validated());
 
-        return redirect()
-            ->route('teams.index')
-            ->with('success', 'Tim berhasil ditambahkan.');
+        return to_route('teams.index')->with('success', 'Tim berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Request $request, Team $team): Response
     {
         $this->authorize('view', $team);
+        $team->load(['memberships.staff:id,name,is_active', 'services:id,name,is_active', 'leader:id,name']);
+        $isStaff = $request->user()?->hasRole(RoleName::STAFF->value) ?? false;
 
         return Inertia::render('teams/show', [
-            'team' => $team,
-            'can' => [
-                'update' => $request->user()?->can('update', $team) ?? false,
-                'delete' => $request->user()?->can('delete', $team) ?? false,
+            'team' => [
+                'id' => $team->id, 'code' => $team->code, 'name' => $team->name, 'description' => $team->description, 'is_active' => $team->is_active,
+                'leader' => $team->leader->first()?->only(['id', 'name']),
+                'memberships' => $isStaff ? [] : $team->memberships->map(fn ($membership): array => ['id' => $membership->id, 'is_active' => $membership->is_active, 'is_leader' => $membership->is_leader, 'joined_at' => $membership->joined_at, 'left_at' => $membership->left_at, 'staff' => $membership->staff->only(['id', 'name'])]),
+                'services' => $team->services->map(fn (Service $service): array => ['id' => $service->id, 'name' => $service->name, 'is_active' => (bool) $service->pivot?->is_active]),
             ],
+            'can' => ['update' => $request->user()?->can('update', $team) ?? false, 'delete' => $request->user()?->can('delete', $team) ?? false],
         ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Request $request, Team $team): Response
+    public function edit(Team $team): Response
     {
         $this->authorize('update', $team);
+        $team->load(['memberships', 'services']);
 
-        return Inertia::render('teams/edit', [
-            'team' => $team,
-        ]);
+        return Inertia::render('teams/edit', [...$this->options(), 'team' => [
+            'id' => $team->id, 'code' => $team->code, 'name' => $team->name, 'description' => $team->description, 'is_active' => $team->is_active,
+            'staff_ids' => $team->memberships->where('is_active', true)->pluck('staff_id')->values(),
+            'leader_staff_id' => $team->memberships->firstWhere(fn ($membership): bool => $membership->is_active && $membership->is_leader)?->staff_id,
+            'service_ids' => $team->services->filter(fn (Service $service): bool => (bool) $service->pivot?->is_active)->pluck('id')->values(),
+        ]]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(UpdateTeamRequest $request, Team $team): RedirectResponse
     {
-        $this->teamService->update($team, $request->validated());
+        $this->teamManagementService->update($team, $request->validated());
 
-        return redirect()
-            ->route('teams.index')
-            ->with('success', 'Tim berhasil diperbarui.');
+        return to_route('teams.index')->with('success', 'Tim berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Request $request, Team $team): RedirectResponse
     {
         $this->authorize('delete', $team);
-
         $this->teamService->delete($team);
 
-        return redirect()
-            ->route('teams.index')
-            ->with('success', 'Tim berhasil dihapus.');
+        return to_route('teams.index')->with('success', 'Tim berhasil dihapus.');
+    }
+
+    /** @return array{staff: mixed, services: mixed} */
+    private function options(): array
+    {
+        return [
+            'staff' => Staff::query()->orderBy('name')->get(['id', 'name', 'is_active'])->map->only(['id', 'name', 'is_active']),
+            'services' => Service::query()->orderBy('name')->get(['id', 'name', 'is_active'])->map->only(['id', 'name', 'is_active']),
+        ];
     }
 }

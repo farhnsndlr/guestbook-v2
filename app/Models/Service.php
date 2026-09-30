@@ -70,6 +70,18 @@ class Service extends Model
             ->withTimestamps();
     }
 
+    /** @return BelongsToMany<Team> */
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'team_service')->withPivot(['id', 'is_active'])->withTimestamps();
+    }
+
+    /** @return BelongsToMany<Team> */
+    public function activeTeams(): BelongsToMany
+    {
+        return $this->teams()->wherePivot('is_active', true)->where('teams.is_active', true)->whereNull('teams.deleted_at');
+    }
+
     public function visits(): HasMany
     {
         return $this->hasMany(Visit::class);

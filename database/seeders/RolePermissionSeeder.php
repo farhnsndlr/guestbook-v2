@@ -35,6 +35,7 @@ class RolePermissionSeeder extends Seeder
                 PermissionName::MONITORING_VIEW,
                 PermissionName::SERVICE_HOURS_VIEW,
                 PermissionName::SERVICE_HOURS_MANAGE,
+                PermissionName::TEAMS_VIEW,
             ],
 
             RoleName::STAFF->value => [
@@ -45,6 +46,7 @@ class RolePermissionSeeder extends Seeder
                 PermissionName::VISITOR_SERVICE_MANAGE,
                 PermissionName::FEEDBACK_VIEW,
                 PermissionName::DASHBOARD_VIEW,
+                PermissionName::TEAMS_VIEW,
             ],
 
             RoleName::REGISTERED_VISITOR->value => [

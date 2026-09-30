@@ -3,48 +3,52 @@
 namespace App\Policies;
 
 use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Models\Team;
 use App\Models\User;
 
 class TeamPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_VIEW->value);
+        return $user->hasPermissionTo(PermissionName::TEAMS_VIEW->value);
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
     public function view(User $user, Team $team): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_VIEW->value);
+        if (! $user->hasPermissionTo(PermissionName::TEAMS_VIEW->value)) {
+            return false;
+        }
+
+        if (! $user->hasRole(RoleName::STAFF->value)) {
+            return true;
+        }
+
+        return $user->staff?->activeTeams()->whereKey($team->id)->exists() ?? false;
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
+        return $user->hasPermissionTo(PermissionName::TEAMS_CREATE->value);
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, Team $team): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
+        return $user->hasPermissionTo(PermissionName::TEAMS_UPDATE->value);
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
+    public function manageMembers(User $user, Team $team): bool
+    {
+        return $user->hasPermissionTo(PermissionName::TEAMS_MANAGE_MEMBERS->value);
+    }
+
+    public function manageServices(User $user, Team $team): bool
+    {
+        return $user->hasPermissionTo(PermissionName::TEAMS_MANAGE_SERVICES->value);
+    }
+
     public function delete(User $user, Team $team): bool
     {
-        return $user->hasPermissionTo(PermissionName::MASTER_DATA_MANAGE->value);
+        return $user->hasPermissionTo(PermissionName::TEAMS_UPDATE->value);
     }
 }

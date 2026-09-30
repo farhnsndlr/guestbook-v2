@@ -95,6 +95,24 @@ class Staff extends Model
             ->withTimestamps();
     }
 
+    /** @return HasMany<TeamMembership, $this> */
+    public function teamMemberships(): HasMany
+    {
+        return $this->hasMany(TeamMembership::class);
+    }
+
+    /** @return BelongsToMany<Team> */
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'team_memberships')->withPivot(['id', 'is_active', 'is_leader', 'joined_at', 'left_at'])->withTimestamps();
+    }
+
+    /** @return BelongsToMany<Team> */
+    public function activeTeams(): BelongsToMany
+    {
+        return $this->teams()->wherePivot('is_active', true)->where('teams.is_active', true)->whereNull('teams.deleted_at');
+    }
+
     /**
      * Get attendance records for this staff member.
      *

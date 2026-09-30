@@ -18,6 +18,13 @@ enum PermissionName: string
     case MASTER_DATA_VIEW = 'master-data.view';
     case MASTER_DATA_MANAGE = 'master-data.manage';
 
+    // Team Management
+    case TEAMS_VIEW = 'teams.view';
+    case TEAMS_CREATE = 'teams.create';
+    case TEAMS_UPDATE = 'teams.update';
+    case TEAMS_MANAGE_MEMBERS = 'teams.manage-members';
+    case TEAMS_MANAGE_SERVICES = 'teams.manage-services';
+
     // Visitor Management
     case VISITORS_VIEW = 'visitors.view';
     case VISITORS_CREATE = 'visitors.create';
@@ -75,6 +82,7 @@ enum PermissionName: string
             self::USERS_VIEW, self::USERS_CREATE, self::USERS_EDIT, self::USERS_DELETE => 'User Management',
             self::ROLES_VIEW, self::ROLES_MANAGE => 'Role Management',
             self::MASTER_DATA_VIEW, self::MASTER_DATA_MANAGE => 'Master Data',
+            self::TEAMS_VIEW, self::TEAMS_CREATE, self::TEAMS_UPDATE, self::TEAMS_MANAGE_MEMBERS, self::TEAMS_MANAGE_SERVICES => 'Team Management',
             self::VISITORS_VIEW, self::VISITORS_CREATE, self::VISITORS_EDIT, self::VISITORS_DELETE => 'Visitor Management',
             self::APPOINTMENTS_VIEW, self::APPOINTMENTS_CREATE, self::APPOINTMENTS_REVIEW, self::APPOINTMENTS_RESCHEDULE, self::APPOINTMENTS_CANCEL => 'Appointment Management',
             self::VERIFICATION_VIEW, self::VERIFICATION_VERIFY => 'Verification',

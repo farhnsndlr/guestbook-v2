@@ -43,7 +43,7 @@ test('administrator can view teams list with search and filters', function () {
     );
 });
 
-test('front office, staff, and registered visitors cannot access teams', function () {
+test('front office can read teams while staff is scoped and visitors are forbidden', function () {
     $frontOffice = User::factory()->create();
     $frontOffice->assignRole(RoleName::FRONT_OFFICE->value);
 
@@ -55,12 +55,12 @@ test('front office, staff, and registered visitors cannot access teams', functio
 
     $team = Team::factory()->create();
 
-    // Front Office
-    $this->actingAs($frontOffice)->get(route('teams.index'))->assertForbidden();
-    $this->actingAs($frontOffice)->get(route('teams.show', $team))->assertForbidden();
+    // Front Office read-only
+    $this->actingAs($frontOffice)->get(route('teams.index'))->assertOk();
+    $this->actingAs($frontOffice)->get(route('teams.show', $team))->assertOk();
 
-    // Staff
-    $this->actingAs($staff)->get(route('teams.index'))->assertForbidden();
+    // Staff only sees own active memberships
+    $this->actingAs($staff)->get(route('teams.index'))->assertOk();
     $this->actingAs($staff)->get(route('teams.show', $team))->assertForbidden();
 
     // Visitor
@@ -77,6 +77,9 @@ test('administrator can create a new team with valid data', function () {
         'name' => 'Tim Kerja Pendidikan Tinggi',
         'description' => 'Tim yang menangani layanan pendidikan tinggi',
         'is_active' => true,
+        'staff_ids' => [],
+        'leader_staff_id' => null,
+        'service_ids' => [],
     ]);
 
     $response->assertRedirect(route('teams.index'));
@@ -102,6 +105,10 @@ test('team code and name must be unique and are validated', function () {
     $dupCodeResponse = $this->actingAs($admin)->post(route('teams.store'), [
         'code' => 'TMPT',
         'name' => 'Another Team Name',
+        'is_active' => true,
+        'staff_ids' => [],
+        'leader_staff_id' => null,
+        'service_ids' => [],
     ]);
     $dupCodeResponse->assertSessionHasErrors('code');
 
@@ -109,6 +116,10 @@ test('team code and name must be unique and are validated', function () {
     $dupNameResponse = $this->actingAs($admin)->post(route('teams.store'), [
         'code' => 'NEWCODE',
         'name' => 'Tim Kerja Pendidikan Tinggi',
+        'is_active' => true,
+        'staff_ids' => [],
+        'leader_staff_id' => null,
+        'service_ids' => [],
     ]);
     $dupNameResponse->assertSessionHasErrors('name');
 
@@ -116,6 +127,10 @@ test('team code and name must be unique and are validated', function () {
     $emptyResponse = $this->actingAs($admin)->post(route('teams.store'), [
         'code' => '',
         'name' => '',
+        'is_active' => true,
+        'staff_ids' => [],
+        'leader_staff_id' => null,
+        'service_ids' => [],
     ]);
     $emptyResponse->assertSessionHasErrors(['code', 'name']);
 });
@@ -136,6 +151,9 @@ test('administrator can update an existing team', function () {
         'name' => 'New Team Name',
         'description' => 'Updated description',
         'is_active' => false,
+        'staff_ids' => [],
+        'leader_staff_id' => null,
+        'service_ids' => [],
     ]);
 
     $response->assertRedirect(route('teams.index'));
@@ -184,12 +202,20 @@ test('non-admin users cannot create, update, or delete teams', function () {
         $this->actingAs($user)->post(route('teams.store'), [
             'code' => 'NEWCODE',
             'name' => 'New Team',
+            'is_active' => true,
+            'staff_ids' => [],
+            'leader_staff_id' => null,
+            'service_ids' => [],
         ])->assertForbidden();
 
         // Cannot update
         $this->actingAs($user)->put(route('teams.update', $team), [
             'code' => 'UPDATED',
             'name' => 'Updated Name',
+            'is_active' => true,
+            'staff_ids' => [],
+            'leader_staff_id' => null,
+            'service_ids' => [],
         ])->assertForbidden();
 
         // Cannot delete

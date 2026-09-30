@@ -38,8 +38,10 @@ test('front office cannot access user management or kelola jabatan or master dat
 
     // Staff master data
     $this->actingAs($fo)->get(route('staff.index'))->assertForbidden();
-    $this->actingAs($fo)->get(route('teams.index'))->assertForbidden();
     $this->actingAs($fo)->get(route('services.index'))->assertForbidden();
+    // Teams are read-only for Front Office in Stage 2
+    $this->actingAs($fo)->get(route('teams.index'))->assertOk();
+    $this->actingAs($fo)->get(route('teams.create'))->assertForbidden();
 });
 
 test('front office can view all appointments across all staff but cannot approve reject reschedule', function () {

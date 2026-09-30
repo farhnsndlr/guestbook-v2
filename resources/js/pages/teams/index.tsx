@@ -272,6 +272,24 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                                         </th>
                                         <th
                                             scope="col"
+                                            className="px-6 py-3.5"
+                                        >
+                                            Ketua
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="px-6 py-3.5"
+                                        >
+                                            Anggota
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="px-6 py-3.5"
+                                        >
+                                            Layanan
+                                        </th>
+                                        <th
+                                            scope="col"
                                             className="hidden px-6 py-3.5 md:table-cell"
                                         >
                                             Deskripsi
@@ -318,6 +336,15 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                                                 >
                                                     {team.name}
                                                 </Link>
+                                            </td>
+                                            <td className="px-6 py-4 text-foreground">
+                                                {team.leader?.name || 'Belum ditentukan'}
+                                            </td>
+                                            <td className="px-6 py-4 text-foreground">
+                                                {team.active_members_count ?? 0}
+                                            </td>
+                                            <td className="px-6 py-4 text-foreground">
+                                                {team.active_services_count ?? 0}
                                             </td>
                                             <td className="hidden max-w-xs truncate px-6 py-4 text-muted-foreground md:table-cell">
                                                 {team.description || '-'}

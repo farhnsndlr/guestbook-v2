@@ -2,12 +2,12 @@
 
 use App\Enums\RoleName;
 use App\Models\Appointment;
-use App\Models\Feedback;
 use App\Models\Position;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\RbacService;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -112,13 +112,8 @@ test('front office has universal access to visits and can run full operational w
     $this->actingAs($fo)->post(route('visits.verify', $visit1))->assertRedirect();
     expect($visit1->fresh()->visit_status)->toBe('Verified');
 
-    // Check in
-    $this->actingAs($fo)->post(route('visits.check-in', $visit1))->assertRedirect();
-    expect($visit1->fresh()->visit_status)->toBe('Checked-in');
-
-    // Waiting queue
-    $this->actingAs($fo)->post(route('visits.waiting', $visit1))->assertRedirect();
-    expect($visit1->fresh()->visit_status)->toBe('Waiting');
+    expect(Route::has('visits.check-in'))->toBeFalse()
+        ->and(Route::has('visits.waiting'))->toBeFalse();
 
     // Start service
     $this->actingAs($fo)->post(route('visits.start-service', $visit1))->assertRedirect();
@@ -132,24 +127,14 @@ test('front office has universal access to visits and can run full operational w
     $this->actingAs($fo)->delete(route('visits.destroy', $visit1))->assertForbidden();
 });
 
-test('front office can access visit and appointment feedback but cannot delete it', function () {
+test('front office uses monitoring and legacy feedback deletion stays unavailable', function () {
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
 
-    $visitFeedback = Feedback::factory()->create();
-    $appointmentFeedback = Feedback::factory()->for(Appointment::factory())->create(['visit_id' => null]);
-
     $this->actingAs($fo)->get(route('feedback.redirect'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('feedback/index')
-            ->has('feedback.data', 2)
-            ->where('layout_variant', 'front_office')
-            ->where('can.delete', false));
-
-    $this->actingAs($fo)->get(route('visitor.feedback.show', $visitFeedback))->assertOk();
-    $this->actingAs($fo)->get(route('visitor.feedback.show', $appointmentFeedback))->assertOk();
-    $this->actingAs($fo)->delete(route('feedback.destroy', $visitFeedback))->assertForbidden();
+        ->assertRedirect(route('service-monitoring.index'));
+    $this->actingAs($fo)->get(route('service-monitoring.index'))->assertOk();
+    expect(Route::has('feedback.destroy'))->toBeFalse();
 });
 
 test('front office dashboard is operational-oriented without evaluation chart', function () {

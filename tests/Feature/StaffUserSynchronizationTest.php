@@ -45,6 +45,8 @@ test('regression: updating staff name from Manajemen Pegawai updates user, staff
         'email' => 'srisuning@ditdaya.kemdiktisaintek.go.id',
         'is_active' => true,
     ]);
+    $service = Service::factory()->create();
+    $staff->services()->attach($service);
 
     // Record attendance with previous name
     $attendanceService = app(StaffAttendanceService::class);
@@ -76,11 +78,11 @@ test('regression: updating staff name from Manajemen Pegawai updates user, staff
         ->and($staffCard['attendance']['status'])->toBe(StaffAttendanceStatus::Present->value);
 
     // 4. Absensi page (GET /staff-attendances) renders the updated name in Inertia props
-    $this->actingAs($admin)->get(route('staff-attendances.index', ['date' => '2026-09-09']))
+    $this->actingAs($admin)->get(route('staff-attendances.services.show', ['service' => $service, 'date' => '2026-09-09']))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('staff-attendances/index')
-            ->where('staff.0.name', 'Sri Suning Kusumawardani')
+            ->component('staff-attendances/show')
+            ->where('staff.data.0.name', 'Sri Suning Kusumawardani')
         );
 });
 
@@ -101,6 +103,8 @@ test('regression: updating user name from Manajemen Pengguna updates user, staff
         'email' => 'srisuning@ditdaya.kemdiktisaintek.go.id',
         'is_active' => true,
     ]);
+    $service = Service::factory()->create();
+    $staff->services()->attach($service);
 
     // Record attendance
     $attendanceService = app(StaffAttendanceService::class);
@@ -132,11 +136,11 @@ test('regression: updating user name from Manajemen Pengguna updates user, staff
         ->and($staffCard['name'])->toBe('Sri Suning Kusumawardani');
 
     // 4. Absensi page renders the updated name
-    $this->actingAs($admin)->get(route('staff-attendances.index', ['date' => '2026-09-09']))
+    $this->actingAs($admin)->get(route('staff-attendances.services.show', ['service' => $service, 'date' => '2026-09-09']))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('staff-attendances/index')
-            ->where('staff.0.name', 'Sri Suning Kusumawardani')
+            ->component('staff-attendances/show')
+            ->where('staff.data.0.name', 'Sri Suning Kusumawardani')
         );
 });
 

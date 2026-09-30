@@ -62,21 +62,19 @@ test('front office completes only an in progress appointment', function () {
         ->and($pending->logs)->toHaveCount(0);
 });
 
-test('visitor owner completes own appointment while another visitor is forbidden', function () {
+test('registered visitors cannot complete appointments', function () {
     [$appointment, , , $owner] = completionFixture();
     $other = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR->value);
     Visitor::factory()->create(['user_id' => $other->id]);
 
     $this->actingAs($other)->post(route('appointments.complete', $appointment))->assertForbidden();
     $this->actingAs($owner)->get(route('appointments.show', $appointment))->assertInertia(fn (Assert $page) => $page
-        ->where('transitions.can_complete', true)
+        ->where('transitions.can_complete', false)
         ->missing('appointment.logs'));
-    $this->actingAs($owner)->post(route('appointments.complete', $appointment), [
-        'actor_id' => $other->id,
-        'status' => 'Pending',
-    ])->assertSessionHas('success');
+    $this->actingAs($owner)->post(route('appointments.complete', $appointment))->assertForbidden();
 
-    expect($appointment->fresh()->logs->sole()->actor_id)->toBe($owner->id);
+    expect($appointment->fresh()->status)->toBe('In Progress')
+        ->and($appointment->fresh()->logs)->toHaveCount(0);
 });
 
 test('completion is single transition and preserves schedule and appointment queue visit', function () {
@@ -95,8 +93,9 @@ test('completion is single transition and preserves schedule and appointment que
     $scheduledAt = $appointment->scheduled_at;
     $originalScheduledAt = $appointment->original_scheduled_at;
 
-    $this->actingAs($owner)->post(route('appointments.complete', $appointment))->assertSessionHas('success');
-    $this->actingAs($owner)->post(route('appointments.complete', $appointment))->assertSessionHas('error');
+    $frontOffice = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE->value);
+    $this->actingAs($frontOffice)->post(route('appointments.complete', $appointment))->assertSessionHas('success');
+    $this->actingAs($frontOffice)->post(route('appointments.complete', $appointment))->assertSessionHas('error');
 
     expect($appointment->fresh()->logs)->toHaveCount(1)
         ->and($appointment->fresh()->scheduled_at->equalTo($scheduledAt))->toBeTrue()

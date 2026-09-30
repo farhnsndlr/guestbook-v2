@@ -51,17 +51,19 @@ class DashboardController extends Controller
             }
 
             $latestAppointments = Appointment::where('visitor_id', $visitor->id)
-                ->with(['service', 'staff'])
+                ->with('service:id,code,name')
                 ->latest('scheduled_at')
                 ->take(5)
-                ->get();
+                ->get()
+                ->makeHidden(['staff_id', 'original_staff_id']);
 
             $completedAppointmentsWithoutFeedback = Appointment::where('visitor_id', $visitor->id)
                 ->where('status', AppointmentStatus::COMPLETED->value)
                 ->whereDoesntHave('feedback')
-                ->with(['service', 'staff'])
+                ->with('service:id,code,name')
                 ->latest('completed_at')
-                ->get();
+                ->get()
+                ->makeHidden(['staff_id', 'original_staff_id']);
 
             return Inertia::render('dashboard/visitor', [
                 'latestAppointments' => $latestAppointments,

@@ -28,6 +28,7 @@ class VisitWorkflowService
     {
         DB::transaction(function () use ($visit, $remarks, $actor) {
             $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+            $this->ensureAssigned($lockedVisit);
             $this->transitionTo($lockedVisit, 'Verified', $remarks, $actor);
         }, 3);
     }
@@ -39,6 +40,7 @@ class VisitWorkflowService
     {
         DB::transaction(function () use ($visit, $remarks, $actor) {
             $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+            $this->ensureAssigned($lockedVisit);
 
             if (! in_array($lockedVisit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)) {
                 throw new \InvalidArgumentException('Kunjungan harus diverifikasi sebelum pelayanan dimulai.');
@@ -59,9 +61,17 @@ class VisitWorkflowService
     public function complete(Visit $visit, ?string $remarks = null, mixed $actor = null): void
     {
         DB::transaction(function () use ($visit, $remarks, $actor) {
+            $this->ensureAssigned($visit);
             $visit->update(['completed_at' => now()]);
             $this->transitionTo($visit, 'Completed', $remarks, $actor);
         });
+    }
+
+    private function ensureAssigned(Visit $visit): void
+    {
+        if ($visit->staff_id === null) {
+            throw new \InvalidArgumentException('Kunjungan belum ditugaskan kepada pegawai.');
+        }
     }
 
     /**

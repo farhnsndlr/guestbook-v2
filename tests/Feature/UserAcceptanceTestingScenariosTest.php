@@ -27,6 +27,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -264,13 +265,8 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         $this->post(route('visits.verify', $visit))->assertRedirect();
         $this->assertEquals(VisitStatus::VERIFIED->value, $visit->fresh()->visit_status);
 
-        // Check-in
-        $this->post(route('visits.check-in', $visit))->assertRedirect();
-        $this->assertEquals(VisitStatus::CHECKED_IN->value, $visit->fresh()->visit_status);
-
-        // Waiting
-        $this->post(route('visits.waiting', $visit))->assertRedirect();
-        $this->assertEquals(VisitStatus::WAITING->value, $visit->fresh()->visit_status);
+        $this->assertFalse(Route::has('visits.check-in'));
+        $this->assertFalse(Route::has('visits.waiting'));
 
         // Start Service
         $this->post(route('visits.start-service', $visit))->assertRedirect();
@@ -283,8 +279,8 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         // 3. FO Can manage Service Hours
         $this->get(route('service-hours.index'))->assertOk();
 
-        // 4. FO can view Feedback but remains blocked from administrative management
-        $this->get(route('feedback.redirect'))->assertOk();
+        // 4. Feedback evaluation is integrated into Monitoring Layanan.
+        $this->get(route('feedback.redirect'))->assertRedirect(route('service-monitoring.index'));
         $this->get(route('users.index'))->assertForbidden();
         $this->get(route('positions.index'))->assertForbidden();
     }
@@ -351,7 +347,6 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         $this->actingAs($this->visitorUser1);
         $resApp = $this->post(route('appointments.store'), [
             'service_id' => $this->serviceAkreditasi->id,
-            'staff_id' => $this->staff1->id,
             'scheduled_at' => Carbon::parse('next Wednesday 09:30:00', 'Asia/Jakarta')->format('Y-m-d H:i:s'),
             'purpose' => 'Konsultasi pembukaan prodi baru',
             'letter' => UploadedFile::fake()->create('surat_tugas_rektor.pdf', 800, 'application/pdf'),
@@ -361,7 +356,8 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         $this->assertNotNull($appointment);
         $this->assertEquals(AppointmentStatus::PENDING->value, $appointment->status);
 
-        // 2. Staff approves
+        // 2. Internal assignment precedes Staff approval.
+        $appointment->update(['staff_id' => $this->staff1->id]);
         $this->actingAs($this->staffUser1);
         $this->post(route('appointments.approve', $appointment))->assertRedirect();
 
@@ -407,7 +403,6 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'instansi' => 'Universitas Negeri Jakarta',
             'jabatan' => 'Kaprodi Sistem Informasi',
             'layanan_id' => $this->serviceAkreditasi->id,
-            'pegawai_id' => $this->staff1->id,
             'catatan' => 'Konsultasi layanan.',
         ]);
         $resValid->assertRedirect(route('guestbook.create'));
@@ -427,7 +422,6 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'instansi' => 'Universitas Negeri Jakarta',
             'jabatan' => 'Kaprodi',
             'layanan_id' => $this->serviceAkreditasi->id,
-            'pegawai_id' => $this->staff1->id,
             'catatan' => 'Konsultasi layanan.',
         ]);
         $resSunday->assertRedirect(route('guestbook.create'));
@@ -438,42 +432,14 @@ class UserAcceptanceTestingScenariosTest extends TestCase
     // UAT-FB: FEEDBACK DISTRIBUTION (1-5 STARS) & EVALUATION AGGREGATION
     // =========================================================================
 
-    public function test_uat_fb_01_multi_rating_distribution_and_admin_evaluation(): void
+    public function test_uat_fb_01_feedback_evaluation_uses_monitoring_layanan(): void
     {
-        // Generate visits with ratings 1, 2, 3, 4, 5
-        $ratings = [1, 2, 3, 4, 5];
-        foreach ($ratings as $r) {
-            $visit = Visit::factory()->create([
-                'staff_id' => $this->staff1->id,
-                'visitor_id' => $this->visitor1->id,
-                'service_id' => $this->serviceAkreditasi->id,
-                'visit_source' => VisitSource::WALK_IN->value,
-                'visit_status' => VisitStatus::COMPLETED->value,
-            ]);
-            Feedback::factory()->create([
-                'visit_id' => $visit->id,
-                'rating' => $r,
-                'comment' => "Review rating bintang {$r}",
-            ]);
-        }
+        $this->actingAs($this->adminUser)
+            ->get(route('feedback.redirect'))
+            ->assertRedirect(route('service-monitoring.index'));
 
-        // 1. Staff 1 sees only own feedback
-        $this->actingAs($this->staffUser1);
-        $resStaff = $this->get(route('feedback.redirect'))->assertOk();
-        $resStaff->assertInertia(fn ($page) => $page->has('feedback.data', 5));
-
-        // 2. Admin sees full evaluation
-        $this->actingAs($this->adminUser);
-        $resAdmin = $this->get(route('feedback.redirect'))->assertOk();
-        $resAdmin->assertInertia(fn ($page) => $page
-            ->has('feedback.data', 5)
-        );
-
-        // 3. Front Office can view operational feedback across visits
-        $this->actingAs($this->foUser);
-        $this->get(route('feedback.redirect'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('feedback.data', 5));
+        $this->get(route('service-monitoring.index'))->assertOk();
+        $this->assertFalse(Route::has('feedback.destroy'));
     }
 
     // =========================================================================

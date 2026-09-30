@@ -28,10 +28,8 @@ class FeedbackController extends Controller
         $feedback = Feedback::query()
             ->with([
                 'visit.visitor:id,name',
-                'visit.staff:id,name',
                 'visit.service:id,name',
                 'appointment.visitor:id,name',
-                'appointment.staff:id,name',
                 'appointment.service:id,name',
             ])
             ->where(function ($query) use ($user) {
@@ -41,6 +39,10 @@ class FeedbackController extends Controller
             ->orderByDesc('submitted_at')
             ->paginate(10)
             ->withQueryString();
+        $feedback->getCollection()->each(function (Feedback $item): void {
+            $item->visit?->makeHidden('staff_id');
+            $item->appointment?->makeHidden(['staff_id', 'original_staff_id']);
+        });
 
         return Inertia::render('feedback/visitor/index', [
             'feedback' => $feedback,
@@ -62,12 +64,13 @@ class FeedbackController extends Controller
 
         $feedback->load([
             'visit.visitor',
-            'visit.staff',
             'visit.service',
             'appointment.visitor',
-            'appointment.staff',
             'appointment.service',
         ]);
+
+        $feedback->visit?->makeHidden('staff_id');
+        $feedback->appointment?->makeHidden(['staff_id', 'original_staff_id']);
 
         return Inertia::render('feedback/visitor/show', [
             'feedback' => $feedback,

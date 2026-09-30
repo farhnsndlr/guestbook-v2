@@ -75,7 +75,7 @@ class AppointmentService
      *
      * @param  array{
      *     visitor_id: string,
-     *     staff_id: string,
+     *     staff_id?: string|null,
      *     service_id: string,
      *     scheduled_at: string,
      *     purpose?: string|null,
@@ -86,21 +86,14 @@ class AppointmentService
      */
     public function create(array $data): Appointment
     {
-        $staff = Staff::with('services')->findOrFail($data['staff_id']);
-
-        if (! $staff->is_active) {
-            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
-        }
-
-        $serviceId = $data['service_id'];
-        if (! $staff->services()->where('service_id', $serviceId)->exists()) {
-            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+        if (! empty($data['staff_id'])) {
+            $this->validateStaffAssignment($data['staff_id'], $data['service_id']);
         }
 
         return DB::transaction(function () use ($data) {
             return Appointment::create([
                 'visitor_id' => $data['visitor_id'],
-                'staff_id' => $data['staff_id'],
+                'staff_id' => $data['staff_id'] ?? null,
                 'service_id' => $data['service_id'],
                 'scheduled_at' => $data['scheduled_at'],
                 'original_scheduled_at' => $data['scheduled_at'],
@@ -126,23 +119,20 @@ class AppointmentService
      */
     public function update(Appointment $appointment, array $data): Appointment
     {
-        $staffId = $data['staff_id'] ?? $appointment->staff_id;
-
-        $staff = Staff::with('services')->findOrFail($staffId);
-
-        if (! $staff->is_active) {
-            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
-        }
-
         $serviceId = $data['service_id'] ?? $appointment->service_id;
-        if (! $staff->services()->where('service_id', $serviceId)->exists()) {
-            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+        $serviceChanged = $serviceId !== $appointment->service_id;
+        $staffId = array_key_exists('staff_id', $data)
+            ? $data['staff_id']
+            : ($serviceChanged ? null : $appointment->staff_id);
+
+        if ($staffId !== null) {
+            $this->validateStaffAssignment($staffId, $serviceId);
         }
 
-        return DB::transaction(function () use ($appointment, $data) {
+        return DB::transaction(function () use ($appointment, $data, $serviceId, $staffId) {
             $appointment->update([
-                'staff_id' => $data['staff_id'] ?? $appointment->staff_id,
-                'service_id' => $data['service_id'] ?? $appointment->service_id,
+                'staff_id' => $staffId,
+                'service_id' => $serviceId,
                 'scheduled_at' => $data['scheduled_at'] ?? $appointment->scheduled_at,
                 'purpose' => array_key_exists('purpose', $data)
                     ? ($data['purpose'] !== null ? trim($data['purpose']) : null)
@@ -154,6 +144,19 @@ class AppointmentService
 
             return $appointment->fresh();
         });
+    }
+
+    private function validateStaffAssignment(string $staffId, string $serviceId): void
+    {
+        $staff = Staff::with('services')->findOrFail($staffId);
+
+        if (! $staff->is_active) {
+            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
+        }
+
+        if (! $staff->services()->where('service_id', $serviceId)->exists()) {
+            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+        }
     }
 
     /**

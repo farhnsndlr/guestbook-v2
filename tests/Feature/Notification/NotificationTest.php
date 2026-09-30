@@ -596,7 +596,7 @@ test('kunjungan langsung baru membuat notifikasi in-app untuk Front Office', fun
     }
 });
 
-test('kunjungan langsung publik membuat notifikasi in-app untuk Front Office dan Pegawai Tujuan serta email', function () {
+test('kunjungan langsung publik hanya memberitahu Front Office sebelum assignment', function () {
     Mail::fake();
 
     $fo = User::factory()->create();
@@ -626,7 +626,6 @@ test('kunjungan langsung publik membuat notifikasi in-app untuk Front Office dan
         'instansi' => 'PT Harapan Bangsa',
         'jabatan' => 'Manajer',
         'layanan_id' => $service->id,
-        'pegawai_id' => $targetStaff->id,
         'catatan' => 'Konsultasi perizinan',
     ])->assertRedirect(route('guestbook.create'));
 
@@ -639,20 +638,9 @@ test('kunjungan langsung publik membuat notifikasi in-app untuk Front Office dan
         ->and($foNotif->data['message'])->toBe('Citra Lestari telah membuat kunjungan langsung.')
         ->and($foNotif->data['url'])->toBe(route('visits.show', $visit));
 
-    // 2. Notifikasi Pegawai Tujuan
-    $staffNotif = DatabaseNotification::where('notifiable_id', $targetUser->id)->first();
-    expect($staffNotif)->not->toBeNull()
-        ->and($staffNotif->data['title'])->toBe('Kunjungan Baru untuk Anda')
-        ->and($staffNotif->data['message'])->toBe('Citra Lestari telah membuat kunjungan langsung dan menunggu proses pelayanan.')
-        ->and($staffNotif->data['url'])->toBe(route('visits.show', $visit));
-
-    // 3. Email Pegawai Tujuan
-    Mail::assertSent(NotificationMail::class, 1);
-    Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) use ($targetUser, $visit) {
-        return $mail->hasTo($targetUser->email)
-            && $mail->subject === 'Kunjungan Baru untuk Anda'
-            && $mail->url === route('visits.show', $visit);
-    });
+    expect($visit->staff_id)->toBeNull()
+        ->and(DatabaseNotification::where('notifiable_id', $targetUser->id)->exists())->toBeFalse();
+    Mail::assertNotSent(NotificationMail::class);
 
     $this->travelBack();
 });

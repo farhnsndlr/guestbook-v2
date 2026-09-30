@@ -222,11 +222,11 @@ class FeedbackManagementService
 
     public function eligibleVisits(Visitor $visitor): Collection
     {
-        return Visit::query()->where('visitor_id', $visitor->id)->whereNull('appointment_id')->where('visit_status', 'Completed')->whereDoesntHave('feedback')->with(['service:id,name', 'staff:id,name'])->latest('completed_at')->get(['id', 'service_id', 'staff_id', 'completed_at', 'visit_status']);
+        return Visit::query()->where('visitor_id', $visitor->id)->whereNull('appointment_id')->where('visit_status', 'Completed')->whereDoesntHave('feedback')->with('service:id,name')->latest('completed_at')->get(['id', 'service_id', 'completed_at', 'visit_status']);
     }
 
     public function eligibleAppointments(Visitor $visitor): Collection
     {
-        return Appointment::query()->where('visitor_id', $visitor->id)->where('status', 'Completed')->whereDoesntHave('feedback')->with(['service:id,name', 'staff:id,name'])->latest('completed_at')->get(['id', 'service_id', 'staff_id', 'completed_at', 'status']);
+        return Appointment::query()->where('visitor_id', $visitor->id)->where('status', 'Completed')->whereDoesntHave('feedback')->with('service:id,name')->latest('completed_at')->get(['id', 'service_id', 'completed_at', 'status']);
     }
 }

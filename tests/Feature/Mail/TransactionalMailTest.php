@@ -168,7 +168,8 @@ test('5. H-1 Appointment reminder for visitor renders structured details and att
 
         expect($mail->title)->toBe('Pengingat Janji Temu — Besok');
         expect($html)->toContain('Rina Gunawan')
-            ->toContain('Dr. Hendra Wijaya')
+            ->not->toContain('Dr. Hendra Wijaya')
+            ->not->toContain('hendra@ditdaya.test')
             ->toContain('Konsultasi Beasiswa Dikti')
             ->toContain('Kantor Direktorat Sumber Daya')
             ->toContain('Lihat Detail Janji Temu')

@@ -22,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -189,7 +190,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('appointments.index'))->assertOk();
         $this->get(route('visits.index'))->assertOk();
         $this->get(route('visitors.index'))->assertOk();
-        $this->get(route('feedback.redirect'))->assertOk();
+        $this->get(route('feedback.redirect'))->assertRedirect(route('service-monitoring.index'));
     }
 
     public function test_front_office_can_view_feedback_but_is_restricted_from_admin_management(): void
@@ -202,7 +203,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('appointments.index'))->assertOk();
         $this->get(route('visits.index'))->assertOk();
         $this->get(route('visitors.index'))->assertOk();
-        $this->get(route('feedback.redirect'))->assertOk();
+        $this->get(route('feedback.redirect'))->assertRedirect(route('service-monitoring.index'));
 
         // Forbidden
         $this->get(route('users.index'))->assertForbidden();
@@ -217,7 +218,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('dashboard'))->assertOk();
         $this->get(route('appointments.index'))->assertOk();
         $this->get(route('visits.index'))->assertOk();
-        $this->get(route('feedback.redirect'))->assertOk();
+        $this->get(route('feedback.redirect'))->assertRedirect(route('service-monitoring.index'));
 
         // Forbidden
         $this->get(route('users.index'))->assertForbidden();
@@ -232,8 +233,8 @@ class ComprehensiveSystemVerificationTest extends TestCase
 
         // Allowed
         $this->get(route('dashboard'))->assertOk();
-        $this->get(route('appointments.index'))->assertOk();
-        $this->get(route('feedback.redirect'))->assertOk();
+        $this->get(route('appointments.index'))->assertRedirect(route('history.index', ['type' => 'appointment']));
+        $this->get(route('feedback.redirect'))->assertRedirect(route('service-monitoring.index'));
 
         // Forbidden
         $this->get(route('users.index'))->assertForbidden();
@@ -296,48 +297,14 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->get(route('appointments.edit', $appointmentB->id))->assertForbidden();
     }
 
-    public function test_staff_can_only_see_their_own_feedbacks(): void
+    public function test_legacy_feedback_management_is_replaced_by_monitoring(): void
     {
-        // Visit for Staff A
-        $visitA = Visit::factory()->create([
-            'staff_id' => $this->staffA->id,
-            'visitor_id' => $this->visitorA->id,
-            'service_id' => $this->service->id,
-            'visit_status' => VisitStatus::COMPLETED->value,
-        ]);
-        Feedback::factory()->create([
-            'visit_id' => $visitA->id,
-            'rating' => 5,
-            'comment' => 'Pelayanan Staff A sangat memuaskan',
-        ]);
+        $this->actingAs($this->admin)
+            ->get(route('feedback.redirect'))
+            ->assertRedirect(route('service-monitoring.index'));
 
-        // Visit for Staff B
-        $visitB = Visit::factory()->create([
-            'staff_id' => $this->staffB->id,
-            'visitor_id' => $this->visitorB->id,
-            'service_id' => $this->service->id,
-            'visit_status' => VisitStatus::COMPLETED->value,
-        ]);
-        Feedback::factory()->create([
-            'visit_id' => $visitB->id,
-            'rating' => 2,
-            'comment' => 'Pelayanan Staff B kurang responsif',
-        ]);
-
-        // 1. Staff A sees only Staff A feedback
-        $this->actingAs($this->staffUserA);
-        $responseA = $this->get(route('feedback.redirect'))->assertOk();
-        $responseA->assertInertia(fn ($page) => $page
-            ->has('feedback.data', 1)
-            ->where('feedback.data.0.comment', 'Pelayanan Staff A sangat memuaskan')
-        );
-
-        // 2. Admin sees both feedbacks
-        $this->actingAs($this->admin);
-        $responseAdmin = $this->get(route('feedback.redirect'))->assertOk();
-        $responseAdmin->assertInertia(fn ($page) => $page
-            ->has('feedback.data', 2)
-        );
+        $this->get(route('service-monitoring.index'))->assertOk();
+        $this->assertFalse(Route::has('feedback.destroy'));
     }
 
     // =========================================================================
@@ -356,7 +323,6 @@ class ComprehensiveSystemVerificationTest extends TestCase
 
         $response = $this->post(route('appointments.store'), [
             'service_id' => $this->service->id,
-            'staff_id' => $this->staffA->id,
             'scheduled_at' => $appointmentTime->format('Y-m-d H:i:s'),
             'purpose' => 'Konsultasi akreditasi prodi',
             'letter' => UploadedFile::fake()->create('surat_tugas.pdf', 500, 'application/pdf'),
@@ -367,7 +333,8 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->assertNotNull($appointment);
         $this->assertEquals(AppointmentStatus::PENDING->value, $appointment->status);
 
-        // 2. Staff approves appointment
+        // 2. Internal assignment precedes approval.
+        $appointment->update(['staff_id' => $this->staffA->id]);
         $this->actingAs($this->staffUserA);
         $this->post(route('appointments.approve', $appointment->id))->assertRedirect();
         $appointment->refresh();
@@ -385,10 +352,8 @@ class ComprehensiveSystemVerificationTest extends TestCase
 
         $this->actingAs($this->frontOffice);
 
-        // FO verifies -> check-in -> waiting -> start-service -> complete
+        // FO verifies, starts service, then completes.
         $this->post(route('visits.verify', $visit))->assertRedirect();
-        $this->post(route('visits.check-in', $visit))->assertRedirect();
-        $this->post(route('visits.waiting', $visit))->assertRedirect();
         $this->post(route('visits.start-service', $visit))->assertRedirect();
         $this->post(route('visits.complete', $visit))->assertRedirect();
 
@@ -489,7 +454,6 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'instansi' => 'Kemdikbud',
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
-            'pegawai_id' => $this->staffA->id,
             'catatan' => 'Konsultasi layanan.',
         ]);
         $resFriday->assertRedirect(route('guestbook.create'));
@@ -508,7 +472,6 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'instansi' => 'Kemdikbud',
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
-            'pegawai_id' => $this->staffA->id,
             'catatan' => 'Konsultasi layanan.',
         ]);
         $resEarly->assertRedirect(route('guestbook.create'));
@@ -528,7 +491,6 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'instansi' => 'Kemdikbud',
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
-            'pegawai_id' => $this->staffA->id,
             'catatan' => 'Konsultasi layanan.',
         ]);
         $resValid->assertRedirect(route('guestbook.create'));

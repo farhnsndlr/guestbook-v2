@@ -13,42 +13,23 @@ import { Spinner } from '@/components/ui/spinner';
 import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { store } from '@/routes/appointments';
-import type { Service, Staff as StaffType, Visitor } from '@/types';
+import type { Service, Visitor } from '@/types';
 type Props = {
     services: Service[];
-    staff: StaffType[];
     visitor: Visitor;
 };
-// Helper: filter active staff that handle a given service
-function filterStaffByService(
-    staff: StaffType[],
-    serviceId: string,
-): StaffType[] {
-    if (!serviceId) {
-return [];
-}
-
-    return staff.filter(
-        (s) =>
-            s.services &&
-            s.services.some((sv: { id: string }) => sv.id === serviceId),
-    );
-}
 export default function CreateVisitorAppointment({
     services,
-    staff,
     visitor,
 }: Props) {
     const { data, setData, post, processing, errors, clearErrors } = useForm<{
         service_id: string;
-        staff_id: string;
         scheduled_at: string;
         purpose: string;
         description: string;
         letter: File | null;
     }>({
         service_id: '',
-        staff_id: '',
         scheduled_at: '',
         purpose: '',
         description: '',
@@ -59,12 +40,7 @@ export default function CreateVisitorAppointment({
     const [letterFile, setLetterFile] = useState<File | null>(null);
     const [letterError, setLetterError] = useState<string | null>(null);
     const [serverError, setServerError] = useState<string | null>(null);
-    const filteredStaff = useMemo(
-        () => filterStaffByService(staff, data.service_id),
-        [data.service_id, staff],
-    );
     const selectedService = services.find((s) => s.id === data.service_id);
-    const selectedStaff = staff.find((s) => s.id === data.staff_id);
     const isScheduledAtValid = useMemo(() => {
         if (!data.scheduled_at) {
 return false;
@@ -90,7 +66,6 @@ return false;
 
     const isFormValid =
         data.service_id !== '' &&
-        data.staff_id !== '' &&
         data.scheduled_at !== '' &&
         isScheduledAtValid &&
         letterFile !== null;
@@ -268,14 +243,6 @@ result[key] = m;
                             {selectedService?.name ?? '-'}
                         </span>
                     </div>
-                    <div className="flex justify-between border-b border-border pb-2">
-                        <span className="text-muted-foreground/70">
-                            Pegawai
-                        </span>
-                        <span className="text-right font-semibold text-foreground">
-                            {selectedStaff?.name ?? '-'}
-                        </span>
-                    </div>
                     <div className="flex justify-between">
                         <span className="text-muted-foreground/70">
                             Tanggal/Waktu
@@ -318,7 +285,7 @@ result[key] = m;
                             </h2>
                             <p className="px-4 text-sm text-muted-foreground">
                                 Lengkapi data berikut untuk mengajukan jadwal
-                                pertemuan dengan pegawai.
+                                pertemuan layanan.
                             </p>
                         </div>
                     </div>
@@ -427,11 +394,7 @@ result[key] = m;
                                 value={data.service_id}
                                 onChange={(e) => {
                                     const val = e.target.value;
-                                    setData((prev) => ({
-                                        ...prev,
-                                        service_id: val,
-                                        staff_id: '',
-                                    }));
+                                    setData('service_id', val);
                                     setServerError(null);
                                     clearErrors();
                                 }}
@@ -452,51 +415,6 @@ result[key] = m;
                             {translatedErrors.service_id && (
                                 <p className="mt-1 text-sm font-medium text-destructive">
                                     {translatedErrors.service_id}
-                                </p>
-                            )}
-                        </div>
-                        {/* Pegawai */}
-                        <div className="grid gap-2">
-                            <label
-                                htmlFor="staff_id"
-                                className="pl-1 text-xs font-semibold text-muted-foreground/70"
-                            >
-                                Pegawai yang Dituju{' '}
-                                <span className="text-destructive">*</span>
-                            </label>
-                            <select
-                                id="staff_id"
-                                value={data.staff_id}
-                                onChange={(e) => {
-                                    setData('staff_id', e.target.value);
-                                    setServerError(null);
-                                    clearErrors();
-                                }}
-                                disabled={
-                                    !data.service_id ||
-                                    filteredStaff.length === 0
-                                }
-                                className={`neo-sunken w-full rounded-xl border bg-card px-4 py-3 text-sm transition-all focus:ring-2 focus:ring-ring focus:outline-none ${translatedErrors.staff_id ? 'border-destructive/50 focus:ring-destructive/20' : 'border-border'} disabled:cursor-not-allowed disabled:opacity-50`}
-                                aria-invalid={
-                                    translatedErrors.staff_id ? 'true' : 'false'
-                                }
-                            >
-                                <option value="">
-                                    {!data.service_id
-                                        ? 'Silakan pilih layanan terlebih dahulu.'
-                                        : filteredStaff.length === 0
-                                          ? 'Belum ada pegawai yang tersedia untuk layanan ini.'
-                                          : 'Pilih pegawai...'}
-                                </option>
-                                {filteredStaff.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                        {s.name}
-                                    </option>
-                                ))}
-                            </select>
-                            {translatedErrors.staff_id && (
-                                <p className="mt-1 text-sm font-medium text-destructive">
-                                    {translatedErrors.staff_id}
                                 </p>
                             )}
                         </div>

@@ -6,7 +6,6 @@ use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
 use App\Mail\VisitOwnershipConfirmationMail;
 use App\Models\ServiceHour;
-use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitLog;
@@ -22,7 +21,6 @@ class PublicGuestbookService
 {
     public function __construct(
         protected AssignmentLetterService $letterService,
-        protected StaffAttendanceService $staffAttendanceService,
         protected VisitQueueService $visitQueueService,
         protected VisitorIdentityService $visitorIdentityService,
     ) {}
@@ -41,7 +39,6 @@ class PublicGuestbookService
      *     instansi: string,
      *     jabatan: string,
      *     layanan_id: string,
-     *     pegawai_id?: string|null,
      *     catatan?: string|null,
      * } $data
      *
@@ -53,14 +50,6 @@ class PublicGuestbookService
         $check = ServiceHour::checkIsOpen($currentTime);
         if (! $check['is_open']) {
             throw new \InvalidArgumentException($check['reason'] ?? 'Layanan kunjungan langsung saat ini tidak tersedia.');
-        }
-
-        if (! empty($data['pegawai_id'])) {
-            $staff = Staff::find($data['pegawai_id']);
-
-            if (! $staff || ! $this->staffAttendanceService->isAvailableForService($staff, $data['layanan_id'], $currentTime ?? now())) {
-                throw new \InvalidArgumentException('Pegawai yang dipilih saat ini tidak tersedia. Silakan pilih pegawai lain atau lanjutkan konsultasi melalui Front Office.');
-            }
         }
 
         $token = null;
@@ -104,7 +93,7 @@ class PublicGuestbookService
             $visit = $this->visitQueueService->create([
                 'visitor_id' => $visitor->id,
                 'appointment_id' => null,
-                'staff_id' => $data['pegawai_id'] ?? null,
+                'staff_id' => null,
                 'service_id' => $data['layanan_id'],
                 'visit_source' => VisitSource::WALK_IN->value,
                 'visit_status' => VisitStatus::CREATED->value,

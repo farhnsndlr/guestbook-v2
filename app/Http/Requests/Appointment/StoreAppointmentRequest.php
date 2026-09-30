@@ -67,11 +67,11 @@ class StoreAppointmentRequest extends FormRequest
                 'string',
                 'exists:visitors,id',
             ],
-            'staff_id' => [
-                'required',
-                'string',
-                'exists:staff,id',
-            ],
+            'staff_id' => $this->user()?->hasRole('Registered Visitor')
+                ? ['prohibited']
+                : ['required', 'string', 'exists:staff,id'],
+            'pegawai_id' => ['prohibited'],
+            'team_id' => ['prohibited'],
             'service_id' => [
                 'required',
                 'string',

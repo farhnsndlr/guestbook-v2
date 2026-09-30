@@ -38,7 +38,9 @@ class StorePublicGuestbookRequest extends FormRequest
             'instansi' => ['required', 'string', 'max:255'],
             'jabatan' => ['required', 'string', 'max:255'],
             'layanan_id' => ['required', 'string', 'exists:services,id'],
-            'pegawai_id' => ['required', 'string', 'exists:staff,id'],
+            'pegawai_id' => ['prohibited'],
+            'staff_id' => ['prohibited'],
+            'team_id' => ['prohibited'],
             'catatan' => ['nullable', 'string', 'max:5000'],
 
             // Document
@@ -76,8 +78,9 @@ class StorePublicGuestbookRequest extends FormRequest
             'jabatan.max' => 'Jabatan maksimal 255 karakter.',
             'layanan_id.required' => 'Layanan wajib dipilih.',
             'layanan_id.exists' => 'Layanan yang dipilih tidak valid.',
-            'pegawai_id.required' => 'Pegawai tujuan wajib dipilih.',
-            'pegawai_id.exists' => 'Pegawai yang dipilih tidak valid.',
+            'pegawai_id.prohibited' => 'Pegawai tidak boleh ditentukan oleh pengunjung.',
+            'staff_id.prohibited' => 'Pegawai tidak boleh ditentukan oleh pengunjung.',
+            'team_id.prohibited' => 'Tim kerja tidak boleh ditentukan oleh pengunjung.',
             'catatan.string' => 'Keperluan harus berupa teks.',
             'catatan.max' => 'Keperluan maksimal 5000 karakter.',
             'surat_tugas.file' => 'Surat tugas harus berupa file.',
@@ -104,7 +107,9 @@ class StorePublicGuestbookRequest extends FormRequest
             'instansi' => 'nama instansi',
             'jabatan' => 'jabatan',
             'layanan_id' => 'layanan',
-            'pegawai_id' => 'pegawai yang dituju',
+            'pegawai_id' => 'pegawai',
+            'staff_id' => 'pegawai',
+            'team_id' => 'tim kerja',
             'catatan' => 'keperluan',
             'surat_tugas' => 'surat tugas',
         ];

@@ -95,11 +95,7 @@ export default function VisitorDashboard({
                                                 . Bagaimana pengalaman Anda?
                                             </p>
                                             <p className="mt-1 text-xs break-words text-muted-foreground/80">
-                                                Petugas:{' '}
-                                                <strong className="font-semibold text-foreground">
-                                                    {apt.staff?.name ?? '-'}
-                                                </strong>{' '}
-                                                · {formatDate(apt.scheduled_at)}
+                                                {formatDate(apt.scheduled_at)}
                                             </p>
                                         </div>
                                     </div>
@@ -183,8 +179,7 @@ export default function VisitorDashboard({
                                         {upcoming.service?.name ?? '-'}
                                     </h3>
                                     <p className="mt-1 text-sm break-words text-muted-foreground">
-                                        {formatDate(upcoming.scheduled_at)} ·{' '}
-                                        {upcoming.staff?.name ?? '-'}
+                                        {formatDate(upcoming.scheduled_at)}
                                     </p>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-1.5 self-start rounded-full border border-white bg-white/50 px-2.5 py-1 sm:self-auto">
@@ -236,8 +231,7 @@ export default function VisitorDashboard({
                                                 {apt.service?.name ?? '-'}
                                             </h4>
                                             <p className="text-xs break-words text-muted-foreground">
-                                                {formatDate(apt.scheduled_at)} ·{' '}
-                                                {apt.staff?.name ?? '-'}
+                                                {formatDate(apt.scheduled_at)}
                                             </p>
                                         </div>
                                         <div className="flex shrink-0 items-center gap-2">

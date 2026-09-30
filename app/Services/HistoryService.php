@@ -22,7 +22,8 @@ class HistoryService
             ->paginate(5)
             ->withQueryString();
 
-        $paginator->setCollection($paginator->getCollection()->map(fn (object $row) => $this->present($row)));
+        $hideStaff = $user->hasRole(RoleName::REGISTERED_VISITOR->value);
+        $paginator->setCollection($paginator->getCollection()->map(fn (object $row) => $this->present($row, $hideStaff)));
 
         return $paginator;
     }
@@ -44,10 +45,12 @@ class HistoryService
      */
     public function exportRows(User $user, array $filters): Collection
     {
+        $hideStaff = $user->hasRole(RoleName::REGISTERED_VISITOR->value);
+
         return DB::query()->fromSub($this->query($user, $filters, true), 'history')
             ->orderBy('activity_at', $filters['sort_direction'] ?? 'desc')
             ->get()
-            ->map(fn (object $row) => (object) $this->present($row));
+            ->map(fn (object $row) => (object) $this->present($row, $hideStaff));
     }
 
     /** @param array<string, mixed> $filters */
@@ -135,16 +138,21 @@ class HistoryService
     }
 
     /** @return array<string, mixed> */
-    private function present(object $row): array
+    private function present(object $row, bool $hideStaff = false): array
     {
+        $attributes = (array) $row;
+        if ($hideStaff) {
+            unset($attributes['staff_name']);
+        }
+
         return [
-            ...((array) $row),
+            ...$attributes,
             'reference' => $row->type === 'visit'
                 ? ($row->queue_number ? 'A-'.str_pad((string) $row->queue_number, 2, '0', STR_PAD_LEFT) : strtoupper(substr($row->id, 0, 8)))
                 : 'B-'.strtoupper(substr($row->id, 0, 8)),
             'visitor' => ['name' => $row->visitor_name],
             'service' => ['name' => $row->service_name],
-            'staff' => $row->staff_name ? ['name' => $row->staff_name] : null,
+            ...($hideStaff ? [] : ['staff' => $row->staff_name ? ['name' => $row->staff_name] : null]),
             'start_timing' => $this->startTiming($row),
         ];
     }

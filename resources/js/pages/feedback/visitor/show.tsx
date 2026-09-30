@@ -89,14 +89,6 @@ export default function VisitorFeedbackShow({ feedback }: Props) {
                                 </div>
                                 <div>
                                     <span className="text-xs font-semibold tracking-[0.03em] text-muted-foreground/50 uppercase">
-                                        Pegawai
-                                    </span>
-                                    <p className="mt-0.5 text-sm font-medium text-foreground">
-                                        {feedback.visit?.staff?.name ?? '-'}
-                                    </p>
-                                </div>
-                                <div>
-                                    <span className="text-xs font-semibold tracking-[0.03em] text-muted-foreground/50 uppercase">
                                         Tanggal Feedback
                                     </span>
                                     <p className="mt-0.5 flex items-center gap-2 text-sm font-medium text-foreground">

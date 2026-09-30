@@ -176,8 +176,8 @@ test('visitor pages use active staff after disposition without exposing internal
 
     $this->actingAs($visitorUser)->get(route('appointments.show', $appointment))->assertInertia(fn (Assert $page) => $page
         ->component('appointments/visitor/show')
-        ->where('appointment.staff.id', $staffB->id)
-        ->where('appointment.staff.name', $staffB->name)
+        ->missing('appointment.staff')
+        ->missing('appointment.staff_id')
         ->missing('appointment.original_staff_id')
         ->missing('appointment.original_staff')
         ->missing('appointment.logs'));

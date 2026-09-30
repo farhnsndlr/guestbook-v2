@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CircleCheck, Info } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -24,13 +24,6 @@ type ServiceItem = {
     name: string;
 };
 
-type StaffItem = {
-    id: string;
-    name: string;
-    email: string;
-    services?: ServiceItem[];
-};
-
 type CurrentServiceSchedule = {
     is_active: boolean;
     open_time: string;
@@ -42,12 +35,10 @@ type GuestbookVisit = {
     queue_type: string;
     queue_date: string;
     service_name: string;
-    staff_name: string | null;
 };
 
 type Props = {
     services: ServiceItem[];
-    staff: StaffItem[];
     identificationTypes?: string[];
     isClosed?: boolean;
     closedReason?: string | null;
@@ -57,14 +48,12 @@ type Props = {
 
 export default function GuestbookCreate({
     services,
-    staff,
     isClosed,
     closedReason,
     closedMessage,
     currentServiceSchedule,
 }: Props) {
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const staffInfoButtonRef = useRef<HTMLButtonElement>(null);
     const dateInputId = useId();
     const timeInputId = useId();
     const { flash } = usePage<{
@@ -77,7 +66,6 @@ export default function GuestbookCreate({
     const successfulVisit = flash?.guestbookVisit;
 
     // Realtime live clock for current guestbook submission
-    const [isStaffInfoOpen, setIsStaffInfoOpen] = useState(false);
     const [currentTime, setCurrentTime] = React.useState(() => {
         const d = new Date();
 
@@ -143,7 +131,6 @@ export default function GuestbookCreate({
             instansi: string;
             jabatan: string;
             layanan_id: string;
-            pegawai_id: string;
             catatan: string;
             surat_tugas: File | null;
         }>({
@@ -157,7 +144,6 @@ export default function GuestbookCreate({
             instansi: '',
             jabatan: '',
             layanan_id: '',
-            pegawai_id: '',
             catatan: '',
             surat_tugas: null,
         });
@@ -241,8 +227,6 @@ export default function GuestbookCreate({
 
         if (!data.layanan_id) {
             newErrors.layanan_id = 'Layanan wajib dipilih.';
-        } else if (!data.pegawai_id) {
-            newErrors.pegawai_id = 'Pegawai tujuan wajib dipilih.';
         }
 
         if (data.catatan.length > 5000) {
@@ -288,25 +272,9 @@ export default function GuestbookCreate({
         return `${days[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
     }, []);
 
-    // Filter staff according to selected service
-    const filteredStaff = useMemo(() => {
-        if (!data.layanan_id) {
-            return [];
-        }
-
-        return staff.filter((s) =>
-            s.services?.some((srv) => srv.id === data.layanan_id),
-        );
-    }, [data.layanan_id, staff]);
-
     const handleServiceChange = (newServiceId: string) => {
         clearFieldError('layanan_id');
-        clearFieldError('pegawai_id');
-        setData((prev) => ({
-            ...prev,
-            layanan_id: newServiceId,
-            pegawai_id: '', // reset staff when service changes
-        }));
+        setData('layanan_id', newServiceId);
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -431,26 +399,12 @@ export default function GuestbookCreate({
                                     {successfulVisit.service_name}
                                 </dd>
                             </div>
-                            <div className="min-w-0">
-                                <dt className="text-xs font-semibold text-muted-foreground">
-                                    Pegawai Tujuan
-                                </dt>
-                                <dd className="mt-1 text-sm font-bold break-words text-foreground">
-                                    {successfulVisit.staff_name ??
-                                        'Front Office Ditdaya'}
-                                </dd>
-                            </div>
                         </dl>
 
                         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
                             Silakan menuju meja resepsionis untuk verifikasi
                             data, kemudian tunggu giliran pelayanan.
                         </p>
-                        {!successfulVisit.staff_name && (
-                            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                                Konsultasi Anda akan dibantu oleh Front Office.
-                            </p>
-                        )}
                         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                             Kunjungan Anda telah tersimpan. Untuk melihat
                             riwayat dan hasil pelayanan, masuk atau daftar
@@ -1211,134 +1165,6 @@ export default function GuestbookCreate({
                                                     error
                                                 </span>
                                                 {mergedErrors.layanan_id}
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {/* Pegawai (Dynamic filtered by service) */}
-                                    <div className="flex min-w-0 flex-col">
-                                        <div className="mb-2 flex h-5 items-center gap-2">
-                                            <label
-                                                className="text-[12px] font-semibold tracking-wider text-[#404751]"
-                                                htmlFor="pegawai"
-                                            >
-                                                Pegawai Tujuan{' '}
-                                                <span className="text-[#ba1a1a]">
-                                                    *
-                                                </span>
-                                            </label>
-                                            <button
-                                                ref={staffInfoButtonRef}
-                                                type="button"
-                                                className="inline-flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-[#00609b] focus-visible:ring-2 focus-visible:ring-[#00609b] focus-visible:ring-offset-1 focus-visible:outline-none"
-                                                aria-label="Informasi konsultasi pegawai tujuan"
-                                                aria-expanded={isStaffInfoOpen}
-                                                aria-controls="pegawai-info"
-                                                onClick={() =>
-                                                    setIsStaffInfoOpen(
-                                                        (open) => !open,
-                                                    )
-                                                }
-                                            >
-                                                <Info
-                                                    className="size-4"
-                                                    aria-hidden="true"
-                                                />
-                                            </button>
-                                        </div>
-                                        <Dialog
-                                            open={isStaffInfoOpen}
-                                            onOpenChange={setIsStaffInfoOpen}
-                                        >
-                                            <DialogContent
-                                                id="pegawai-info"
-                                                className="max-w-[calc(100%-2rem)] sm:max-w-sm"
-                                                onCloseAutoFocus={(event) => {
-                                                    event.preventDefault();
-                                                    staffInfoButtonRef.current?.focus();
-                                                }}
-                                            >
-                                                <DialogHeader>
-                                                    <DialogTitle>
-                                                        Pegawai Tujuan
-                                                    </DialogTitle>
-                                                    <DialogDescription className="leading-relaxed">
-                                                        Untuk bertemu dengan pegawai atau membuat janji temu, silakan berkonsultasi terlebih dahulu dengan Front Office Ditdaya.
-                                                    </DialogDescription>
-                                                </DialogHeader>
-                                            </DialogContent>
-                                        </Dialog>
-                                        <Select
-                                            name="pegawai_id"
-                                            disabled={
-                                                !data.layanan_id ||
-                                                filteredStaff.length === 0
-                                            }
-                                            value={data.pegawai_id}
-                                            onValueChange={(value) => {
-                                                clearFieldError('pegawai_id');
-                                                setData('pegawai_id', value);
-                                            }}
-                                        >
-                                            <SelectTrigger
-                                                id="pegawai"
-                                                className="form-control"
-                                                aria-invalid={Boolean(
-                                                    mergedErrors.pegawai_id,
-                                                )}
-                                                aria-describedby={
-                                                    mergedErrors.pegawai_id
-                                                        ? 'pegawai_id-error'
-                                                        : undefined
-                                                }
-                                            >
-                                                <SelectValue
-                                                    placeholder={
-                                                        data.layanan_id
-                                                            ? filteredStaff.length >
-                                                              0
-                                                                ? '-- Pilih Pegawai --'
-                                                                : '-- Belum ada pegawai tersedia --'
-                                                            : 'Pilih layanan terlebih dahulu.'
-                                                    }
-                                                />
-                                            </SelectTrigger>
-                                            <SelectContent align="start">
-                                                {filteredStaff.map(
-                                                    (staffMember) => (
-                                                        <SelectItem
-                                                            key={staffMember.id}
-                                                            value={
-                                                                staffMember.id
-                                                            }
-                                                        >
-                                                            {staffMember.name}
-                                                        </SelectItem>
-                                                    ),
-                                                )}
-                                            </SelectContent>
-                                        </Select>
-                                        {data.layanan_id &&
-                                            filteredStaff.length === 0 && (
-                                                <p className="mt-2 rounded-lg bg-[#00609b]/5 p-3 text-[12px] leading-relaxed text-[#404751]">
-                                                    Saat ini belum ada pegawai
-                                                    yang tersedia untuk layanan
-                                                    yang Anda pilih. Anda tetap
-                                                    dapat melanjutkan kunjungan
-                                                    dan berkonsultasi dengan
-                                                    Front Office Ditdaya.
-                                                </p>
-                                            )}
-                                        {mergedErrors.pegawai_id && (
-                                            <span
-                                                id="pegawai_id-error"
-                                                role="alert"
-                                                className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[#ba1a1a]"
-                                            >
-                                                <span className="material-symbols-outlined !text-sm">
-                                                    error
-                                                </span>
-                                                {mergedErrors.pegawai_id}
                                             </span>
                                         )}
                                     </div>

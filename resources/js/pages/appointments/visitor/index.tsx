@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { CalendarPlus, ChevronRight, Clock, History, User } from 'lucide-react';
+import { CalendarPlus, ChevronRight, Clock, History } from 'lucide-react';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { index, show } from '@/routes/appointments';
@@ -196,13 +196,6 @@ export default function VisitorAppointmentsIndex({
                                                 {apt.service?.name ?? '-'}
                                             </h4>
                                             <div className="flex flex-col gap-0.5 text-xs text-muted-foreground/70 sm:flex-row sm:items-center sm:gap-3">
-                                                <span className="flex items-center gap-1">
-                                                    <User className="h-3 w-3" />
-                                                    {apt.staff?.name ?? '-'}
-                                                </span>
-                                                <span className="hidden text-muted-foreground/30 sm:inline">
-                                                    ·
-                                                </span>
                                                 <span className="flex items-center gap-1">
                                                     <Clock className="h-3 w-3" />
                                                     {formatDate(

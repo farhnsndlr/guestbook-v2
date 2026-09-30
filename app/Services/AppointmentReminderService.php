@@ -98,14 +98,13 @@ class AppointmentReminderService
                     $stats['visitor_skipped']++;
                 } else {
                     $title = 'Pengingat Janji Temu — Besok';
-                    $subject = "Pengingat Janji Temu dengan {$staffName} — Besok";
+                    $subject = 'Pengingat Janji Temu — Besok';
                     $body = "Halo {$visitorName},\n\n".
                         "Ini adalah pengingat resmi bahwa Anda memiliki jadwal janji temu layanan di Direktorat Sumber Daya, Kemdiktisaintek yang akan dilaksanakan besok.\n\n".
                         'Mohon hadir 10–15 menit sebelum waktu yang ditentukan. Pastikan Anda membawa kartu identitas yang berlaku serta dokumen pendukung atau surat tugas (jika diperlukan).';
 
                     $details = [
                         'Layanan' => $serviceName,
-                        'Pegawai yang Ditemui' => $staffName,
                         'Hari & Tanggal' => $dateFormatted,
                         'Waktu' => "{$timeFormatted} WIB",
                         'Lokasi' => 'Kantor Direktorat Sumber Daya, Gedung D Kemdiktisaintek, Senayan, Jakarta Pusat',

@@ -190,7 +190,7 @@ test('staff a cannot run any workflow on staff b visit', function () {
     [$staffA, , , $visitB] = isolationSetup();
     $userA = isolationStaffUser($staffA);
 
-    $workflowActions = ['verify', 'check-in', 'waiting', 'start-service', 'complete'];
+    $workflowActions = ['verify', 'start-service', 'complete'];
 
     foreach ($workflowActions as $action) {
         $this->actingAs($userA)

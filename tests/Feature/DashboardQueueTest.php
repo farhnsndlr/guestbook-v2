@@ -151,8 +151,21 @@ test('walk-in visit filter defaults to Jakarta today and uses selected queue dat
     $today = queueVisit($staff->id, 1, '2026-09-06');
     queueVisit($staff->id, 2, '2026-09-05');
     queueVisit($staff->id, 3, '2026-09-07');
-    Visit::factory()->create(['staff_id' => $staff->id, 'queue_type' => 'appointment', 'queue_date' => '2026-09-06', 'queue_number' => 4]);
-    Visit::factory()->create(['staff_id' => $staff->id, 'queue_type' => null, 'queue_date' => null, 'queue_number' => null]);
+    $appointment = Appointment::factory()->create(['staff_id' => $staff->id, 'scheduled_at' => '2026-09-06 10:00:00']);
+    Visit::factory()->create([
+        'staff_id' => $staff->id,
+        'appointment_id' => $appointment->id,
+        'queue_type' => 'appointment',
+        'queue_date' => '2026-09-06',
+        'queue_number' => 4,
+    ]);
+    Visit::factory()->create([
+        'staff_id' => $staff->id,
+        'queue_type' => null,
+        'queue_date' => null,
+        'queue_number' => null,
+        'arrived_at' => '2026-09-04 03:00:00',
+    ]);
 
     $this->actingAs($frontOffice)->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page

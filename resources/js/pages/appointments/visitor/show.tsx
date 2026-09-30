@@ -11,7 +11,6 @@ import {
     MessageSquareText,
     Pencil,
     Star,
-    UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
 import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
@@ -234,10 +233,6 @@ export default function VisitorAppointmentShow({
                                     value={appointment.service?.name}
                                 />
                                 <Field
-                                    label="Pegawai yang dituju"
-                                    value={appointment.staff?.name}
-                                />
-                                <Field
                                     label="Jadwal pertemuan"
                                     value={formatDateTime(
                                         appointment.scheduled_at,
@@ -307,7 +302,7 @@ export default function VisitorAppointmentShow({
                             !['Rejected', 'Cancelled'].includes(status) ? (
                                 <div className="neo-recessed space-y-4 rounded-xl p-4">
                                     <Field
-                                        label="Hasil pertemuan / jawaban Pegawai"
+                                        label="Hasil pertemuan / jawaban petugas"
                                         value={appointment.meeting_result}
                                     />
                                     <div className="grid gap-4 sm:grid-cols-2">
@@ -333,7 +328,7 @@ export default function VisitorAppointmentShow({
                                     </p>
                                     <p className="mt-1 text-sm text-muted-foreground">
                                         Informasi akan tampil setelah pertemuan
-                                        selesai diproses oleh Pegawai.
+                                        selesai diproses oleh petugas layanan.
                                     </p>
                                 </div>
                             )}
@@ -414,20 +409,6 @@ export default function VisitorAppointmentShow({
                     </div>
 
                     <aside className="min-w-0 space-y-4 sm:space-y-6">
-                        <Section
-                            title="Pegawai yang Dituju"
-                            icon={<UserRound className="h-5 w-5" />}
-                        >
-                            <div className="neo-recessed rounded-xl p-4">
-                                <p className="font-bold break-words text-foreground">
-                                    {appointment.staff?.name ??
-                                        'Belum ditentukan'}
-                                </p>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    {appointment.service?.name ?? '—'}
-                                </p>
-                            </div>
-                        </Section>
                         <Section
                             title="Ringkasan Status"
                             icon={<CheckCircle2 className="h-5 w-5" />}

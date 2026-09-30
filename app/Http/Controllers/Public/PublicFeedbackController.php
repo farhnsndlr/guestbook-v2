@@ -28,7 +28,7 @@ class PublicFeedbackController extends Controller
         }
 
         if ($appointment) {
-            $appointment->load(['service:id,code,name', 'staff:id,name', 'feedback']);
+            $appointment->load(['service:id,code,name', 'feedback']);
 
             $status = 'ready';
             if ($appointment->status !== 'Completed') {
@@ -47,7 +47,6 @@ class PublicFeedbackController extends Controller
                 'visit' => [
                     'activity_type' => 'Janji Temu',
                     'service_name' => $appointment->service?->name ?? 'Layanan Ditdaya',
-                    'staff_name' => $appointment->staff?->name ?? 'Petugas Ditdaya',
                     'completed_at_formatted' => $completedAtFormatted,
                     'visit_status' => $appointment->status,
                 ],
@@ -61,7 +60,7 @@ class PublicFeedbackController extends Controller
             ]);
         }
 
-        $visit->load(['service:id,code,name', 'staff:id,name', 'feedback']);
+        $visit->load(['service:id,code,name', 'feedback']);
 
         $status = 'ready';
         if ($visit->visit_status !== 'Completed') {
@@ -80,7 +79,6 @@ class PublicFeedbackController extends Controller
             'visit' => [
                 'activity_type' => 'Kunjungan Langsung',
                 'service_name' => $visit->service?->name ?? 'Layanan Ditdaya',
-                'staff_name' => $visit->staff?->name ?? 'Petugas Ditdaya',
                 'completed_at_formatted' => $completedAtFormatted,
                 'visit_status' => $visit->visit_status,
             ],

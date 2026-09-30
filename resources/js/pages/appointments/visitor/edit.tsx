@@ -1,15 +1,12 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import { useMemo } from 'react';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Spinner } from '@/components/ui/spinner';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
-import { filterStaffByService } from '@/lib/appointment-status';
-import type { Appointment, Service, Staff as StaffType } from '@/types';
+import type { Appointment, Service } from '@/types';
 
 type Props = {
     appointment: Appointment;
-    staff: StaffType[];
     services: Service[];
     can: { update: boolean };
 };
@@ -21,31 +18,18 @@ const errorClass = 'border-destructive/50 focus:ring-destructive/20';
 
 export default function VisitorAppointmentEdit({
     appointment,
-    staff,
     services,
     can,
 }: Props) {
     const { data, setData, put, processing, errors, clearErrors } = useForm({
-        staff_id: appointment.staff_id,
         service_id: appointment.service_id,
         scheduled_at: appointment.scheduled_at.slice(0, 16),
         purpose: appointment.purpose || '',
         description: appointment.description || '',
     });
 
-    const filteredStaff = useMemo(
-        () => filterStaffByService(staff, data.service_id),
-        [staff, data.service_id],
-    );
-
     const handleServiceChange = (val: string) => {
         clearErrors();
-        const validStaff = filterStaffByService(staff, val);
-
-        if (data.staff_id && !validStaff.some((s) => s.id === data.staff_id)) {
-            setData('staff_id', '');
-        }
-
         setData('service_id', val);
     };
 
@@ -120,45 +104,6 @@ export default function VisitorAppointmentEdit({
                             {errors.service_id && (
                                 <p className="mt-1 text-sm font-medium text-destructive">
                                     {errors.service_id}
-                                </p>
-                            )}
-                        </div>
-
-                        {/* Pegawai */}
-                        <div className="grid gap-2">
-                            <label htmlFor="staff_id" className={labelClass}>
-                                Pegawai yang Dituju{' '}
-                                <span className="text-destructive">*</span>
-                            </label>
-                            <select
-                                id="staff_id"
-                                value={data.staff_id}
-                                onChange={(e) => {
-                                    setData('staff_id', e.target.value);
-                                    clearErrors();
-                                }}
-                                disabled={!data.service_id || processing}
-                                aria-invalid={
-                                    errors.staff_id ? 'true' : 'false'
-                                }
-                                className={`${inputClass} ${errors.staff_id ? errorClass : 'border-border'} disabled:cursor-not-allowed disabled:opacity-50`}
-                            >
-                                <option value="">
-                                    {!data.service_id
-                                        ? 'Silakan pilih layanan terlebih dahulu.'
-                                        : filteredStaff.length === 0
-                                          ? 'Belum ada pegawai yang tersedia untuk layanan ini.'
-                                          : 'Pilih pegawai...'}
-                                </option>
-                                {filteredStaff.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                        {s.name}
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.staff_id && (
-                                <p className="mt-1 text-sm font-medium text-destructive">
-                                    {errors.staff_id}
                                 </p>
                             )}
                         </div>

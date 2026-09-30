@@ -35,7 +35,7 @@ class HistoryController extends Controller
             'summary' => $this->history->summary($user, $filters),
             'filters' => $filters,
             'services' => Service::active()->orderBy('name')->get(['id', 'name']),
-            'staff' => ($isStaff || $isVisitor) ? [] : Staff::active()->orderBy('name')->get(['id', 'name']),
+            ...($isVisitor ? [] : ['staff' => $isStaff ? [] : Staff::active()->orderBy('name')->get(['id', 'name'])]),
             'staffContext' => $isStaff ? $user->staff?->only(['id', 'name']) : null,
             'layout_variant' => $isVisitor ? 'visitor' : ($isStaff ? 'staff' : ($user->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
         ]);
@@ -50,7 +50,11 @@ class HistoryController extends Controller
             : ($period === 'today' ? now('Asia/Jakarta')->toDateString() : $period);
 
         return Excel::download(
-            new HistoryExport($this->history->exportRows($request->user(), $filters), $suffix),
+            new HistoryExport(
+                $this->history->exportRows($request->user(), $filters),
+                $suffix,
+                $request->user()->hasRole(RoleName::REGISTERED_VISITOR->value),
+            ),
             "Riwayat_{$suffix}.xlsx",
         );
     }

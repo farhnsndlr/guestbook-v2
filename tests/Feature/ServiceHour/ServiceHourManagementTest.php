@@ -274,7 +274,6 @@ test('walk-in guestbook immediately reflects newly activated Friday schedule wit
         'instansi' => 'Kemdikbud',
         'jabatan' => 'Auditor',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi layanan.',
     ]);
 
@@ -311,7 +310,6 @@ test('walk-in guestbook immediately rejects deactivated day without code change'
         'instansi' => 'Kemdikbud',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi layanan.',
     ]);
 
@@ -339,7 +337,6 @@ test('walk-in guestbook rejects submission before open_time with clear Indonesia
         'instansi' => 'Instansi Pagi',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi layanan.',
     ]);
 

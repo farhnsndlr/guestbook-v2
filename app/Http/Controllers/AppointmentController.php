@@ -200,7 +200,6 @@ class AppointmentController extends Controller
 
         return Inertia::render('appointments/visitor/create', [
             'visitor' => $visitor,
-            'staff' => Staff::active()->with('services')->orderBy('name')->get(),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }
@@ -220,9 +219,6 @@ class AppointmentController extends Controller
         if ($isRegisteredVisitor) {
             $appointment->load([
                 'service:id,code,name',
-                'staff:id,name,is_active,deleted_at',
-                'staff.services:id',
-                'resultRecorder:id,name',
                 'assignmentLetter:id,assignable_id,assignable_type,file_name,file_size,created_at',
                 'logs:id,appointment_id,previous_status,new_status,created_at',
             ]);
@@ -327,11 +323,9 @@ class AppointmentController extends Controller
             'follow_up' => $appointment->follow_up,
             'follow_up_status' => $appointment->follow_up_status,
             'result_recorded_at' => $appointment->result_recorded_at,
-            'result_recorder' => $appointment->resultRecorder?->only(['id', 'name']),
             'created_at' => $appointment->created_at,
             'updated_at' => $appointment->updated_at,
             'service' => $appointment->service?->only(['id', 'code', 'name']),
-            'staff' => $appointment->staff?->only(['id', 'name']),
             'assignment_letter' => $appointment->assignmentLetter?->only(['id', 'file_name', 'file_size', 'created_at']),
             'has_feedback' => $appointment->feedback()->exists(),
             'timeline' => $appointment->logs->map(fn ($log): array => [
@@ -354,8 +348,7 @@ class AppointmentController extends Controller
         // page; they never see the admin edit form.
         if ($user && $user->hasRole('Registered Visitor')) {
             return Inertia::render('appointments/visitor/edit', [
-                'appointment' => $appointment->load(['service', 'staff', 'visitor']),
-                'staff' => Staff::active()->with('services')->orderBy('name')->get(),
+                'appointment' => $appointment->only(['id', 'service_id', 'scheduled_at', 'purpose', 'description']),
                 'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
                 'can' => [
                     'update' => $user?->can('update', $appointment) ?? false,

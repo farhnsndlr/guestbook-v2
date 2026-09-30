@@ -9,7 +9,6 @@ use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Services\NotificationService;
 use App\Services\PublicGuestbookService;
-use App\Services\StaffAttendanceService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,7 +18,6 @@ class GuestbookController extends Controller
     public function __construct(
         protected PublicGuestbookService $guestbookService,
         protected NotificationService $notificationService,
-        protected StaffAttendanceService $staffAttendanceService,
     ) {}
 
     /**
@@ -34,7 +32,6 @@ class GuestbookController extends Controller
             'services' => Service::active()
                 ->orderBy('name')
                 ->get(['id', 'code', 'name']),
-            'staff' => $this->staffAttendanceService->getAvailableStaff($nowWib),
             'identificationTypes' => IdentificationType::values(),
             'isClosed' => ! $check['is_open'],
             'closedReason' => $check['reason'],
@@ -69,7 +66,7 @@ class GuestbookController extends Controller
 
         abort_if($visit->queue_number === null || $visit->queue_date === null, 500, 'Nomor antrean kunjungan tidak tersedia.');
 
-        $visit->loadMissing(['service:id,name', 'staff:id,name']);
+        $visit->loadMissing('service:id,name');
 
         return redirect()->route('guestbook.create')->with([
             'success' => 'Kunjungan langsung berhasil dicatat.',
@@ -78,7 +75,6 @@ class GuestbookController extends Controller
                 'queue_type' => $visit->queue_type,
                 'queue_date' => $visit->queue_date->toDateString(),
                 'service_name' => $visit->service->name,
-                'staff_name' => $visit->staff?->name,
             ],
         ]);
     }

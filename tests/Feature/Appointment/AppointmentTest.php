@@ -65,13 +65,10 @@ test('registered visitor can create their own appointment', function () {
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);
     $visitor = Visitor::factory()->create(['user_id' => $user->id]);
     $service = Service::factory()->create(['is_active' => true]);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $staff->services()->attach($service->id);
     Storage::fake('assignment-letters');
 
     $response = $this->actingAs($user)->post(route('appointments.store'), [
         'visitor_id' => $visitor->id,
-        'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => validAppointmentDate(),
         'purpose' => 'Audiensi pimpinan',
@@ -84,7 +81,7 @@ test('registered visitor can create their own appointment', function () {
 
     $appointment = Appointment::sole();
     expect($appointment->visitor_id)->toBe($visitor->id)
-        ->and($appointment->staff_id)->toBe($staff->id)
+        ->and($appointment->staff_id)->toBeNull()
         ->and($appointment->service_id)->toBe($service->id)
         ->and($appointment->purpose)->toBe('Audiensi pimpinan')
         ->and($appointment->description)->toBe('Membahas rencana kerja sama.')
@@ -99,9 +96,6 @@ test('registered visitor can load the appointment creation page', function () {
     $user->assignRole(RoleName::REGISTERED_VISITOR->value);
     $visitor = Visitor::factory()->create(['user_id' => $user->id]);
     $service = Service::factory()->create(['is_active' => true]);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $staff->services()->attach($service->id);
-
     $this->actingAs($user)
         ->get(route('appointments.visitor.create'))
         ->assertOk()
@@ -109,7 +103,7 @@ test('registered visitor can load the appointment creation page', function () {
             ->component('appointments/visitor/create')
             ->where('visitor.id', $visitor->id)
             ->where('services.0.id', $service->id)
-            ->where('staff.0.id', $staff->id)
+            ->missing('staff')
         );
 });
 
@@ -282,7 +276,8 @@ test('registered visitor sees visitor specific detail page for their own appoint
         ->component('appointments/visitor/show')
         ->where('appointment.id', $appointment->id)
         ->has('appointment.service')
-        ->has('appointment.staff')
+        ->missing('appointment.staff')
+        ->missing('appointment.staff_id')
     );
 });
 
@@ -311,7 +306,7 @@ test('registered visitor detail exposes public service result without internal f
         ->where('appointment.meeting_result', 'Permohonan disetujui.')
         ->where('appointment.follow_up', 'Ambil dokumen pada loket layanan.')
         ->where('appointment.follow_up_status', 'Perlu Tindak Lanjut')
-        ->where('appointment.result_recorder.name', $recorder->name)
+        ->missing('appointment.result_recorder')
         ->missing('appointment.feedback_token')
         ->missing('appointment.result_recorded_by')
         ->missing('appointment.visitor')
@@ -432,7 +427,6 @@ test('registered visitor can update their own pending appointment', function () 
 
     $newSchedule = validAppointmentDate();
     $response = $this->actingAs($user)->put(route('appointments.update', $appointment), [
-        'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => $newSchedule,
         'purpose' => 'Konsultasi lanjutan',

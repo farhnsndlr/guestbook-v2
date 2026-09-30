@@ -197,7 +197,7 @@ class AppointmentPolicy
     public function complete(User $user, Appointment $appointment): bool
     {
         if ($user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
-            return $appointment->visitor->user_id === $user->id;
+            return false;
         }
 
         if ($this->isStaffPortalUser($user)) {

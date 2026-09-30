@@ -35,7 +35,7 @@ test('guest can access guestbook form without login', function () {
     $response->assertInertia(fn (Assert $page) => $page
         ->component('public/guestbook')
         ->has('services')
-        ->has('staff')
+        ->missing('staff')
         ->has('identificationTypes'),
     );
 });
@@ -57,7 +57,6 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
         'instansi' => 'Universitas Indonesia',
         'jabatan' => 'Dosen',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi usulan beasiswa.',
     ]);
 
@@ -65,7 +64,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
     $response->assertSessionHas('success');
     $response->assertSessionHas('guestbookVisit', fn (array $queue) => $queue['queue_number'] === 1
         && $queue['service_name'] === $service->name
-        && $queue['staff_name'] === $staff->name);
+        && ! array_key_exists('staff_name', $queue));
 
     // Verify Visitor created
     $this->assertDatabaseHas('visitors', [
@@ -85,7 +84,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
     $this->assertDatabaseHas('visits', [
         'visitor_id' => $visitor->id,
         'appointment_id' => null,
-        'staff_id' => $staff->id,
+        'staff_id' => null,
         'service_id' => $service->id,
         'visit_source' => 'Walk-in',
         'visit_status' => 'Created',
@@ -96,7 +95,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
 
     $visit = Visit::where('visitor_id', $visitor->id)->firstOrFail();
     expect($visit->visitor->id)->toBe($visitor->id);
-    expect($visit->staff->id)->toBe($staff->id);
+    expect($visit->staff)->toBeNull();
     expect($visit->service->id)->toBe($service->id);
     expect($visit->appointment_id)->toBeNull();
     expect($visit->queue_number)->toBe(1);
@@ -119,7 +118,6 @@ test('guest can submit public walk-in guestbook without purpose', function () {
         'instansi' => 'Instansi',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => '',
     ]);
 
@@ -156,7 +154,6 @@ test('existing visitor is updated instead of duplicated on matching identity num
         'instansi' => 'Instansi Baru',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Keperluan memperbarui data pengunjung.',
     ]);
 
@@ -171,7 +168,7 @@ test('existing visitor is updated instead of duplicated on matching identity num
     expect($existingVisitor->phone)->toBe('0822222222');
 });
 
-test('staff-service mismatch is rejected', function () {
+test('public guestbook rejects manipulated staff assignment', function () {
     $serviceA = Service::factory()->create(['is_active' => true]);
     $serviceB = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
@@ -188,13 +185,13 @@ test('staff-service mismatch is rejected', function () {
         'email' => 'tamu@example.com',
         'instansi' => 'Instansi Test',
         'jabatan' => 'Jabatan Test',
-        'layanan_id' => $serviceB->id, // Staff does not provide serviceB
+        'layanan_id' => $serviceB->id,
         'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi layanan.',
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
-    $response->assertSessionHas('error', 'Pegawai yang dipilih saat ini tidak tersedia. Silakan pilih pegawai lain atau lanjutkan konsultasi melalui Front Office.');
+    $response->assertSessionHasErrors('pegawai_id');
 
     $this->assertDatabaseMissing('visits', [
         'institution_name' => 'Instansi Test',
@@ -215,11 +212,10 @@ test('public guestbook validates required fields', function () {
         'instansi' => 'Nama instansi wajib diisi.',
         'jabatan' => 'Jabatan wajib diisi.',
         'layanan_id' => 'Layanan wajib dipilih.',
-        'pegawai_id' => 'Pegawai tujuan wajib dipilih.',
     ]);
 });
 
-test('public guestbook only sends active present staff and validates availability on submit', function () {
+test('public guestbook never sends staff options and rejects assignment fields', function () {
     $service = Service::factory()->create(['is_active' => true]);
     $otherService = Service::factory()->create(['is_active' => true]);
     $present = Staff::factory()->create(['is_active' => true]);
@@ -242,8 +238,7 @@ test('public guestbook only sends active present staff and validates availabilit
     }
 
     $this->get(route('guestbook.create'))->assertInertia(fn (Assert $page) => $page
-        ->has('staff', 2)
-        ->where('staff', fn ($staff) => collect($staff)->pluck('id')->sort()->values()->all() === collect([$present->id, $wrongService->id])->sort()->values()->all())
+        ->missing('staff')
     );
 
     foreach ([$absent, $unrecorded, $wrongService, $inactive] as $unavailable) {
@@ -263,11 +258,11 @@ test('public guestbook only sends active present staff and validates availabilit
         ];
 
         $this->post(route('guestbook.store'), $payload)
-            ->assertSessionHas('error', 'Pegawai yang dipilih saat ini tidak tersedia. Silakan pilih pegawai lain atau lanjutkan konsultasi melalui Front Office.');
+            ->assertSessionHasErrors('pegawai_id');
     }
 });
 
-test('walk-in cannot continue without selecting staff', function () {
+test('walk-in continues without selecting staff', function () {
     $service = Service::factory()->create(['is_active' => true]);
 
     $this->post(route('guestbook.store'), [
@@ -281,11 +276,10 @@ test('walk-in cannot continue without selecting staff', function () {
         'instansi' => 'Instansi',
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
-        'pegawai_id' => null,
         'catatan' => 'Konsultasi melalui Front Office.',
-    ])->assertSessionHasErrors('pegawai_id');
+    ])->assertSessionHasNoErrors();
 
-    expect(Visit::count())->toBe(0);
+    expect(Visit::sole()->staff_id)->toBeNull();
 });
 
 test('invalid identity type is rejected', function () {
@@ -325,7 +319,6 @@ test('pdf assignment letter upload succeeds', function () {
         'instansi' => 'Institut Teknologi Bandung',
         'jabatan' => 'Peneliti',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi penelitian.',
         'surat_tugas' => $file,
     ]);
@@ -386,7 +379,6 @@ test('walk-in registration after 16:00 is rejected', function () {
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi layanan.',
     ]);
 
@@ -414,7 +406,6 @@ test('walk-in registration on friday saturday or sunday is rejected', function (
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi layanan.',
     ]);
 
@@ -442,7 +433,6 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi layanan.',
     ]);
 
@@ -467,7 +457,6 @@ test('walk-in guestbook preserves leading zero on NIK or NUPTK', function () {
         'instansi' => 'Kemdikbud',
         'jabatan' => 'Guru',
         'layanan_id' => $service->id,
-        'pegawai_id' => $staff->id,
         'catatan' => 'Konsultasi data guru.',
     ]);
 

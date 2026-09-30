@@ -18,7 +18,6 @@ type Props = {
     visit: {
         activity_type: 'Kunjungan Langsung' | 'Janji Temu';
         service_name: string;
-        staff_name: string;
         completed_at_formatted: string | null;
         visit_status: string;
     };
@@ -158,14 +157,6 @@ export default function PublicFeedback({
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt className="text-xs font-medium text-muted-foreground">
-                                        Pegawai
-                                    </dt>
-                                    <dd className="mt-1 text-sm font-medium">
-                                        {visit.staff_name || '—'}
-                                    </dd>
-                                </div>
-                                <div className="sm:col-span-2">
                                     <dt className="text-xs font-medium text-muted-foreground">
                                         Tanggal dan Waktu
                                     </dt>

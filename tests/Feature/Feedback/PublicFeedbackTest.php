@@ -156,7 +156,9 @@ test('unauthenticated visitor can open public feedback page with valid token', f
         ->where('status', 'ready')
         ->where('visit.activity_type', 'Kunjungan Langsung')
         ->has('visit.service_name')
-        ->has('visit.staff_name')
+        ->missing('visit.staff_name')
+        ->missing('visit.staff')
+        ->missing('visit.staff_id')
         ->has('visit.completed_at_formatted')
     );
 });

@@ -4,7 +4,6 @@ import {
     Star,
     MessageSquare,
     Calendar,
-    User,
     CheckCircle,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -17,22 +16,18 @@ import type { Feedback, PaginatedData } from '@/types';
 type EligibleVisit = {
     id: string;
     service_id: string;
-    staff_id: string;
     completed_at: string;
     visit_status: string;
     service?: { id: string; name: string } | null;
-    staff?: { id: string; name: string } | null;
 };
 
 type EligibleAppointment = {
     id: string;
     service_id: string;
-    staff_id: string;
     completed_at: string;
     scheduled_at?: string;
     status: string;
     service?: { id: string; name: string } | null;
-    staff?: { id: string; name: string } | null;
 };
 
 type Props = {
@@ -238,10 +233,6 @@ export default function VisitorFeedbackIndex({
                                         fb.visit?.service?.name ??
                                         fb.appointment?.service?.name ??
                                         '-';
-                                    const staffName =
-                                        fb.visit?.staff?.name ??
-                                        fb.appointment?.staff?.name ??
-                                        '-';
                                     const isAppt = !!fb.appointment_id;
 
                                     return (
@@ -264,13 +255,6 @@ export default function VisitorFeedbackIndex({
                                                         {serviceName}
                                                     </h4>
                                                     <div className="flex flex-col gap-0.5 text-xs text-muted-foreground/70 sm:flex-row sm:items-center sm:gap-3">
-                                                        <span className="flex items-center gap-1">
-                                                            <User className="h-3 w-3" />
-                                                            {staffName}
-                                                        </span>
-                                                        <span className="hidden text-muted-foreground/30 sm:inline">
-                                                            ·
-                                                        </span>
                                                         <span className="flex items-center gap-1">
                                                             <Calendar className="h-3 w-3" />
                                                             {formatDate(
@@ -373,13 +357,6 @@ export default function VisitorFeedbackIndex({
                                             </h4>
                                             <div className="flex flex-col gap-0.5 text-xs text-muted-foreground/70 sm:flex-row sm:items-center sm:gap-3">
                                                 <span className="flex items-center gap-1">
-                                                    <User className="h-3 w-3" />
-                                                    {appt.staff?.name ?? '-'}
-                                                </span>
-                                                <span className="hidden text-muted-foreground/30 sm:inline">
-                                                    ·
-                                                </span>
-                                                <span className="flex items-center gap-1">
                                                     <Calendar className="h-3 w-3" />
                                                     {formatDate(
                                                         appt.completed_at,
@@ -418,13 +395,6 @@ export default function VisitorFeedbackIndex({
                                                 {visit.service?.name ?? '-'}
                                             </h4>
                                             <div className="flex flex-col gap-0.5 text-xs text-muted-foreground/70 sm:flex-row sm:items-center sm:gap-3">
-                                                <span className="flex items-center gap-1">
-                                                    <User className="h-3 w-3" />
-                                                    {visit.staff?.name ?? '-'}
-                                                </span>
-                                                <span className="hidden text-muted-foreground/30 sm:inline">
-                                                    ·
-                                                </span>
                                                 <span className="flex items-center gap-1">
                                                     <Calendar className="h-3 w-3" />
                                                     {formatDate(
@@ -480,14 +450,6 @@ export default function VisitorFeedbackIndex({
                             </span>
                             <span className="font-medium text-foreground">
                                 {formItem.data.service?.name ?? '-'}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground/70">
-                                Pegawai
-                            </span>
-                            <span className="font-medium text-foreground">
-                                {formItem.data.staff?.name ?? '-'}
                             </span>
                         </div>
                         <div className="flex justify-between">

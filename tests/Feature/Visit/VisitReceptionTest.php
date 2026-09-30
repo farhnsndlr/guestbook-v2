@@ -8,6 +8,7 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -48,18 +49,9 @@ test('front office can verify a visit', function () {
     expect($visit->fresh()->visit_status)->toBe('Verified');
 });
 
-test('front office can check in a visit', function () {
-    [$visit] = foVisitSetup('Verified');
-
-    $this->actingAs(foUser())->post(route('visits.check-in', $visit))->assertSessionHas('success');
-    expect($visit->fresh()->visit_status)->toBe('Checked-in');
-});
-
-test('front office can move a visit to waiting', function () {
-    [$visit] = foVisitSetup('Checked-in');
-
-    $this->actingAs(foUser())->post(route('visits.waiting', $visit))->assertSessionHas('success');
-    expect($visit->fresh()->visit_status)->toBe('Waiting');
+test('legacy reception transitions remain unavailable', function () {
+    expect(Route::has('visits.check-in'))->toBeFalse()
+        ->and(Route::has('visits.waiting'))->toBeFalse();
 });
 
 test('front office can start service on a visit', function () {

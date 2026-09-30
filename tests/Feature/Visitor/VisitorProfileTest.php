@@ -171,7 +171,6 @@ test('arbitrary visitor_id cannot be injected for registered visitor', function 
 
     $response = $this->actingAs($user)->post(route('appointments.store'), [
         'visitor_id' => $otherVisitor->id, // attempt injection
-        'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
@@ -328,7 +327,7 @@ test('unlinked registered visitor is denied everywhere, never global', function 
     $this->actingAs($rv)->get(route('appointments.index'))->assertForbidden();
 
     // Feedback index is denied (never the global list).
-    $this->actingAs($rv)->get(route('feedback.redirect'))->assertForbidden();
+    $this->actingAs($rv)->get(route('feedback.redirect'))->assertRedirect(route('service-monitoring.index'));
 
     // Feedback creation is denied (service-level ownership rejection, same
     // mechanism as the cross-visitor case in FeedbackTest).

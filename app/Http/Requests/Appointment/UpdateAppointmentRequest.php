@@ -39,11 +39,11 @@ class UpdateAppointmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'staff_id' => [
-                'required',
-                'string',
-                'exists:staff,id',
-            ],
+            'staff_id' => $this->user()?->hasRole('Registered Visitor')
+                ? ['prohibited']
+                : ['required', 'string', 'exists:staff,id'],
+            'pegawai_id' => ['prohibited'],
+            'team_id' => ['prohibited'],
             'service_id' => [
                 'required',
                 'string',

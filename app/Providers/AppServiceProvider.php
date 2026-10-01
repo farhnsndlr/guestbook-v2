@@ -74,7 +74,6 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Model::shouldBeStrict(! app()->isProduction());
-
         Password::defaults(fn (): Password => Password::min(8));
     }
 

@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class VisitWorkflowService
 {
+    public function __construct(private MeetingAssignmentService $assignments) {}
+
     /**
      * New walk-in flow maps Created to waiting verification, Verified to waiting
      * service, In Service to active service, and Completed to finished. Legacy
@@ -28,7 +30,7 @@ class VisitWorkflowService
     {
         DB::transaction(function () use ($visit, $remarks, $actor) {
             $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
-            $this->ensureAssigned($lockedVisit);
+            $this->assignments->guardCompleteAssignment($lockedVisit);
             $this->transitionTo($lockedVisit, 'Verified', $remarks, $actor);
         }, 3);
     }
@@ -40,7 +42,7 @@ class VisitWorkflowService
     {
         DB::transaction(function () use ($visit, $remarks, $actor) {
             $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
-            $this->ensureAssigned($lockedVisit);
+            $this->assignments->guardCompleteAssignment($lockedVisit);
 
             if (! in_array($lockedVisit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)) {
                 throw new \InvalidArgumentException('Kunjungan harus diverifikasi sebelum pelayanan dimulai.');
@@ -61,17 +63,11 @@ class VisitWorkflowService
     public function complete(Visit $visit, ?string $remarks = null, mixed $actor = null): void
     {
         DB::transaction(function () use ($visit, $remarks, $actor) {
-            $this->ensureAssigned($visit);
-            $visit->update(['completed_at' => now()]);
-            $this->transitionTo($visit, 'Completed', $remarks, $actor);
+            $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+            $this->assignments->guardCompleteAssignment($lockedVisit);
+            $lockedVisit->update(['completed_at' => now()]);
+            $this->transitionTo($lockedVisit, 'Completed', $remarks, $actor);
         });
-    }
-
-    private function ensureAssigned(Visit $visit): void
-    {
-        if ($visit->staff_id === null) {
-            throw new \InvalidArgumentException('Kunjungan belum ditugaskan kepada pegawai.');
-        }
     }
 
     /**

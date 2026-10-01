@@ -24,6 +24,7 @@ class IndexVisitRequest extends FormRequest
             'visit_source' => ['nullable', Rule::in(['Walk-in', 'Appointment'])],
             'service_id' => ['nullable', 'uuid', Rule::exists('services', 'id')->whereNull('deleted_at')],
             'staff_id' => ['nullable', 'uuid'],
+            'assignment' => ['nullable', Rule::in(['all', 'assigned', 'unassigned'])],
             'sort_by' => ['nullable', Rule::in(['created_at', 'visit_status', 'visit_source', 'arrived_at'])],
             'sort_direction' => ['nullable', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1'],

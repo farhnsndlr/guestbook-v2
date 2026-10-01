@@ -17,6 +17,7 @@ use App\Rules\AppointmentScheduleDay;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
+use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
 use Carbon\Carbon;
@@ -48,7 +49,7 @@ class AppointmentController extends Controller
         $user = $request->user();
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
-        $filters = $request->safe()->only(['date', 'start_date', 'end_date', 'search', 'status', 'service_id', 'staff_id', 'sort_by', 'sort_direction']);
+        $filters = $request->safe()->only(['date', 'start_date', 'end_date', 'search', 'status', 'service_id', 'staff_id', 'assignment', 'sort_by', 'sort_direction']);
 
         if ($user && $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
             abort_unless($user->visitor !== null, 403);
@@ -84,6 +85,7 @@ class AppointmentController extends Controller
                 'status' => $filters['status'] ?? '',
                 'service_id' => $filters['service_id'] ?? '',
                 'staff_id' => $filters['staff_id'] ?? '',
+                'assignment' => $filters['assignment'] ?? 'all',
                 'sort_by' => $filters['sort_by'] ?? 'scheduled_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'asc',
             ],
@@ -225,7 +227,7 @@ class AppointmentController extends Controller
 
             $visitorAppointment = $this->visitorAppointmentPayload($appointment);
         } else {
-            $appointment->load(['visitor.user:id,name,email', 'service', 'staff', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
+            $appointment->load(['visitor.user:id,name,email', 'service', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
         }
 
@@ -247,6 +249,9 @@ class AppointmentController extends Controller
             // Registered Visitors may cancel their own Pending/Approved
             // appointment even though update() is now Pending-gated.
             'cancel' => $user?->can('cancel', $appointment) ?? false,
+            'assign' => ! $isRegisteredVisitor && ($user?->can('assign', $appointment) ?? false)
+                && app(MeetingAssignmentService::class)->canAssign($appointment),
+            'viewAssignmentHistory' => $user?->can('viewAssignmentHistory', $appointment) ?? false,
         ];
 
         // Workflow capabilities are exposed only when the transition is valid
@@ -265,13 +270,10 @@ class AppointmentController extends Controller
         $canComplete = $user?->can('complete', $appointment) ?? false;
         $canMutate = $can['update'] || $can['cancel'];
 
-        $staffIsValid = $appointment->staff !== null
-            && $appointment->staff->is_active
-            && ! $appointment->staff->trashed()
-            && $appointment->staff->services->contains('id', $appointment->service_id);
+        $staffIsValid = app(MeetingAssignmentService::class)->hasCompleteAssignment($appointment);
 
         $transitions = [
-            'can_approve' => $canReview && in_array($appointment->status, ['Pending'], true),
+            'can_approve' => $canReview && $staffIsValid && in_array($appointment->status, ['Pending'], true),
             'can_dispose' => ($user?->can('dispose', $appointment) ?? false) && $appointment->status === 'Pending',
             'can_reject' => $canReview && in_array($appointment->status, ['Pending'], true),
             'can_cancel' => $canMutate && in_array($appointment->status, ['Pending', 'Approved'], true),
@@ -281,7 +283,7 @@ class AppointmentController extends Controller
                 && $appointment->status === 'Approved'
                 && $appointment->started_at === null
                 && $staffIsValid,
-            'can_complete' => $canComplete && $appointment->status === 'In Progress',
+            'can_complete' => $canComplete && $staffIsValid && $appointment->status === 'In Progress',
         ];
 
         // Registered Visitors get a visitor-specific detail page
@@ -297,6 +299,14 @@ class AppointmentController extends Controller
                 : [],
             'transitions' => $transitions,
             'can' => $can,
+            'assignment' => $isRegisteredVisitor ? null : [
+                'team_id' => $appointment->team_id,
+                'staff_id' => $appointment->staff_id,
+                'assigned_at' => $appointment->assigned_at,
+                'team' => $appointment->team?->only(['id', 'code', 'name']),
+                'staff' => $appointment->staff?->only(['id', 'name']),
+                'assigned_by' => $appointment->assignedBy?->only(['id', 'name']),
+            ],
             'visitorDetailUrl' => $visitorDetailUrl,
             'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
@@ -370,7 +380,7 @@ class AppointmentController extends Controller
     public function update(UpdateAppointmentRequest $request, Appointment $appointment): RedirectResponse
     {
         try {
-            $this->appointmentService->update($appointment, $request->validated());
+            $this->appointmentService->update($appointment, $request->validated(), $request->user());
         } catch (\InvalidArgumentException $e) {
             return redirect()
                 ->back()

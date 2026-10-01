@@ -23,6 +23,7 @@ class IndexAppointmentRequest extends FormRequest
             'status' => ['nullable', 'string', 'max:50'],
             'service_id' => ['nullable', 'uuid', Rule::exists('services', 'id')->whereNull('deleted_at')],
             'staff_id' => ['nullable', 'uuid'],
+            'assignment' => ['nullable', Rule::in(['all', 'assigned', 'unassigned'])],
             'sort_by' => ['nullable', Rule::in(['scheduled_at', 'status', 'created_at'])],
             'sort_direction' => ['nullable', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1'],

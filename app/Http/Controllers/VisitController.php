@@ -13,6 +13,7 @@ use App\Models\Staff;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
+use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
 use App\Services\QrCodeService;
@@ -44,7 +45,7 @@ class VisitController extends Controller
     {
         $this->authorize('viewAny', Visit::class);
 
-        $filters = $request->safe()->only(['date', 'start_date', 'end_date', 'search', 'visit_status', 'visit_source', 'service_id', 'staff_id', 'sort_by', 'sort_direction']);
+        $filters = $request->safe()->only(['date', 'start_date', 'end_date', 'search', 'visit_status', 'visit_source', 'service_id', 'staff_id', 'assignment', 'sort_by', 'sort_direction']);
         if (empty($filters['start_date']) && empty($filters['end_date'])) {
             $filters['date'] = $filters['date'] ?? Carbon::today('Asia/Jakarta')->toDateString();
         } else {
@@ -77,6 +78,7 @@ class VisitController extends Controller
                 'visit_source' => $filters['visit_source'] ?? '',
                 'service_id' => $filters['service_id'] ?? '',
                 'staff_id' => $filters['staff_id'] ?? '',
+                'assignment' => $filters['assignment'] ?? 'all',
                 'sort_by' => $filters['sort_by'] ?? 'created_at',
                 'sort_direction' => $filters['sort_direction'] ?? 'desc',
             ],
@@ -177,7 +179,7 @@ class VisitController extends Controller
     {
         $this->authorize('view', $visit);
 
-        $visit->load(['visitor.user:id,name,email', 'appointment', 'staff', 'service', 'resultRecorder:id,name', 'logs.actor', 'assignmentLetter', 'feedback']);
+        $visit->load(['visitor.user:id,name,email', 'appointment', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'service', 'resultRecorder:id,name', 'logs.actor', 'assignmentLetter', 'feedback']);
         $feedbackSubmitted = $visit->feedback()->exists();
         $user = $request->user();
         $isVisitorPortal = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
@@ -202,15 +204,22 @@ class VisitController extends Controller
             ];
         }
 
+        $assignmentIsValid = ! $isVisitorPortal && app(MeetingAssignmentService::class)->hasCompleteAssignment($visit);
+
         return Inertia::render('visits/show', [
-            'visit' => $visit,
-            'milestones' => $this->meetingMilestoneService->forVisit($visit),
+            'visit' => $isVisitorPortal ? [
+                ...$visit->only(['id', 'visit_status', 'visit_source', 'queue_number', 'queue_date', 'arrived_at', 'started_at', 'completed_at', 'notes', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'created_at', 'updated_at']),
+                'service' => $visit->service?->only(['id', 'code', 'name']),
+                'assignment_letter' => $visit->assignmentLetter?->only(['id', 'file_name', 'file_size', 'created_at']),
+            ] : $visit,
+            'milestones' => $isVisitorPortal ? [] : $this->meetingMilestoneService->forVisit($visit),
             'feedbackQr' => $feedbackQr,
             'feedbackSubmitted' => $feedbackSubmitted,
             'transitions' => [
-                'can_verify' => $visit->visit_status === 'Created',
-                'can_start_service' => in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true),
-                'can_complete' => $visit->visit_status === 'In Service',
+                'can_verify' => $assignmentIsValid && $visit->visit_status === 'Created' && ($user?->can('reception', $visit) ?? false),
+                'can_start_service' => $assignmentIsValid && in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)
+                    && $visit->started_at === null && ($user?->can('service', $visit) ?? false),
+                'can_complete' => $assignmentIsValid && $visit->visit_status === 'In Service' && ($user?->can('service', $visit) ?? false),
             ],
             'can' => [
                 'update' => $request->user()?->can('update', $visit) ?? false,
@@ -219,6 +228,17 @@ class VisitController extends Controller
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
                 'recordResult' => $request->user()?->can('recordResult', $visit) ?? false,
                 'viewVisitor' => $canViewVisitor,
+                'assign' => ! $isVisitorPortal && ($request->user()?->can('assign', $visit) ?? false)
+                    && app(MeetingAssignmentService::class)->canAssign($visit),
+                'viewAssignmentHistory' => $user?->can('viewAssignmentHistory', $visit) ?? false,
+            ],
+            'assignment' => $isVisitorPortal ? null : [
+                'team_id' => $visit->team_id,
+                'staff_id' => $visit->staff_id,
+                'assigned_at' => $visit->assigned_at,
+                'team' => $visit->team?->only(['id', 'code', 'name']),
+                'staff' => $visit->staff?->only(['id', 'name']),
+                'assigned_by' => $visit->assignedBy?->only(['id', 'name']),
             ],
             'visitorDetailUrl' => $visitorDetailUrl,
             'layout_variant' => $isVisitorPortal ? 'visitor' : ($isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
@@ -240,7 +260,7 @@ class VisitController extends Controller
     public function update(UpdateVisitRequest $request, Visit $visit): RedirectResponse
     {
         try {
-            $this->visitService->update($visit, $request->validated());
+            $this->visitService->update($visit, $request->validated(), $request->user());
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }

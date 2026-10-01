@@ -4,7 +4,9 @@ export type Visit = {
     id: string;
     visitor_id: string;
     appointment_id: string | null;
-    staff_id: string;
+    staff_id: string | null;
+    team_id: string | null;
+    assigned_at: string | null;
     service_id: string;
     visit_source: 'Walk-in' | 'Appointment';
     visit_status:
@@ -32,7 +34,8 @@ export type Visit = {
     queue_number: number | null;
     visitor?: Visitor;
     appointment?: Appointment | null;
-    staff?: Staff;
+    staff?: Staff | null;
+    team?: { id: string; code: string; name: string } | null;
     service?: Service;
     logs?: VisitLogEntry[];
     assignment_letter?: {
@@ -72,6 +75,7 @@ export type VisitFilters = {
     visit_source?: string;
     service_id?: string;
     staff_id?: string;
+    assignment?: 'all' | 'assigned' | 'unassigned';
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';
 };

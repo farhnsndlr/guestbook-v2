@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\HistoryClaimController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\MeetingAssignmentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\Public\GuestbookController;
@@ -109,6 +110,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('appointments/{appointment}/feedback', [FeedbackController::class, 'storeAppointment'])->name('feedback.appointment.store');
 
     Route::prefix('visits/{visit}')->name('visits.')->group(function () {
+        Route::get('assignment-options', [MeetingAssignmentController::class, 'visitOptions'])->name('assignment-options');
+        Route::put('assignment', [MeetingAssignmentController::class, 'assignVisit'])->name('assignment.update');
+        Route::delete('assignment', [MeetingAssignmentController::class, 'unassignVisit'])->name('assignment.destroy');
         Route::get('letter', [VisitController::class, 'downloadLetter'])->name('letter.download');
         Route::get('letter/preview', [VisitController::class, 'previewLetter'])->name('letter.preview');
         Route::post('letter', [VisitController::class, 'uploadLetter'])->name('letter.upload');
@@ -120,6 +124,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::prefix('appointments/{appointment}')->name('appointments.')->group(function () {
+        Route::get('assignment-options', [MeetingAssignmentController::class, 'appointmentOptions'])->name('assignment-options');
+        Route::put('assignment', [MeetingAssignmentController::class, 'assignAppointment'])->name('assignment.update');
+        Route::delete('assignment', [MeetingAssignmentController::class, 'unassignAppointment'])->name('assignment.destroy');
         Route::post('approve', [AppointmentController::class, 'approve'])->name('approve');
         Route::post('dispose', [AppointmentController::class, 'dispose'])->name('dispose');
         Route::post('reject', [AppointmentController::class, 'reject'])->name('reject');

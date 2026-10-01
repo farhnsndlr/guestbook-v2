@@ -181,7 +181,7 @@ export default function AppointmentEdit({
                                     <span className="text-destructive">*</span>
                                 </Label>
                                 <Select
-                                    value={data.staff_id}
+                                    value={data.staff_id ?? undefined}
                                     onValueChange={(val) =>
                                         setData('staff_id', val)
                                     }

@@ -71,7 +71,8 @@ export default function VisitEdit({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         put(`/visits/${visit.id}`, {
-            onSuccess: () => toast.success('Kunjungan langsung berhasil diperbarui.'),
+            onSuccess: () =>
+                toast.success('Kunjungan langsung berhasil diperbarui.'),
             onError: () => toast.error('Periksa kembali formulir yang diisi.'),
         });
     };
@@ -181,7 +182,7 @@ export default function VisitEdit({
                                     <span className="text-destructive">*</span>
                                 </Label>
                                 <Select
-                                    value={data.staff_id}
+                                    value={data.staff_id ?? undefined}
                                     onValueChange={(val) =>
                                         setData('staff_id', val)
                                     }

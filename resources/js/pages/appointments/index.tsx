@@ -407,6 +407,9 @@ export default function AppointmentIndex({
         filters.service_id ?? 'all',
     );
     const [staffFilter, setStaffFilter] = useState(filters.staff_id ?? 'all');
+    const [assignmentFilter, setAssignmentFilter] = useState(
+        filters.assignment ?? 'all',
+    );
     const [selected, setSelected] = useState<Appointment | null>(null);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
@@ -422,6 +425,7 @@ export default function AppointmentIndex({
             status: statusFilter,
             service_id: serviceFilter,
             staff_id: isStaffPortal ? 'all' : staffFilter,
+            assignment: isStaffPortal ? 'all' : assignmentFilter,
             sort_by: filters.sort_by,
             sort_direction: filters.sort_direction,
             ...newFilters,
@@ -453,6 +457,10 @@ export default function AppointmentIndex({
 
         if (merged.staff_id && merged.staff_id !== 'all') {
             query.staff_id = merged.staff_id;
+        }
+
+        if (merged.assignment && merged.assignment !== 'all') {
+            query.assignment = merged.assignment;
         }
 
         if (merged.sort_by) {
@@ -496,6 +504,7 @@ export default function AppointmentIndex({
         setStatusFilter('all');
         setServiceFilter('all');
         setStaffFilter('all');
+        setAssignmentFilter('all');
         router.get(
             '/appointments',
             timeMode === 'day'
@@ -800,6 +809,38 @@ export default function AppointmentIndex({
                     </form>
                 </section>
 
+                {!isStaffPortal && (
+                    <div className="flex justify-end">
+                        <Select
+                            value={assignmentFilter}
+                            onValueChange={(value) => {
+                                const assignment =
+                                    value as AppointmentFilters['assignment'];
+                                setAssignmentFilter(assignment ?? 'all');
+                                applyFilters({ assignment });
+                            }}
+                        >
+                            <SelectTrigger
+                                aria-label="Filter penugasan"
+                                className="h-11 w-full sm:w-52"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">
+                                    Semua Penugasan
+                                </SelectItem>
+                                <SelectItem value="assigned">
+                                    Sudah Ditugaskan
+                                </SelectItem>
+                                <SelectItem value="unassigned">
+                                    Belum Ditugaskan
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
+
                 {/* Data Surface */}
                 {appointments.data.length === 0 ? (
                     <section className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-6 text-center">
@@ -921,7 +962,41 @@ export default function AppointmentIndex({
                                                 </td>
                                                 {!isStaffPortal && (
                                                     <td className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
-                                                        {a.staff?.name ?? (
+                                                        {a.team ? (
+                                                            <div className="space-y-1">
+                                                                <span className="inline-flex rounded-full bg-primary/10 px-2 py-1 font-medium text-primary">
+                                                                    {
+                                                                        a.team
+                                                                            .code
+                                                                    }{' '}
+                                                                    ·{' '}
+                                                                    {
+                                                                        a.team
+                                                                            .name
+                                                                    }
+                                                                </span>
+                                                                {a.staff
+                                                                    ?.name && (
+                                                                    <p className="text-foreground">
+                                                                        {
+                                                                            a
+                                                                                .staff
+                                                                                .name
+                                                                        }
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        ) : a.staff?.name ? (
+                                                            <div className="space-y-1">
+                                                                <span className="inline-flex rounded-full bg-amber-500/10 px-2 py-1 text-amber-700 dark:text-amber-400">
+                                                                    Legacy ·{' '}
+                                                                    {
+                                                                        a.staff
+                                                                            .name
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        ) : (
                                                             <span className="text-muted-foreground/70 italic">
                                                                 Belum ditugaskan
                                                             </span>
@@ -990,10 +1065,24 @@ export default function AppointmentIndex({
                                                     {a.service?.name ?? '-'}
                                                 </p>
                                                 {!isStaffPortal && (
-                                                    <p className="truncate text-xs text-muted-foreground">
-                                                        {a.staff?.name ??
-                                                            'Belum ditugaskan'}
-                                                    </p>
+                                                    <div className="truncate text-xs text-muted-foreground">
+                                                        {a.team ? (
+                                                            <span>
+                                                                {a.team.code} ·{' '}
+                                                                {a.team.name}
+                                                                {a.staff
+                                                                    ?.name &&
+                                                                    ` (${a.staff.name})`}
+                                                            </span>
+                                                        ) : a.staff?.name ? (
+                                                            <span className="text-amber-700 dark:text-amber-400">
+                                                                Legacy ·{' '}
+                                                                {a.staff.name}
+                                                            </span>
+                                                        ) : (
+                                                            'Belum ditugaskan'
+                                                        )}
+                                                    </div>
                                                 )}
                                                 <p className="text-xs text-muted-foreground">
                                                     {schedule.date} ·{' '}

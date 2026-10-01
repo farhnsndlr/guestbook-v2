@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -74,6 +75,9 @@ class Appointment extends Model
         'staff_id',
         'original_staff_id',
         'service_id',
+        'team_id',
+        'assigned_by',
+        'assigned_at',
         'scheduled_at',
         'original_scheduled_at',
         'started_at',
@@ -111,6 +115,7 @@ class Appointment extends Model
             'staff_reminder_sent_at' => 'datetime',
             'feedback_email_sent_at' => 'datetime',
             'result_recorded_at' => 'datetime',
+            'assigned_at' => 'datetime',
         ];
     }
 
@@ -193,6 +198,26 @@ class Appointment extends Model
     public function assignmentLetter(): MorphOne
     {
         return $this->morphOne(AssignmentLetter::class, 'assignable');
+    }
+
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class)->withTrashed();
+    }
+
+    public function assignedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_by');
+    }
+
+    public function assignmentHistories(): MorphMany
+    {
+        return $this->morphMany(AssignmentHistory::class, 'assignable')->latest();
+    }
+
+    public function scopeAssignedTo(Builder $query, Staff|string $staff): Builder
+    {
+        return $query->where('staff_id', $staff instanceof Staff ? $staff->id : $staff);
     }
 
     /**

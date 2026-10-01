@@ -244,6 +244,9 @@ export default function VisitIndex({
         filters.service_id || 'all',
     );
     const [staffFilter, setStaffFilter] = useState(filters.staff_id || 'all');
+    const [assignmentFilter, setAssignmentFilter] = useState(
+        filters.assignment || 'all',
+    );
     const [sortBy, setSortBy] = useState(filters.sort_by || 'created_at');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(
         filters.sort_direction || 'desc',
@@ -265,6 +268,10 @@ export default function VisitIndex({
             staff_id:
                 !isStaffPortal && staffFilter !== 'all'
                     ? staffFilter
+                    : undefined,
+            assignment:
+                !isStaffPortal && assignmentFilter !== 'all'
+                    ? assignmentFilter
                     : undefined,
             sort_by: sortBy !== 'created_at' ? sortBy : undefined,
             sort_direction:
@@ -308,7 +315,8 @@ export default function VisitIndex({
         statusFilter !== 'all' ||
         sourceFilter !== 'all' ||
         serviceFilter !== 'all' ||
-        (!isStaffPortal && staffFilter !== 'all');
+        (!isStaffPortal &&
+            (staffFilter !== 'all' || assignmentFilter !== 'all'));
 
     const resetFilters = () => {
         setSearch('');
@@ -316,6 +324,7 @@ export default function VisitIndex({
         setSourceFilter('all');
         setServiceFilter('all');
         setStaffFilter('all');
+        setAssignmentFilter('all');
         setSortBy('created_at');
         setSortDirection('desc');
         router.get(
@@ -455,6 +464,38 @@ export default function VisitIndex({
                                     )}
                                 </SelectContent>
                             </Select>
+
+                            {!isStaffPortal && (
+                                <Select
+                                    value={assignmentFilter}
+                                    onValueChange={(value) => {
+                                        const assignment =
+                                            value as VisitFilters['assignment'];
+                                        setAssignmentFilter(
+                                            assignment ?? 'all',
+                                        );
+                                        applyFilters({ assignment });
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        aria-label="Filter penugasan"
+                                        className="h-11 w-full sm:w-48"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">
+                                            Semua Penugasan
+                                        </SelectItem>
+                                        <SelectItem value="assigned">
+                                            Sudah Ditugaskan
+                                        </SelectItem>
+                                        <SelectItem value="unassigned">
+                                            Belum Ditugaskan
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            )}
 
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -701,7 +742,29 @@ export default function VisitIndex({
                                             </td>
                                             {!isStaffPortal && (
                                                 <td className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
-                                                    {v.staff?.name ?? (
+                                                    {v.team ? (
+                                                        <div className="space-y-1">
+                                                            <span className="inline-flex rounded-full bg-primary/10 px-2 py-1 font-medium text-primary">
+                                                                {v.team.code} ·{' '}
+                                                                {v.team.name}
+                                                            </span>
+                                                            {v.staff?.name && (
+                                                                <p className="text-foreground">
+                                                                    {
+                                                                        v.staff
+                                                                            .name
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    ) : v.staff?.name ? (
+                                                        <div className="space-y-1">
+                                                            <span className="inline-flex rounded-full bg-amber-500/10 px-2 py-1 text-amber-700 dark:text-amber-400">
+                                                                Legacy ·{' '}
+                                                                {v.staff.name}
+                                                            </span>
+                                                        </div>
+                                                    ) : (
                                                         <span className="text-muted-foreground/60 italic">
                                                             Belum ditugaskan
                                                         </span>
@@ -767,10 +830,24 @@ export default function VisitIndex({
                                                     {v.service?.name ?? '-'}
                                                 </p>
                                                 {!isStaffPortal && (
-                                                    <p className="truncate text-xs text-muted-foreground">
-                                                        {v.staff?.name ??
-                                                            'Belum ditugaskan'}
-                                                    </p>
+                                                    <div className="truncate text-xs text-muted-foreground">
+                                                        {v.team ? (
+                                                            <span>
+                                                                {v.team.code} ·{' '}
+                                                                {v.team.name}
+                                                                {v.staff
+                                                                    ?.name &&
+                                                                    ` (${v.staff.name})`}
+                                                            </span>
+                                                        ) : v.staff?.name ? (
+                                                            <span className="text-amber-700 dark:text-amber-400">
+                                                                Legacy ·{' '}
+                                                                {v.staff.name}
+                                                            </span>
+                                                        ) : (
+                                                            'Belum ditugaskan'
+                                                        )}
+                                                    </div>
                                                 )}
                                                 <p className="text-xs text-muted-foreground">
                                                     {schedule.date} ·{' '}

@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Models\Appointment;
 use App\Models\Staff;
+use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class VisitManagementService
@@ -15,11 +17,12 @@ class VisitManagementService
     public function __construct(
         protected VisitQueueService $visitQueueService,
         protected StaffAttendanceService $staffAttendanceService,
+        protected MeetingAssignmentService $assignments,
     ) {}
 
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Visit::query()->with(['visitor:id,name,phone', 'staff:id,name', 'service:id,code,name', 'appointment:id,status']);
+        $query = Visit::query()->with(['visitor:id,name,phone', 'staff:id,name', 'team:id,code,name', 'service:id,code,name', 'appointment:id,status']);
 
         if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
             $query->where(function ($dateQuery) use ($filters) {
@@ -53,6 +56,11 @@ class VisitManagementService
         }
         if (! empty($filters['staff_id'])) {
             $query->where('staff_id', $filters['staff_id']);
+        }
+        if (($filters['assignment'] ?? null) === 'assigned') {
+            $query->whereNotNull('team_id')->whereNotNull('staff_id')->whereNotNull('assigned_at');
+        } elseif (($filters['assignment'] ?? null) === 'unassigned') {
+            $query->where(fn (Builder $assignmentQuery) => $assignmentQuery->whereNull('team_id')->orWhereNull('staff_id')->orWhereNull('assigned_at'));
         }
 
         $allowedSorts = ['created_at', 'visit_status', 'visit_source', 'arrived_at'];
@@ -131,21 +139,16 @@ class VisitManagementService
         });
     }
 
-    public function update(Visit $visit, array $data): Visit
+    public function update(Visit $visit, array $data, User $actor): Visit
     {
-        $staff = Staff::with('services')->findOrFail($data['staff_id'] ?? $visit->staff_id);
-        if (! $staff->is_active) {
-            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
-        }
-        $serviceId = $data['service_id'] ?? $visit->service_id;
-        if (! $staff->services()->where('service_id', $serviceId)->exists()) {
-            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
-        }
+        return DB::transaction(function () use ($visit, $data, $actor) {
+            $visit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+            $serviceId = $data['service_id'] ?? $visit->service_id;
+            $staffId = $this->assignments->staffForUpdate($visit, $data, $actor);
 
-        return DB::transaction(function () use ($visit, $data) {
             $visit->update([
-                'staff_id' => $data['staff_id'] ?? $visit->staff_id,
-                'service_id' => $data['service_id'] ?? $visit->service_id,
+                'staff_id' => $staffId,
+                'service_id' => $serviceId,
                 'institution_name' => array_key_exists('institution_name', $data) ? $data['institution_name'] : $visit->institution_name,
                 'visitor_position' => array_key_exists('visitor_position', $data) ? $data['visitor_position'] : $visit->visitor_position,
                 'institution_type' => array_key_exists('institution_type', $data) ? $data['institution_type'] : $visit->institution_type,

@@ -102,6 +102,20 @@ class VisitPolicy
             || $user->hasPermissionTo(PermissionName::VISITOR_SERVICE_MANAGE->value);
     }
 
+    public function assign(User $user, Visit $visit): bool
+    {
+        return ! $user->hasRole(RoleName::REGISTERED_VISITOR->value)
+            && ! $this->isStaffPortalUser($user)
+            && $user->hasPermissionTo(PermissionName::VISITS_ASSIGN->value);
+    }
+
+    public function viewAssignmentHistory(User $user, Visit $visit): bool
+    {
+        return ! $user->hasRole(RoleName::REGISTERED_VISITOR->value)
+            && $this->view($user, $visit)
+            && $user->hasPermissionTo(PermissionName::ASSIGNMENT_HISTORY_VIEW->value);
+    }
+
     public function recordResult(User $user, Visit $visit): bool
     {
         return $visit->visit_status === 'Completed' && $this->service($user, $visit);

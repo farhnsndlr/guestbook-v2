@@ -29,6 +29,10 @@ class NotificationService
 
     public const TYPE_VISIT_CREATED = 'visit.created';
 
+    public const TYPE_MEETING_ASSIGNED = 'meeting.assigned';
+
+    public const TYPE_MEETING_UNASSIGNED = 'meeting.unassigned';
+
     /**
      * Mark the authenticated user's unread notifications read when they point
      * at a specific record URL (e.g. a workflow action taken on that record).

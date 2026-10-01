@@ -12,12 +12,14 @@ use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class AppointmentWorkflowService
 {
     public function __construct(
         private VisitQueueService $visitQueueService,
         private NotificationService $notificationService,
+        private MeetingAssignmentService $assignments,
     ) {}
 
     /**
@@ -44,18 +46,10 @@ class AppointmentWorkflowService
         DB::transaction(function () use ($appointment, $remarks, $actor) {
             $lockedAppointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
             $this->guardTransition($lockedAppointment, 'In Progress');
+            $this->assignments->guardCompleteAssignment($lockedAppointment);
 
             if ($lockedAppointment->started_at !== null) {
                 throw new \InvalidArgumentException('Pertemuan sudah pernah dimulai.');
-            }
-
-            $staffIsValid = $lockedAppointment->staff()
-                ->where('is_active', true)
-                ->whereHas('services', fn ($query) => $query->whereKey($lockedAppointment->service_id))
-                ->exists();
-
-            if (! $staffIsValid) {
-                throw new \InvalidArgumentException('Pegawai tujuan tidak aktif atau tidak menangani layanan janji temu ini.');
             }
 
             $previous = $lockedAppointment->status;
@@ -78,6 +72,8 @@ class AppointmentWorkflowService
         DB::transaction(function () use ($appointment, $remarks, $actor) {
             $lockedAppointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
             $this->guardTransition($lockedAppointment, 'Completed');
+
+            $this->assignments->guardCompleteAssignment($lockedAppointment);
 
             $previous = $lockedAppointment->status;
             $lockedAppointment->update([
@@ -173,6 +169,10 @@ class AppointmentWorkflowService
         $disposedAppointment = DB::transaction(function () use ($appointment, $targetStaff, $remarks, $actor, $actorStaff) {
             $lockedAppointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
 
+            if ($lockedAppointment->team_id !== null || $lockedAppointment->assigned_at !== null || $lockedAppointment->assigned_by !== null) {
+                throw ValidationException::withMessages(['staff_id' => 'Gunakan penugasan untuk mengubah pegawai penanggung jawab.']);
+            }
+
             if ($lockedAppointment->status !== 'Pending' || $lockedAppointment->staff_id !== $actorStaff->id) {
                 throw new \InvalidArgumentException('Janji temu tidak lagi dapat didisposisikan.');
             }
@@ -227,9 +227,10 @@ class AppointmentWorkflowService
      */
     public function approve(Appointment $appointment, ?string $remarks = null, mixed $actor = null): void
     {
-        $this->guardTransition($appointment, 'Approved');
-
         DB::transaction(function () use ($appointment, $remarks, $actor) {
+            $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
+            $this->guardTransition($appointment, 'Approved');
+            $this->assignments->guardCompleteAssignment($appointment);
             $previous = $appointment->status;
             $appointment->update(['status' => 'Approved']);
 

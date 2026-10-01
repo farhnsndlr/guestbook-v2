@@ -26,7 +26,9 @@ export type AppointmentLog = {
 export type Appointment = {
     id: string;
     visitor_id: string;
-    staff_id: string;
+    staff_id: string | null;
+    team_id: string | null;
+    assigned_at: string | null;
     original_staff_id?: string | null;
     service_id: string;
     scheduled_at: string;
@@ -55,7 +57,8 @@ export type Appointment = {
     rescheduled_to: string | null;
     feedback_token?: string | null;
     visitor?: Visitor;
-    staff?: Staff;
+    staff?: Staff | null;
+    team?: { id: string; code: string; name: string } | null;
     original_staff?: Staff | null;
     service?: Service;
     assignment_letter?: AssignmentLetter | null;
@@ -86,6 +89,7 @@ export type AppointmentFilters = {
     status?: string;
     service_id?: string;
     staff_id?: string;
+    assignment?: 'all' | 'assigned' | 'unassigned';
     sort_by?: string;
     sort_direction?: 'asc' | 'desc';
 };

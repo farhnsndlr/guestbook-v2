@@ -40,8 +40,8 @@ class FeedbackController extends Controller
             ->paginate(10)
             ->withQueryString();
         $feedback->getCollection()->each(function (Feedback $item): void {
-            $item->visit?->makeHidden('staff_id');
-            $item->appointment?->makeHidden(['staff_id', 'original_staff_id']);
+            $item->visit?->makeHidden(['staff_id', 'team_id', 'assigned_by', 'assigned_at']);
+            $item->appointment?->makeHidden(['staff_id', 'original_staff_id', 'team_id', 'assigned_by', 'assigned_at']);
         });
 
         return Inertia::render('feedback/visitor/index', [
@@ -69,8 +69,8 @@ class FeedbackController extends Controller
             'appointment.service',
         ]);
 
-        $feedback->visit?->makeHidden('staff_id');
-        $feedback->appointment?->makeHidden(['staff_id', 'original_staff_id']);
+        $feedback->visit?->makeHidden(['staff_id', 'team_id', 'assigned_by', 'assigned_at']);
+        $feedback->appointment?->makeHidden(['staff_id', 'original_staff_id', 'team_id', 'assigned_by', 'assigned_at']);
 
         return Inertia::render('feedback/visitor/show', [
             'feedback' => $feedback,

@@ -19,6 +19,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import { MeetingAssignmentCard } from '@/components/meeting-assignment-card';
+import type { Assignment } from '@/components/meeting-assignment-card';
 import { ServiceResultSection } from '@/components/service-result-section';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
@@ -54,6 +56,8 @@ import {
     appointmentStatusLabel,
 } from '@/lib/appointment-status';
 import { cn } from '@/lib/utils';
+import { assignmentOptions } from '@/routes/appointments';
+import appointmentAssignment from '@/routes/appointments/assignment';
 import type { Appointment, AppointmentLog } from '@/types';
 
 type Props = {
@@ -71,13 +75,15 @@ type Props = {
     };
     can: {
         update: boolean;
+        assign: boolean;
         delete: boolean;
         recordResult: boolean;
         viewVisitor: boolean;
     };
+    assignment: Assignment | null;
     visitorDetailUrl: string | null;
     disposition_staff: Array<{ id: string; name: string }>;
-    layout_variant: 'admin' | 'staff';
+    layout_variant: 'admin' | 'staff' | 'front_office';
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -189,6 +195,7 @@ export default function AppointmentShow({
     milestones,
     transitions,
     can,
+    assignment,
     visitorDetailUrl,
     disposition_staff,
     layout_variant,
@@ -808,6 +815,19 @@ export default function AppointmentShow({
                         </div>
                     </section>
 
+                    {assignment && (
+                        <MeetingAssignmentCard
+                            assignment={assignment}
+                            canAssign={can.assign}
+                            optionsUrl={assignmentOptions.url({
+                                appointment: appointment.id,
+                            })}
+                            assignmentUrl={appointmentAssignment.update.url({
+                                appointment: appointment.id,
+                            })}
+                        />
+                    )}
+
                     <ServiceResultSection
                         record={appointment}
                         canRecord={can.recordResult}
@@ -819,9 +839,16 @@ export default function AppointmentShow({
                         href={visitorDetailUrl}
                         canView={can.viewVisitor}
                         email={appointment.visitor?.contact_email}
-                        visitorId={layout_variant === 'staff' ? appointment.visitor?.id : undefined}
+                        visitorId={
+                            layout_variant === 'staff'
+                                ? appointment.visitor?.id
+                                : undefined
+                        }
                         emailSubject={`Tindak Lanjut ${appointment.service?.name ?? 'Layanan'} - Pertemuan ${appointment.id}`}
-                        emailContext={{ type: 'appointment', id: appointment.id }}
+                        emailContext={{
+                            type: 'appointment',
+                            id: appointment.id,
+                        }}
                     >
                         {appointment.visitor ? (
                             <div className="grid gap-4">

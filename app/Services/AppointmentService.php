@@ -4,11 +4,15 @@ namespace App\Services;
 
 use App\Models\Appointment;
 use App\Models\Staff;
+use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class AppointmentService
 {
+    public function __construct(private MeetingAssignmentService $assignments) {}
+
     /**
      * Get paginated appointments with optional filters and sorting.
      *
@@ -27,7 +31,7 @@ class AppointmentService
      */
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Appointment::query()->with(['visitor:id,name,phone', 'staff:id,name', 'service:id,code,name']);
+        $query = Appointment::query()->with(['visitor:id,name,phone', 'staff:id,name', 'team:id,code,name', 'service:id,code,name']);
 
         if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
             $query->whereDate('scheduled_at', '>=', $filters['start_date'])
@@ -54,6 +58,11 @@ class AppointmentService
 
         if (! empty($filters['visitor_id'])) {
             $query->where('visitor_id', $filters['visitor_id']);
+        }
+        if (($filters['assignment'] ?? null) === 'assigned') {
+            $query->whereNotNull('team_id')->whereNotNull('staff_id')->whereNotNull('assigned_at');
+        } elseif (($filters['assignment'] ?? null) === 'unassigned') {
+            $query->where(fn (Builder $assignmentQuery) => $assignmentQuery->whereNull('team_id')->orWhereNull('staff_id')->orWhereNull('assigned_at'));
         }
 
         $allowedSorts = ['scheduled_at', 'status', 'created_at'];
@@ -117,19 +126,13 @@ class AppointmentService
      *
      * @throws \InvalidArgumentException
      */
-    public function update(Appointment $appointment, array $data): Appointment
+    public function update(Appointment $appointment, array $data, User $actor): Appointment
     {
-        $serviceId = $data['service_id'] ?? $appointment->service_id;
-        $serviceChanged = $serviceId !== $appointment->service_id;
-        $staffId = array_key_exists('staff_id', $data)
-            ? $data['staff_id']
-            : ($serviceChanged ? null : $appointment->staff_id);
+        return DB::transaction(function () use ($appointment, $data, $actor) {
+            $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
+            $serviceId = $data['service_id'] ?? $appointment->service_id;
+            $staffId = $this->assignments->staffForUpdate($appointment, $data, $actor);
 
-        if ($staffId !== null) {
-            $this->validateStaffAssignment($staffId, $serviceId);
-        }
-
-        return DB::transaction(function () use ($appointment, $data, $serviceId, $staffId) {
             $appointment->update([
                 'staff_id' => $staffId,
                 'service_id' => $serviceId,

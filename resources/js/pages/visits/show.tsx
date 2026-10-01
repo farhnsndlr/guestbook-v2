@@ -19,6 +19,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import { MeetingAssignmentCard } from '@/components/meeting-assignment-card';
+import type { Assignment } from '@/components/meeting-assignment-card';
 import { ServiceResultSection } from '@/components/service-result-section';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,6 +45,8 @@ import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { cn } from '@/lib/utils';
 import { visitStatusConfig, visitStatusLabel } from '@/lib/visit-status';
+import { assignmentOptions } from '@/routes/visits';
+import visitAssignment from '@/routes/visits/assignment';
 import type { Visit } from '@/types';
 
 type Props = {
@@ -57,12 +61,14 @@ type Props = {
     };
     can: {
         update: boolean;
+        assign: boolean;
         reception: boolean;
         service: boolean;
         delete: boolean;
         recordResult: boolean;
         viewVisitor: boolean;
     };
+    assignment: Assignment | null;
     visitorDetailUrl: string | null;
     layout_variant: 'admin' | 'staff' | 'front_office' | 'visitor';
 };
@@ -152,6 +158,7 @@ export default function VisitShow({
     feedbackSubmitted,
     transitions,
     can,
+    assignment,
     visitorDetailUrl,
     layout_variant,
 }: Props) {
@@ -433,7 +440,11 @@ export default function VisitShow({
                             href={visitorDetailUrl}
                             canView={can.viewVisitor}
                             email={visit.visitor?.contact_email}
-                            visitorId={layout_variant === 'staff' ? visit.visitor?.id : undefined}
+                            visitorId={
+                                layout_variant === 'staff'
+                                    ? visit.visitor?.id
+                                    : undefined
+                            }
                             emailSubject={`Tindak Lanjut ${visit.service?.name ?? 'Layanan'} - Pertemuan ${visit.queue_type && visit.queue_number ? `${visit.queue_type === 'walk_in' ? 'A' : 'B'}-${String(visit.queue_number).padStart(2, '0')}` : visit.id}`}
                             emailContext={{ type: 'visit', id: visit.id }}
                         >
@@ -529,6 +540,19 @@ export default function VisitShow({
                             </div>
                         </section>
                     </div>
+
+                    {assignment && (
+                        <MeetingAssignmentCard
+                            assignment={assignment}
+                            canAssign={can.assign}
+                            optionsUrl={assignmentOptions.url({
+                                visit: visit.id,
+                            })}
+                            assignmentUrl={visitAssignment.update.url({
+                                visit: visit.id,
+                            })}
+                        />
+                    )}
 
                     <ServiceResultSection
                         record={visit}

@@ -16,7 +16,7 @@ class UpdateVisitRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'staff_id' => ['required', 'string', 'exists:staff,id'],
+            'staff_id' => ['sometimes', 'nullable', 'string', 'exists:staff,id'],
             'service_id' => ['required', 'string', 'exists:services,id'],
             'institution_name' => ['nullable', 'string', 'max:255'],
             'visitor_position' => ['nullable', 'string', 'max:255'],

@@ -131,7 +131,8 @@ class AppointmentPolicy
 
     public function dispose(User $user, Appointment $appointment): bool
     {
-        return $this->isStaffOwner($user, $appointment);
+        return $appointment->team_id === null && $appointment->assigned_at === null && $appointment->assigned_by === null
+            && $this->isStaffOwner($user, $appointment);
     }
 
     /**
@@ -207,6 +208,20 @@ class AppointmentPolicy
         return $user->hasRole(RoleName::ADMINISTRATOR->value)
             || $user->hasRole(RoleName::FRONT_OFFICE->value)
             || $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
+    }
+
+    public function assign(User $user, Appointment $appointment): bool
+    {
+        return ! $user->hasRole(RoleName::REGISTERED_VISITOR->value)
+            && ! $this->isStaffPortalUser($user)
+            && $user->hasPermissionTo(PermissionName::APPOINTMENTS_ASSIGN->value);
+    }
+
+    public function viewAssignmentHistory(User $user, Appointment $appointment): bool
+    {
+        return ! $user->hasRole(RoleName::REGISTERED_VISITOR->value)
+            && $this->view($user, $appointment)
+            && $user->hasPermissionTo(PermissionName::ASSIGNMENT_HISTORY_VIEW->value);
     }
 
     public function recordResult(User $user, Appointment $appointment): bool

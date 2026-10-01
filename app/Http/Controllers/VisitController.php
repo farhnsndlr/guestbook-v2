@@ -17,7 +17,7 @@ use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
 use App\Services\QrCodeService;
-use App\Services\StaffAttendanceService;
+use App\Services\ServiceAvailabilityService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
 use Carbon\Carbon;
@@ -37,7 +37,7 @@ class VisitController extends Controller
         protected VisitWorkflowService $workflowService,
         protected NotificationService $notificationService,
         protected QrCodeService $qrCodeService,
-        protected StaffAttendanceService $staffAttendanceService,
+        protected ServiceAvailabilityService $availability,
         protected MeetingMilestoneService $meetingMilestoneService,
     ) {}
 
@@ -107,14 +107,10 @@ class VisitController extends Controller
         $visitDate = ! empty($validated['visit_date']) ? $validated['visit_date'] : Carbon::today('Asia/Jakarta')->toDateString();
         $serviceId = ! empty($validated['service_id']) ? $validated['service_id'] : null;
 
-        $availableStaff = $serviceId
-            ? $this->staffAttendanceService->getAvailableStaff($visitDate, $serviceId)
-            : collect();
-
         return Inertia::render('visits/create', [
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
-            'staff' => $availableStaff,
-            'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'teams' => $this->availability->getAvailableTeams($visitDate, $serviceId)->map->only(['id', 'code', 'name']),
+            'services' => $this->availability->getAvailableServices($visitDate)->map->only(['id', 'code', 'name']),
             'visitDate' => $visitDate,
             'serviceId' => $serviceId,
             'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
@@ -206,7 +202,11 @@ class VisitController extends Controller
 
         $assignmentIsValid = ! $isVisitorPortal && app(MeetingAssignmentService::class)->hasCompleteAssignment($visit);
 
+        $teamUnavailable = ! $isVisitorPortal && $visit->team_id !== null
+            && ($visit->team === null || ! $this->availability->isTeamAvailableForVisit($visit->team, $visit));
+
         return Inertia::render('visits/show', [
+            ...($isVisitorPortal ? [] : ['availability_warning' => $teamUnavailable ? 'Tim tidak tersedia pada tanggal kunjungan.' : null]),
             'visit' => $isVisitorPortal ? [
                 ...$visit->only(['id', 'visit_status', 'visit_source', 'queue_number', 'queue_date', 'arrived_at', 'started_at', 'completed_at', 'notes', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'created_at', 'updated_at']),
                 'service' => $visit->service?->only(['id', 'code', 'name']),
@@ -217,7 +217,7 @@ class VisitController extends Controller
             'feedbackSubmitted' => $feedbackSubmitted,
             'transitions' => [
                 'can_verify' => $assignmentIsValid && $visit->visit_status === 'Created' && ($user?->can('reception', $visit) ?? false),
-                'can_start_service' => $assignmentIsValid && in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)
+                'can_start_service' => $assignmentIsValid && ! $teamUnavailable && in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)
                     && $visit->started_at === null && ($user?->can('service', $visit) ?? false),
                 'can_complete' => $assignmentIsValid && $visit->visit_status === 'In Service' && ($user?->can('service', $visit) ?? false),
             ],

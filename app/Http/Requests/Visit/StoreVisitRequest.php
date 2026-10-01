@@ -17,7 +17,10 @@ class StoreVisitRequest extends FormRequest
         return [
             'visitor_id' => ['required', 'string', 'exists:visitors,id'],
             'appointment_id' => ['nullable', 'string', 'exists:appointments,id'],
-            'staff_id' => ['required', 'string', 'exists:staff,id'],
+            'staff_id' => ['exclude_if:visit_source,Walk-in', 'required', 'string', 'exists:staff,id'],
+            'team_id' => ['prohibited'],
+            'assigned_by' => ['prohibited'],
+            'assigned_at' => ['prohibited'],
             'service_id' => ['required', 'string', 'exists:services,id'],
             'visit_source' => ['required', 'string', 'in:Walk-in,Appointment'],
             'visit_date' => ['nullable', 'date_format:Y-m-d'],

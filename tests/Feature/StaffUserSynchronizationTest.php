@@ -77,13 +77,9 @@ test('regression: updating staff name from Manajemen Pegawai updates user, staff
         ->and($staffCard['name'])->toBe('Sri Suning Kusumawardani')
         ->and($staffCard['attendance']['status'])->toBe(StaffAttendanceStatus::Present->value);
 
-    // 4. Absensi page (GET /staff-attendances) renders the updated name in Inertia props
-    $this->actingAs($admin)->get(route('staff-attendances.services.show', ['service' => $service, 'date' => '2026-09-09']))
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->component('staff-attendances/show')
-            ->where('staff.data.0.name', 'Sri Suning Kusumawardani')
-        );
+    $this->actingAs($admin)->get('/staff-attendances/services/'.$service->id.'?date=2026-09-09')->assertNotFound();
+    $this->get(route('team-attendances.index', ['date' => '2026-09-09']))->assertOk()
+        ->assertDontSee($staff->name)->assertDontSee($staff->email);
 });
 
 test('regression: updating user name from Manajemen Pengguna updates user, staff, and absensi', function () {
@@ -135,13 +131,9 @@ test('regression: updating user name from Manajemen Pengguna updates user, staff
     expect($staffCard)->not->toBeNull()
         ->and($staffCard['name'])->toBe('Sri Suning Kusumawardani');
 
-    // 4. Absensi page renders the updated name
-    $this->actingAs($admin)->get(route('staff-attendances.services.show', ['service' => $service, 'date' => '2026-09-09']))
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->component('staff-attendances/show')
-            ->where('staff.data.0.name', 'Sri Suning Kusumawardani')
-        );
+    $this->actingAs($admin)->get('/staff-attendances/services/'.$service->id.'?date=2026-09-09')->assertNotFound();
+    $this->get(route('team-attendances.index', ['date' => '2026-09-09']))->assertOk()
+        ->assertDontSee($staff->name)->assertDontSee($staff->email);
 });
 
 test('regression: updating profile from Settings updates linked staff and absensi', function () {

@@ -25,6 +25,10 @@ enum PermissionName: string
     case TEAMS_MANAGE_MEMBERS = 'teams.manage-members';
     case TEAMS_MANAGE_SERVICES = 'teams.manage-services';
 
+    case TeamAttendancesView = 'team-attendances.view';
+    case TeamAttendancesManage = 'team-attendances.manage';
+    case TeamAttendancesExport = 'team-attendances.export';
+
     // Visitor Management
     case VISITORS_VIEW = 'visitors.view';
     case VISITORS_CREATE = 'visitors.create';
@@ -82,6 +86,7 @@ enum PermissionName: string
     public function group(): string
     {
         return match ($this) {
+            self::TeamAttendancesView, self::TeamAttendancesManage, self::TeamAttendancesExport => 'Team Attendance',
             self::USERS_VIEW, self::USERS_CREATE, self::USERS_EDIT, self::USERS_DELETE => 'User Management',
             self::ROLES_VIEW, self::ROLES_MANAGE => 'Role Management',
             self::MASTER_DATA_VIEW, self::MASTER_DATA_MANAGE => 'Master Data',

@@ -55,6 +55,7 @@ function assertStageOneResponseDoesNotLeakStaff($response, Staff $staff): void
 
 test('public guestbook response and success flash do not leak staff identity', function () {
     [, , $service, $staff] = stageOneVisitorFixture();
+    presentServiceTeam($service);
 
     $form = $this->get(route('guestbook.create'))->assertOk();
     assertStageOneResponseDoesNotLeakStaff($form, $staff);

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
 use App\Mail\VisitOwnershipConfirmationMail;
+use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\User;
 use App\Models\Visit;
@@ -21,6 +22,7 @@ class PublicGuestbookService
 {
     public function __construct(
         protected AssignmentLetterService $letterService,
+        protected ServiceAvailabilityService $availability,
         protected VisitQueueService $visitQueueService,
         protected VisitorIdentityService $visitorIdentityService,
     ) {}
@@ -54,6 +56,12 @@ class PublicGuestbookService
 
         $token = null;
         $visit = DB::transaction(function () use ($data, $letter, $currentTime, $user, &$token) {
+            $service = Service::query()->findOrFail($data['layanan_id']);
+            $this->availability->lockTeams($service->teams()->pluck('teams.id')->all());
+            if (! $this->availability->getAvailableServices($currentTime)->contains('id', $service->id)) {
+                throw new \InvalidArgumentException('Layanan kunjungan langsung saat ini tidak tersedia.');
+            }
+
             $email = $this->visitorIdentityService->normalizeEmail($data['email']);
             $visitor = $user?->hasVerifiedEmail() ? $user->visitor : null;
 

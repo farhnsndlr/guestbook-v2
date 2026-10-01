@@ -51,6 +51,7 @@ import type { Visit } from '@/types';
 
 type Props = {
     visit: Visit;
+    availability_warning?: string | null;
     milestones: Visit['logs'];
     feedbackQr?: { url: string; svg: string } | null;
     feedbackSubmitted: boolean;
@@ -153,6 +154,7 @@ function formatDate(iso: string | null | undefined): string {
 
 export default function VisitShow({
     visit,
+    availability_warning,
     milestones,
     feedbackQr,
     feedbackSubmitted,
@@ -309,6 +311,14 @@ export default function VisitShow({
             <Head title={`Kunjungan Langsung - ${visit.visitor?.name}`} />
 
             <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
+                {!isVisitorPortal && availability_warning && (
+                    <p
+                        role="alert"
+                        className="neo-subtle rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200"
+                    >
+                        {availability_warning}
+                    </p>
+                )}
                 {/* Header */}
                 <section className="neo-subtle rounded-xl border border-border bg-card px-4 py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

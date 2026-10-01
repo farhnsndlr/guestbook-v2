@@ -6,6 +6,7 @@ use App\Models\AssignmentHistory;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
+use App\Models\TeamAttendance;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -40,6 +41,8 @@ function eligibleTeam(Service $service, Staff ...$staff): Team
     foreach ($staff as $member) {
         $team->staff()->attach($member, ['id' => Str::uuid(), 'is_active' => true, 'joined_at' => now()]);
     }
+
+    TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
 
     return $team;
 }

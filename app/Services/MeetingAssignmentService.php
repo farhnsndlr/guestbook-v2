@@ -15,16 +15,24 @@ use Illuminate\Validation\ValidationException;
 
 class MeetingAssignmentService
 {
-    public function __construct(private NotificationService $notifications) {}
+    public function __construct(private NotificationService $notifications, private ServiceAvailabilityService $availability) {}
 
     public function assign(Visit|Appointment $meeting, Team $team, Staff $staff, User $actor, ?string $reason = null): void
     {
         DB::transaction(function () use ($meeting, $team, $staff, $actor, $reason) {
-            $meeting = $this->lockMeeting($meeting);
+            if ($meeting instanceof Visit) {
+                $meeting = $this->lockVisit($meeting, [$team->id]);
+            } else {
+                $this->availability->lockTeams([$team->id]);
+                $meeting = $this->lockMeeting($meeting);
+            }
             $this->guardMutable($meeting);
-            $team = Team::withTrashed()->lockForUpdate()->findOrFail($team->id);
+            $team = Team::withTrashed()->findOrFail($team->id);
             $staff = Staff::withTrashed()->lockForUpdate()->findOrFail($staff->id);
             $this->guardEligible($meeting, $team, $staff);
+            if ($meeting instanceof Visit && ! $this->availability->isTeamAvailableForVisit($team, $meeting)) {
+                throw new \InvalidArgumentException('Tim tidak tersedia pada tanggal kunjungan.');
+            }
 
             $isReassignment = $meeting->team_id !== null || $meeting->staff_id !== null;
             if ($meeting->team_id === $team->id && $meeting->staff_id === $staff->id) {
@@ -171,20 +179,37 @@ class MeetingAssignmentService
 
         $this->guardEligible(
             $meeting,
-            Team::withTrashed()->lockForUpdate()->findOrFail($meeting->team_id),
-            Staff::withTrashed()->lockForUpdate()->findOrFail($meeting->staff_id),
+            Team::withTrashed()->findOrFail($meeting->team_id),
+            Staff::withTrashed()->findOrFail($meeting->staff_id),
         );
     }
 
     private function guardEligible(Visit|Appointment $meeting, Team $team, Staff $staff): void
     {
         $eligible = $team->is_active && ! $team->trashed() && $staff->is_active && ! $staff->trashed()
-            && $team->activeServices()->whereKey($meeting->service_id)->lockForUpdate()->first() !== null
-            && $team->activeStaff()->whereKey($staff->id)->lockForUpdate()->first() !== null;
+            && $team->activeServices()->whereKey($meeting->service_id)->first() !== null
+            && $team->activeStaff()->whereKey($staff->id)->first() !== null;
 
         if (! $eligible) {
             throw new \InvalidArgumentException('Tim atau pegawai tidak aktif atau tidak memenuhi penugasan layanan.');
         }
+    }
+
+    /** @param list<string> $candidateTeamIds */
+    public function lockVisit(Visit $visit, array $candidateTeamIds = []): Visit
+    {
+        $snapshot = $visit->fresh();
+        $teamIds = [...$candidateTeamIds, ...$snapshot->service->teams()->pluck('teams.id')->all()];
+        if ($snapshot->team_id !== null) {
+            $teamIds[] = $snapshot->team_id;
+        }
+        $this->availability->lockTeams($teamIds);
+        $locked = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+        if ($locked->service_id !== $snapshot->service_id || ($locked->team_id !== null && ! in_array($locked->team_id, $teamIds, true))) {
+            throw new \InvalidArgumentException('Penugasan berubah. Muat ulang kunjungan.');
+        }
+
+        return $locked;
     }
 
     private function lockMeeting(Visit|Appointment $meeting): Visit|Appointment

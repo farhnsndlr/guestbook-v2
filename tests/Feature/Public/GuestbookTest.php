@@ -4,11 +4,14 @@ use App\Enums\StaffAttendanceStatus;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\Team;
+use App\Models\TeamAttendance;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -18,6 +21,13 @@ beforeEach(function () {
     // Freeze time to business hours on a Monday (10:00 WIB) so tests pass regardless of execution time
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
 });
+
+function guestbookPresentTeam(Service $service): void
+{
+    $team = Team::factory()->create();
+    $team->services()->attach($service, ['id' => Str::uuid(), 'is_active' => true]);
+    TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
+}
 
 afterEach(function () {
     $this->travelBack();
@@ -46,6 +56,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
+    guestbookPresentTeam($service);
     $response = $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Ahmad Dahlan',
         'jenis_kelamin' => 'L',
@@ -103,6 +114,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
 
 test('guest can submit public walk-in guestbook without purpose', function () {
     $service = Service::factory()->create(['is_active' => true]);
+    guestbookPresentTeam($service);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
@@ -132,6 +144,7 @@ test('guest can submit public walk-in guestbook without purpose', function () {
 
 test('existing visitor is updated instead of duplicated on matching identity number', function () {
     $service = Service::factory()->create(['is_active' => true]);
+    guestbookPresentTeam($service);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
@@ -264,6 +277,7 @@ test('public guestbook never sends staff options and rejects assignment fields',
 
 test('walk-in continues without selecting staff', function () {
     $service = Service::factory()->create(['is_active' => true]);
+    guestbookPresentTeam($service);
 
     $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Pengunjung Front Office',
@@ -302,6 +316,7 @@ test('invalid email is rejected', function () {
 
 test('pdf assignment letter upload succeeds', function () {
     $service = Service::factory()->create(['is_active' => true]);
+    guestbookPresentTeam($service);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
@@ -422,6 +437,7 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
+    guestbookPresentTeam($service);
     $response = $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Tamu Tepat Waktu',
         'jenis_kelamin' => 'L',
@@ -442,6 +458,7 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
 
 test('walk-in guestbook preserves leading zero on NIK or NUPTK', function () {
     $service = Service::factory()->create(['is_active' => true]);
+    guestbookPresentTeam($service);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);

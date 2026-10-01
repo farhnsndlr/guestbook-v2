@@ -22,6 +22,7 @@ type ServiceItem = {
     id: string;
     code: string;
     name: string;
+    is_available?: boolean;
 };
 
 type CurrentServiceSchedule = {
@@ -53,7 +54,11 @@ export default function GuestbookCreate({
     closedMessage,
     currentServiceSchedule,
 }: Props) {
+    const submitLocked = useRef(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const hasAvailableServices = services.some(
+        (service) => service.is_available !== false,
+    );
     const dateInputId = useId();
     const timeInputId = useId();
     const { flash } = usePage<{
@@ -227,6 +232,15 @@ export default function GuestbookCreate({
 
         if (!data.layanan_id) {
             newErrors.layanan_id = 'Layanan wajib dipilih.';
+        } else if (
+            !services.some(
+                (service) =>
+                    service.id === data.layanan_id &&
+                    service.is_available !== false,
+            )
+        ) {
+            newErrors.layanan_id =
+                'Layanan saat ini tidak tersedia. Silakan pilih layanan lain.';
         }
 
         if (data.catatan.length > 5000) {
@@ -320,8 +334,16 @@ export default function GuestbookCreate({
             return;
         }
 
+        if (submitLocked.current || !validateForm()) {
+            return;
+        }
+
+        submitLocked.current = true;
         post('/guestbook', {
             forceFormData: true,
+            onFinish: () => {
+                submitLocked.current = false;
+            },
             onSuccess: () => {
                 setIsConfirmOpen(false);
                 setClientErrors({});
@@ -1149,12 +1171,30 @@ export default function GuestbookCreate({
                                                     <SelectItem
                                                         key={service.id}
                                                         value={service.id}
+                                                        disabled={
+                                                            service.is_available ===
+                                                            false
+                                                        }
                                                     >
                                                         {service.name}
+                                                        {service.is_available ===
+                                                        false
+                                                            ? ' — Tidak tersedia'
+                                                            : ''}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
+                                        {!hasAvailableServices && (
+                                            <p
+                                                role="status"
+                                                className="mt-2 text-sm text-muted-foreground"
+                                            >
+                                                Layanan kunjungan langsung saat
+                                                ini tidak tersedia. Silakan coba
+                                                kembali nanti.
+                                            </p>
+                                        )}
                                         {mergedErrors.layanan_id && (
                                             <span
                                                 id="layanan_id-error"
@@ -1367,7 +1407,9 @@ export default function GuestbookCreate({
                                 <button
                                     className="neo-raised hover:shadow-neo-subtle active:neo-sunken w-full rounded-lg bg-[#067ac1] px-8 py-3 text-[16px] font-semibold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
                                     disabled={
-                                        processing || scheduleStatus.isClosed
+                                        processing ||
+                                        scheduleStatus.isClosed ||
+                                        !hasAvailableServices
                                     }
                                     type="submit"
                                 >

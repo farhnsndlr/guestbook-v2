@@ -54,11 +54,6 @@ type Props = {
         create_visit: boolean;
     };
     staff_profile_linked: boolean;
-    today_attendance: {
-        status: 'present' | 'absent' | 'unrecorded';
-        recorded_at: string | null;
-        services: string[];
-    } | null;
     layout_variant: 'admin' | 'staff' | 'front_office';
     activeDate: string;
     queue: {
@@ -828,14 +823,12 @@ export default function Dashboard({
     latestFeedback,
     can,
     staff_profile_linked,
-    today_attendance,
     layout_variant,
     activeDate,
     queue,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
     const [isDashboardLoading, setIsDashboardLoading] = useState(false);
-    const [isCheckingIn, setIsCheckingIn] = useState(false);
 
     const primaryMetrics = [
         { ...kpiCards[0], value: summary.total_visits },
@@ -914,115 +907,6 @@ export default function Dashboard({
                     </section>
                 ) : (
                     <>
-                        {layout_variant === 'staff' && today_attendance ? (
-                            <section className="neo-sunken rounded-xl bg-background p-4 sm:p-5">
-                                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="min-w-0">
-                                        <h2 className="text-sm font-semibold text-foreground">
-                                            Absensi Hari Ini
-                                        </h2>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            Kehadiran Anda
-                                        </p>
-                                        <div
-                                            className={cn(
-                                                'mt-3 inline-flex items-center gap-2 text-sm font-semibold',
-                                                today_attendance.status ===
-                                                    'present'
-                                                    ? 'text-emerald-700'
-                                                    : today_attendance.status ===
-                                                        'absent'
-                                                      ? 'text-rose-700'
-                                                      : 'text-amber-700',
-                                            )}
-                                        >
-                                            {today_attendance.status ===
-                                            'present' ? (
-                                                <CheckCircle className="size-4" />
-                                            ) : today_attendance.status ===
-                                              'absent' ? (
-                                                <XCircle className="size-4" />
-                                            ) : (
-                                                <Clock className="size-4" />
-                                            )}
-                                            {today_attendance.status ===
-                                            'present'
-                                                ? 'Hadir'
-                                                : today_attendance.status ===
-                                                    'absent'
-                                                  ? 'Tidak Hadir'
-                                                  : 'Belum Diabsen'}
-                                        </div>
-                                        {today_attendance.recorded_at ? (
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                Absen pada{' '}
-                                                {new Intl.DateTimeFormat(
-                                                    'id-ID',
-                                                    {
-                                                        timeZone:
-                                                            'Asia/Jakarta',
-                                                        hour: '2-digit',
-                                                        minute: '2-digit',
-                                                    },
-                                                )
-                                                    .format(
-                                                        new Date(
-                                                            today_attendance.recorded_at,
-                                                        ),
-                                                    )
-                                                    .replace('.', ':')}{' '}
-                                                WIB
-                                            </p>
-                                        ) : null}
-                                        {today_attendance.services.length >
-                                        0 ? (
-                                            <p className="mt-2 text-xs text-muted-foreground">
-                                                Layanan:{' '}
-                                                {today_attendance.services.join(
-                                                    ', ',
-                                                )}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        disabled={
-                                            isCheckingIn ||
-                                            today_attendance.status !==
-                                                'unrecorded'
-                                        }
-                                        onClick={() =>
-                                            router.post(
-                                                '/pegawai/absen',
-                                                {},
-                                                {
-                                                    preserveScroll: true,
-                                                    only: ['today_attendance'],
-                                                    onStart: () =>
-                                                        setIsCheckingIn(true),
-                                                    onError: () =>
-                                                        toast.error(
-                                                            'Absensi gagal dicatat. Silakan coba kembali.',
-                                                        ),
-                                                    onFinish: () =>
-                                                        setIsCheckingIn(false),
-                                                },
-                                            )
-                                        }
-                                        className="neo-raised inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 sm:w-auto"
-                                    >
-                                        <ClipboardCheck className="size-4" />
-                                        {today_attendance.status ===
-                                        'unrecorded'
-                                            ? isCheckingIn
-                                                ? 'Mencatat...'
-                                                : 'Absen Sekarang'
-                                            : 'Sudah Absen'}
-                                    </button>
-                                </div>
-                            </section>
-                        ) : null}
-
                         {/* Ringkasan hari ini */}
                         <section className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                             {primaryMetrics.map((metric) => (

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
@@ -16,7 +17,7 @@ class VisitManagementService
 {
     public function __construct(
         protected VisitQueueService $visitQueueService,
-        protected StaffAttendanceService $staffAttendanceService,
+        protected ServiceAvailabilityService $availability,
         protected MeetingAssignmentService $assignments,
     ) {}
 
@@ -77,38 +78,47 @@ class VisitManagementService
      */
     public function create(array $data): Visit
     {
-        // Validate staff-service assignment
-        $staff = Staff::with('services')->findOrFail($data['staff_id']);
-        if (! $staff->is_active) {
-            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
-        }
-        if (! $staff->services()->where('service_id', $data['service_id'])->exists()) {
-            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
-        }
-        $visitDate = $data['visit_date'] ?? now('Asia/Jakarta')->toDateString();
-        if ($data['visit_source'] === 'Walk-in' && ! $this->staffAttendanceService->isAvailableForService($staff, $data['service_id'], $visitDate)) {
-            throw new \InvalidArgumentException('Pegawai tidak berstatus hadir pada tanggal kunjungan yang dipilih.');
-        }
+        if ($data['visit_source'] === 'Walk-in') {
+            $data['staff_id'] = null;
+            $data['appointment_id'] = null;
+        } else {
+            // Validate staff-service assignment
+            $staff = Staff::with('services')->findOrFail($data['staff_id']);
+            if (! $staff->is_active) {
+                throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
+            }
+            if (! $staff->services()->where('service_id', $data['service_id'])->exists()) {
+                throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
+            }
 
-        // Validate appointment if provided
-        if (! empty($data['appointment_id'])) {
-            $appointment = Appointment::findOrFail($data['appointment_id']);
+            // Validate appointment if provided
+            if (! empty($data['appointment_id'])) {
+                $appointment = Appointment::findOrFail($data['appointment_id']);
 
-            if ($appointment->status !== 'Approved') {
-                throw new \InvalidArgumentException('Janji temu harus disetujui terlebih dahulu.');
-            }
-            if ($appointment->visitor_id !== $data['visitor_id']) {
-                throw new \InvalidArgumentException('Janji temu bukan milik pengunjung ini.');
-            }
-            if ($appointment->staff_id !== $data['staff_id']) {
-                throw new \InvalidArgumentException('Pegawai tidak sesuai dengan janji temu.');
-            }
-            if ($appointment->service_id !== $data['service_id']) {
-                throw new \InvalidArgumentException('Layanan tidak sesuai dengan janji temu.');
+                if ($appointment->status !== 'Approved') {
+                    throw new \InvalidArgumentException('Janji temu harus disetujui terlebih dahulu.');
+                }
+                if ($appointment->visitor_id !== $data['visitor_id']) {
+                    throw new \InvalidArgumentException('Janji temu bukan milik pengunjung ini.');
+                }
+                if ($appointment->staff_id !== $data['staff_id']) {
+                    throw new \InvalidArgumentException('Pegawai tidak sesuai dengan janji temu.');
+                }
+                if ($appointment->service_id !== $data['service_id']) {
+                    throw new \InvalidArgumentException('Layanan tidak sesuai dengan janji temu.');
+                }
             }
         }
+        $visitDate = $data['visit_date'] ?? $this->availability->operationalDate();
 
         return DB::transaction(function () use ($data, $visitDate) {
+            if ($data['visit_source'] === 'Walk-in') {
+                $service = Service::query()->findOrFail($data['service_id']);
+                $this->availability->lockTeams($service->teams()->pluck('teams.id')->all());
+                if (! $this->availability->getAvailableServices($visitDate)->contains('id', $service->id)) {
+                    throw new \InvalidArgumentException('Layanan kunjungan langsung saat ini tidak tersedia.');
+                }
+            }
             $attributes = [
                 'visitor_id' => $data['visitor_id'],
                 'appointment_id' => $data['appointment_id'] ?? null,

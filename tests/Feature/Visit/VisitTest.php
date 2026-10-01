@@ -6,6 +6,8 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\Team;
+use App\Models\TeamAttendance;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -13,6 +15,7 @@ use App\Services\AssignmentLetterService;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function visitLetter(): UploadedFile
@@ -38,6 +41,10 @@ function visitSetup(): array
         'attendance_date' => now('Asia/Jakarta')->toDateString(),
         'status' => StaffAttendanceStatus::Present,
     ]);
+
+    $team = Team::factory()->create();
+    $team->services()->attach($service, ['id' => Str::uuid(), 'is_active' => true]);
+    TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
 
     return [$visitor, $staff, $service];
 }
@@ -217,7 +224,7 @@ test('visit creation without an assignment letter is rejected', function () {
     expect(Visit::count())->toBe(0);
 });
 
-test('visit creation requires a target staff member', function () {
+test('walk-in creation does not require a target staff member', function () {
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
     [$visitor, $staff, $service] = visitSetup();
@@ -227,9 +234,9 @@ test('visit creation requires a target staff member', function () {
         'service_id' => $service->id,
         'visit_source' => 'Walk-in',
         'letter' => visitLetter(),
-    ])->assertSessionHasErrors('staff_id');
+    ])->assertRedirect(route('visits.index'));
 
-    expect(Visit::count())->toBe(0);
+    expect(Visit::sole())->staff_id->toBeNull()->team_id->toBeNull();
 });
 
 test('visit creation with an invalid assignment letter is rejected', function () {

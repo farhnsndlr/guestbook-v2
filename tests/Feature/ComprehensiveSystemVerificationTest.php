@@ -480,6 +480,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         // 3. Monday within operational hours (10:00 WIB) -> Allowed
         $this->travelTo(Carbon::parse('next Monday 10:00:00', 'Asia/Jakarta'));
         StaffAttendance::factory()->create(['staff_id' => $this->staffA->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
+        presentServiceTeam($this->service);
         $resValid = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
             'nama_lengkap' => 'Pengunjung Sah',
             'jenis_kelamin' => 'L',

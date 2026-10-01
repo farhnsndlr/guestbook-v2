@@ -39,6 +39,7 @@ function assignmentLetter(): UploadedFile
 
 function assignableStaff(Service $service): Staff
 {
+    presentServiceTeam($service);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
@@ -72,7 +73,7 @@ test('appointment baru membuat notifikasi untuk staff yang tepat', function () {
         ->and($notification->data['url'])->toContain('/appointments/');
 });
 
-test('visit baru membuat notifikasi untuk staff yang tepat', function () {
+test('visit baru tidak memberitahu staff sebelum assignment', function () {
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
 
@@ -91,10 +92,8 @@ test('visit baru membuat notifikasi untuk staff yang tepat', function () {
     ])->assertRedirect();
 
     $notification = DatabaseNotification::where('notifiable_id', $targetUser->id)->first();
-    expect($notification)->not->toBeNull()
-        ->and($notification->type)->toBe('visit.created')
-        ->and($notification->data['title'])->toBe('Kunjungan Baru untuk Anda')
-        ->and($notification->data['url'])->toContain('/visits/');
+    expect($notification)->toBeNull();
+    expect(Visit::sole()->staff_id)->toBeNull();
 });
 
 test('staff A tidak menerima notifikasi staff B', function () {
@@ -463,9 +462,8 @@ test('email visit hanya untuk staff yang ditugaskan', function () {
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
-    Mail::assertSent(NotificationMail::class, 1);
-    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($targetUser->email));
-    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->subject === 'Kunjungan Baru untuk Anda');
+    Mail::assertNotSent(NotificationMail::class);
+    expect(Visit::sole()->staff_id)->toBeNull();
 });
 
 test('staff tanpa user account tidak menggagalkan pembuatan appointment', function () {
@@ -609,6 +607,7 @@ test('kunjungan langsung publik hanya memberitahu Front Office sebelum assignmen
 
     // Freeze time during business hours so public guestbook is open
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
+    presentServiceTeam($service);
     StaffAttendance::factory()->create([
         'staff_id' => $targetStaff->id,
         'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(),

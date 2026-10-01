@@ -61,6 +61,12 @@ class Team extends Model
         ];
     }
 
+    /** @return HasMany<TeamAttendance, $this> */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(TeamAttendance::class);
+    }
+
     /** @return HasMany<TeamMembership, $this> */
     public function memberships(): HasMany
     {

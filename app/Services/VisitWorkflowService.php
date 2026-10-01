@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class VisitWorkflowService
 {
-    public function __construct(private MeetingAssignmentService $assignments) {}
+    public function __construct(private MeetingAssignmentService $assignments, private ServiceAvailabilityService $availability) {}
 
     /**
      * New walk-in flow maps Created to waiting verification, Verified to waiting
@@ -41,11 +41,15 @@ class VisitWorkflowService
     public function startService(Visit $visit, ?string $remarks = null, mixed $actor = null): void
     {
         DB::transaction(function () use ($visit, $remarks, $actor) {
-            $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
+            $lockedVisit = $this->assignments->lockVisit($visit);
             $this->assignments->guardCompleteAssignment($lockedVisit);
 
             if (! in_array($lockedVisit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)) {
                 throw new \InvalidArgumentException('Kunjungan harus diverifikasi sebelum pelayanan dimulai.');
+            }
+
+            if ($lockedVisit->team_id !== null && ! $this->availability->isTeamAvailableForVisit($lockedVisit->team, $lockedVisit)) {
+                throw new \InvalidArgumentException('Tim tidak tersedia pada tanggal kunjungan.');
             }
 
             if ($lockedVisit->started_at !== null) {

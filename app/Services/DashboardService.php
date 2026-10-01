@@ -116,6 +116,7 @@ class DashboardService
             ->get()
             ->map(function (Visit $visit) use ($user) {
                 $visit->setAttribute('capabilities', $this->visitCapabilities($user, $visit));
+                $visit->setAttribute('availability_warning', $this->visitAvailabilityWarning($visit));
 
                 return $visit;
             });
@@ -148,6 +149,7 @@ class DashboardService
                 'service_name' => $visit->service->name,
                 'staff_name' => $visit->staff?->name,
                 'status' => $visit->visit_status,
+                'availability_warning' => $this->visitAvailabilityWarning($visit),
                 'operational_at' => $visit->arrived_at?->toISOString() ?? $visit->created_at?->toISOString(),
                 'priority' => match ($visit->visit_status) {
                     VisitStatus::IN_SERVICE->value => 0,
@@ -233,6 +235,13 @@ class DashboardService
      *
      * @return array<string, bool>
      */
+    private function visitAvailabilityWarning(Visit $visit): ?string
+    {
+        return $visit->team_id !== null && ($visit->team === null || ! app(ServiceAvailabilityService::class)->isTeamAvailableForVisit($visit->team, $visit))
+            ? 'Tim tidak tersedia pada tanggal kunjungan.' : null;
+    }
+
+    /** @return array<string, bool> */
     public function visitCapabilities(User $user, Visit $visit): array
     {
         $canReception = $user->can('reception', $visit);
@@ -240,7 +249,8 @@ class DashboardService
 
         return [
             'can_verify' => $canReception && $visit->visit_status === 'Created',
-            'can_start_service' => $canService && in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true),
+            'can_start_service' => $canService && in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)
+                && ($visit->team_id === null || ($visit->team !== null && app(ServiceAvailabilityService::class)->isTeamAvailableForVisit($visit->team, $visit))),
             'can_complete' => $canService && $visit->visit_status === 'In Service',
         ];
     }

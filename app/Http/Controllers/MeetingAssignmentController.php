@@ -9,6 +9,7 @@ use App\Models\Staff;
 use App\Models\Team;
 use App\Models\Visit;
 use App\Services\MeetingAssignmentService;
+use App\Services\ServiceAvailabilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class MeetingAssignmentController extends Controller
     {
         $this->authorize('assign', $visit);
 
-        return response()->json($this->options($visit->service_id));
+        return response()->json($this->options($visit->service_id, $visit));
     }
 
     public function appointmentOptions(Request $request, Appointment $appointment): JsonResponse
@@ -80,9 +81,12 @@ class MeetingAssignmentController extends Controller
         return back()->with('success', 'Penanggung jawab pertemuan berhasil dilepas.');
     }
 
-    private function options(string $serviceId): array
+    private function options(string $serviceId, ?Visit $visit = null): array
     {
+        $availability = app(ServiceAvailabilityService::class);
+
         return Team::query()->active()
+            ->when($visit !== null, fn ($query) => $query->whereKey($availability->getAvailableTeams($availability->visitOperationalDate($visit), $serviceId)->modelKeys()))
             ->whereHas('activeServices', fn ($query) => $query->whereKey($serviceId))
             ->with(['activeStaff' => fn ($query) => $query->orderBy('name')->select('staff.id', 'staff.name')])
             ->orderBy('name')

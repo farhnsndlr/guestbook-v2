@@ -1,19 +1,21 @@
 <?php
 
 use App\Enums\RoleName;
-use App\Enums\StaffAttendanceStatus;
 use App\Models\Service;
-use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\Team;
+use App\Models\TeamAttendance;
 use App\Models\User;
 use App\Services\RbacService;
-use App\Services\StaffAttendanceService;
+use App\Services\TeamAttendanceService;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
+    $this->travelTo(now()->parse('2026-09-04 18:00:00 UTC'));
 });
 
 function attendanceUser(RoleName $role): User
@@ -24,245 +26,121 @@ function attendanceUser(RoleName $role): User
     return $user;
 }
 
-test('administrator and front office can record attendance', function (RoleName $role) {
+test('administrator and front office can record team attendance', function (RoleName $role) {
     $user = attendanceUser($role);
-    $staff = Staff::factory()->create(['is_active' => true]);
-
-    $this->actingAs($user)->post(route('staff-attendances.store'), [
-        'staff_id' => $staff->id,
-        'attendance_date' => '2026-09-05',
-        'status' => StaffAttendanceStatus::Present->value,
-    ])->assertRedirect();
-
-    $attendance = StaffAttendance::query()->firstOrFail();
-    expect($attendance->recorded_by)->toBe($user->id)
+    $team = Team::factory()->create(['is_active' => true]);
+    $this->actingAs($user)->post(route('team-attendances.store'), [
+        'team_id' => $team->id, 'attendance_date' => '2026-09-05', 'status' => 'present',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $attendance = TeamAttendance::sole();
+    expect($attendance->team_id)->toBe($team->id)
+        ->and($attendance->recorded_by)->toBe($user->id)
         ->and($attendance->updated_by)->toBeNull()
-        ->and($attendance->logs)->toHaveCount(1)
-        ->and($attendance->logs->first()->previous_status)->toBeNull()
-        ->and($attendance->logs->first()->new_status)->toBe(StaffAttendanceStatus::Present)
-        ->and($attendance->logs->first()->changed_by)->toBe($user->id);
+        ->and($attendance->recorded_at)->not->toBeNull()
+        ->and(StaffAttendance::count())->toBe(0);
 })->with([RoleName::ADMINISTRATOR, RoleName::FRONT_OFFICE]);
 
-test('staff and visitor cannot record or update attendance', function (RoleName $role) {
-    $user = attendanceUser($role);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $attendance = StaffAttendance::factory()->create();
-
-    $this->actingAs($user)->post(route('staff-attendances.store'), [
-        'staff_id' => $staff->id,
-        'attendance_date' => '2026-09-05',
-        'status' => StaffAttendanceStatus::Present->value,
+test('staff and visitor cannot record or update team attendance', function (RoleName $role) {
+    $attendance = TeamAttendance::factory()->create();
+    $this->actingAs(attendanceUser($role))->post(route('team-attendances.store'), [
+        'team_id' => $attendance->team_id, 'attendance_date' => '2026-09-05', 'status' => 'present',
     ])->assertForbidden();
-
-    $this->actingAs($user)->patch(route('staff-attendances.update', $attendance), [
-        'status' => StaffAttendanceStatus::Absent->value,
-    ])->assertForbidden();
+    $this->patch(route('team-attendances.update', $attendance), ['status' => 'absent'])->assertForbidden();
+    expect($attendance->fresh()->status)->toBe('present');
 })->with([RoleName::STAFF, RoleName::REGISTERED_VISITOR]);
 
-test('staff can check in itself once using server time and admin reads same attendance', function () {
-    Date::setTestNow('2026-09-12 01:12:34 UTC');
-    $user = attendanceUser(RoleName::STAFF);
-    $staff = Staff::factory()->create(['user_id' => $user->id, 'is_active' => true]);
-    $service = Service::factory()->create(['is_active' => true]);
-    $staff->services()->attach($service);
-
-    $this->actingAs($user)->post(route('staff-attendances.self-check-in'), [
-        'staff_id' => Staff::factory()->create()->id,
-        'attendance_date' => '2020-01-01',
-    ])->assertRedirect();
-    $this->actingAs($user)->post(route('staff-attendances.self-check-in'))->assertRedirect();
-
-    $attendance = StaffAttendance::query()->sole();
-    expect($attendance->staff_id)->toBe($staff->id)
-        ->and($attendance->status)->toBe(StaffAttendanceStatus::Present)
-        ->and($attendance->attendance_date->toDateString())->toBe('2026-09-12')
-        ->and($attendance->getRawOriginal('recorded_at'))->toBe('2026-09-12 08:12:34')
-        ->and($attendance->recorded_by)->toBe($user->id);
-
-    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->where('today_attendance.status', 'present')
-        ->where('today_attendance.recorded_at', $attendance->recorded_at->toISOString()));
-
-    $admin = attendanceUser(RoleName::ADMINISTRATOR);
-    $this->actingAs($admin)->get(route('staff-attendances.index', ['date' => '2026-09-12']))
-        ->assertInertia(fn (Assert $page) => $page->where('services.data.0.present_count', 1));
-    $this->actingAs($admin)->get(route('staff-attendances.services.show', ['service' => $service, 'date' => '2026-09-12']))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('staff.data.0.attendance.status', 'present')
-            ->where('staff.data.0.attendance.recorded_at', $attendance->recorded_at->toISOString()));
+test('staff self check in is removed and cannot create personal or team attendance', function () {
+    $this->actingAs(attendanceUser(RoleName::STAFF));
+    foreach (range(1, 2) as $attempt) {
+        $this->post('/staff-attendances/self-check-in', ['attendance_date' => '2020-01-01'])->assertNotFound();
+    }
+    expect(Route::has('staff-attendances.self-check-in'))->toBeFalse()
+        ->and(StaffAttendance::count())->toBe(0)->and(TeamAttendance::count())->toBe(0);
 });
 
-test('non staff and unlinked staff cannot self check in', function () {
-    $visitor = attendanceUser(RoleName::REGISTERED_VISITOR);
-    $this->actingAs($visitor)->post(route('staff-attendances.self-check-in'))->assertForbidden();
-
-    $staffUser = attendanceUser(RoleName::STAFF);
-    $this->actingAs($staffUser)->post(route('staff-attendances.self-check-in'))->assertStatus(422);
-
-    expect(StaffAttendance::query()->count())->toBe(0);
+test('non staff and unlinked staff cannot use removed self check in', function () {
+    foreach ([RoleName::REGISTERED_VISITOR, RoleName::STAFF] as $role) {
+        $this->actingAs(attendanceUser($role))->post('/staff-attendances/self-check-in')->assertNotFound();
+    }
+    expect(StaffAttendance::count())->toBe(0);
 });
 
-test('status change creates log and preserves original recorder', function () {
+test('status correction preserves original recorder and timestamp', function () {
     $recorder = attendanceUser(RoleName::FRONT_OFFICE);
     $updater = attendanceUser(RoleName::ADMINISTRATOR);
-    $attendance = app(StaffAttendanceService::class)->recordAttendance(
-        Staff::factory()->create(),
-        '2026-09-05',
-        StaffAttendanceStatus::Present,
-        $recorder,
-    );
+    $attendance = app(TeamAttendanceService::class)->recordAttendance(Team::factory()->create(), '2026-09-05', 'present', $recorder);
     $recordedAt = $attendance->recorded_at;
-
-    $this->actingAs($updater)->patch(route('staff-attendances.update', $attendance), [
-        'status' => StaffAttendanceStatus::Absent->value,
-    ])->assertRedirect();
-
-    $attendance->refresh();
-    expect($attendance->recorded_by)->toBe($recorder->id)
+    $this->travel(1)->hours();
+    $this->actingAs($updater)->patch(route('team-attendances.update', $attendance), ['status' => 'absent'])->assertRedirect()->assertSessionHasNoErrors();
+    expect($attendance->refresh()->status)->toBe('absent')
+        ->and($attendance->recorded_by)->toBe($recorder->id)
         ->and($attendance->recorded_at->equalTo($recordedAt))->toBeTrue()
-        ->and($attendance->updated_by)->toBe($updater->id)
-        ->and($attendance->logs)->toHaveCount(2)
-        ->and($attendance->logs->last()->previous_status)->toBe(StaffAttendanceStatus::Present)
-        ->and($attendance->logs->last()->new_status)->toBe(StaffAttendanceStatus::Absent)
-        ->and($attendance->logs->last()->changed_by)->toBe($updater->id);
+        ->and($attendance->updated_by)->toBe($updater->id);
 });
 
-test('same status update does not create another log', function () {
+test('same status update leaves audit fields unchanged', function () {
     $user = attendanceUser(RoleName::FRONT_OFFICE);
-    $attendance = StaffAttendance::factory()->create([
-        'status' => StaffAttendanceStatus::Present,
-        'recorded_by' => $user->id,
-    ]);
-
-    app(StaffAttendanceService::class)->updateAttendanceStatus($attendance, StaffAttendanceStatus::Present, $user);
-
-    expect($attendance->logs()->count())->toBe(1)
-        ->and($attendance->updated_by)->toBeNull();
+    $attendance = TeamAttendance::factory()->create(['attendance_date' => '2026-09-05', 'recorded_by' => $user->id]);
+    $original = $attendance->fresh()->getAttributes();
+    $this->travel(1)->hours();
+    app(TeamAttendanceService::class)->updateAttendanceStatus($attendance, 'present', $user);
+    expect($attendance->fresh()->getAttributes())->toBe($original);
 });
 
-test('date query includes active unrecorded staff without creating attendance', function () {
-    $recordedStaff = Staff::factory()->create(['is_active' => true]);
-    $unrecordedStaff = Staff::factory()->create(['is_active' => true]);
-    Staff::factory()->create(['is_active' => false]);
-    StaffAttendance::factory()->create([
-        'staff_id' => $recordedStaff->id,
-        'attendance_date' => '2026-09-05',
-    ]);
-
-    $result = app(StaffAttendanceService::class)->getAttendanceForDate('2026-09-05');
-    $unrecorded = $result->firstWhere('id', $unrecordedStaff->id);
-
-    expect($result)->toHaveCount(2)
-        ->and($unrecorded['attendance']['id'])->toBeNull()
-        ->and($unrecorded['attendance']['status'])->toBeNull()
-        ->and(StaffAttendance::query()->count())->toBe(1);
+test('date query includes active unrecorded teams without creating attendance', function () {
+    $recorded = Team::factory()->create(['is_active' => true]);
+    $unrecorded = Team::factory()->create(['is_active' => true]);
+    Team::factory()->create(['is_active' => false]);
+    TeamAttendance::factory()->create(['team_id' => $recorded, 'attendance_date' => '2026-09-05']);
+    $rows = app(TeamAttendanceService::class)->rows(['date' => '2026-09-05']);
+    expect($rows)->toHaveCount(2)
+        ->and($rows->firstWhere('id', $unrecorded->id)['attendance'])->toBeNull()
+        ->and(TeamAttendance::count())->toBe(1);
 });
 
-test('completion filter applies before service pagination and excludes services without staff', function () {
-    $user = attendanceUser(RoleName::ADMINISTRATOR);
-    $completeService = Service::factory()->create(['is_active' => true]);
-    $incompleteService = Service::factory()->create(['is_active' => true]);
-    $emptyService = Service::factory()->create(['is_active' => true]);
-    $completeStaff = Staff::factory()->create(['is_active' => true]);
-    $incompleteStaff = Staff::factory()->create(['is_active' => true]);
-    $completeStaff->services()->attach($completeService);
-    $incompleteStaff->services()->attach($incompleteService);
-    StaffAttendance::factory()->create([
-        'staff_id' => $completeStaff->id,
-        'attendance_date' => '2026-09-05',
-        'status' => StaffAttendanceStatus::Absent,
-        'recorded_by' => $user->id,
-    ]);
-
-    $this->actingAs($user)->get(route('staff-attendances.index', [
-        'date' => '2026-09-05',
-        'completion' => 'complete',
-    ]))->assertInertia(fn (Assert $page) => $page
-        ->where('services.total', 1)
-        ->where('services.data.0.id', $completeService->id));
-
-    $this->actingAs($user)->get(route('staff-attendances.index', [
-        'date' => '2026-09-05',
-        'completion' => 'incomplete',
-    ]))->assertInertia(fn (Assert $page) => $page
-        ->where('services.total', 1)
-        ->where('services.data.0.id', $incompleteService->id));
+test('recorded and unrecorded filters apply before team pagination', function () {
+    $teams = Team::factory()->count(16)->create(['is_active' => true]);
+    TeamAttendance::factory()->create(['team_id' => $teams->last(), 'attendance_date' => '2026-09-05', 'status' => 'absent']);
+    $this->actingAs(attendanceUser(RoleName::ADMINISTRATOR))->get(route('team-attendances.index', ['date' => '2026-09-05', 'status' => 'absent']))
+        ->assertInertia(fn (Assert $page) => $page->component('team-attendances/index', false)
+            ->where('teams.total', 1)->where('teams.data.0.id', $teams->last()->id)->where('summary.absent_count', 1));
+    $this->get(route('team-attendances.index', ['date' => '2026-09-05', 'status' => 'unrecorded']))
+        ->assertInertia(fn (Assert $page) => $page->where('teams.total', 15)->has('teams.data', 15)->where('summary.unrecorded_count', 15));
 });
 
-test('service detail return_to preserves index query and ignores invalid external return_to', function () {
-    $user = attendanceUser(RoleName::ADMINISTRATOR);
+test('removed service detail never redirects to supplied return_to', function () {
+    $service = Service::factory()->create();
+    $this->actingAs(attendanceUser(RoleName::ADMINISTRATOR));
+    foreach (['/staff-attendances?date=2026-09-05&page=2', 'https://evil.com/phishing'] as $returnTo) {
+        $this->get('/staff-attendances/services/'.$service->id.'?'.http_build_query(['return_to' => $returnTo]))->assertNotFound();
+    }
+    expect(Route::has('staff-attendances.services.show'))->toBeFalse();
+});
+
+test('administrator and front office can filter team attendance by active service', function (RoleName $role) {
     $service = Service::factory()->create(['is_active' => true]);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $staff->services()->attach($service);
-
-    $this->actingAs($user)->get(route('staff-attendances.services.show', [
-        'service' => $service,
-        'date' => '2026-09-05',
-        'return_to' => '/staff-attendances?date=2026-09-05&page=2&search=alpha',
-    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff-attendances/show')
-        ->where('service.id', $service->id)
-        ->where('summary.staff_count', 1)
-        ->where('staff.total', 1)
-        ->where('return_to', '/staff-attendances?date=2026-09-05&page=2&search=alpha')
-        ->where('filters.service_id', null));
-
-    $this->actingAs($user)->get(route('staff-attendances.services.show', [
-        'service' => $service,
-        'date' => '2026-09-05',
-        'return_to' => 'https://evil.com/phishing',
-    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff-attendances/show')
-        ->where('return_to', '/staff-attendances?date=2026-09-05')
-        ->where('filters.service_id', null));
-});
-
-test('administrator and front office can open service attendance detail', function (RoleName $role) {
-    $user = attendanceUser($role);
-    $service = Service::factory()->create(['is_active' => true]);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $staff->services()->attach($service);
-    StaffAttendance::factory()->create([
-        'staff_id' => $staff->id,
-        'attendance_date' => '2026-09-05',
-        'status' => StaffAttendanceStatus::Present,
-        'recorded_by' => $user->id,
-    ]);
-
-    $this->actingAs($user)->get(route('staff-attendances.services.show', [
-        'service' => $service,
-        'date' => '2026-09-05',
-    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff-attendances/show')
-        ->where('service.id', $service->id)
-        ->where('staff.per_page', 5)
-        ->where('staff.data.0.id', $staff->id)
-        ->where('staff.data.0.attendance.status', 'present'));
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    Team::factory()->create(['is_active' => true]);
+    TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => '2026-09-05']);
+    $this->actingAs(attendanceUser($role))->get(route('team-attendances.index', ['date' => '2026-09-05', 'service_id' => $service->id]))
+        ->assertInertia(fn (Assert $page) => $page->component('team-attendances/index', false)
+            ->where('teams.total', 1)->where('teams.data.0.id', $team->id)->where('teams.data.0.attendance.status', 'present'));
 })->with([RoleName::ADMINISTRATOR, RoleName::FRONT_OFFICE]);
 
-test('staff cannot open service attendance detail', function () {
-    $staffUser = attendanceUser(RoleName::STAFF);
-    $service = Service::factory()->create(['is_active' => true]);
-
-    $this->actingAs($staffUser)->get(route('staff-attendances.services.show', $service))->assertForbidden();
+test('staff cannot open team attendance or removed service detail', function () {
+    $this->actingAs(attendanceUser(RoleName::STAFF))->get(route('team-attendances.index'))->assertForbidden();
+    $this->get('/staff-attendances/services/'.Service::factory()->create()->id)->assertNotFound();
 });
 
-test('duplicate attendance is rejected by validation and database constraint', function () {
+test('duplicate recording is idempotent while database rejects duplicate team date', function () {
     $user = attendanceUser(RoleName::ADMINISTRATOR);
-    $attendance = StaffAttendance::factory()->create([
-        'attendance_date' => '2026-09-05',
-        'recorded_by' => $user->id,
-    ]);
-
-    $this->actingAs($user)->post(route('staff-attendances.store'), [
-        'staff_id' => $attendance->staff_id,
-        'attendance_date' => '2026-09-05',
-        'status' => StaffAttendanceStatus::Absent->value,
-    ])->assertSessionHasErrors('attendance_date');
-
-    expect(fn () => StaffAttendance::factory()->create([
-        'staff_id' => $attendance->staff_id,
-        'attendance_date' => '2026-09-05',
-        'recorded_by' => $user->id,
+    $attendance = TeamAttendance::factory()->create(['attendance_date' => '2026-09-05', 'recorded_by' => $user]);
+    $this->actingAs($user)->post(route('team-attendances.store'), [
+        'team_id' => $attendance->team_id, 'attendance_date' => '2026-09-05', 'status' => 'present',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    expect(TeamAttendance::count())->toBe(1);
+    expect(fn () => TeamAttendance::factory()->create([
+        'team_id' => $attendance->team_id, 'attendance_date' => '2026-09-05',
     ]))->toThrow(QueryException::class);
 });

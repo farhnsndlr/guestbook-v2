@@ -15,10 +15,9 @@ use App\Http\Controllers\QueueController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceHourController;
 use App\Http\Controllers\ServiceMonitoringController;
-use App\Http\Controllers\StaffAttendanceController;
 use App\Http\Controllers\StaffController;
-use App\Http\Controllers\StaffSelfAttendanceController;
 use App\Http\Controllers\StaffVisitorController;
+use App\Http\Controllers\TeamAttendanceController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VisitController;
@@ -87,14 +86,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('service-hours', [ServiceHourController::class, 'index'])->name('service-hours.index');
     Route::put('service-hours', [ServiceHourController::class, 'update'])->name('service-hours.update');
     Route::resource('staff', StaffController::class);
-    Route::get('pegawai/absen', [StaffSelfAttendanceController::class, 'index'])->name('staff.attendance.index');
-    Route::post('pegawai/absen', [StaffSelfAttendanceController::class, 'store'])->name('staff.attendance.store');
-    Route::post('staff-attendances/self-check-in', [StaffAttendanceController::class, 'selfCheckIn'])->name('staff-attendances.self-check-in');
-    Route::get('staff-attendances/export', [StaffAttendanceController::class, 'export'])->name('staff-attendances.export');
-    Route::get('staff-attendances/services/{service}', [StaffAttendanceController::class, 'show'])->name('staff-attendances.services.show');
-    Route::resource('staff-attendances', StaffAttendanceController::class)
+    Route::get('team-attendances/export', [TeamAttendanceController::class, 'export'])->name('team-attendances.export');
+    Route::resource('team-attendances', TeamAttendanceController::class)
         ->only(['index', 'store', 'update'])
-        ->parameters(['staff-attendances' => 'attendance']);
+        ->parameters(['team-attendances' => 'attendance']);
     Route::get('pegawai/pengunjung', [StaffVisitorController::class, 'index'])->name('staff-visitors.index');
     Route::get('pegawai/pengunjung/{visitor}', [StaffVisitorController::class, 'show'])->name('staff-visitors.show');
     Route::post('pegawai/pengunjung/{visitor}/email', [VisitorEmailController::class, 'store'])

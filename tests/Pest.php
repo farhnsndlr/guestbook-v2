@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Service;
+use App\Models\Team;
+use App\Models\TeamAttendance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /*
@@ -44,7 +48,11 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function presentServiceTeam(Service $service, ?string $date = null): Team
 {
-    // ..
+    $team = Team::factory()->create();
+    $team->services()->attach($service, ['id' => Str::uuid(), 'is_active' => true]);
+    TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => $date ?? now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
+
+    return $team;
 }

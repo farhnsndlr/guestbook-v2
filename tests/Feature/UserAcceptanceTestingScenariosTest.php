@@ -391,6 +391,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
     {
         // 1. Walk-in within active schedule (Tuesday 10:00 WIB)
         $this->travelTo(Carbon::parse('next Tuesday 10:00:00', 'Asia/Jakarta'));
+        presentServiceTeam($this->serviceAkreditasi);
         StaffAttendance::factory()->create(['staff_id' => $this->staff1->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
         $resValid = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
             'nama_lengkap' => 'Budi Utomo, M.Sc',

@@ -107,7 +107,8 @@ test('queue payload contains only display fields and visit identifier', function
     $this->actingAs($user)->get(route('dashboard', ['date' => '2026-09-05']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('queue.items.0.id', $visit->id)
-            ->has('queue.items.0', 8)
+            ->has('queue.items.0', 9)
+            ->where('queue.items.0.availability_warning', null)
             ->missing('queue.items.0.email')
             ->missing('queue.items.0.phone')
             ->missing('queue.items.0.address'));

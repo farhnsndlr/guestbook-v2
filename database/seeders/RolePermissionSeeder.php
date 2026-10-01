@@ -21,6 +21,9 @@ class RolePermissionSeeder extends Seeder
             RoleName::ADMINISTRATOR->value => PermissionName::cases(),
 
             RoleName::FRONT_OFFICE->value => [
+                PermissionName::TeamAttendancesView,
+                PermissionName::TeamAttendancesManage,
+                PermissionName::TeamAttendancesExport,
                 PermissionName::VISITORS_VIEW,
                 PermissionName::VISITORS_CREATE,
                 PermissionName::VISITORS_EDIT,

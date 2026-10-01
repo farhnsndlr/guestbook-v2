@@ -5,7 +5,6 @@ import {
     ChevronDown,
     History,
     Clock,
-    CalendarCheck,
     UserCheck,
     Layers,
     LayoutDashboard,
@@ -30,6 +29,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard, logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
+import { index as teamAttendanceIndex } from '@/routes/team-attendances';
 import type { NotificationData } from '@/types';
 
 type Props = {
@@ -53,7 +53,11 @@ const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/daftar-antrean', icon: ListOrdered, label: 'Daftar Antrean' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
-    { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran Pegawai' },
+    {
+        href: teamAttendanceIndex.url(),
+        icon: UserCheck,
+        label: 'Kehadiran Tim Kerja',
+    },
 ];
 
 const frontOfficePrimaryNavigation: NavigationItem[] = [
@@ -61,7 +65,11 @@ const frontOfficePrimaryNavigation: NavigationItem[] = [
     { href: '/daftar-antrean', icon: ListOrdered, label: 'Daftar Antrean' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
-    { href: '/staff-attendances', icon: UserCheck, label: 'Kehadiran Pegawai' },
+    {
+        href: teamAttendanceIndex.url(),
+        icon: UserCheck,
+        label: 'Kehadiran Tim Kerja',
+    },
 ];
 
 // Staff is an operational workspace: appointments and visits lead, the rest follow.
@@ -139,9 +147,6 @@ export default function AdminDashboardLayout({
                       label: 'Pengunjung',
                   },
               ]
-            : []),
-        ...(variant === 'staff'
-            ? [{ href: '/pegawai/absen', icon: CalendarCheck, label: 'Absen' }]
             : []),
         ...(auth.can?.viewMonitoring
             ? [

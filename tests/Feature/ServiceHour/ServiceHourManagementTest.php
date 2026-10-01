@@ -263,6 +263,7 @@ test('walk-in guestbook immediately reflects newly activated Friday schedule wit
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
+    presentServiceTeam($service);
     $response = $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Pengunjung Hari Jumat',
         'jenis_kelamin' => 'L',

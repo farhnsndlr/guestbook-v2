@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Public;
 use App\Enums\IdentificationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\StorePublicGuestbookRequest;
-use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Services\NotificationService;
 use App\Services\PublicGuestbookService;
+use App\Services\ServiceAvailabilityService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,6 +17,7 @@ class GuestbookController extends Controller
 {
     public function __construct(
         protected PublicGuestbookService $guestbookService,
+        protected ServiceAvailabilityService $availability,
         protected NotificationService $notificationService,
     ) {}
 
@@ -29,9 +30,7 @@ class GuestbookController extends Controller
         $check = ServiceHour::checkIsOpen($nowWib);
 
         return Inertia::render('public/guestbook', [
-            'services' => Service::active()
-                ->orderBy('name')
-                ->get(['id', 'code', 'name']),
+            'services' => $this->availability->getAvailableServices($nowWib)->map->only(['id', 'code', 'name'])->values(),
             'identificationTypes' => IdentificationType::values(),
             'isClosed' => ! $check['is_open'],
             'closedReason' => $check['reason'],

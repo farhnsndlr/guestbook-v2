@@ -45,6 +45,8 @@ type Props = {
     closedReason?: string | null;
     closedMessage?: string | null;
     currentServiceSchedule?: CurrentServiceSchedule | null;
+    isBreak?: boolean;
+    breakMessage?: string | null;
 };
 
 export default function GuestbookCreate({
@@ -53,6 +55,8 @@ export default function GuestbookCreate({
     closedReason,
     closedMessage,
     currentServiceSchedule,
+    isBreak,
+    breakMessage,
 }: Props) {
     const submitLocked = useRef(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -301,10 +305,12 @@ export default function GuestbookCreate({
     const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (scheduleStatus.isClosed) {
+        if (scheduleStatus.isClosed || isBreak) {
             toast.error(
-                scheduleStatus.reason ||
-                    'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.',
+                isBreak
+                    ? (breakMessage || 'Layanan sedang istirahat.')
+                    : (scheduleStatus.reason ||
+                    'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.'),
             );
 
             return;
@@ -320,11 +326,13 @@ export default function GuestbookCreate({
     };
 
     const handleConfirmSubmit = () => {
-        if (scheduleStatus.isClosed) {
+        if (scheduleStatus.isClosed || isBreak) {
             setIsConfirmOpen(false);
             toast.error(
-                scheduleStatus.reason ||
-                    'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.',
+                isBreak
+                    ? (breakMessage || 'Layanan sedang istirahat.')
+                    : (scheduleStatus.reason ||
+                    'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.'),
             );
 
             return;
@@ -561,6 +569,25 @@ export default function GuestbookCreate({
                                                 </span>
                                             </Link>
                                         </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Break Time Warning Banner */}
+                        {isBreak && !scheduleStatus.isClosed && (
+                            <div className="mb-8 rounded-xl border border-orange-200/80 bg-orange-50/90 p-4 text-orange-900 shadow-xs">
+                                <div className="flex items-start gap-3">
+                                    <span className="material-symbols-outlined mt-0.5 text-orange-600">
+                                        coffee
+                                    </span>
+                                    <div className="flex-1">
+                                        <p className="text-[14px] font-bold text-orange-950">
+                                            {breakMessage || 'Layanan sedang istirahat.'}
+                                        </p>
+                                        <p className="mt-1 text-xs leading-relaxed text-orange-800">
+                                            Form pendaftaran akan kembali aktif setelah jam istirahat berakhir.
+                                        </p>
                                     </div>
                                 </div>
                             </div>
@@ -1409,7 +1436,8 @@ export default function GuestbookCreate({
                                     disabled={
                                         processing ||
                                         scheduleStatus.isClosed ||
-                                        !hasAvailableServices
+                                        !hasAvailableServices ||
+                                        isBreak
                                     }
                                     type="submit"
                                 >
@@ -1417,7 +1445,9 @@ export default function GuestbookCreate({
                                         ? 'Menyimpan...'
                                         : scheduleStatus.isClosed
                                           ? 'Layanan Ditutup'
-                                          : 'Simpan Kunjungan'}
+                                          : isBreak
+                                            ? 'Jam Istirahat'
+                                            : 'Simpan Kunjungan'}
                                 </button>
                             </div>
                         </form>

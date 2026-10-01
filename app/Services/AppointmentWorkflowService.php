@@ -20,7 +20,10 @@ class AppointmentWorkflowService
         private VisitQueueService $visitQueueService,
         private NotificationService $notificationService,
         private MeetingAssignmentService $assignments,
-    ) {}
+        private ?ServiceBreakService $breakService = null,
+    ) {
+        $this->breakService ??= app(ServiceBreakService::class);
+    }
 
     /**
      * Valid transitions from each status.
@@ -277,6 +280,7 @@ class AppointmentWorkflowService
     public function reschedule(Appointment $appointment, string $newScheduledAt, ?string $remarks = null, mixed $actor = null): void
     {
         $this->guardTransition($appointment, 'Rescheduled');
+        $this->breakService->assertNotBreakTime($newScheduledAt);
 
         DB::transaction(function () use ($appointment, $newScheduledAt, $remarks, $actor) {
             $previous = $appointment->status;

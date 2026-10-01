@@ -11,7 +11,12 @@ use Illuminate\Support\Facades\DB;
 
 class AppointmentService
 {
-    public function __construct(private MeetingAssignmentService $assignments) {}
+    public function __construct(
+        private MeetingAssignmentService $assignments,
+        private ?ServiceBreakService $breakService = null,
+    ) {
+        $this->breakService ??= app(ServiceBreakService::class);
+    }
 
     /**
      * Get paginated appointments with optional filters and sorting.
@@ -95,6 +100,8 @@ class AppointmentService
      */
     public function create(array $data): Appointment
     {
+        $this->breakService->assertNotBreakTime($data['scheduled_at']);
+
         if (! empty($data['staff_id'])) {
             $this->validateStaffAssignment($data['staff_id'], $data['service_id']);
         }
@@ -128,6 +135,10 @@ class AppointmentService
      */
     public function update(Appointment $appointment, array $data, User $actor): Appointment
     {
+        if (isset($data['scheduled_at'])) {
+            $this->breakService->assertNotBreakTime($data['scheduled_at']);
+        }
+
         return DB::transaction(function () use ($appointment, $data, $actor) {
             $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
             $serviceId = $data['service_id'] ?? $appointment->service_id;

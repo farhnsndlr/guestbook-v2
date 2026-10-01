@@ -21,7 +21,7 @@ class AppointmentScheduleDay implements ValidationRule
         }
 
         try {
-            $date = Carbon::parse($value);
+            $date = Carbon::parse($value, 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
         } catch (\Throwable) {
             return;
         }

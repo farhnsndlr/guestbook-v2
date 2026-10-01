@@ -33,6 +33,8 @@ type Props = {
     visitDate: string;
     serviceId?: string | null;
     layout_variant: 'admin' | 'staff' | 'front_office';
+    isBreakTime?: boolean;
+    breakMessage?: string;
 };
 
 export default function VisitCreate({
@@ -42,6 +44,8 @@ export default function VisitCreate({
     visitDate,
     serviceId,
     layout_variant,
+    isBreakTime,
+    breakMessage,
 }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         visitor_id: '',
@@ -162,6 +166,12 @@ export default function VisitCreate({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
+        if (data.visit_source === 'Walk-in' && isBreakTime) {
+            toast.error(breakMessage || 'Layanan sedang istirahat pada pukul 12.00–13.00 WIB.');
+
+            return;
+        }
+
         if (data.service_id && !data.staff_id) {
             const message =
                 staff.length === 0
@@ -230,6 +240,21 @@ export default function VisitCreate({
                         </div>
                     </div>
                 </section>
+
+                {/* Break Time Alert */}
+                {isBreakTime && data.visit_source === 'Walk-in' && (
+                    <div className="neo-subtle flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-500/10 p-4 text-amber-700 dark:text-amber-300">
+                        <Info className="mt-0.5 h-5 w-5 shrink-0" />
+                        <div>
+                            <p className="text-sm font-semibold">
+                                {breakMessage || 'Layanan sedang istirahat pada pukul 12.00–13.00 WIB.'}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                Pembuatan kunjungan langsung dibatasi selama jam istirahat.
+                            </p>
+                        </div>
+                    </div>
+                )}
 
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -701,7 +726,7 @@ setData('appointment_id', '');
                         </Link>
                         <Button
                             type="submit"
-                            disabled={processing}
+                            disabled={processing || (data.visit_source === 'Walk-in' && isBreakTime)}
                             className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {processing ? (
@@ -709,7 +734,11 @@ setData('appointment_id', '');
                             ) : (
                                 <ClipboardList className="mr-2 h-4 w-4" />
                             )}
-                            {processing ? 'Menyimpan...' : 'Tambah Kunjungan Langsung'}
+                            {processing
+                                ? 'Menyimpan...'
+                                : data.visit_source === 'Walk-in' && isBreakTime
+                                ? 'Jam Istirahat'
+                                : 'Tambah Kunjungan Langsung'}
                         </Button>
                     </section>
                 </form>

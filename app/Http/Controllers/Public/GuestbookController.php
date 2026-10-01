@@ -9,6 +9,7 @@ use App\Models\ServiceHour;
 use App\Services\NotificationService;
 use App\Services\PublicGuestbookService;
 use App\Services\ServiceAvailabilityService;
+use App\Services\ServiceBreakService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,15 +20,19 @@ class GuestbookController extends Controller
         protected PublicGuestbookService $guestbookService,
         protected ServiceAvailabilityService $availability,
         protected NotificationService $notificationService,
-    ) {}
+        protected ?ServiceBreakService $breakService = null,
+    ) {
+        $this->breakService ??= app(ServiceBreakService::class);
+    }
 
     /**
      * Display the public walk-in guestbook form.
      */
     public function create(): Response
     {
-        $nowWib = now()->setTimezone('Asia/Jakarta');
+        $nowWib = $this->breakService->currentDateTime();
         $check = ServiceHour::checkIsOpen($nowWib);
+        $isBreak = $this->breakService->isBreakTime($nowWib);
 
         return Inertia::render('public/guestbook', [
             'services' => $this->availability->getAvailableServices($nowWib)->map->only(['id', 'code', 'name'])->values(),
@@ -41,6 +46,8 @@ class GuestbookController extends Controller
                 'close_time' => substr($check['current_schedule']->close_time, 0, 5),
             ] : null,
             'serverTime' => $nowWib->format('H:i:s'),
+            'isBreak' => $isBreak,
+            'breakMessage' => 'Layanan sedang istirahat pada pukul 12.00–13.00 WIB. Form dapat digunakan kembali setelah pukul 13.00 WIB.',
         ]);
     }
 

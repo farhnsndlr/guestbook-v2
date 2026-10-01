@@ -18,6 +18,7 @@ use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
 use App\Services\QrCodeService;
 use App\Services\ServiceAvailabilityService;
+use App\Services\ServiceBreakService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
 use Carbon\Carbon;
@@ -114,6 +115,8 @@ class VisitController extends Controller
             'visitDate' => $visitDate,
             'serviceId' => $serviceId,
             'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
+            'isBreakTime' => app(ServiceBreakService::class)->isBreakTime(),
+            'breakMessage' => app(ServiceBreakService::class)->getBreakMessage(),
         ]);
     }
 

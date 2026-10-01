@@ -119,7 +119,7 @@ class ServiceHour extends Model
             ];
         }
 
-        if ($currentTime > $closeTime) {
+        if ($currentTime > $closeTime || ($currentTime >= $closeTime && $closeTime <= '12:00:00')) {
             $formattedClose = substr($schedule->close_time, 0, 5);
 
             return [

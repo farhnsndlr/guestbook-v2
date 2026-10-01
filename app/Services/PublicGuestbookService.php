@@ -25,7 +25,10 @@ class PublicGuestbookService
         protected ServiceAvailabilityService $availability,
         protected VisitQueueService $visitQueueService,
         protected VisitorIdentityService $visitorIdentityService,
-    ) {}
+        protected ?ServiceBreakService $breakService = null,
+    ) {
+        $this->breakService ??= app(ServiceBreakService::class);
+    }
 
     /**
      * Process public walk-in guestbook registration.
@@ -53,6 +56,9 @@ class PublicGuestbookService
         if (! $check['is_open']) {
             throw new \InvalidArgumentException($check['reason'] ?? 'Layanan kunjungan langsung saat ini tidak tersedia.');
         }
+
+        $now = $this->breakService->parseDateTime($currentTime);
+        $this->breakService->assertNotBreakTime($now);
 
         $token = null;
         $visit = DB::transaction(function () use ($data, $letter, $currentTime, $user, &$token) {

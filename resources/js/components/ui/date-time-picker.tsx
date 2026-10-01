@@ -570,8 +570,22 @@ export function DateTimePicker({
         return null;
     }, [parsedDate, allowedDays]);
 
+    const breakTimeError = useMemo(() => {
+        if (!parsedTime) return null;
+        const [hourStr] = parsedTime.split(':');
+        const hour = parseInt(hourStr, 10);
+        if (hour === 12) {
+            return 'Layanan sedang istirahat pada pukul 12.00–13.00 WIB. Silakan pilih waktu lain.';
+        }
+        return null;
+    }, [parsedTime]);
+
+    const isBreakBackendError = Boolean(
+        error && (error.includes('istirahat') || error.includes('12.00') || error.includes('13.00'))
+    );
+
     const dateError = invalidDayError || (error && !parsedDate ? error : (error && (error.includes('Senin') || error.includes('Kamis')) ? error : undefined));
-    const timeError = error && parsedDate && !parsedTime ? error : undefined;
+    const timeError = breakTimeError || (isBreakBackendError ? error : (error && parsedDate && !parsedTime ? error : (error && !dateError ? error : undefined)));
 
     const handleDateChange = (newDate: string) => {
         if (!newDate) {

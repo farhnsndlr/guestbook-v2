@@ -19,7 +19,10 @@ class VisitManagementService
         protected VisitQueueService $visitQueueService,
         protected ServiceAvailabilityService $availability,
         protected MeetingAssignmentService $assignments,
-    ) {}
+        protected ?ServiceBreakService $breakService = null,
+    ) {
+        $this->breakService ??= app(ServiceBreakService::class);
+    }
 
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
@@ -79,6 +82,7 @@ class VisitManagementService
     public function create(array $data): Visit
     {
         if ($data['visit_source'] === 'Walk-in') {
+            $this->breakService->assertNotBreakTime();
             $data['staff_id'] = null;
             $data['appointment_id'] = null;
         } else {

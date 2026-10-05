@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ServiceWorkflowType;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -18,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string|null $description
  * @property bool $is_active
+ * @property ServiceWorkflowType $workflow_type
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -44,6 +46,7 @@ class Service extends Model
         'name',
         'description',
         'is_active',
+        'workflow_type',
     ];
 
     /**
@@ -55,6 +58,7 @@ class Service extends Model
     {
         return [
             'is_active' => 'boolean',
+            'workflow_type' => ServiceWorkflowType::class,
         ];
     }
 

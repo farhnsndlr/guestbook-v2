@@ -12,6 +12,7 @@ import {
     Menu,
     Activity,
     ListOrdered,
+    Mail,
     UserCircle,
     UserCog,
     Users,
@@ -38,8 +39,9 @@ type Props = {
      * 'admin' → Portal Admin branding, admin nav order.
      * 'staff' → Portal Staff branding, operational-first nav order.
      * 'front_office' → Portal Front Office branding, front office operational nav order.
+     * 'secretary' → Portal Sekretaris branding, correspondence-first nav order.
      */
-    variant?: 'admin' | 'staff' | 'front_office';
+    variant?: 'admin' | 'staff' | 'front_office' | 'secretary';
 };
 
 type NavigationItem = {
@@ -79,11 +81,20 @@ const staffPrimaryNavigation: NavigationItem[] = [
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
 ];
 
+const secretaryPrimaryNavigation: NavigationItem[] = [
+    { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
+    {
+        href: '/leadership-correspondences',
+        icon: Mail,
+        label: 'Korespondensi Pimpinan',
+    },
+];
+
 const secondaryNavigation: NavigationItem[] = [
     { href: editProfile().url, icon: UserCircle, label: 'Profil' },
 ];
 
-const brand = (variant: 'admin' | 'staff' | 'front_office') => {
+const brand = (variant: 'admin' | 'staff' | 'front_office' | 'secretary') => {
     switch (variant) {
         case 'staff':
             return { portal: 'Portal Staff', mobileMenu: 'Menu Staff' };
@@ -91,6 +102,11 @@ const brand = (variant: 'admin' | 'staff' | 'front_office') => {
             return {
                 portal: 'Portal Front Office',
                 mobileMenu: 'Menu Front Office',
+            };
+        case 'secretary':
+            return {
+                portal: 'Portal Sekretaris',
+                mobileMenu: 'Menu Sekretaris',
             };
         default:
             return { portal: 'Portal Admin', mobileMenu: 'Menu Admin' };
@@ -106,6 +122,7 @@ export default function AdminDashboardLayout({
             user?: {
                 name?: string;
                 email?: string;
+                permissions?: string[];
             };
             can?: {
                 manageUsers?: boolean;
@@ -135,10 +152,24 @@ export default function AdminDashboardLayout({
             ? staffPrimaryNavigation
             : variant === 'front_office'
               ? frontOfficePrimaryNavigation
-              : adminPrimaryNavigation;
+              : variant === 'secretary'
+                ? secretaryPrimaryNavigation
+                : adminPrimaryNavigation;
     const branding = brand(variant);
+    const canViewCorrespondence =
+        auth.user?.permissions?.includes('leadership-correspondence.view') ??
+        false;
     const operationalNavigation = [
         ...primaryNavigation.slice(1),
+        ...(variant !== 'secretary' && canViewCorrespondence
+            ? [
+                  {
+                      href: '/leadership-correspondences',
+                      icon: Mail,
+                      label: 'Korespondensi Pimpinan',
+                  },
+              ]
+            : []),
         ...(variant === 'staff' && auth.can?.viewAssignedVisitors
             ? [
                   {
@@ -158,23 +189,38 @@ export default function AdminDashboardLayout({
               ]
             : []),
     ];
-    const managementNavigation: NavigationItem[] = [
-        ...(auth.can?.manageUsers
-            ? [{ href: '/users', icon: UserCog, label: 'Pengguna' }]
-            : []),
-        ...(auth.can?.manageStaff
-            ? [{ href: '/staff', icon: Users, label: 'Pegawai' }]
-            : []),
-        ...(auth.can?.managePositions
-            ? [{ href: '/positions', icon: Briefcase, label: 'Jabatan' }]
-            : []),
-        ...(auth.can?.manageServices
-            ? [{ href: '/services', icon: Layers, label: 'Layanan' }]
-            : []),
-        ...(auth.can?.manageServiceHours
-            ? [{ href: '/service-hours', icon: Clock, label: 'Jadwal Layanan' }]
-            : []),
-    ];
+    const managementNavigation: NavigationItem[] =
+        variant === 'secretary'
+            ? []
+            : [
+                  ...(auth.can?.manageUsers
+                      ? [{ href: '/users', icon: UserCog, label: 'Pengguna' }]
+                      : []),
+                  ...(auth.can?.manageStaff
+                      ? [{ href: '/staff', icon: Users, label: 'Pegawai' }]
+                      : []),
+                  ...(auth.can?.managePositions
+                      ? [
+                            {
+                                href: '/positions',
+                                icon: Briefcase,
+                                label: 'Jabatan',
+                            },
+                        ]
+                      : []),
+                  ...(auth.can?.manageServices
+                      ? [{ href: '/services', icon: Layers, label: 'Layanan' }]
+                      : []),
+                  ...(auth.can?.manageServiceHours
+                      ? [
+                            {
+                                href: '/service-hours',
+                                icon: Clock,
+                                label: 'Jadwal Layanan',
+                            },
+                        ]
+                      : []),
+              ];
 
     const handleLogout = () => {
         logoutPost(logout().url, {

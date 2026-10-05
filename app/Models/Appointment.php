@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AppointmentStatus;
+use App\Services\LeadershipCorrespondenceService;
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -103,6 +104,11 @@ class Appointment extends Model
      *
      * @return array<string, string>
      */
+    protected static function booted(): void
+    {
+        static::created(fn (Appointment $appointment) => app(LeadershipCorrespondenceService::class)->createFor($appointment));
+    }
+
     protected function casts(): array
     {
         return [
@@ -170,6 +176,11 @@ class Appointment extends Model
     public function resultRecorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'result_recorded_by');
+    }
+
+    public function leadershipCorrespondence(): HasOne
+    {
+        return $this->hasOne(LeadershipCorrespondence::class);
     }
 
     /**

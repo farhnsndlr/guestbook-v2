@@ -6,6 +6,7 @@ use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\HistoryClaim;
+use App\Models\LeadershipCorrespondence;
 use App\Models\Position;
 use App\Models\Service;
 use App\Models\ServiceHour;
@@ -18,6 +19,7 @@ use App\Models\Visitor;
 use App\Policies\AppointmentPolicy;
 use App\Policies\FeedbackPolicy;
 use App\Policies\HistoryClaimPolicy;
+use App\Policies\LeadershipCorrespondencePolicy;
 use App\Policies\PositionPolicy;
 use App\Policies\ServiceHourPolicy;
 use App\Policies\ServicePolicy;
@@ -108,9 +110,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Visit::class, VisitPolicy::class);
         Gate::policy(Feedback::class, FeedbackPolicy::class);
         Gate::policy(ServiceHour::class, ServiceHourPolicy::class);
+        Gate::policy(LeadershipCorrespondence::class, LeadershipCorrespondencePolicy::class);
 
         // Implicitly grant Administrator role all permissions
-        Gate::before(function (User $user, string $ability): ?bool {
+        Gate::before(function (User $user, string $ability, array $arguments): ?bool {
+            $subject = $arguments[0] ?? null;
+            if (str_starts_with($ability, 'leadership-correspondence.') || $subject === LeadershipCorrespondence::class || $subject instanceof LeadershipCorrespondence) {
+                return null;
+            }
+
             return $user->hasRole(RoleName::ADMINISTRATOR->value) ? true : null;
         });
     }

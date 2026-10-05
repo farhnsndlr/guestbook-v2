@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\HistoryClaimController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\LeadershipCorrespondenceController;
 use App\Http\Controllers\MeetingAssignmentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PositionController;
@@ -97,12 +98,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('staff-visitors.email.store');
     Route::get('visitors/export', [VisitorController::class, 'export'])->name('visitors.export');
     Route::resource('visitors', VisitorController::class);
+    Route::get('leadership-correspondences', [LeadershipCorrespondenceController::class, 'index'])->name('leadership-correspondences.index');
+    Route::get('leadership-correspondences/export', [LeadershipCorrespondenceController::class, 'export'])->name('leadership-correspondences.export');
+    Route::get('leadership-correspondences/{leadershipCorrespondence}', [LeadershipCorrespondenceController::class, 'show'])->name('leadership-correspondences.show');
     Route::resource('appointments', AppointmentController::class);
     Route::get('janji-temu', [AppointmentController::class, 'createVisitor'])->name('appointments.visitor.create');
     Route::get('daftar-antrean', [QueueController::class, 'index'])->name('queues.index');
     Route::resource('visits', VisitController::class);
     Route::post('visits/{visit}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
     Route::post('appointments/{appointment}/feedback', [FeedbackController::class, 'storeAppointment'])->name('feedback.appointment.store');
+
+    foreach (['visits' => 'visit', 'appointments' => 'appointment'] as $prefix => $parameter) {
+        Route::scopeBindings()->prefix("{$prefix}/{{$parameter}}/leadership-correspondence/{leadershipCorrespondence}")->name("{$prefix}.leadership-correspondence.")->group(function () {
+            Route::patch('verify', [LeadershipCorrespondenceController::class, 'verify'])->name('verify');
+            Route::patch('approve', [LeadershipCorrespondenceController::class, 'approve'])->name('approve');
+            Route::patch('reject', [LeadershipCorrespondenceController::class, 'reject'])->name('reject');
+            Route::patch('request-revision', [LeadershipCorrespondenceController::class, 'requestRevision'])->name('request-revision');
+            Route::patch('forward', [LeadershipCorrespondenceController::class, 'forwardToLeadership'])->name('forward');
+            Route::patch('response', [LeadershipCorrespondenceController::class, 'recordResponse'])->name('response');
+            Route::patch('complete', [LeadershipCorrespondenceController::class, 'complete'])->name('complete');
+        });
+    }
 
     Route::prefix('visits/{visit}')->name('visits.')->group(function () {
         Route::get('assignment-options', [MeetingAssignmentController::class, 'visitOptions'])->name('assignment-options');

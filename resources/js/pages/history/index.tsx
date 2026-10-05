@@ -43,8 +43,11 @@ type Row = {
     start_timing: { label: string; minutes: number } | null;
     visitor: Option;
     service: Option;
-    staff: Option | null;
+    staff?: Option | null;
     status: string;
+    correspondence_status?: string | null;
+    correspondence_notes?: string | null;
+    correspondence_response?: string | null;
 };
 type Props = {
     history: {
@@ -803,6 +806,23 @@ function HistoryCard({ row }: { row: Row }) {
             <p className="mt-3 text-sm leading-snug break-words text-foreground">
                 {row.service.name}
             </p>
+            {row.correspondence_status && (
+                <div className="mt-3 rounded-lg border border-border bg-card p-3 text-xs">
+                    <p className="font-semibold text-foreground">
+                        Korespondensi: {row.correspondence_status}
+                    </p>
+                    {row.correspondence_notes && (
+                        <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                            {row.correspondence_notes}
+                        </p>
+                    )}
+                    {row.correspondence_response && (
+                        <p className="mt-1 whitespace-pre-wrap text-foreground">
+                            Tanggapan: {row.correspondence_response}
+                        </p>
+                    )}
+                </div>
+            )}
             <div className="mt-4 flex items-end justify-between gap-3 border-t border-border/60 pt-3">
                 <div className="flex items-center gap-2">
                     <CalendarRange className="size-4 text-muted-foreground" />

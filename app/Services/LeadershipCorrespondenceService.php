@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\LeadershipCorrespondenceStatus;
+use App\Enums\RoleName;
+use App\Enums\ServiceWorkflowType;
+use App\Mail\LeadershipCorrespondenceStatusMail;
+use App\Models\Appointment;
+use App\Models\LeadershipCorrespondence;
+use App\Models\User;
+use App\Models\Visit;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Notifications\Notification as LaravelNotification;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+
+class LeadershipCorrespondenceService
+{
+    public function createFor(Visit|Appointment $subject): ?LeadershipCorrespondence
+    {
+        if (! $subject->service()->where('workflow_type', ServiceWorkflowType::LeadershipCorrespondence->value)->exists()) {
+            return null;
+        }
+
+        $column = $subject instanceof Visit ? 'visit_id' : 'appointment_id';
+        $correspondence = LeadershipCorrespondence::firstOrCreate([$column => $subject->id], [
+            'status' => LeadershipCorrespondenceStatus::Submitted,
+            'submitted_at' => now(),
+        ]);
+
+        if ($correspondence->wasRecentlyCreated) {
+            $correspondence->logs()->create(['event' => 'submitted', 'to_status' => LeadershipCorrespondenceStatus::Submitted->value]);
+            DB::afterCommit(fn () => $this->notifySecretaries($correspondence, 'leadership.submitted', 'Korespondensi pimpinan baru'));
+        }
+
+        return $correspondence;
+    }
+
+    public function verify(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
+    {
+        [$from, $to] = match ($correspondence->status) {
+            LeadershipCorrespondenceStatus::Submitted => [LeadershipCorrespondenceStatus::Submitted, LeadershipCorrespondenceStatus::UnderSecretaryReview],
+            LeadershipCorrespondenceStatus::UnderSecretaryReview => [LeadershipCorrespondenceStatus::UnderSecretaryReview, LeadershipCorrespondenceStatus::Verified],
+            LeadershipCorrespondenceStatus::NeedsRevision => [LeadershipCorrespondenceStatus::NeedsRevision, LeadershipCorrespondenceStatus::UnderReview],
+            LeadershipCorrespondenceStatus::UnderReview => [LeadershipCorrespondenceStatus::UnderReview, LeadershipCorrespondenceStatus::Verified],
+            default => throw ValidationException::withMessages(['status' => 'Invalid leadership correspondence transition.']),
+        };
+
+        return $this->transition($correspondence, $actor, [$from], $to, 'verified');
+    }
+
+    public function approve(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
+    {
+        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::Verified], LeadershipCorrespondenceStatus::Approved, 'approved');
+    }
+
+    public function reject(LeadershipCorrespondence $correspondence, User $actor, string $reason): LeadershipCorrespondence
+    {
+        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::UnderSecretaryReview, LeadershipCorrespondenceStatus::UnderReview], LeadershipCorrespondenceStatus::Rejected, 'rejected', ['reason' => $reason]);
+    }
+
+    public function requestRevision(LeadershipCorrespondence $correspondence, User $actor, string $reason, ?string $publicNotes = null): LeadershipCorrespondence
+    {
+        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::UnderSecretaryReview, LeadershipCorrespondenceStatus::UnderReview], LeadershipCorrespondenceStatus::NeedsRevision, 'revision_requested', ['reason' => $reason, 'public_notes' => $publicNotes], true);
+    }
+
+    public function forwardToLeadership(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
+    {
+        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::Approved], LeadershipCorrespondenceStatus::ForwardedToLeadership, 'forwarded');
+    }
+
+    public function recordResponse(LeadershipCorrespondence $correspondence, User $actor, string $response): LeadershipCorrespondence
+    {
+        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::ForwardedToLeadership], LeadershipCorrespondenceStatus::Responded, 'response_recorded', ['response' => $response]);
+    }
+
+    public function complete(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
+    {
+        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::Responded], LeadershipCorrespondenceStatus::Completed, 'completed');
+    }
+
+    public function cancelFor(Appointment $appointment): void
+    {
+        $correspondence = $appointment->leadershipCorrespondence;
+        if ($correspondence?->status === LeadershipCorrespondenceStatus::Submitted) {
+            $this->transitionWithoutActor($correspondence, LeadershipCorrespondenceStatus::Cancelled, 'cancelled');
+        }
+    }
+
+    /** @param list<LeadershipCorrespondenceStatus> $from
+     * @param  array{reason?: string|null, public_notes?: string|null, response?: string|null}  $data
+     */
+    private function transition(LeadershipCorrespondence $correspondence, User $actor, array $from, LeadershipCorrespondenceStatus $to, string $event, array $data = [], bool $notifySecretaries = false): LeadershipCorrespondence
+    {
+        $this->assertSecretary($actor);
+
+        $updated = DB::transaction(function () use ($correspondence, $actor, $from, $to, $event, $data): LeadershipCorrespondence {
+            $locked = LeadershipCorrespondence::query()->lockForUpdate()->findOrFail($correspondence->id);
+            if (! in_array($locked->status, $from, true)) {
+                throw ValidationException::withMessages([
+                    'status' => "Invalid leadership correspondence transition: {$locked->status->value} to {$to->value}.",
+                ]);
+            }
+
+            $previous = $locked->status;
+            $locked->update([
+                'status' => $to,
+                'decision_reason' => $data['reason'] ?? null,
+                'public_notes' => $data['public_notes'] ?? $locked->public_notes,
+                'response' => $data['response'] ?? $locked->response,
+                'decided_by' => $actor->id,
+                'decided_at' => now(),
+            ]);
+            $locked->logs()->create([
+                'event' => $event,
+                'from_status' => $previous->value,
+                'to_status' => $to->value,
+                'actor_id' => $actor->id,
+                'reason' => $data['reason'] ?? null,
+                'public_notes' => $data['public_notes'] ?? null,
+                'response' => $data['response'] ?? null,
+            ]);
+
+            return $locked->fresh();
+        });
+
+        DB::afterCommit(function () use ($notifySecretaries, $updated): void {
+            if ($notifySecretaries) {
+                $this->notifySecretaries($updated, 'leadership.revision', 'Korespondensi membutuhkan revisi');
+            }
+
+            $this->notifyOwner($updated);
+        });
+
+        return $updated;
+    }
+
+    private function transitionWithoutActor(LeadershipCorrespondence $correspondence, LeadershipCorrespondenceStatus $to, string $event): void
+    {
+        DB::transaction(function () use ($correspondence, $to, $event): void {
+            $locked = LeadershipCorrespondence::query()->lockForUpdate()->findOrFail($correspondence->id);
+            if ($locked->status !== LeadershipCorrespondenceStatus::Submitted) {
+                return;
+            }
+            $previous = $locked->status;
+            $locked->update(['status' => $to]);
+            $locked->logs()->create(['event' => $event, 'from_status' => $previous->value, 'to_status' => $to->value]);
+        });
+    }
+
+    private function assertSecretary(User $actor): void
+    {
+        if (! $actor->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+            throw new AuthorizationException('Only leadership secretaries may decide correspondence.');
+        }
+    }
+
+    private function notifySecretaries(LeadershipCorrespondence $correspondence, string $type, string $title): void
+    {
+        try {
+            Notification::send(User::role(RoleName::LEADERSHIP_SECRETARY->value)->get(), $this->notification($type, $title, route('leadership-correspondences.show', $correspondence)));
+        } catch (\Throwable $exception) {
+            Log::warning('leadership correspondence notification failed', ['id' => $correspondence->id, 'error' => $exception->getMessage()]);
+        }
+    }
+
+    private function notifyOwner(LeadershipCorrespondence $correspondence): void
+    {
+        $title = 'Status korespondensi pimpinan diperbarui';
+        $url = route('history.index');
+        $visitor = $correspondence->subject()->visitor()->with('user')->first();
+
+        try {
+            $visitor?->user?->notify($this->notification('leadership.updated', $title, $url));
+
+            if ($visitor?->contact_email) {
+                Mail::to($visitor->contact_email)->send(new LeadershipCorrespondenceStatusMail(
+                    $title,
+                    'Status permohonan Anda: '.$correspondence->status->value.'.'.($correspondence->public_notes ? "\nCatatan: {$correspondence->public_notes}" : ''),
+                    $url,
+                ));
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('leadership correspondence owner notification failed', ['id' => $correspondence->id, 'error' => $exception->getMessage()]);
+        }
+    }
+
+    private function notification(string $type, string $title, string $url): LaravelNotification
+    {
+        return new class($type, $title, $url) extends LaravelNotification
+        {
+            public function __construct(private string $type, private string $title, private string $url) {}
+
+            public function via(object $notifiable): array
+            {
+                return ['database'];
+            }
+
+            public function databaseType(object $notifiable): string
+            {
+                return $this->type;
+            }
+
+            public function toArray(object $notifiable): array
+            {
+                return ['title' => $this->title, 'message' => $this->title, 'url' => $this->url];
+            }
+        };
+    }
+}

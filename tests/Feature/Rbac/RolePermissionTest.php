@@ -19,7 +19,7 @@ test('all required roles are defined and created', function () {
         expect(Role::where('name', $roleName)->where('guard_name', 'web')->exists())->toBeTrue();
     }
 
-    expect(Role::count())->toBe(4);
+    expect(Role::count())->toBe(count(RoleName::cases()));
 });
 
 test('all required permissions are defined and created', function () {
@@ -32,12 +32,13 @@ test('all required permissions are defined and created', function () {
     expect(Permission::count())->toBe(count(PermissionName::cases()));
 });
 
-test('administrator has all permissions assigned', function () {
+test('administrator has all non leadership correspondence permissions assigned', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
     foreach (PermissionName::cases() as $permission) {
-        expect($admin->can($permission->value))->toBeTrue();
+        $isSecretaryOnly = str_starts_with($permission->value, 'leadership-correspondence.');
+        expect($admin->can($permission->value))->toBe(! $isSecretaryOnly);
     }
 });
 

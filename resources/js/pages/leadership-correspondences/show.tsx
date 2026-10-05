@@ -1,0 +1,439 @@
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { ArrowLeft, Clock, Download, FileText, Mail, User } from 'lucide-react';
+import { useState } from 'react';
+import { CorrespondenceStatusBadge } from '@/components/leadership-correspondence/status-badge';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
+import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import type {
+    CorrespondenceCapabilities,
+    LeadershipCorrespondence,
+} from '@/types/leadership-correspondence';
+
+type Props = {
+    correspondence: LeadershipCorrespondence;
+    can?: CorrespondenceCapabilities;
+    layout_variant?: 'admin' | 'staff' | 'front_office' | 'secretary';
+};
+type Action =
+    | 'verify'
+    | 'approve'
+    | 'reject'
+    | 'request-revision'
+    | 'forward'
+    | 'response'
+    | 'complete';
+
+const actions: Record<
+    Action,
+    {
+        label: string;
+        title: string;
+        statuses: LeadershipCorrespondence['status'][];
+        capability: keyof CorrespondenceCapabilities;
+    }
+> = {
+    verify: {
+        label: 'Verifikasi',
+        title: 'Verifikasi Korespondensi',
+        statuses: [
+            'Submitted',
+            'Under Secretary Review',
+            'Needs Revision',
+            'Under Review',
+        ],
+        capability: 'verify',
+    },
+    approve: {
+        label: 'Setujui',
+        title: 'Setujui Korespondensi',
+        statuses: ['Verified'],
+        capability: 'approve',
+    },
+    reject: {
+        label: 'Tolak',
+        title: 'Tolak Korespondensi',
+        statuses: ['Under Secretary Review', 'Under Review'],
+        capability: 'reject',
+    },
+    'request-revision': {
+        label: 'Minta Revisi',
+        title: 'Minta Revisi',
+        statuses: ['Under Secretary Review', 'Under Review'],
+        capability: 'requestRevision',
+    },
+    forward: {
+        label: 'Teruskan ke Pimpinan',
+        title: 'Teruskan ke Pimpinan',
+        statuses: ['Approved'],
+        capability: 'forwardToLeadership',
+    },
+    response: {
+        label: 'Catat Tanggapan',
+        title: 'Catat Tanggapan Pimpinan',
+        statuses: ['Forwarded to Leadership'],
+        capability: 'recordResponse',
+    },
+    complete: {
+        label: 'Selesaikan',
+        title: 'Selesaikan Korespondensi',
+        statuses: ['Responded'],
+        capability: 'complete',
+    },
+};
+
+const eventLabels: Record<string, string> = {
+    submitted: 'Diajukan',
+    verified: 'Diverifikasi',
+    approved: 'Disetujui',
+    rejected: 'Ditolak',
+    revision_requested: 'Revisi diminta',
+    forwarded: 'Diteruskan kepada pimpinan',
+    response_recorded: 'Tanggapan dicatat',
+    completed: 'Selesai',
+    cancelled: 'Dibatalkan',
+};
+
+export default function LeadershipCorrespondenceShow({
+    correspondence,
+    can,
+    layout_variant = 'staff',
+}: Props) {
+    const permissions =
+        (
+            usePage().props.auth as
+                { user?: { permissions?: string[] } } | undefined
+        )?.user?.permissions ?? [];
+    const fallbackCan: CorrespondenceCapabilities = {
+        verify: permissions.includes('leadership-correspondence.verify'),
+        approve: permissions.includes('leadership-correspondence.approve'),
+        reject: permissions.includes('leadership-correspondence.reject'),
+        requestRevision: permissions.includes(
+            'leadership-correspondence.reject',
+        ),
+        forwardToLeadership: permissions.includes(
+            'leadership-correspondence.forward',
+        ),
+        recordResponse: permissions.includes(
+            'leadership-correspondence.complete',
+        ),
+        complete: permissions.includes('leadership-correspondence.complete'),
+    };
+    const capabilities = can ?? fallbackCan;
+    const subjectType = correspondence.visit ? 'visits' : 'appointments';
+    const subject = correspondence.visit ?? correspondence.appointment;
+    const [action, setAction] = useState<Action | null>(null);
+    const form = useForm({ reason: '', public_notes: '', response: '' });
+    const availableActions = (
+        Object.entries(actions) as [Action, (typeof actions)[Action]][]
+    ).filter(
+        ([, config]) =>
+            config.statuses.includes(correspondence.status) &&
+            capabilities[config.capability],
+    );
+    const valid =
+        action === 'response'
+            ? Boolean(form.data.response.trim())
+            : !['reject', 'request-revision'].includes(action ?? '') ||
+              Boolean(form.data.reason.trim());
+    const submit = () =>
+        action &&
+        form.patch(
+            `/${subjectType}/${subject?.id}/leadership-correspondence/${correspondence.id}/${action}`,
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setAction(null);
+                    form.reset();
+                },
+            },
+        );
+    const assignmentLetter = subject?.assignment_letter;
+
+    return (
+        <AdminDashboardLayout variant={layout_variant}>
+            <Head title={`Korespondensi - ${subject?.visitor.name ?? '—'}`} />
+            <div className="flex min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
+                <section className="neo-subtle rounded-xl border border-border bg-card p-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button asChild size="icon" variant="outline">
+                            <Link
+                                href="/leadership-correspondences"
+                                aria-label="Kembali"
+                            >
+                                <ArrowLeft />
+                            </Link>
+                        </Button>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs text-muted-foreground">
+                                {correspondence.visit
+                                    ? 'Kunjungan Langsung'
+                                    : 'Janji Temu'}{' '}
+                                · {correspondence.id.slice(0, 8).toUpperCase()}
+                            </p>
+                            <h1 className="truncate text-xl font-bold">
+                                {subject?.visitor.name ?? '—'}
+                            </h1>
+                        </div>
+                        <CorrespondenceStatusBadge
+                            status={correspondence.status}
+                        />
+                    </div>
+                </section>
+                <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+                    <div className="min-w-0 space-y-4">
+                        <Section title="Data Pengunjung" icon={User}>
+                            <dl className="grid gap-4 sm:grid-cols-2">
+                                <Info
+                                    label="Nama"
+                                    value={subject?.visitor.name}
+                                />
+                                <Info
+                                    label="Email"
+                                    value={subject?.visitor.email}
+                                />
+                                <Info
+                                    label="Telepon"
+                                    value={subject?.visitor.phone}
+                                />
+                                <Info
+                                    label="Instansi"
+                                    value={subject?.visitor.institution_name}
+                                />
+                            </dl>
+                        </Section>
+                        <Section title="Tujuan dan Dokumen" icon={FileText}>
+                            <p className="text-sm break-words whitespace-pre-wrap">
+                                {subject?.purpose ?? subject?.notes ?? '—'}
+                            </p>
+                            {assignmentLetter && (
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    className="mt-4"
+                                >
+                                    <a
+                                        href={`/${subjectType}/${subject?.id}/letter`}
+                                    >
+                                        <Download />
+                                        {assignmentLetter.file_name}
+                                    </a>
+                                </Button>
+                            )}
+                        </Section>
+                        <Section title="Informasi Publik" icon={Mail}>
+                            <dl className="grid gap-4 sm:grid-cols-2">
+                                <Info
+                                    label="Pesan / catatan publik"
+                                    value={correspondence.public_notes}
+                                />
+                                <Info
+                                    label="Tanggapan pimpinan"
+                                    value={correspondence.response}
+                                />
+                                <Info
+                                    label="Alasan keputusan"
+                                    value={correspondence.decision_reason}
+                                />
+                            </dl>
+                        </Section>
+                    </div>
+                    <aside className="min-w-0 space-y-4">
+                        {availableActions.length > 0 && (
+                            <Section title="Tindakan" icon={Mail}>
+                                <div className="grid gap-2">
+                                    {availableActions.map(([key, config]) => (
+                                        <Button
+                                            key={key}
+                                            variant={
+                                                key === 'reject'
+                                                    ? 'destructive'
+                                                    : key === 'request-revision'
+                                                      ? 'outline'
+                                                      : 'default'
+                                            }
+                                            onClick={() => setAction(key)}
+                                        >
+                                            {config.label}
+                                        </Button>
+                                    ))}
+                                </div>
+                            </Section>
+                        )}
+                        <Section title="Riwayat Proses" icon={Clock}>
+                            <ol className="space-y-4">
+                                {correspondence.logs?.map((log) => (
+                                    <li
+                                        key={log.id}
+                                        className="relative border-l border-border pl-4"
+                                    >
+                                        <span className="absolute top-1 -left-1 size-2 rounded-full bg-primary" />
+                                        <p className="text-sm font-semibold">
+                                            {eventLabels[log.event] ??
+                                                log.event}
+                                        </p>
+                                        {log.actor && (
+                                            <p className="text-xs text-muted-foreground">
+                                                {log.actor.name}
+                                            </p>
+                                        )}
+                                        <p className="text-xs text-muted-foreground">
+                                            {new Date(
+                                                log.created_at,
+                                            ).toLocaleString('id-ID')}
+                                        </p>
+                                        {log.reason && (
+                                            <p className="mt-1 text-sm whitespace-pre-wrap">
+                                                {log.reason}
+                                            </p>
+                                        )}
+                                    </li>
+                                ))}
+                                {!correspondence.logs?.length && (
+                                    <li className="text-sm text-muted-foreground">
+                                        Belum ada riwayat.
+                                    </li>
+                                )}
+                            </ol>
+                        </Section>
+                    </aside>
+                </div>
+            </div>
+            <Dialog
+                open={action !== null}
+                onOpenChange={(open) =>
+                    !open && !form.processing && setAction(null)
+                }
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>
+                            {action && actions[action].title}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Pastikan tindakan dan informasi sudah benar.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        {action &&
+                            ['reject', 'request-revision'].includes(action) && (
+                                <>
+                                    <Label htmlFor="reason">Alasan *</Label>
+                                    <Textarea
+                                        id="reason"
+                                        maxLength={2000}
+                                        value={form.data.reason}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'reason',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <Error text={form.errors.reason} />
+                                </>
+                            )}
+                        {action === 'request-revision' && (
+                            <>
+                                <Label htmlFor="public_notes">
+                                    Pesan publik
+                                </Label>
+                                <Textarea
+                                    id="public_notes"
+                                    maxLength={5000}
+                                    value={form.data.public_notes}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'public_notes',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <Error text={form.errors.public_notes} />
+                            </>
+                        )}
+                        {action === 'response' && (
+                            <>
+                                <Label htmlFor="response">Tanggapan *</Label>
+                                <Textarea
+                                    id="response"
+                                    maxLength={10000}
+                                    value={form.data.response}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'response',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <Error text={form.errors.response} />
+                            </>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            disabled={form.processing}
+                            onClick={() => setAction(null)}
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            variant={
+                                action === 'reject' ? 'destructive' : 'default'
+                            }
+                            disabled={form.processing || !valid}
+                            onClick={submit}
+                        >
+                            {form.processing && <Spinner />}
+                            {action && actions[action].label}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </AdminDashboardLayout>
+    );
+}
+
+function Section({
+    title,
+    icon: Icon,
+    children,
+}: {
+    title: string;
+    icon: React.ComponentType<{ className?: string }>;
+    children: React.ReactNode;
+}) {
+    return (
+        <section className="neo-subtle min-w-0 rounded-xl border border-border bg-card p-4">
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+                <Icon className="size-4 text-primary" />
+                {title}
+            </h2>
+            {children}
+        </section>
+    );
+}
+function Info({ label, value }: { label: string; value?: string | null }) {
+    return (
+        <div className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-sm font-medium break-words whitespace-pre-wrap">
+                {value || '—'}
+            </dd>
+        </div>
+    );
+}
+function Error({ text }: { text?: string }) {
+    return text ? <p className="text-sm text-destructive">{text}</p> : null;
+}

@@ -8,6 +8,7 @@ enum RoleName: string
     case FRONT_OFFICE = 'Front Office';
     case STAFF = 'Staff';
     case REGISTERED_VISITOR = 'Registered Visitor';
+    case LEADERSHIP_SECRETARY = 'Sekretaris Pimpinan';
 
     /**
      * Get all role values as an array.
@@ -29,6 +30,7 @@ enum RoleName: string
             self::FRONT_OFFICE => 'warning',
             self::STAFF => 'info',
             self::REGISTERED_VISITOR => 'success',
+            self::LEADERSHIP_SECRETARY => 'info',
         };
     }
 }

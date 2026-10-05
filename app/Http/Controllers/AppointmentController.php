@@ -18,6 +18,7 @@ use App\Rules\NotDuringBreakTime;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
+use App\Services\LeadershipCorrespondenceService;
 use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
@@ -224,11 +225,12 @@ class AppointmentController extends Controller
                 'service:id,code,name',
                 'assignmentLetter:id,assignable_id,assignable_type,file_name,file_size,created_at',
                 'logs:id,appointment_id,previous_status,new_status,created_at',
+                'leadershipCorrespondence:id,appointment_id,status,public_notes,response,submitted_at,decided_at',
             ]);
 
             $visitorAppointment = $this->visitorAppointmentPayload($appointment);
         } else {
-            $appointment->load(['visitor.user:id,name,email', 'service', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff']);
+            $appointment->load(['visitor.user:id,name,email', 'service', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff', 'leadershipCorrespondence.logs.actor']);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
         }
 
@@ -343,6 +345,9 @@ class AppointmentController extends Controller
                 'status' => $log->new_status,
                 'created_at' => $log->created_at,
             ])->values(),
+            'leadership_correspondence' => $appointment->leadershipCorrespondence?->only([
+                'status', 'public_notes', 'response', 'submitted_at', 'decided_at',
+            ]),
         ];
     }
 
@@ -475,6 +480,7 @@ class AppointmentController extends Controller
 
         try {
             $this->workflowService->cancel($appointment, $request->input('remarks'), actor: $request->user());
+            app(LeadershipCorrespondenceService::class)->cancelFor($appointment);
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

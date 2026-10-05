@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
             TeamSeeder::class,
             PositionSeeder::class,
             ServiceSeeder::class,
+            LeadershipServiceSeeder::class,
             StaffSeeder::class,
             VisitorSeeder::class,
         ]);

@@ -70,6 +70,14 @@ enum PermissionName: string
     case SERVICE_HOURS_VIEW = 'service-hours.view';
     case SERVICE_HOURS_MANAGE = 'service-hours.manage';
 
+    case LeadershipCorrespondenceView = 'leadership-correspondence.view';
+    case LeadershipCorrespondenceVerify = 'leadership-correspondence.verify';
+    case LeadershipCorrespondenceApprove = 'leadership-correspondence.approve';
+    case LeadershipCorrespondenceReject = 'leadership-correspondence.reject';
+    case LeadershipCorrespondenceForward = 'leadership-correspondence.forward';
+    case LeadershipCorrespondenceComplete = 'leadership-correspondence.complete';
+    case LeadershipCorrespondenceExport = 'leadership-correspondence.export';
+
     /**
      * Get all permission values as an array.
      *
@@ -100,6 +108,7 @@ enum PermissionName: string
             self::MONITORING_VIEW => 'Monitoring',
             self::SETTINGS_VIEW, self::SETTINGS_MANAGE => 'Settings',
             self::SERVICE_HOURS_VIEW, self::SERVICE_HOURS_MANAGE => 'Service Hours Management',
+            self::LeadershipCorrespondenceView, self::LeadershipCorrespondenceVerify, self::LeadershipCorrespondenceApprove, self::LeadershipCorrespondenceReject, self::LeadershipCorrespondenceForward, self::LeadershipCorrespondenceComplete, self::LeadershipCorrespondenceExport => 'Leadership Correspondence',
         };
     }
 }

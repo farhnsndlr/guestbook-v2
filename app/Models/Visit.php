@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\LeadershipCorrespondenceService;
 use Database\Factories\VisitFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -93,6 +94,7 @@ class Visit extends Model
                 $visit->feedback_token = Str::random(32);
             }
         });
+        static::created(fn (Visit $visit) => app(LeadershipCorrespondenceService::class)->createFor($visit));
     }
 
     public function queueLabel(): string
@@ -148,6 +150,11 @@ class Visit extends Model
     public function resultRecorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'result_recorded_by');
+    }
+
+    public function leadershipCorrespondence(): HasOne
+    {
+        return $this->hasOne(LeadershipCorrespondence::class);
     }
 
     public function assignmentLetter(): MorphOne

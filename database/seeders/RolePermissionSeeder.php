@@ -18,7 +18,10 @@ class RolePermissionSeeder extends Seeder
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $map = [
-            RoleName::ADMINISTRATOR->value => PermissionName::cases(),
+            RoleName::ADMINISTRATOR->value => array_values(array_filter(
+                PermissionName::cases(),
+                fn (PermissionName $permission): bool => ! str_starts_with($permission->value, 'leadership-correspondence.'),
+            )),
 
             RoleName::FRONT_OFFICE->value => [
                 PermissionName::TeamAttendancesView,
@@ -53,6 +56,16 @@ class RolePermissionSeeder extends Seeder
                 PermissionName::FEEDBACK_VIEW,
                 PermissionName::DASHBOARD_VIEW,
                 PermissionName::TEAMS_VIEW,
+            ],
+
+            RoleName::LEADERSHIP_SECRETARY->value => [
+                PermissionName::LeadershipCorrespondenceView,
+                PermissionName::LeadershipCorrespondenceVerify,
+                PermissionName::LeadershipCorrespondenceApprove,
+                PermissionName::LeadershipCorrespondenceReject,
+                PermissionName::LeadershipCorrespondenceForward,
+                PermissionName::LeadershipCorrespondenceComplete,
+                PermissionName::LeadershipCorrespondenceExport,
             ],
 
             RoleName::REGISTERED_VISITOR->value => [

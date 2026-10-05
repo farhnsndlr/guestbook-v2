@@ -56,10 +56,10 @@ class ServiceMonitoringExport implements Export, WithMultipleSheets
     /** @return array<int, array<int, int|float|string|null>> */
     private function activityRows(): array
     {
-        $rows = [['No.', 'Nama Layanan', 'Total Kunjungan Langsung', 'Total Janji Temu', 'Total Aktivitas']];
+        $rows = [['No.', 'Nama Layanan', 'Total Kunjungan Langsung', 'Total Janji Temu', 'Total Aktivitas', 'Tim']];
 
         foreach ($this->services->sortByDesc('total_activity')->values() as $index => $service) {
-            $rows[] = [$index + 1, $service['name'], $service['direct_visits'], $service['appointments'], $service['total_activity']];
+            $rows[] = [$index + 1, $service['name'], $service['direct_visits'], $service['appointments'], $service['total_activity'], implode(', ', $service['teams'] ?? [])];
         }
 
         return $rows;
@@ -68,11 +68,11 @@ class ServiceMonitoringExport implements Export, WithMultipleSheets
     /** @return array<int, array<int, int|float|string|null>> */
     private function ratingRows(): array
     {
-        $rows = [['No.', 'Nama Layanan', 'Jumlah Feedback', 'Rata-rata Rating']];
+        $rows = [['No.', 'Nama Layanan', 'Jumlah Feedback', 'Rata-rata Rating', 'Tim']];
         $services = $this->services->sortBy(fn (array $service): array => [$service['feedback_count'] === 0 ? 1 : 0, $service['rating_average'] ?? PHP_FLOAT_MAX, $service['name']])->values();
 
         foreach ($services as $index => $service) {
-            $rows[] = [$index + 1, $service['name'], $service['feedback_count'], $service['rating_average'] ?? '-'];
+            $rows[] = [$index + 1, $service['name'], $service['feedback_count'], $service['rating_average'] ?? '-', implode(', ', $service['teams'] ?? [])];
         }
 
         return $rows;
@@ -81,12 +81,12 @@ class ServiceMonitoringExport implements Export, WithMultipleSheets
     /** @return array<int, array<int, int|float|string|null>> */
     private function detailRows(): array
     {
-        $rows = [['Tanggal', 'Jenis Aktivitas', 'Layanan', 'Pengunjung', 'Pegawai', 'Keperluan', 'Status', 'Hasil Pertemuan', 'Tindak Lanjut', 'Status Tindak Lanjut', 'Dicatat Oleh', 'Waktu Pencatatan']];
+        $rows = [['Tanggal', 'Jenis Aktivitas', 'Layanan', 'Pengunjung', 'Pegawai', 'Keperluan', 'Status', 'Hasil Pertemuan', 'Tindak Lanjut', 'Status Tindak Lanjut', 'Dicatat Oleh', 'Waktu Pencatatan', 'Tim', 'Status Penugasan', 'Rating']];
 
         foreach ($this->activities as $activity) {
             $rows[] = [
                 $this->date($activity['date']),
-                $activity['type'],
+                $activity['type'] === 'visit' ? 'Kunjungan Langsung' : 'Janji Temu',
                 $activity['service'],
                 $activity['visitor'],
                 $activity['staff'],
@@ -96,7 +96,10 @@ class ServiceMonitoringExport implements Export, WithMultipleSheets
                 $activity['follow_up'] ?: 'Belum dicatat',
                 $activity['follow_up_status'] ?: 'Belum dicatat',
                 $activity['result_recorder'] ?: 'Belum dicatat',
-                $activity['result_recorded_at']?->setTimezone('Asia/Jakarta')->format('d/m/Y H:i').' WIB' ?: 'Belum dicatat',
+                $activity['result_recorded_at'] ? $activity['result_recorded_at']->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i').' WIB' : 'Belum dicatat',
+                $activity['team'],
+                $activity['assignment_status'],
+                $activity['rating'],
             ];
         }
 

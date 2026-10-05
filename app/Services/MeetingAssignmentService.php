@@ -116,6 +116,15 @@ class MeetingAssignmentService
     /** @param array{staff_id?: string|null, service_id?: string} $data */
     public function staffForUpdate(Visit|Appointment $meeting, array $data, User $actor): ?string
     {
+        if (! $this->canAssign($meeting)) {
+            if ((array_key_exists('staff_id', $data) && $data['staff_id'] !== $meeting->staff_id)
+                || (isset($data['service_id']) && $data['service_id'] !== $meeting->service_id)) {
+                $this->guardMutable($meeting);
+            }
+
+            return $meeting->staff_id;
+        }
+
         $isNewAssignment = $meeting->staff_id === null || $meeting->team_id !== null || $meeting->assigned_at !== null || $meeting->assigned_by !== null;
         $visitorEdit = $meeting instanceof Appointment && $meeting->status === 'Pending'
             && $actor->hasRole(RoleName::REGISTERED_VISITOR->value);

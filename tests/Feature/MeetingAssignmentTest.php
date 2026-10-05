@@ -62,6 +62,63 @@ test('general edits preserve new assignments and reject staff changes', function
     expect(AssignmentHistory::count())->toBe(1);
 })->with([[Visit::class, VisitManagementService::class], [Appointment::class, AppointmentService::class]]);
 
+test('general updates cannot change immutable assignments but allow unrelated edits', function (string $model, string $serviceClass, string $route, bool $assigned, string $state) {
+    $actor = assignmentUser();
+    $service = Service::factory()->create();
+    $nextService = Service::factory()->create();
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $replacement = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach([$service->id, $nextService->id]);
+    $replacement->services()->attach($service);
+    $meeting = $model::factory()->create([
+        'service_id' => $service, 'staff_id' => $assigned ? null : $staff->id,
+        'team_id' => null, 'assigned_at' => null, 'assigned_by' => null,
+    ]);
+    if ($assigned) {
+        $team = eligibleTeam($service, $staff, $replacement);
+        $team->services()->attach($nextService, ['id' => Str::uuid(), 'is_active' => true]);
+        app(MeetingAssignmentService::class)->assign($meeting, $team, $staff, $actor);
+    }
+
+    $meeting->refresh();
+    $model::whereKey($meeting->id)->update($state === 'started'
+        ? ['started_at' => now()]
+        : [$model === Visit::class ? 'visit_status' : 'status' => 'Completed']);
+    $original = $meeting->fresh()->only(['staff_id', 'service_id', 'team_id', 'assigned_at', 'assigned_by']);
+    $historyCount = AssignmentHistory::count();
+    $field = $model === Visit::class ? 'notes' : 'description';
+    $payload = [
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now('Asia/Jakarta')->next('Monday')->setTime(10, 0)->toIso8601String(),
+        $field => 'Updated',
+    ];
+    $this->actingAs($actor);
+
+    foreach ([['staff_id' => $replacement->id], ['staff_id' => null], ['service_id' => $nextService->id]] as $change) {
+        expect(fn () => app($serviceClass)->update($meeting, $change, $actor))
+            ->toThrow(InvalidArgumentException::class, 'Penugasan tidak dapat diubah');
+        if ($change !== ['staff_id' => null] || $model === Visit::class) {
+            $this->put(route($route, $meeting), array_replace($payload, $change))
+                ->assertRedirect()->assertSessionHas('error', 'Penugasan tidak dapat diubah setelah pertemuan dimulai atau selesai.');
+        }
+        expect($meeting->fresh()->only(array_keys($original)))->toEqual($original)
+            ->and($meeting->fresh()->getAttribute($field))->not->toBe('Updated')
+            ->and(AssignmentHistory::count())->toBe($historyCount);
+    }
+
+    $staff->update(['is_active' => false]);
+    app($serviceClass)->update($meeting, [$field => 'Service edit'], $actor);
+    expect($meeting->fresh()->getAttribute($field))->toBe('Service edit');
+    $this->put(route($route, $meeting), $payload)->assertRedirect()->assertSessionHas('success');
+    expect($meeting->fresh()->getAttribute($field))->toBe('Updated')
+        ->and($meeting->fresh()->only(array_keys($original)))->toEqual($original)
+        ->and(AssignmentHistory::count())->toBe($historyCount);
+})->with([
+    'visit' => [Visit::class, VisitManagementService::class, 'visits.update'],
+    'appointment' => [Appointment::class, AppointmentService::class, 'appointments.update'],
+])->with(['legacy' => false, 'assigned' => true])->with(['started', 'completed']);
+
 test('unassigned meetings cannot acquire staff through general edit', function (string $model, string $serviceClass) {
     $meeting = $model::factory()->create(['staff_id' => null]);
     expect(fn () => app($serviceClass)->update($meeting, ['staff_id' => Staff::factory()->create()->id], assignmentUser()))

@@ -6,6 +6,7 @@ use App\Enums\RoleName;
 use App\Exports\ServiceMonitoringExport;
 use App\Http\Requests\ServiceMonitoringRequest;
 use App\Models\Service;
+use App\Models\Team;
 use App\Services\ServiceMonitoringService;
 use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
@@ -23,6 +24,7 @@ class ServiceMonitoringController extends Controller
         $user = $request->user();
 
         return Inertia::render('service-monitoring/index', [
+            'teams' => Team::query()->active()->orderBy('name')->get(['id', 'name']),
             'summary' => $this->monitoring->summary($filters),
             'services' => $this->monitoring->performance($filters, 5),
             ...$this->monitoring->visualizations($filters),
@@ -59,6 +61,7 @@ class ServiceMonitoringController extends Controller
         $filters = $this->monitoring->normalizeFilters($request->validated());
 
         return Inertia::render('service-monitoring/show', [
+            'teams' => Team::query()->active()->orderBy('name')->get(['id', 'name']),
             'service' => $this->monitoring->detail($service, $filters),
             'filters' => $filters,
             'return_to' => $this->resolveReturnTo($request, $filters),
@@ -76,9 +79,6 @@ class ServiceMonitoringController extends Controller
             return $returnTo;
         }
 
-        return route('service-monitoring.index', [
-            'start_date' => $filters['start_date'],
-            'end_date' => $filters['end_date'],
-        ], false);
+        return route('service-monitoring.index', $filters, false);
     }
 }

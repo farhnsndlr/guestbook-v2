@@ -10,6 +10,7 @@ use App\Models\Service;
 use App\Models\Visit;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,9 @@ class ServiceMonitoringService
             'start_date' => $filters['start_date'] ?? $today->toDateString(),
             'end_date' => $filters['end_date'] ?? $today->toDateString(),
             'service_id' => $filters['service_id'] ?? null,
+            'team_id' => $filters['team_id'] ?? null,
+            'activity_type' => $filters['activity_type'] ?? null,
+            'status' => $filters['status'] ?? null,
             'search' => $filters['search'] ?? '',
             'sort' => $filters['sort'] ?? 'activity_desc',
         ];
@@ -83,17 +87,48 @@ class ServiceMonitoringService
      */
     public function activityDetailsForExport(array $filters): Collection
     {
+        return $this->activityDetails($filters);
+    }
+
+    /** @param array<string, mixed> $filters */
+    private function paginatedActivityDetails(array $filters): LengthAwarePaginator
+    {
+        $visits = $this->activityQuery(Visit::query(), $filters)
+            ->selectRaw("id, arrived_at as activity_date, 'visit' as type");
+        $appointments = $this->activityQuery(Appointment::query(), $filters)
+            ->selectRaw("id, scheduled_at as activity_date, 'appointment' as type");
+        $page = DB::query()->fromSub($visits->toBase()->unionAll($appointments->toBase()), 'activities')
+            ->orderBy('activity_date')->orderBy('id')->orderBy('type')
+            ->paginate(5)->withQueryString();
+        $details = $page->isEmpty() ? collect() : $this->activityDetails($filters, $page->getCollection())
+            ->keyBy(fn (array $activity): string => $activity['type'].':'.$activity['id']);
+
+        return $page->through(fn (object $activity): array => $details->get($activity->type.':'.$activity->id));
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @param  Collection<int, object>|null  $keys
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function activityDetails(array $filters, ?Collection $keys = null): Collection
+    {
         [$start, $end] = $this->bounds($filters);
         $serviceIds = $this->filteredServiceIds($filters);
-        $visits = Visit::query()
+        $visits = $this->activityQuery(Visit::query(), $filters)
+            ->when($keys !== null, fn (Builder $query) => $query->whereKey($keys->where('type', 'visit')->pluck('id')))
             ->whereNull('appointment_id')
             ->whereIn('service_id', $serviceIds)
             ->whereBetween('arrived_at', [$start, $end])
-            ->with(['service:id,name', 'visitor:id,name', 'staff:id,name', 'resultRecorder:id,name'])
-            ->get(['service_id', 'visitor_id', 'staff_id', 'arrived_at', 'visit_status', 'notes', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'result_recorded_by'])
+            ->with(['service:id,name', 'visitor:id,name', 'staff:id,name', 'team:id,name', 'feedback:id,visit_id,rating', 'resultRecorder:id,name'])
+            ->get()
             ->map(fn (Visit $visit): array => [
+                'id' => $visit->id,
+                'team' => $this->teamLabel($visit),
+                'assignment_status' => $this->assignmentStatus($visit),
+                'rating' => $visit->feedback?->rating,
                 'date' => $visit->arrived_at->timezone(self::TIMEZONE)->toDateString(),
-                'type' => 'Kunjungan Langsung',
+                'type' => 'visit',
                 'service' => $visit->service?->name ?? '-',
                 'status' => (string) $visit->visit_status,
                 'visitor' => $visit->visitor?->name ?? '-',
@@ -105,14 +140,19 @@ class ServiceMonitoringService
                 'result_recorded_at' => $visit->result_recorded_at,
                 'result_recorder' => $visit->resultRecorder?->name,
             ]);
-        $appointments = $this->countedAppointments(Appointment::query())
+        $appointments = $this->activityQuery(Appointment::query(), $filters)
+            ->when($keys !== null, fn (Builder $query) => $query->whereKey($keys->where('type', 'appointment')->pluck('id')))
             ->whereIn('service_id', $serviceIds)
             ->whereBetween('scheduled_at', [$start, $end])
-            ->with(['service:id,name', 'visitor:id,name', 'staff:id,name', 'resultRecorder:id,name'])
-            ->get(['service_id', 'visitor_id', 'staff_id', 'scheduled_at', 'status', 'purpose', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'result_recorded_by'])
+            ->with(['service:id,name', 'visitor:id,name', 'staff:id,name', 'team:id,name', 'feedback:id,appointment_id,rating', 'resultRecorder:id,name'])
+            ->get()
             ->map(fn (Appointment $appointment): array => [
+                'id' => $appointment->id,
+                'team' => $this->teamLabel($appointment),
+                'assignment_status' => $this->assignmentStatus($appointment),
+                'rating' => $appointment->feedback?->rating,
                 'date' => $appointment->scheduled_at->timezone(self::TIMEZONE)->toDateString(),
-                'type' => 'Janji Temu',
+                'type' => 'appointment',
                 'service' => $appointment->service?->name ?? '-',
                 'status' => (string) $appointment->status,
                 'visitor' => $appointment->visitor?->name ?? '-',
@@ -125,20 +165,30 @@ class ServiceMonitoringService
                 'result_recorder' => $appointment->resultRecorder?->name,
             ]);
 
+        $appointmentIds = $appointments->pluck('id');
+        $appointmentRatings = Feedback::query()
+            ->where(fn (Builder $query) => $query->whereIn('appointment_id', $appointmentIds)
+                ->orWhereHas('visit', fn (Builder $visit) => $visit->whereIn('appointment_id', $appointmentIds)))
+            ->with('visit:id,appointment_id')
+            ->get(['id', 'visit_id', 'appointment_id', 'rating'])
+            ->groupBy(fn (Feedback $feedback): ?string => $feedback->appointment_id ?? $feedback->visit?->appointment_id)
+            ->map(fn (Collection $feedback): float => round((float) $feedback->avg('rating'), 2));
+        $appointments = $appointments->map(fn (array $activity): array => [
+            ...$activity,
+            'rating' => $appointmentRatings->get($activity['id']),
+        ]);
+
         return $visits->concat($appointments)->sortBy('date')->values();
     }
 
     /** @param array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string} $filters */
     public function summary(array $filters): array
     {
-        [$start, $end] = $this->bounds($filters);
-        $service = fn (Builder $query) => $query->when($filters['service_id'], fn (Builder $query, string $id) => $query->where('service_id', $id));
-        $directVisits = $service(Visit::query())->whereNull('appointment_id')->whereBetween('arrived_at', [$start, $end])->count();
-        $appointments = $this->countedAppointments($service(Appointment::query()))->whereBetween('scheduled_at', [$start, $end])->count();
-        $activeServices = collect([
-            ...$service(Visit::query())->whereBetween('arrived_at', [$start, $end])->pluck('service_id'),
-            ...$this->countedAppointments($service(Appointment::query()))->whereBetween('scheduled_at', [$start, $end])->pluck('service_id'),
-        ])->unique()->count();
+        $visits = $this->activityQuery(Visit::query(), $filters);
+        $appointmentQuery = $this->activityQuery(Appointment::query(), $filters);
+        $directVisits = (clone $visits)->count();
+        $appointments = (clone $appointmentQuery)->count();
+        $activeServices = $visits->pluck('service_id')->concat($appointmentQuery->pluck('service_id'))->unique()->count();
 
         return [
             'total_activity' => $directVisits + $appointments,
@@ -232,9 +282,8 @@ class ServiceMonitoringService
                 ->groupByRaw($expression)
                 ->pluck('total', 'activity_bucket');
         };
-        $service = fn (Builder $query) => $query->when($filters['service_id'], fn (Builder $query, string $id) => $query->where('service_id', $id));
-        $visits = $aggregate($service(Visit::query())->whereNull('appointment_id'), 'arrived_at');
-        $appointments = $aggregate($this->countedAppointments($service(Appointment::query())), 'scheduled_at');
+        $visits = $aggregate($this->activityQuery(Visit::query(), $filters), 'arrived_at');
+        $appointments = $aggregate($this->activityQuery(Appointment::query(), $filters), 'scheduled_at');
 
         if ($grouping === 'hour') {
             $buckets = collect(range(0, 23))->map(fn (int $hour): array => [
@@ -265,11 +314,7 @@ class ServiceMonitoringService
     /** @return array{average_rating: ?float, feedback_count: int, rating_distribution: array<int, int>} */
     private function feedbackSummary(array $filters): array
     {
-        [$start, $end] = $this->bounds($filters);
-        $query = Feedback::query()->whereBetween('submitted_at', [$start, $end])
-            ->when($filters['service_id'], fn (Builder $query, string $id) => $query->where(fn (Builder $query) => $query
-                ->whereHas('visit', fn (Builder $visit) => $visit->where('service_id', $id))
-                ->orWhereHas('appointment', fn (Builder $appointment) => $appointment->where('service_id', $id))));
+        $query = $this->feedbackQuery($filters);
         $aggregate = (clone $query)->selectRaw('count(*) as feedback_count, avg(rating) as average_rating')->first();
         $distribution = (clone $query)->selectRaw('rating, count(*) as total')->groupBy('rating')->pluck('total', 'rating');
 
@@ -283,47 +328,54 @@ class ServiceMonitoringService
     /** @param array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string} $filters */
     public function detail(Service $service, array $filters): array
     {
-        [$start, $end] = $this->bounds($filters);
-        $visits = Visit::query()->where('service_id', $service->id)->whereNull('appointment_id')->whereBetween('arrived_at', [$start, $end])->get(['arrived_at']);
-        $appointments = $this->countedAppointments(Appointment::query())->where('service_id', $service->id)->whereBetween('scheduled_at', [$start, $end])->get(['scheduled_at']);
-        $feedback = Feedback::query()->where(fn (Builder $query) => $query->whereHas('visit', fn (Builder $query) => $query->where('service_id', $service->id)->whereBetween('arrived_at', [$start, $end]))->orWhereHas('appointment', fn (Builder $query) => $query->where('service_id', $service->id)->whereBetween('scheduled_at', [$start, $end])))->get(['rating']);
+        $filters['service_id'] = $service->id;
+        $feedback = $this->feedbackSummary($filters);
+        $activities = $this->paginatedActivityDetails($filters);
+        $teams = $this->performanceForExport($filters)->first()['teams'] ?? [];
         $daily = collect(Carbon::parse($filters['start_date'], self::TIMEZONE)->toPeriod(Carbon::parse($filters['end_date'], self::TIMEZONE)))->mapWithKeys(fn (Carbon $date) => [$date->toDateString() => ['date' => $date->toDateString(), 'direct_visits' => 0, 'appointments' => 0, 'total' => 0]]);
-        $this->addTrend($daily, $visits, 'arrived_at', 'direct_visits');
-        $this->addTrend($daily, $appointments, 'scheduled_at', 'appointments');
+        $this->addTrend($daily, $this->activityQuery(Visit::query(), $filters), 'arrived_at', 'direct_visits');
+        $this->addTrend($daily, $this->activityQuery(Appointment::query(), $filters), 'scheduled_at', 'appointments');
 
         return [
             'id' => $service->id,
             'name' => $service->name,
             'code' => $service->code,
-            'direct_visits' => $visits->count(),
-            'appointments' => $appointments->count(),
-            'total_activity' => $visits->count() + $appointments->count(),
-            'rating_average' => $feedback->isEmpty() ? null : round((float) $feedback->avg('rating'), 2),
-            'feedback_count' => $feedback->count(),
-            'rating_distribution' => collect(range(1, 5))->mapWithKeys(fn (int $rating) => [(string) $rating => $feedback->where('rating', $rating)->count()]),
+            'direct_visits' => $daily->sum('direct_visits'),
+            'appointments' => $daily->sum('appointments'),
+            'total_activity' => $daily->sum('total'),
+            'rating_average' => $feedback['average_rating'],
+            'feedback_count' => $feedback['feedback_count'],
+            'rating_distribution' => $feedback['rating_distribution'],
             'staff' => $service->staff()->get(['staff.id', 'staff.name'])->map->only(['id', 'name'])->values(),
             'trend' => $daily->values(),
+            'teams' => $teams,
+            'activities' => $activities,
         ];
     }
 
     /** @param array{start_date: string, end_date: string, service_id: ?string, search: string, sort: string} $filters */
     private function performanceQuery(array $filters): Builder
     {
-        [$start, $end] = $this->bounds($filters);
         $query = Service::query()
             ->when($filters['service_id'], fn (Builder $query, string $id) => $query->whereKey($id))
             ->search($filters['search'])
-            ->with('staff:id,name')
+            ->with([
+                'staff:id,name',
+                'visits' => fn (HasMany $query) => $this->activityQuery($query->getQuery(), $filters)
+                    ->select(['service_id', 'team_id'])->selectRaw('CASE WHEN staff_id IS NULL THEN 1 ELSE 0 END AS is_unassigned')->distinct()->with('team:id,name'),
+                'appointments' => fn (HasMany $query) => $this->activityQuery($query->getQuery(), $filters)
+                    ->select(['service_id', 'team_id'])->selectRaw('CASE WHEN staff_id IS NULL THEN 1 ELSE 0 END AS is_unassigned')->distinct()->with('team:id,name'),
+            ])
             ->withCount([
-                'visits as direct_visits_count' => fn (Builder $query) => $query->whereNull('appointment_id')->whereBetween('arrived_at', [$start, $end]),
-                'appointments as appointments_count' => fn (Builder $query) => $this->countedAppointments($query)->whereBetween('scheduled_at', [$start, $end]),
-                'visits as completed_visits_count' => fn (Builder $query) => $query->where('visit_status', VisitStatus::COMPLETED->value)->whereBetween('arrived_at', [$start, $end]),
-                'appointments as completed_appointments_count' => fn (Builder $query) => $query->where('status', AppointmentStatus::COMPLETED->value)->whereBetween('scheduled_at', [$start, $end]),
-                'appointments as cancelled_appointments_count' => fn (Builder $query) => $query->whereIn('status', [AppointmentStatus::CANCELLED->value, AppointmentStatus::REJECTED->value])->whereBetween('scheduled_at', [$start, $end]),
+                'visits as direct_visits_count' => fn (Builder $query) => $this->activityQuery($query, $filters),
+                'appointments as appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters),
+                'visits as completed_visits_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->where('visit_status', VisitStatus::COMPLETED->value),
+                'appointments as completed_appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->where('status', AppointmentStatus::COMPLETED->value),
+                'appointments as cancelled_appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters, false)->whereIn('status', [AppointmentStatus::CANCELLED->value, AppointmentStatus::REJECTED->value]),
             ])
             ->addSelect([
-                'feedback_count' => Feedback::query()->selectRaw('count(*)')->where(fn (Builder $feedback) => $feedback->whereHas('visit', fn (Builder $visit) => $visit->whereColumn('visits.service_id', 'services.id')->whereBetween('arrived_at', [$start, $end]))->orWhereHas('appointment', fn (Builder $appointment) => $appointment->whereColumn('appointments.service_id', 'services.id')->whereBetween('scheduled_at', [$start, $end]))),
-                'rating_average' => Feedback::query()->selectRaw('avg(rating)')->where(fn (Builder $feedback) => $feedback->whereHas('visit', fn (Builder $visit) => $visit->whereColumn('visits.service_id', 'services.id')->whereBetween('arrived_at', [$start, $end]))->orWhereHas('appointment', fn (Builder $appointment) => $appointment->whereColumn('appointments.service_id', 'services.id')->whereBetween('scheduled_at', [$start, $end]))),
+                'feedback_count' => $this->feedbackQuery($filters, true)->selectRaw('count(*)'),
+                'rating_average' => $this->feedbackQuery($filters, true)->selectRaw('avg(rating)'),
             ]);
 
         $this->sort($query, $filters['sort']);
@@ -341,6 +393,71 @@ class ServiceMonitoringService
             AppointmentStatus::CANCELLED->value,
             AppointmentStatus::REJECTED->value,
         ]);
+    }
+
+    /** @param array<string, mixed> $filters */
+    private function activityQuery(Builder $query, array $filters, bool $counted = true): Builder
+    {
+        $isVisit = $query->getModel() instanceof Visit;
+        $type = $isVisit ? 'visit' : 'appointment';
+        $query->whereBetween($isVisit ? 'arrived_at' : 'scheduled_at', $this->bounds($filters))
+            ->whereIn('service_id', Service::query()->select('id')
+                ->when($filters['service_id'], fn (Builder $service, string $id) => $service->whereKey($id))
+                ->search($filters['search']));
+
+        if ($isVisit) {
+            $query->whereNull('appointment_id');
+        } elseif ($counted && empty($filters['status'])) {
+            $this->countedAppointments($query);
+        }
+        if (! empty($filters['activity_type']) && $filters['activity_type'] !== $type) {
+            $query->whereRaw('1 = 0');
+        }
+        if (! empty($filters['status'])) {
+            $query->where($isVisit ? 'visit_status' : 'status', $filters['status']);
+        }
+        match ($filters['team_id'] ?? null) {
+            null => null,
+            'unassigned' => $query->whereNull('staff_id'),
+            'legacy' => $query->whereNotNull('staff_id')->whereNull('team_id'),
+            default => $query->where('team_id', $filters['team_id']),
+        };
+
+        return $query;
+    }
+
+    /** @param array<string, mixed> $filters */
+    private function feedbackQuery(array $filters, bool $correlated = false): Builder
+    {
+        $scope = function (Builder $query) use ($filters, $correlated): Builder {
+            $this->activityQuery($query, $filters);
+            if ($correlated) {
+                $query->whereColumn($query->getModel()->qualifyColumn('service_id'), 'services.id');
+            }
+
+            return $query;
+        };
+
+        return Feedback::query()->where(fn (Builder $query) => $query
+            ->whereHas('visit', $scope)
+            ->orWhereHas('appointment', $scope)
+            ->orWhereHas('visit.appointment', $scope));
+    }
+
+    private function assignmentStatus(Visit|Appointment $activity): string
+    {
+        $isUnassigned = $activity->getAttributes()['is_unassigned'] ?? ($activity->staff_id === null);
+
+        return $isUnassigned ? 'unassigned' : ($activity->team_id === null ? 'legacy' : 'assigned');
+    }
+
+    private function teamLabel(Visit|Appointment $activity): string
+    {
+        return match ($this->assignmentStatus($activity)) {
+            'unassigned' => 'Belum ditugaskan',
+            'legacy' => 'Legacy',
+            default => $activity->team?->name ?? 'Legacy',
+        };
     }
 
     private function bounds(array $filters): array
@@ -382,6 +499,7 @@ class ServiceMonitoringService
             'cancelled_or_rejected' => $service->cancelled_appointments_count, 'rating_average' => $rating,
             'feedback_count' => $feedbackCount, 'evaluation' => $evaluation,
             'staff' => $service->staff->map->only(['id', 'name'])->values(),
+            'teams' => $service->visits->concat($service->appointments)->map(fn (Visit|Appointment $activity): string => $this->teamLabel($activity))->unique()->sort()->values()->all(),
         ];
     }
 
@@ -396,14 +514,19 @@ class ServiceMonitoringService
         };
     }
 
-    private function addTrend(Collection $daily, Collection $records, string $field, string $key): void
+    private function addTrend(Collection $daily, Builder $query, string $field, string $key): void
     {
-        foreach ($records as $record) {
-            $date = $record->{$field}->timezone(self::TIMEZONE)->toDateString();
+        $expression = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m-%d', {$field}, '+7 hours')"
+            : "DATE(DATE_ADD({$field}, INTERVAL 7 HOUR))";
+        $counts = $query->selectRaw("{$expression} as activity_date, count(*) as total")
+            ->groupByRaw($expression)->pluck('total', 'activity_date');
+
+        foreach ($counts as $date => $count) {
             if ($daily->has($date)) {
                 $value = $daily->get($date);
-                $value[$key]++;
-                $value['total']++;
+                $value[$key] = (int) $count;
+                $value['total'] += (int) $count;
                 $daily->put($date, $value);
             }
         }

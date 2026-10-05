@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     CalendarDays,
@@ -6,7 +6,17 @@ import {
     Star,
     Users,
 } from 'lucide-react';
+import { useState } from 'react';
+import { MonitoringFilters } from '@/components/monitoring-filters';
+import { Pagination } from '@/components/pagination';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { show as monitoringShow } from '@/routes/service-monitoring';
+import type { PaginatedData } from '@/types';
+import type {
+    MonitoringActivity,
+    MonitoringFilters as Filters,
+    MonitoringTeam,
+} from '@/types/service-monitoring';
 
 type Props = {
     service: {
@@ -20,6 +30,8 @@ type Props = {
         feedback_count: number;
         rating_distribution: Record<string, number>;
         staff: { id: string; name: string }[];
+        teams: string[];
+        activities: PaginatedData<MonitoringActivity>;
         trend: {
             date: string;
             direct_visits: number;
@@ -27,7 +39,8 @@ type Props = {
             total: number;
         }[];
     };
-    filters: { start_date: string; end_date: string };
+    filters: Filters;
+    teams: MonitoringTeam[];
     return_to: string;
     layout_variant: 'admin' | 'front_office';
 };
@@ -35,9 +48,11 @@ type Props = {
 export default function MonitoringShow({
     service,
     filters,
+    teams,
     return_to,
     layout_variant,
 }: Props) {
+    const [loading, setLoading] = useState(false);
     const max = Math.max(1, ...service.trend.map((day) => day.total));
     const enoughFeedback = service.feedback_count > 0;
     const evaluation =
@@ -69,6 +84,25 @@ export default function MonitoringShow({
                         {filters.end_date} WIB
                     </p>
                 </section>
+                <MonitoringFilters
+                    key={JSON.stringify(filters)}
+                    filters={filters}
+                    teams={teams}
+                    disabled={loading}
+                    onApply={(next) =>
+                        router.get(
+                            monitoringShow.url(service.id),
+                            { ...next, return_to, page: 1 },
+                            {
+                                preserveScroll: true,
+                                preserveState: true,
+                                replace: true,
+                                onStart: () => setLoading(true),
+                                onFinish: () => setLoading(false),
+                            },
+                        )
+                    }
+                />
                 <section className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {[
                         [service.total_activity, 'Total Aktivitas', Users],
@@ -129,6 +163,101 @@ export default function MonitoringShow({
                             Belum ada aktivitas pada periode ini.
                         </p>
                     )}
+                </section>
+                <section
+                    className="neo-sunken min-w-0 rounded-xl border border-border bg-card p-4"
+                    aria-busy={loading}
+                >
+                    <h2 className="font-semibold">Detail Aktivitas Internal</h2>
+                    <p className="mt-2 text-sm break-words text-muted-foreground">
+                        Team: {service.teams.join(', ') || '—'}
+                    </p>
+                    {service.activities.data.length === 0 ? (
+                        <p className="py-8 text-center text-sm text-muted-foreground">
+                            Belum ada aktivitas sesuai filter.
+                        </p>
+                    ) : (
+                        <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-2">
+                            {service.activities.data.map((activity) => (
+                                <article
+                                    key={`${activity.type}-${activity.id}`}
+                                    className="min-w-0 rounded-xl border border-border p-3"
+                                >
+                                    <h3 className="font-semibold break-words">
+                                        {activity.visitor}
+                                    </h3>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {activity.date} WIB ·{' '}
+                                        {activity.type === 'visit'
+                                            ? 'Kunjungan Langsung'
+                                            : 'Janji Temu'}
+                                    </p>
+                                    <dl className="mt-3 grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                                        {[
+                                            ['Layanan', activity.service],
+                                            ['Team', activity.team],
+                                            [
+                                                'Pegawai Pelaksana',
+                                                activity.staff,
+                                            ],
+                                            [
+                                                'Status Assignment',
+                                                {
+                                                    unassigned:
+                                                        'Belum ditugaskan',
+                                                    legacy: 'Legacy',
+                                                    assigned: 'Ditugaskan',
+                                                }[activity.assignment_status],
+                                            ],
+                                            ['Status', activity.status],
+                                            [
+                                                'Rating',
+                                                activity.rating === null
+                                                    ? '—'
+                                                    : `${activity.rating} / 5`,
+                                            ],
+                                            ['Keperluan', activity.purpose],
+                                            [
+                                                'Hasil Pertemuan',
+                                                activity.meeting_result,
+                                            ],
+                                            [
+                                                'Tindak Lanjut',
+                                                activity.follow_up,
+                                            ],
+                                            [
+                                                'Status Tindak Lanjut',
+                                                activity.follow_up_status,
+                                            ],
+                                            [
+                                                'Pencatat Hasil',
+                                                activity.result_recorder,
+                                            ],
+                                        ].map(([label, value]) => (
+                                            <div
+                                                key={label}
+                                                className="min-w-0"
+                                            >
+                                                <dt className="text-xs text-muted-foreground">
+                                                    {label}
+                                                </dt>
+                                                <dd className="mt-1 break-words whitespace-pre-wrap">
+                                                    {value || '—'}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                </article>
+                            ))}
+                        </div>
+                    )}
+                    <Pagination
+                        links={service.activities.links}
+                        from={service.activities.from}
+                        to={service.activities.to}
+                        total={service.activities.total}
+                        className="mt-4"
+                    />
                 </section>
                 <div className="grid gap-4 lg:grid-cols-2">
                     <section className="neo-subtle rounded-xl border border-border bg-card p-4">

@@ -14,6 +14,7 @@ import {
 import type { FormEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
+import { MonitoringFilters } from '@/components/monitoring-filters';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-time-picker';
@@ -25,18 +26,21 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import {
+    index as monitoringIndex,
+    show as monitoringShow,
+    exportMethod,
+} from '@/routes/service-monitoring';
 import type { PaginatedData } from '@/types';
+import type {
+    MonitoringFilters as Filters,
+    MonitoringTeam,
+} from '@/types/service-monitoring';
 
-type Filters = {
-    start_date: string;
-    end_date: string;
-    service_id: string | null;
-    search: string;
-    sort: string;
-};
 type ServiceRow = {
     id: string;
     name: string;
+    teams: string[];
     direct_visits: number;
     appointments: number;
     total_activity: number;
@@ -54,7 +58,11 @@ type Props = {
         rating_distribution: Record<string, number>;
     };
     services: PaginatedData<ServiceRow>;
-    activityServices: ServiceRow[];
+    teams: MonitoringTeam[];
+    activityServices: Pick<
+        ServiceRow,
+        'id' | 'name' | 'direct_visits' | 'appointments' | 'total_activity'
+    >[];
     trend: { grouping: 'hour' | 'day' | 'week' | 'month'; items: TrendItem[] };
     filters: Filters;
     layout_variant: 'admin' | 'front_office';
@@ -217,7 +225,7 @@ function PopularityChart({
     services,
     total,
 }: {
-    services: ServiceRow[];
+    services: Props['activityServices'];
     total: number;
 }) {
     const reducedMotion = useReducedMotion();
@@ -672,9 +680,11 @@ function DetailData({
     services: PaginatedData<ServiceRow>;
     filters: Filters;
 }) {
-    const returnTo = `/monitoring-layanan${window.location.search}`;
+    const returnTo = monitoringIndex.url({
+        query: { ...filters, page: services.current_page },
+    });
     const href = (id: string) =>
-        `/monitoring-layanan/${id}?${new URLSearchParams({ start_date: filters.start_date, end_date: filters.end_date, return_to: returnTo })}`;
+        monitoringShow.url(id, { query: { ...filters, return_to: returnTo } });
 
     return (
         <details className="neo-sunken overflow-hidden rounded-xl bg-background">
@@ -682,12 +692,16 @@ function DetailData({
                 Lihat Detail Data <ChevronDown className="size-4 shrink-0" />
             </summary>
             <div className="border-t border-border">
+                {services.data.length === 0 && (
+                    <EmptyState text="Belum ada layanan sesuai filter." />
+                )}
                 <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full text-left text-sm">
+                    <table className="w-full table-fixed text-left text-sm">
                         <thead>
                             <tr className="bg-muted/30 text-xs text-muted-foreground uppercase">
                                 <th className="px-4 py-3">Peringkat</th>
-                                <th className="px-4 py-3">Layanan</th>
+                                <th className="w-1/5 px-4 py-3">Layanan</th>
+                                <th className="w-1/5 px-4 py-3">Team</th>
                                 <th className="px-3 py-3 text-center">
                                     Kunjungan
                                 </th>
@@ -707,8 +721,11 @@ function DetailData({
                                     <td className="px-4 py-3">
                                         {(services.from ?? 1) + index}
                                     </td>
-                                    <td className="px-4 py-3 font-medium">
+                                    <td className="px-4 py-3 font-medium break-words">
                                         {service.name}
+                                    </td>
+                                    <td className="px-4 py-3 break-words whitespace-normal">
+                                        {service.teams.join(', ') || '—'}
                                     </td>
                                     <td className="px-3 py-3 text-center tabular-nums">
                                         {service.direct_visits}
@@ -745,6 +762,9 @@ function DetailData({
                             <div className="min-w-0">
                                 <p className="font-semibold break-words">
                                     {service.name}
+                                </p>
+                                <p className="mt-1 break-words text-muted-foreground">
+                                    Team: {service.teams.join(', ') || '—'}
                                 </p>
                                 <p className="mt-1 text-muted-foreground">
                                     {service.direct_visits} kunjungan ·{' '}
@@ -813,6 +833,7 @@ export default function MonitoringIndex({
     summary,
     services,
     activityServices,
+    teams,
     trend,
     filters,
     layout_variant,
@@ -832,7 +853,7 @@ export default function MonitoringIndex({
 
     const apply = (next: Filters) =>
         router.get(
-            '/monitoring-layanan',
+            monitoringIndex.url(),
             { ...next, page: 1 },
             {
                 preserveState: true,
@@ -910,16 +931,7 @@ export default function MonitoringIndex({
         setExporting(true);
 
         try {
-            const query = new URLSearchParams({
-                start_date: filters.start_date,
-                end_date: filters.end_date,
-                ...(filters.service_id
-                    ? { service_id: filters.service_id }
-                    : {}),
-                ...(filters.search ? { search: filters.search } : {}),
-                ...(filters.sort ? { sort: filters.sort } : {}),
-            });
-            const response = await fetch(`/monitoring-layanan/export?${query}`);
+            const response = await fetch(exportMethod.url({ query: filters }));
 
             if (!response.ok) {
                 throw new Error();
@@ -1050,6 +1062,16 @@ export default function MonitoringIndex({
                         </div>
                     </section>
                 </Entrance>
+                <MonitoringFilters
+                    key={JSON.stringify(filters)}
+                    filters={filters}
+                    teams={teams}
+                    disabled={loading}
+                    onApply={(next) => {
+                        setForm(next);
+                        apply(next);
+                    }}
+                />
                 <Sheet open={customOpen} onOpenChange={setCustomOpen}>
                     <SheetContent side="bottom">
                         <SheetHeader>

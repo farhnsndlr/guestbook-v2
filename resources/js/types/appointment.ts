@@ -32,6 +32,18 @@ export type Appointment = {
     original_staff_id?: string | null;
     service_id: string;
     scheduled_at: string;
+    calendar_duration_minutes?: number | null;
+    calendar_ends_at?: string | null;
+    calendar_location?: string | null;
+    calendar_summary?: {
+        ready: boolean;
+        summary: string;
+        missing_reasons: string[];
+        starts_at: string | null;
+        ends_at: string | null;
+        duration_minutes: number | null;
+        location: string | null;
+    };
     original_scheduled_at?: string | null;
     schedule_changed?: boolean;
     started_at?: string | null;

@@ -20,6 +20,8 @@ export default function ServiceEdit({ service }: Props) {
         code: service.code,
         name: service.name,
         description: service.description || '',
+        default_duration_minutes:
+            service.default_duration_minutes?.toString() || '',
         is_active: service.is_active,
     });
 
@@ -155,6 +157,37 @@ export default function ServiceEdit({ service }: Props) {
                                     aria-invalid={Boolean(errors.description)}
                                 />
                                 <InputError message={errors.description} />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="default_duration_minutes"
+                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                                >
+                                    Durasi Rencana Janji Temu (Menit){' '}
+                                    <span className="text-xs font-normal text-muted-foreground/70">
+                                        (Opsional)
+                                    </span>
+                                </Label>
+                                <Input
+                                    id="default_duration_minutes"
+                                    type="number"
+                                    min={1}
+                                    max={1440}
+                                    value={data.default_duration_minutes}
+                                    onChange={(e) =>
+                                        setData(
+                                            'default_duration_minutes',
+                                            e.target.value,
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        errors.default_duration_minutes,
+                                    )}
+                                />
+                                <InputError
+                                    message={errors.default_duration_minutes}
+                                />
                             </div>
 
                             {/* Status Aktif */}

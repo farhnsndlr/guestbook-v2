@@ -54,6 +54,7 @@ class ServiceManagementService
      *     code: string,
      *     name: string,
      *     description?: string|null,
+     *     default_duration_minutes?: int|null,
      *     is_active?: bool,
      * }  $data
      */
@@ -64,6 +65,7 @@ class ServiceManagementService
                 'code' => strtoupper(trim($data['code'])),
                 'name' => trim($data['name']),
                 'description' => isset($data['description']) ? trim($data['description']) : null,
+                'default_duration_minutes' => $data['default_duration_minutes'] ?? null,
                 'is_active' => $data['is_active'] ?? true,
             ]);
         });
@@ -76,6 +78,7 @@ class ServiceManagementService
      *     code?: string,
      *     name?: string,
      *     description?: string|null,
+     *     default_duration_minutes?: int|null,
      *     is_active?: bool,
      * }  $data
      */
@@ -88,6 +91,9 @@ class ServiceManagementService
                 'description' => array_key_exists('description', $data)
                     ? ($data['description'] !== null ? trim($data['description']) : null)
                     : $service->description,
+                'default_duration_minutes' => array_key_exists('default_duration_minutes', $data)
+                    ? $data['default_duration_minutes']
+                    : $service->default_duration_minutes,
                 'is_active' => $data['is_active'] ?? $service->is_active,
             ]);
 

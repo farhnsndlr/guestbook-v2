@@ -9,6 +9,7 @@ use App\Models\AppointmentLog;
 use App\Models\Staff;
 use App\Models\User;
 use DateTimeInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -235,7 +236,21 @@ class AppointmentWorkflowService
             $this->guardTransition($appointment, 'Approved');
             $this->assignments->guardCompleteAssignment($appointment);
             $previous = $appointment->status;
-            $appointment->update(['status' => 'Approved']);
+            $appointment->load(['service:id,workflow_type,default_duration_minutes', 'visitor.user:id,email']);
+            $eligible = $appointment->isCalendarEligible();
+            $duration = $eligible ? $appointment->service?->default_duration_minutes : null;
+            $resolvedEmail = $eligible ? $appointment->visitor?->contact_email : null;
+            $attendeeEmail = filter_var($resolvedEmail, FILTER_VALIDATE_EMAIL) !== false ? $resolvedEmail : null;
+            $scheduledAt = Carbon::parse($appointment->getRawOriginal('scheduled_at'), 'UTC');
+
+            $appointment->update([
+                'status' => 'Approved',
+                'calendar_duration_minutes' => $duration,
+                'calendar_ends_at' => $duration !== null ? $scheduledAt->copy()->addMinutes($duration) : null,
+                'calendar_location' => $eligible && filled(config('google-calendar.location')) ? trim((string) config('google-calendar.location')) : null,
+                'calendar_attendee_email' => $attendeeEmail,
+                'calendar_snapshotted_at' => $eligible ? now() : null,
+            ]);
 
             $this->log($appointment, $previous, 'Approved', $remarks, $actor);
         });
@@ -279,16 +294,19 @@ class AppointmentWorkflowService
      */
     public function reschedule(Appointment $appointment, string $newScheduledAt, ?string $remarks = null, mixed $actor = null): void
     {
-        $this->guardTransition($appointment, 'Rescheduled');
         $this->breakService->assertNotBreakTime($newScheduledAt);
 
         DB::transaction(function () use ($appointment, $newScheduledAt, $remarks, $actor) {
+            $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
+            $this->guardTransition($appointment, 'Rescheduled');
             $previous = $appointment->status;
             $previousScheduled = $appointment->scheduled_at;
+            $jakartaScheduledAt = Carbon::parse($newScheduledAt, 'Asia/Jakarta');
+            $scheduledAt = Carbon::createFromFormat('Y-m-d H:i:s', $jakartaScheduledAt->format('Y-m-d H:i:s'), 'UTC');
 
             $appointment->update([
                 'status' => 'Rescheduled',
-                'rescheduled_to' => $newScheduledAt,
+                'rescheduled_to' => $scheduledAt,
             ]);
 
             // Log the reschedule action
@@ -298,7 +316,10 @@ class AppointmentWorkflowService
             $appointment->update([
                 'status' => 'Pending',
                 'original_scheduled_at' => $appointment->original_scheduled_at ?? $previousScheduled,
-                'scheduled_at' => $newScheduledAt,
+                'scheduled_at' => $scheduledAt,
+                'calendar_ends_at' => $appointment->calendar_duration_minutes !== null
+                    ? $scheduledAt->copy()->addMinutes($appointment->calendar_duration_minutes)
+                    : null,
                 'visitor_reminder_sent_at' => null,
                 'staff_reminder_sent_at' => null,
             ]);

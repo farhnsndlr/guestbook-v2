@@ -49,6 +49,12 @@ class UpdateServiceRequest extends FormRequest
                 'string',
                 'max:1000',
             ],
+            'default_duration_minutes' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:1440',
+            ],
             'is_active' => [
                 'boolean',
             ],
@@ -67,6 +73,9 @@ class UpdateServiceRequest extends FormRequest
             'code.unique' => 'Kode layanan sudah digunakan.',
             'name.required' => 'Nama layanan wajib diisi.',
             'name.unique' => 'Nama layanan sudah digunakan.',
+            'default_duration_minutes.integer' => 'Durasi rencana janji temu harus berupa bilangan bulat.',
+            'default_duration_minutes.min' => 'Durasi rencana janji temu minimal 1 menit.',
+            'default_duration_minutes.max' => 'Durasi rencana janji temu maksimal 1440 menit.',
         ];
     }
 }

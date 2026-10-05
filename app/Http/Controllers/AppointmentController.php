@@ -232,6 +232,7 @@ class AppointmentController extends Controller
         } else {
             $appointment->load(['visitor.user:id,name,email', 'service', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff', 'leadershipCorrespondence.logs.actor']);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
+            $appointment->setAttribute('calendar_summary', $appointment->calendarSummary());
         }
 
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)

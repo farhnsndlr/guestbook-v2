@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property bool $is_active
  * @property ServiceWorkflowType $workflow_type
+ * @property int|null $default_duration_minutes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -47,6 +48,7 @@ class Service extends Model
         'description',
         'is_active',
         'workflow_type',
+        'default_duration_minutes',
     ];
 
     /**
@@ -59,6 +61,7 @@ class Service extends Model
         return [
             'is_active' => 'boolean',
             'workflow_type' => ServiceWorkflowType::class,
+            'default_duration_minutes' => 'integer',
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\ServiceWorkflowType;
 use App\Services\LeadershipCorrespondenceService;
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +27,11 @@ use Illuminate\Support\Str;
  * @property string|null $original_staff_id
  * @property string $service_id
  * @property Carbon $scheduled_at
+ * @property int|null $calendar_duration_minutes
+ * @property Carbon|null $calendar_ends_at
+ * @property string|null $calendar_location
+ * @property string|null $calendar_attendee_email
+ * @property Carbon|null $calendar_snapshotted_at
  * @property Carbon|null $original_scheduled_at
  * @property string|null $purpose
  * @property string|null $description
@@ -71,6 +77,10 @@ class Appointment extends Model
      *
      * @var list<string>
      */
+    protected $hidden = [
+        'calendar_attendee_email',
+    ];
+
     protected $fillable = [
         'visitor_id',
         'staff_id',
@@ -80,6 +90,11 @@ class Appointment extends Model
         'assigned_by',
         'assigned_at',
         'scheduled_at',
+        'calendar_duration_minutes',
+        'calendar_ends_at',
+        'calendar_location',
+        'calendar_attendee_email',
+        'calendar_snapshotted_at',
         'original_scheduled_at',
         'started_at',
         'completed_at',
@@ -113,6 +128,9 @@ class Appointment extends Model
     {
         return [
             'scheduled_at' => 'datetime',
+            'calendar_duration_minutes' => 'integer',
+            'calendar_ends_at' => 'datetime',
+            'calendar_snapshotted_at' => 'datetime',
             'original_scheduled_at' => 'datetime',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
@@ -122,6 +140,59 @@ class Appointment extends Model
             'feedback_email_sent_at' => 'datetime',
             'result_recorded_at' => 'datetime',
             'assigned_at' => 'datetime',
+        ];
+    }
+
+    public function isCalendarEligible(): bool
+    {
+        $workflowType = $this->relationLoaded('service')
+            ? $this->service?->workflow_type
+            : $this->service()->value('workflow_type');
+
+        return ServiceWorkflowType::tryFrom($workflowType instanceof ServiceWorkflowType ? $workflowType->value : (string) $workflowType)
+            !== ServiceWorkflowType::LeadershipCorrespondence;
+    }
+
+    public function isCalendarReady(): bool
+    {
+        return $this->isCalendarEligible()
+            && $this->calendar_snapshotted_at !== null
+            && $this->calendar_duration_minutes !== null
+            && $this->calendar_ends_at !== null
+            && filled($this->calendar_location)
+            && filled($this->calendar_attendee_email);
+    }
+
+    /** @return array{ready: bool, summary: string, missing_reasons: list<string>, starts_at: string|null, ends_at: string|null, duration_minutes: int|null, location: string|null} */
+    public function calendarSummary(): array
+    {
+        $eligible = $this->isCalendarEligible();
+        $missingReasons = [];
+
+        if (! $eligible) {
+            $missingReasons[] = 'Kelayakan kalender belum terselesaikan.';
+        } else {
+            if ($this->calendar_duration_minutes === null || $this->calendar_ends_at === null) {
+                $missingReasons[] = 'Durasi rencana janji temu belum tersedia.';
+            }
+
+            if (blank($this->calendar_location)) {
+                $missingReasons[] = 'Lokasi kalender belum tersedia.';
+            }
+
+            if (blank($this->calendar_attendee_email)) {
+                $missingReasons[] = 'Email peserta belum tersedia atau tidak valid.';
+            }
+        }
+
+        return [
+            'ready' => $this->isCalendarReady(),
+            'summary' => $this->isCalendarReady() ? 'Data Calendar siap' : 'Data Calendar belum siap',
+            'missing_reasons' => $missingReasons,
+            'starts_at' => $this->scheduled_at?->toISOString(),
+            'ends_at' => $this->calendar_ends_at?->toISOString(),
+            'duration_minutes' => $this->calendar_duration_minutes,
+            'location' => $this->calendar_location,
         ];
     }
 

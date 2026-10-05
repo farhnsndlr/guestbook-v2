@@ -776,6 +776,46 @@ export default function AppointmentShow({
                                     </span>
                                 }
                             />
+                            {appointment.calendar_summary && (
+                                <InfoItem
+                                    label="Ringkasan Kalender"
+                                    value={
+                                        <span>
+                                            {
+                                                appointment.calendar_summary
+                                                    .summary
+                                            }
+                                            {appointment.calendar_summary
+                                                .ready ? (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {
+                                                        appointment
+                                                            .calendar_summary
+                                                            .duration_minutes
+                                                    }{' '}
+                                                    menit ·{' '}
+                                                    {
+                                                        appointment
+                                                            .calendar_summary
+                                                            .location
+                                                    }
+                                                </span>
+                                            ) : (
+                                                appointment.calendar_summary.missing_reasons.map(
+                                                    (reason) => (
+                                                        <span
+                                                            key={reason}
+                                                            className="block text-xs text-muted-foreground"
+                                                        >
+                                                            {reason}
+                                                        </span>
+                                                    ),
+                                                )
+                                            )}
+                                        </span>
+                                    }
+                                />
+                            )}
                             <InfoItem
                                 label="Tujuan"
                                 value={appointment.purpose || '—'}

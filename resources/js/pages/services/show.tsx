@@ -171,7 +171,18 @@ export default function ServiceShow({ service, can }: Props) {
                                     </p>
                                 </div>
 
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-4 sm:col-span-2">
+                                <div className="neo-sunken rounded-xl border border-border bg-card p-4">
+                                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                                        Durasi Rencana Janji Temu
+                                    </p>
+                                    <p className="mt-1 text-sm font-semibold text-foreground">
+                                        {service.default_duration_minutes
+                                            ? `${service.default_duration_minutes} menit`
+                                            : '—'}
+                                    </p>
+                                </div>
+
+                                <div className="neo-sunken rounded-xl border border-border bg-card p-4">
                                     <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                         Nama Layanan
                                     </p>

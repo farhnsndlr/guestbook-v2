@@ -65,6 +65,7 @@ enum PermissionName: string
     // Settings
     case SETTINGS_VIEW = 'settings.view';
     case SETTINGS_MANAGE = 'settings.manage';
+    case GoogleCalendarManage = 'google-calendar.manage';
 
     // Service Hours Management
     case SERVICE_HOURS_VIEW = 'service-hours.view';
@@ -106,7 +107,7 @@ enum PermissionName: string
             self::FEEDBACK_VIEW, self::FEEDBACK_CREATE, self::FEEDBACK_DELETE => 'Feedback',
             self::DASHBOARD_VIEW => 'Dashboard',
             self::MONITORING_VIEW => 'Monitoring',
-            self::SETTINGS_VIEW, self::SETTINGS_MANAGE => 'Settings',
+            self::SETTINGS_VIEW, self::SETTINGS_MANAGE, self::GoogleCalendarManage => 'Settings',
             self::SERVICE_HOURS_VIEW, self::SERVICE_HOURS_MANAGE => 'Service Hours Management',
             self::LeadershipCorrespondenceView, self::LeadershipCorrespondenceVerify, self::LeadershipCorrespondenceApprove, self::LeadershipCorrespondenceReject, self::LeadershipCorrespondenceForward, self::LeadershipCorrespondenceComplete, self::LeadershipCorrespondenceExport => 'Leadership Correspondence',
         };

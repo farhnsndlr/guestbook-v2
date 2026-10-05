@@ -3,6 +3,7 @@ export type Service = {
     code: string;
     name: string;
     description: string | null;
+    default_duration_minutes: number | null;
     is_active: boolean;
     created_at: string;
     updated_at: string;

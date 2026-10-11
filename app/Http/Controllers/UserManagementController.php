@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 class UserManagementController extends Controller
 {
@@ -268,7 +269,13 @@ class UserManagementController extends Controller
             ]);
         }
 
-        $user->syncRoles([$role]);
+        try {
+            $user->syncRoles([$role]);
+        } catch (RoleDoesNotExist $e) {
+            throw ValidationException::withMessages([
+                'role' => "Peran '{$role}' belum terdaftar pada sistem. Hubungi administrator untuk menjalankan sinkronisasi peran.",
+            ]);
+        }
 
         return redirect()->back()->with('success', 'Peran pengguna berhasil diubah.');
     }

@@ -9,6 +9,8 @@ use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -132,6 +134,63 @@ test('staff role can be changed to registered visitor', function () {
     ])->assertRedirect();
 
     expect($user->fresh()->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
+});
+
+test('operational user can be assigned leadership secretary role by authorized administrator', function () {
+    $admin = umAdmin();
+    $target = umOperationalUser();
+
+    $this->actingAs($admin)->post(route('users.role', $target), [
+        'role' => RoleName::LEADERSHIP_SECRETARY->value,
+    ])->assertRedirect();
+
+    $freshTarget = $target->fresh();
+    expect($freshTarget->hasRole(RoleName::LEADERSHIP_SECRETARY->value))->toBeTrue();
+    expect($freshTarget->roles()->where('name', RoleName::LEADERSHIP_SECRETARY->value)->sole()->guard_name)->toBe('web');
+
+    // Secretary has correspondence permissions
+    expect($freshTarget->can(PermissionName::LeadershipCorrespondenceView->value))->toBeTrue();
+    expect($freshTarget->can(PermissionName::LeadershipCorrespondenceVerify->value))->toBeTrue();
+    expect($freshTarget->can(PermissionName::LeadershipCorrespondenceApprove->value))->toBeTrue();
+
+    // Secretary must not have administrator/unauthorized permissions
+    expect($freshTarget->can(PermissionName::USERS_CREATE->value))->toBeFalse();
+    expect($freshTarget->can(PermissionName::ROLES_MANAGE->value))->toBeFalse();
+    expect($freshTarget->can(PermissionName::SETTINGS_MANAGE->value))->toBeFalse();
+    expect($freshTarget->can(PermissionName::MASTER_DATA_MANAGE->value))->toBeFalse();
+});
+
+test('unauthorized users cannot assign leadership secretary role', function () {
+    $staff = umStaffUser();
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    $target = umOperationalUser();
+
+    $this->actingAs($staff)->post(route('users.role', $target), [
+        'role' => RoleName::LEADERSHIP_SECRETARY->value,
+    ])->assertForbidden();
+
+    $this->actingAs($fo)->post(route('users.role', $target), [
+        'role' => RoleName::LEADERSHIP_SECRETARY->value,
+    ])->assertForbidden();
+
+    expect($target->fresh()->hasRole(RoleName::LEADERSHIP_SECRETARY->value))->toBeFalse();
+});
+
+test('role assignment returns friendly validation error when role is not initialized in database', function () {
+    $admin = umAdmin();
+    $target = umOperationalUser();
+
+    // Simulate missing role in database
+    Role::where('name', RoleName::LEADERSHIP_SECRETARY->value)->delete();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $response = $this->actingAs($admin)->post(route('users.role', $target), [
+        'role' => RoleName::LEADERSHIP_SECRETARY->value,
+    ]);
+
+    $response->assertSessionHasErrors('role');
+    expect(session('errors')->first('role'))->toContain('belum terdaftar pada sistem');
 });
 
 // ── Role safety ──

@@ -19,9 +19,15 @@ class RbacService
     public function getRolePermissionsMap(): array
     {
         return [
-            RoleName::ADMINISTRATOR->value => PermissionName::cases(),
+            RoleName::ADMINISTRATOR->value => array_values(array_filter(
+                PermissionName::cases(),
+                fn (PermissionName $permission): bool => ! str_starts_with($permission->value, 'leadership-correspondence.'),
+            )),
 
             RoleName::FRONT_OFFICE->value => [
+                PermissionName::TeamAttendancesView,
+                PermissionName::TeamAttendancesManage,
+                PermissionName::TeamAttendancesExport,
                 PermissionName::VISITORS_VIEW,
                 PermissionName::VISITORS_CREATE,
                 PermissionName::VISITORS_EDIT,
@@ -29,10 +35,14 @@ class RbacService
                 PermissionName::VERIFICATION_VERIFY,
                 PermissionName::VISITOR_SERVICE_CHECK_IN,
                 PermissionName::VISITOR_SERVICE_MANAGE,
+                PermissionName::VISITS_ASSIGN,
+                PermissionName::APPOINTMENTS_ASSIGN,
+                PermissionName::ASSIGNMENT_HISTORY_VIEW,
                 PermissionName::APPOINTMENTS_VIEW,
                 PermissionName::APPOINTMENTS_CREATE,
                 PermissionName::FEEDBACK_CREATE,
                 PermissionName::DASHBOARD_VIEW,
+                PermissionName::MONITORING_VIEW,
                 PermissionName::SERVICE_HOURS_VIEW,
                 PermissionName::SERVICE_HOURS_MANAGE,
                 PermissionName::TEAMS_VIEW,
@@ -59,14 +69,14 @@ class RbacService
             ],
 
             RoleName::LEADERSHIP_SECRETARY->value => [
-            PermissionName::LeadershipCorrespondenceView,
-            PermissionName::LeadershipCorrespondenceVerify,
-            PermissionName::LeadershipCorrespondenceApprove,
-            PermissionName::LeadershipCorrespondenceReject,
-            PermissionName::LeadershipCorrespondenceForward,
-            PermissionName::LeadershipCorrespondenceComplete,
-            PermissionName::LeadershipCorrespondenceExport,
-],
+                PermissionName::LeadershipCorrespondenceView,
+                PermissionName::LeadershipCorrespondenceVerify,
+                PermissionName::LeadershipCorrespondenceApprove,
+                PermissionName::LeadershipCorrespondenceReject,
+                PermissionName::LeadershipCorrespondenceForward,
+                PermissionName::LeadershipCorrespondenceComplete,
+                PermissionName::LeadershipCorrespondenceExport,
+            ],
         ];
     }
 

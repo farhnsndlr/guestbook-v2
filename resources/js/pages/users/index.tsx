@@ -69,6 +69,7 @@ const roleLabels: Record<string, string> = {
     'Front Office': 'Front Office',
     Staff: 'Pegawai',
     'Registered Visitor': 'Pengunjung',
+    'Sekretaris Pimpinan': 'Sekretaris Pimpinan',
 };
 
 function UserAdvancedFilters({

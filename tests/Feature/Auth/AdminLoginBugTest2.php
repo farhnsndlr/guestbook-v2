@@ -32,3 +32,11 @@ test('front office hitting /janji-temu redirects to dashboard', function () {
     $response = $this->actingAs($fo)->get('/janji-temu');
     $response->assertRedirect('/dashboard');
 });
+
+test('leadership secretary hitting /janji-temu redirects to leadership correspondences', function () {
+    $secretary = User::factory()->create();
+    $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+
+    $response = $this->actingAs($secretary)->get('/janji-temu');
+    $response->assertRedirect(route('leadership-correspondences.index'));
+});

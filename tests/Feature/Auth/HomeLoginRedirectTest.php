@@ -145,3 +145,31 @@ test('authenticated registered visitor on home page is redirected to visitor das
         ->component('dashboard/visitor')
     );
 });
+
+test('authenticated leadership secretary on home page is redirected to correspondences on login route or janji-temu', function () {
+    $secretary = User::factory()->create();
+    $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+
+    $response = $this->actingAs($secretary)->get(route('home'));
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('public/home')
+        ->where('auth.user.id', $secretary->id)
+    );
+
+    $loginResponse = $this->actingAs($secretary)->get('/login');
+    $loginResponse->assertRedirect(route('leadership-correspondences.index'));
+
+    $janjiTemuResponse = $this->actingAs($secretary)->get('/janji-temu');
+    $janjiTemuResponse->assertRedirect(route('leadership-correspondences.index'));
+
+    $landingResponse = $this->actingAs($secretary)->get(route('leadership-correspondences.index'));
+    $landingResponse->assertOk();
+    $landingResponse->assertInertia(fn (Assert $page) => $page
+        ->component('leadership-correspondences/index')
+        ->where('layout_variant', 'secretary')
+    );
+
+    $dashboardResponse = $this->actingAs($secretary)->get('/dashboard');
+    $dashboardResponse->assertForbidden();
+});

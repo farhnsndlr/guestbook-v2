@@ -14,7 +14,7 @@ import type { Auth } from '@/types';
 type Props = {
     mustVerifyEmail: boolean;
     status?: string;
-    layout_variant: 'admin' | 'staff';
+    layout_variant: 'admin' | 'staff' | 'front_office' | 'secretary';
 };
 
 export default function Profile({

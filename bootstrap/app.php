@@ -1,5 +1,7 @@
 <?php
 
+use App\Console\Commands\RbacSyncCommand;
+use App\Enums\RoleName;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
@@ -9,7 +11,6 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
-use App\Console\Commands\RbacSyncCommand;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,6 +23,16 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->redirectUsersTo(function (Request $request): string {
+            $user = $request->user();
+
+            if ($user?->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+                return route('leadership-correspondences.index');
+            }
+
+            return route('dashboard');
+        });
 
         $middleware->web(append: [
             SecurityHeaders::class,

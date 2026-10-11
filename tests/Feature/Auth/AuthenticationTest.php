@@ -232,3 +232,43 @@ test('intended url survives authentication', function () {
     $this->assertAuthenticatedAs($user);
     $response->assertRedirect(url('/visitors'));
 });
+
+test('sekretaris pimpinan login redirects to leadership correspondences landing page without 403', function () {
+    $secretary = User::factory()->create();
+    $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $secretary->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($secretary);
+    $response->assertRedirect(route('leadership-correspondences.index'));
+
+    $landingResponse = $this->get(route('leadership-correspondences.index'));
+    $landingResponse->assertOk();
+    $landingResponse->assertInertia(fn ($page) => $page
+        ->component('leadership-correspondences/index')
+        ->where('layout_variant', 'secretary')
+    );
+
+    // Ensure secretary is forbidden from operational dashboard
+    $dashboardResponse = $this->get('/dashboard');
+    $dashboardResponse->assertForbidden();
+});
+
+test('sekretaris pimpinan login discards stale intended url to keep secretary on correspondences page', function () {
+    $secretary = User::factory()->create();
+    $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+
+    $this->withSession(['url.intended' => url('/janji-temu')]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $secretary->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($secretary);
+    $response->assertRedirect(route('leadership-correspondences.index'));
+    $response->assertSessionMissing('url.intended');
+});

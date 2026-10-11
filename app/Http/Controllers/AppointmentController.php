@@ -188,6 +188,10 @@ class AppointmentController extends Controller
         }
 
         if (! $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
+            if ($user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+                return redirect()->route('leadership-correspondences.index');
+            }
+
             return redirect()->route('dashboard');
         }
 

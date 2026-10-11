@@ -40,6 +40,21 @@ test('visitor sees visitor profile layout', function () {
     );
 });
 
+test('leadership secretary sees secretary profile layout', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('profile.edit'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('settings/profile')
+        ->where('layout_variant', 'secretary')
+    );
+});
+
 test('profile information can be updated', function () {
     $user = User::factory()->create();
 

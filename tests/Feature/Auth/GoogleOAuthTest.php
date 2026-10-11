@@ -109,6 +109,25 @@ test('existing social account preserves user existing role upon login', function
     $response->assertRedirect(route('dashboard', absolute: false));
 });
 
+test('existing social account with leadership secretary role redirects to leadership correspondences', function () {
+    $secretary = User::factory()->create(['name' => 'Secretary User', 'email' => 'secretary@example.com']);
+    $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+
+    SocialAccount::create([
+        'user_id' => $secretary->id,
+        'provider' => 'google',
+        'provider_id' => 'google-secretary-id-1',
+    ]);
+
+    mockSocialiteUser('google-secretary-id-1', 'secretary@example.com', 'Secretary User');
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertAuthenticatedAs($secretary);
+    expect($secretary->fresh()->hasRole(RoleName::LEADERSHIP_SECRETARY->value))->toBeTrue();
+    $response->assertRedirect(route('leadership-correspondences.index', absolute: false));
+});
+
 test('new google account with existing email performs account linking without creating duplicate user', function () {
     $originalPassword = Hash::make('secret-existing-password');
     $user = User::factory()->create([

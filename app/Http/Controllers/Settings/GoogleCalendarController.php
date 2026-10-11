@@ -140,8 +140,10 @@ class GoogleCalendarController extends Controller
                     throw new \DomainException('refresh_token_required');
                 }
 
+                $generation = ($connection?->generation ?? 0) + 1;
                 $values = [
                     'connected_by' => $request->user()->getAuthIdentifier(),
+                    'generation' => $generation,
                     'google_subject' => $subject,
                     'google_email' => $email,
                     'calendar_id' => config('google-calendar.calendar_id'),
@@ -185,8 +187,14 @@ class GoogleCalendarController extends Controller
 
             $token = $connection->refresh_token ?: $connection->access_token;
             $connection->update([
-                'status' => 'disconnected', 'access_token' => null, 'refresh_token' => null,
-                'token_expires_at' => null, 'scopes' => null, 'disconnected_at' => now(), 'error_code' => null,
+                'generation' => ($connection->generation ?? 0) + 1,
+                'status' => 'disconnected',
+                'access_token' => null,
+                'refresh_token' => null,
+                'token_expires_at' => null,
+                'scopes' => null,
+                'disconnected_at' => now(),
+                'error_code' => null,
             ]);
 
             return $token;

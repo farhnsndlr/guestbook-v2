@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['singleton_key', 'connected_by', 'google_subject', 'google_email', 'calendar_id', 'status', 'access_token', 'refresh_token', 'token_expires_at', 'scopes', 'connected_at', 'disconnected_at', 'error_code'])]
+#[Fillable(['singleton_key', 'generation', 'connected_by', 'google_subject', 'google_email', 'calendar_id', 'status', 'access_token', 'refresh_token', 'token_expires_at', 'scopes', 'connected_at', 'disconnected_at', 'error_code'])]
 #[Hidden(['access_token', 'refresh_token', 'google_subject'])]
 class GoogleCalendarConnection extends Model
 {
@@ -19,6 +19,7 @@ class GoogleCalendarConnection extends Model
     protected function casts(): array
     {
         return [
+            'generation' => 'integer',
             'access_token' => 'encrypted',
             'refresh_token' => 'encrypted',
             'token_expires_at' => 'datetime',

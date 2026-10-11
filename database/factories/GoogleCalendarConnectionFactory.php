@@ -13,6 +13,7 @@ class GoogleCalendarConnectionFactory extends Factory
     {
         return [
             'singleton_key' => 1,
+            'generation' => 1,
             'connected_by' => User::factory(),
             'google_subject' => fake()->uuid(),
             'google_email' => fake()->safeEmail(),

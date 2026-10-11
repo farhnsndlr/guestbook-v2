@@ -43,7 +43,8 @@ export type LeadershipCorrespondence = {
     decided_at: string | null;
     decision_reason?: string | null;
     public_notes?: string | null;
-    response?: string | null;
+    public_response?: string | null;
+    internal_response?: string | null;
     visit?: CorrespondenceSubject | null;
     appointment?: CorrespondenceSubject | null;
     logs?: Array<{
@@ -54,7 +55,8 @@ export type LeadershipCorrespondence = {
         actor?: { name: string } | null;
         reason?: string | null;
         public_notes?: string | null;
-        response?: string | null;
+        public_response?: string | null;
+        internal_response?: string | null;
         created_at: string;
     }>;
 };

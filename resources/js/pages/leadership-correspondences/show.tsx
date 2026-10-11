@@ -133,7 +133,12 @@ export default function LeadershipCorrespondenceShow({
     const subjectType = correspondence.visit ? 'visits' : 'appointments';
     const subject = correspondence.visit ?? correspondence.appointment;
     const [action, setAction] = useState<Action | null>(null);
-    const form = useForm({ reason: '', public_notes: '', response: '' });
+    const form = useForm({
+        reason: '',
+        public_notes: '',
+        public_response: '',
+        internal_response: '',
+    });
     const availableActions = (
         Object.entries(actions) as [Action, (typeof actions)[Action]][]
     ).filter(
@@ -143,7 +148,10 @@ export default function LeadershipCorrespondenceShow({
     );
     const valid =
         action === 'response'
-            ? Boolean(form.data.response.trim())
+            ? Boolean(
+                  form.data.public_response.trim() ||
+                      form.data.internal_response.trim(),
+              )
             : !['reject', 'request-revision'].includes(action ?? '') ||
               Boolean(form.data.reason.trim());
     const submit = () =>
@@ -223,7 +231,7 @@ export default function LeadershipCorrespondenceShow({
                                     className="mt-4"
                                 >
                                     <a
-                                        href={`/${subjectType}/${subject?.id}/letter`}
+                                        href={`/leadership-correspondences/${correspondence.id}/letter`}
                                     >
                                         <Download />
                                         {assignmentLetter.file_name}
@@ -231,15 +239,19 @@ export default function LeadershipCorrespondenceShow({
                                 </Button>
                             )}
                         </Section>
-                        <Section title="Informasi Publik" icon={Mail}>
+                        <Section title="Keputusan dan Tanggapan" icon={Mail}>
                             <dl className="grid gap-4 sm:grid-cols-2">
                                 <Info
                                     label="Pesan / catatan publik"
                                     value={correspondence.public_notes}
                                 />
                                 <Info
-                                    label="Tanggapan pimpinan"
-                                    value={correspondence.response}
+                                    label="Respons resmi untuk pengunjung"
+                                    value={correspondence.public_response}
+                                />
+                                <Info
+                                    label="Respons internal pimpinan"
+                                    value={correspondence.internal_response}
                                 />
                                 <Info
                                     label="Alasan keputusan"
@@ -364,19 +376,39 @@ export default function LeadershipCorrespondenceShow({
                         )}
                         {action === 'response' && (
                             <>
-                                <Label htmlFor="response">Tanggapan *</Label>
+                                <Label htmlFor="public_response">Respons resmi untuk pengunjung</Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Ditampilkan kepada pemohon melalui riwayat.
+                                </p>
                                 <Textarea
-                                    id="response"
+                                    id="public_response"
                                     maxLength={10000}
-                                    value={form.data.response}
+                                    value={form.data.public_response}
                                     onChange={(event) =>
                                         form.setData(
-                                            'response',
+                                            'public_response',
                                             event.target.value,
                                         )
                                     }
                                 />
-                                <Error text={form.errors.response} />
+                                <Error text={form.errors.public_response} />
+
+                                <Label htmlFor="internal_response">Respons internal pimpinan</Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Hanya dapat dibaca oleh Sekretaris Pimpinan.
+                                </p>
+                                <Textarea
+                                    id="internal_response"
+                                    maxLength={10000}
+                                    value={form.data.internal_response}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'internal_response',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <Error text={form.errors.internal_response} />
                             </>
                         )}
                     </div>

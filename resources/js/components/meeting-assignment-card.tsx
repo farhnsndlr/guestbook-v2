@@ -36,6 +36,18 @@ export type Assignment = {
     assigned_by: { id: number; name: string } | null;
 };
 
+type AssignmentHistory = {
+    id: string;
+    action: string;
+    reason: string | null;
+    assigned_at: string;
+    assigned_by: { id: number; name: string } | null;
+    previous_team: { id: string; code: string; name: string } | null;
+    new_team: { id: string; code: string; name: string } | null;
+    previous_staff: { id: string; name: string } | null;
+    new_staff: { id: string; name: string } | null;
+};
+
 type Option = {
     id: string;
     code: string;
@@ -44,6 +56,7 @@ type Option = {
 };
 type Props = {
     assignment: Assignment;
+    assignmentHistories?: AssignmentHistory[];
     canAssign: boolean;
     optionsUrl: string;
     assignmentUrl: string;
@@ -51,6 +64,7 @@ type Props = {
 
 export function MeetingAssignmentCard({
     assignment,
+    assignmentHistories = [],
     canAssign,
     optionsUrl,
     assignmentUrl,
@@ -218,6 +232,46 @@ export function MeetingAssignmentCard({
                         </dd>
                     </div>
                 </dl>
+                {assignmentHistories.length > 0 && (
+                    <div className="mt-5 border-t border-border pt-4">
+                        <h3 className="text-sm font-semibold">
+                            Riwayat Penugasan
+                        </h3>
+                        <ol className="mt-3 space-y-3 border-l border-border pl-4">
+                            {assignmentHistories.map((history) => (
+                                <li key={history.id} className="relative text-sm">
+                                    <span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-primary" />
+                                    <p className="font-medium">
+                                        {history.action === 'unassigned'
+                                            ? 'Penugasan dilepas'
+                                            : history.action === 'reassigned'
+                                              ? 'Penugasan diubah'
+                                              : 'Penugasan ditetapkan'}
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        {history.new_team
+                                            ? `${history.new_team.code} · ${history.new_team.name}`
+                                            : history.previous_team
+                                              ? `${history.previous_team.code} · ${history.previous_team.name}`
+                                              : '—'}
+                                        {' · '}
+                                        {history.new_staff?.name ?? history.previous_staff?.name ?? '—'}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {new Date(history.assigned_at).toLocaleString('id-ID')} WIB
+                                        {' · '}
+                                        {history.assigned_by?.name ?? '—'}
+                                    </p>
+                                    {history.reason && (
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            Catatan: {history.reason}
+                                        </p>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                )}
                 {canAssign && (
                     <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                         <Button onClick={openAssignment} disabled={processing}>

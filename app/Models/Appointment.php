@@ -272,6 +272,16 @@ class Appointment extends Model
         return $this->hasMany(AppointmentLog::class, 'appointment_id', 'id')->orderBy('created_at');
     }
 
+    public function googleCalendarMapping(): HasOne
+    {
+        return $this->hasOne(AppointmentGoogleCalendarMapping::class);
+    }
+
+    public function googleCalendarOutboxItems(): HasMany
+    {
+        return $this->hasMany(GoogleCalendarOutboxItem::class);
+    }
+
     /**
      * Get the assignment letter attached to this appointment.
      *

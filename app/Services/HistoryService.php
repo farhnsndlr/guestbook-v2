@@ -22,8 +22,8 @@ class HistoryService
             ->paginate(5)
             ->withQueryString();
 
-        $hideStaff = $user->hasRole(RoleName::REGISTERED_VISITOR->value);
-        $paginator->setCollection($paginator->getCollection()->map(fn (object $row) => $this->present($row, $hideStaff)));
+        $showPublicCorrespondence = $user->hasRole(RoleName::REGISTERED_VISITOR->value);
+        $paginator->setCollection($paginator->getCollection()->map(fn (object $row) => $this->present($row, $showPublicCorrespondence)));
 
         return $paginator;
     }
@@ -45,12 +45,12 @@ class HistoryService
      */
     public function exportRows(User $user, array $filters): Collection
     {
-        $hideStaff = $user->hasRole(RoleName::REGISTERED_VISITOR->value);
+        $showPublicCorrespondence = $user->hasRole(RoleName::REGISTERED_VISITOR->value);
 
         return DB::query()->fromSub($this->query($user, $filters, true), 'history')
             ->orderBy('activity_at', $filters['sort_direction'] ?? 'desc')
             ->get()
-            ->map(fn (object $row) => (object) $this->present($row, $hideStaff));
+            ->map(fn (object $row) => (object) $this->present($row, $showPublicCorrespondence));
     }
 
     /** @param array<string, mixed> $filters */
@@ -59,6 +59,12 @@ class HistoryService
         [$start, $end] = $this->period($filters);
         $staffId = $this->staffScope($user);
         $visitorId = $user->hasRole(RoleName::REGISTERED_VISITOR->value) ? $user->visitor?->id : null;
+        $publicCorrespondenceColumns = $visitorId === null
+            ? []
+            : ['visit_correspondence.status as correspondence_status', 'visit_correspondence.public_notes as correspondence_notes', 'visit_correspondence.public_response as correspondence_response'];
+        $appointmentPublicCorrespondenceColumns = $visitorId === null
+            ? []
+            : ['appointment_correspondence.status as correspondence_status', 'appointment_correspondence.public_notes as correspondence_notes', 'appointment_correspondence.public_response as correspondence_response'];
         $columns = $export
             ? ['visitors.email as visitor_email', 'visitors.phone as visitor_phone', 'visitors.institution_name as institution_name', 'services.code as service_code']
             : [];
@@ -68,13 +74,13 @@ class HistoryService
             ->join('services', 'services.id', '=', 'visits.service_id')
             ->leftJoin('staff', 'staff.id', '=', 'visits.staff_id')
             ->leftJoin('feedback', 'feedback.visit_id', '=', 'visits.id')
-            ->leftJoin('leadership_correspondences as visit_correspondence', 'visit_correspondence.visit_id', '=', 'visits.id')
+            ->when($visitorId !== null, fn (Builder $query) => $query->leftJoin('leadership_correspondences as visit_correspondence', 'visit_correspondence.visit_id', '=', 'visits.id'))
             ->whereNull('visits.deleted_at')
             ->select([
                 'visits.id', DB::raw("'visit' as type"), DB::raw("'Kunjungan Langsung' as type_label"), 'visits.queue_number',
                 DB::raw('COALESCE(visits.arrived_at, visits.queue_date) as activity_at'), 'visitors.name as visitor_name',
                 'services.name as service_name', 'staff.name as staff_name', 'visits.visit_status as status', 'visits.notes as purpose',
-                'visits.meeting_result', 'visits.follow_up', DB::raw('NULL as scheduled_at'), DB::raw('COALESCE(visits.started_at, visits.arrived_at) as started_at'), 'visits.completed_at', 'feedback.rating', 'feedback.comment', 'visit_correspondence.status as correspondence_status', 'visit_correspondence.public_notes as correspondence_notes', 'visit_correspondence.response as correspondence_response', ...$columns,
+                'visits.meeting_result', 'visits.follow_up', DB::raw('NULL as scheduled_at'), DB::raw('COALESCE(visits.started_at, visits.arrived_at) as started_at'), 'visits.completed_at', 'feedback.rating', 'feedback.comment', ...$publicCorrespondenceColumns, ...$columns,
             ]);
         $this->scope($visits, $filters, $staffId, $visitorId, 'visits.queue_date', $start, $end);
 
@@ -83,13 +89,13 @@ class HistoryService
             ->join('services', 'services.id', '=', 'appointments.service_id')
             ->leftJoin('staff', 'staff.id', '=', 'appointments.staff_id')
             ->leftJoin('feedback', 'feedback.appointment_id', '=', 'appointments.id')
-            ->leftJoin('leadership_correspondences as appointment_correspondence', 'appointment_correspondence.appointment_id', '=', 'appointments.id')
+            ->when($visitorId !== null, fn (Builder $query) => $query->leftJoin('leadership_correspondences as appointment_correspondence', 'appointment_correspondence.appointment_id', '=', 'appointments.id'))
             ->whereNull('appointments.deleted_at')
             ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('visits')->whereColumn('visits.appointment_id', 'appointments.id')->whereNull('visits.deleted_at'))
             ->select([
                 'appointments.id', DB::raw("'appointment' as type"), DB::raw("'Janji Temu' as type_label"), DB::raw('NULL as queue_number'), 'appointments.scheduled_at as activity_at',
                 'visitors.name as visitor_name', 'services.name as service_name', 'staff.name as staff_name', 'appointments.status',
-                'appointments.purpose', 'appointments.meeting_result', 'appointments.follow_up', 'appointments.scheduled_at', 'appointments.started_at', 'appointments.completed_at', 'feedback.rating', 'feedback.comment', 'appointment_correspondence.status as correspondence_status', 'appointment_correspondence.public_notes as correspondence_notes', 'appointment_correspondence.response as correspondence_response', ...$columns,
+                'appointments.purpose', 'appointments.meeting_result', 'appointments.follow_up', 'appointments.scheduled_at', 'appointments.started_at', 'appointments.completed_at', 'feedback.rating', 'feedback.comment', ...$appointmentPublicCorrespondenceColumns, ...$columns,
             ]);
         $this->scope($appointments, $filters, $staffId, $visitorId, 'appointments.scheduled_at', $start, $end);
 
@@ -140,11 +146,14 @@ class HistoryService
     }
 
     /** @return array<string, mixed> */
-    private function present(object $row, bool $hideStaff = false): array
+    private function present(object $row, bool $showPublicCorrespondence = false): array
     {
         $attributes = (array) $row;
-        if ($hideStaff) {
+        if ($showPublicCorrespondence) {
             unset($attributes['staff_name']);
+            $attributes['correspondence_status'] = $this->publicCorrespondenceStatus($attributes['correspondence_status'] ?? null);
+        } else {
+            unset($attributes['correspondence_status'], $attributes['correspondence_notes'], $attributes['correspondence_response']);
         }
 
         return [
@@ -154,9 +163,22 @@ class HistoryService
                 : 'B-'.strtoupper(substr($row->id, 0, 8)),
             'visitor' => ['name' => $row->visitor_name],
             'service' => ['name' => $row->service_name],
-            ...($hideStaff ? [] : ['staff' => $row->staff_name ? ['name' => $row->staff_name] : null]),
+            ...($showPublicCorrespondence ? [] : ['staff' => $row->staff_name ? ['name' => $row->staff_name] : null]),
             'start_timing' => $this->startTiming($row),
         ];
+    }
+
+    private function publicCorrespondenceStatus(?string $status): ?string
+    {
+        return match ($status) {
+            'Submitted' => 'Permohonan diterima',
+            'Needs Revision' => 'Memerlukan informasi tambahan',
+            'Rejected' => 'Tidak dapat diproses',
+            'Completed' => 'Selesai',
+            'Cancelled' => 'Dibatalkan',
+            null => null,
+            default => 'Sedang diproses',
+        };
     }
 
     /** @return array{label: string, minutes: int}|null */

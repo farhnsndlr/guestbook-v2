@@ -8,6 +8,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentLog;
 use App\Models\Staff;
 use App\Models\User;
+use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +23,10 @@ class AppointmentWorkflowService
         private NotificationService $notificationService,
         private MeetingAssignmentService $assignments,
         private ?ServiceBreakService $breakService = null,
+        private ?GoogleCalendarOutboxService $calendarOutboxService = null,
     ) {
         $this->breakService ??= app(ServiceBreakService::class);
+        $this->calendarOutboxService ??= app(GoogleCalendarOutboxService::class);
     }
 
     /**
@@ -252,6 +255,8 @@ class AppointmentWorkflowService
                 'calendar_snapshotted_at' => $eligible ? now() : null,
             ]);
 
+            $this->calendarOutboxService->queueUpsert($appointment->fresh(['service', 'visitor.user']));
+
             $this->log($appointment, $previous, 'Approved', $remarks, $actor);
         });
     }
@@ -284,6 +289,8 @@ class AppointmentWorkflowService
         DB::transaction(function () use ($appointment, $remarks, $actor) {
             $previous = $appointment->status;
             $appointment->update(['status' => 'Cancelled']);
+
+            $this->calendarOutboxService->queueCancel($appointment);
 
             $this->log($appointment, $previous, 'Cancelled', $remarks, $actor);
         });

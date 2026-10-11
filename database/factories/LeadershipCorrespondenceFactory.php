@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\LeadershipCorrespondenceStatus;
 use App\Models\LeadershipCorrespondence;
 use App\Models\Visit;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -14,7 +15,7 @@ class LeadershipCorrespondenceFactory extends Factory
         return [
             'visit_id' => Visit::factory(),
             'appointment_id' => null,
-            'status' => 'submitted',
+            'status' => LeadershipCorrespondenceStatus::Submitted,
             'submitted_at' => now(),
         ];
     }

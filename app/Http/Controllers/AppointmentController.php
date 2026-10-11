@@ -22,6 +22,7 @@ use App\Services\LeadershipCorrespondenceService;
 use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
+use App\Services\ServiceBreakService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -202,9 +203,13 @@ class AppointmentController extends Controller
                 ->with('error', 'Lengkapi data diri Anda terlebih dahulu sebelum membuat janji temu.');
         }
 
+        $breakService = app(ServiceBreakService::class);
+
         return Inertia::render('appointments/visitor/create', [
             'visitor' => $visitor,
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'isBreak' => $breakService->isBreakTime(),
+            'breakMessage' => $breakService->getBreakMessage(),
         ]);
     }
 
@@ -225,12 +230,21 @@ class AppointmentController extends Controller
                 'service:id,code,name',
                 'assignmentLetter:id,assignable_id,assignable_type,file_name,file_size,created_at',
                 'logs:id,appointment_id,previous_status,new_status,created_at',
-                'leadershipCorrespondence:id,appointment_id,status,public_notes,response,submitted_at,decided_at',
+                'leadershipCorrespondence:id,appointment_id,status,public_notes,public_response,submitted_at,decided_at',
             ]);
 
             $visitorAppointment = $this->visitorAppointmentPayload($appointment);
         } else {
-            $appointment->load(['visitor.user:id,name,email', 'service', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff', 'leadershipCorrespondence.logs.actor']);
+            $correspondence = $appointment->leadershipCorrespondence;
+            $canViewCorrespondence = $correspondence !== null && ($user?->can('view', $correspondence) ?? false);
+            $appointment->unsetRelation('leadershipCorrespondence');
+            $relations = ['visitor.user:id,name,email', 'service', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff', 'assignmentHistories.assignedBy:id,name', 'assignmentHistories.previousTeam:id,code,name', 'assignmentHistories.newTeam:id,code,name', 'assignmentHistories.previousStaff:id,name', 'assignmentHistories.newStaff:id,name'];
+
+            if ($canViewCorrespondence) {
+                $relations[] = 'leadershipCorrespondence.logs.actor';
+            }
+
+            $appointment->load($relations);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
             $appointment->setAttribute('calendar_summary', $appointment->calendarSummary());
         }
@@ -311,6 +325,19 @@ class AppointmentController extends Controller
                 'staff' => $appointment->staff?->only(['id', 'name']),
                 'assigned_by' => $appointment->assignedBy?->only(['id', 'name']),
             ],
+            'assignmentHistories' => ! $isRegisteredVisitor && $can['viewAssignmentHistory']
+                ? $appointment->assignmentHistories->map(fn ($history) => [
+                    'id' => $history->id,
+                    'action' => $history->action,
+                    'reason' => $history->reason,
+                    'assigned_at' => $history->created_at,
+                    'assigned_by' => $history->assignedBy?->only(['id', 'name']),
+                    'previous_team' => $history->previousTeam?->only(['id', 'code', 'name']),
+                    'new_team' => $history->newTeam?->only(['id', 'code', 'name']),
+                    'previous_staff' => $history->previousStaff?->only(['id', 'name']),
+                    'new_staff' => $history->newStaff?->only(['id', 'name']),
+                ])->values()
+                : [],
             'visitorDetailUrl' => $visitorDetailUrl,
             'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
@@ -347,7 +374,7 @@ class AppointmentController extends Controller
                 'created_at' => $log->created_at,
             ])->values(),
             'leadership_correspondence' => $appointment->leadershipCorrespondence?->only([
-                'status', 'public_notes', 'response', 'submitted_at', 'decided_at',
+                'status', 'public_notes', 'public_response', 'submitted_at', 'decided_at',
             ]),
         ];
     }

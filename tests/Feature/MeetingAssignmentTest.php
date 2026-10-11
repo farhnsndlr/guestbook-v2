@@ -200,9 +200,18 @@ test('internal detail capabilities use team eligibility and mutable status', fun
     $staff = Staff::factory()->create();
     $team = eligibleTeam($service, $staff);
     $appointment = Appointment::factory()->create(['service_id' => $service, 'staff_id' => null, 'status' => 'Approved']);
-    app(MeetingAssignmentService::class)->assign($appointment, $team, $staff, assignmentUser());
-    $this->actingAs(assignmentUser())->get(route('appointments.show', $appointment))->assertInertia(fn ($page) => $page
-        ->where('transitions.can_start', true)->where('can.assign', true));
+    $actor = assignmentUser();
+    app(MeetingAssignmentService::class)->assign($appointment, $team, $staff, $actor);
+    app(MeetingAssignmentService::class)->unassign($appointment->fresh(), $actor, 'Perubahan jadwal');
+    $this->actingAs($actor)->get(route('appointments.show', $appointment))->assertInertia(fn ($page) => $page
+        ->where('can.assign', true)
+        ->has('assignmentHistories', 2)
+        ->where('assignmentHistories.0.action', 'unassigned')
+        ->where('assignmentHistories.0.reason', 'Perubahan jadwal')
+        ->where('assignmentHistories.0.assigned_by.name', $actor->name)
+        ->where('assignmentHistories.1.new_team.id', $team->id)
+        ->where('assignmentHistories.1.new_staff.id', $staff->id));
+    app(MeetingAssignmentService::class)->assign($appointment->fresh(), $team, $staff, $actor);
     $appointment->update(['status' => 'In Progress', 'started_at' => now()]);
     $this->get(route('appointments.show', $appointment))->assertInertia(fn ($page) => $page->where('can.assign', false));
     $visit = Visit::factory()->create(['staff_id' => null, 'visit_status' => 'Created']);

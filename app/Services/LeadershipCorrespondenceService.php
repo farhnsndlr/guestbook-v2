@@ -10,9 +10,9 @@ use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
 use App\Models\User;
 use App\Models\Visit;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Notifications\Notification as LaravelNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -50,37 +50,40 @@ class LeadershipCorrespondenceService
             default => throw ValidationException::withMessages(['status' => 'Invalid leadership correspondence transition.']),
         };
 
-        return $this->transition($correspondence, $actor, [$from], $to, 'verified');
+        return $this->transition($correspondence, $actor, 'verify', [$from], $to, 'verified');
     }
 
     public function approve(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
     {
-        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::Verified], LeadershipCorrespondenceStatus::Approved, 'approved');
+        return $this->transition($correspondence, $actor, 'approve', [LeadershipCorrespondenceStatus::Verified], LeadershipCorrespondenceStatus::Approved, 'approved');
     }
 
     public function reject(LeadershipCorrespondence $correspondence, User $actor, string $reason): LeadershipCorrespondence
     {
-        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::UnderSecretaryReview, LeadershipCorrespondenceStatus::UnderReview], LeadershipCorrespondenceStatus::Rejected, 'rejected', ['reason' => $reason]);
+        return $this->transition($correspondence, $actor, 'reject', [LeadershipCorrespondenceStatus::UnderSecretaryReview, LeadershipCorrespondenceStatus::UnderReview], LeadershipCorrespondenceStatus::Rejected, 'rejected', ['reason' => $reason]);
     }
 
     public function requestRevision(LeadershipCorrespondence $correspondence, User $actor, string $reason, ?string $publicNotes = null): LeadershipCorrespondence
     {
-        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::UnderSecretaryReview, LeadershipCorrespondenceStatus::UnderReview], LeadershipCorrespondenceStatus::NeedsRevision, 'revision_requested', ['reason' => $reason, 'public_notes' => $publicNotes], true);
+        return $this->transition($correspondence, $actor, 'requestRevision', [LeadershipCorrespondenceStatus::UnderSecretaryReview, LeadershipCorrespondenceStatus::UnderReview], LeadershipCorrespondenceStatus::NeedsRevision, 'revision_requested', ['reason' => $reason, 'public_notes' => $publicNotes], true);
     }
 
     public function forwardToLeadership(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
     {
-        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::Approved], LeadershipCorrespondenceStatus::ForwardedToLeadership, 'forwarded');
+        return $this->transition($correspondence, $actor, 'forwardToLeadership', [LeadershipCorrespondenceStatus::Approved], LeadershipCorrespondenceStatus::ForwardedToLeadership, 'forwarded');
     }
 
-    public function recordResponse(LeadershipCorrespondence $correspondence, User $actor, string $response): LeadershipCorrespondence
+    public function recordResponse(LeadershipCorrespondence $correspondence, User $actor, ?string $publicResponse, ?string $internalResponse): LeadershipCorrespondence
     {
-        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::ForwardedToLeadership], LeadershipCorrespondenceStatus::Responded, 'response_recorded', ['response' => $response]);
+        return $this->transition($correspondence, $actor, 'recordResponse', [LeadershipCorrespondenceStatus::ForwardedToLeadership], LeadershipCorrespondenceStatus::Responded, 'response_recorded', [
+            'public_response' => $publicResponse,
+            'internal_response' => $internalResponse,
+        ]);
     }
 
     public function complete(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
     {
-        return $this->transition($correspondence, $actor, [LeadershipCorrespondenceStatus::Responded], LeadershipCorrespondenceStatus::Completed, 'completed');
+        return $this->transition($correspondence, $actor, 'complete', [LeadershipCorrespondenceStatus::Responded], LeadershipCorrespondenceStatus::Completed, 'completed');
     }
 
     public function cancelFor(Appointment $appointment): void
@@ -92,11 +95,11 @@ class LeadershipCorrespondenceService
     }
 
     /** @param list<LeadershipCorrespondenceStatus> $from
-     * @param  array{reason?: string|null, public_notes?: string|null, response?: string|null}  $data
+     * @param  array{reason?: string|null, public_notes?: string|null, public_response?: string|null, internal_response?: string|null}  $data
      */
-    private function transition(LeadershipCorrespondence $correspondence, User $actor, array $from, LeadershipCorrespondenceStatus $to, string $event, array $data = [], bool $notifySecretaries = false): LeadershipCorrespondence
+    private function transition(LeadershipCorrespondence $correspondence, User $actor, string $ability, array $from, LeadershipCorrespondenceStatus $to, string $event, array $data = [], bool $notifySecretaries = false): LeadershipCorrespondence
     {
-        $this->assertSecretary($actor);
+        Gate::forUser($actor)->authorize($ability, $correspondence);
 
         $updated = DB::transaction(function () use ($correspondence, $actor, $from, $to, $event, $data): LeadershipCorrespondence {
             $locked = LeadershipCorrespondence::query()->lockForUpdate()->findOrFail($correspondence->id);
@@ -111,7 +114,8 @@ class LeadershipCorrespondenceService
                 'status' => $to,
                 'decision_reason' => $data['reason'] ?? null,
                 'public_notes' => $data['public_notes'] ?? $locked->public_notes,
-                'response' => $data['response'] ?? $locked->response,
+                'public_response' => $data['public_response'] ?? $locked->public_response,
+                'internal_response' => $data['internal_response'] ?? $locked->internal_response,
                 'decided_by' => $actor->id,
                 'decided_at' => now(),
             ]);
@@ -122,7 +126,8 @@ class LeadershipCorrespondenceService
                 'actor_id' => $actor->id,
                 'reason' => $data['reason'] ?? null,
                 'public_notes' => $data['public_notes'] ?? null,
-                'response' => $data['response'] ?? null,
+                'public_response' => $data['public_response'] ?? null,
+                'internal_response' => $data['internal_response'] ?? null,
             ]);
 
             return $locked->fresh();
@@ -152,17 +157,10 @@ class LeadershipCorrespondenceService
         });
     }
 
-    private function assertSecretary(User $actor): void
-    {
-        if (! $actor->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
-            throw new AuthorizationException('Only leadership secretaries may decide correspondence.');
-        }
-    }
-
     private function notifySecretaries(LeadershipCorrespondence $correspondence, string $type, string $title): void
     {
         try {
-            Notification::send(User::role(RoleName::LEADERSHIP_SECRETARY->value)->get(), $this->notification($type, $title, route('leadership-correspondences.show', $correspondence)));
+            Notification::send(User::permission('leadership-correspondence.view')->role(RoleName::LEADERSHIP_SECRETARY->value)->get(), $this->notification($type, $title, route('leadership-correspondences.show', $correspondence)));
         } catch (\Throwable $exception) {
             Log::warning('leadership correspondence notification failed', ['id' => $correspondence->id, 'error' => $exception->getMessage()]);
         }

@@ -16,6 +16,7 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
+import type { ComponentProps } from 'react';
 import { toast } from 'sonner';
 import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
@@ -81,6 +82,7 @@ type Props = {
         viewVisitor: boolean;
     };
     assignment: Assignment | null;
+    assignmentHistories?: ComponentProps<typeof MeetingAssignmentCard>['assignmentHistories'];
     visitorDetailUrl: string | null;
     disposition_staff: Array<{ id: string; name: string }>;
     layout_variant: 'admin' | 'staff' | 'front_office';
@@ -196,6 +198,7 @@ export default function AppointmentShow({
     transitions,
     can,
     assignment,
+    assignmentHistories,
     visitorDetailUrl,
     disposition_staff,
     layout_variant,
@@ -858,6 +861,7 @@ export default function AppointmentShow({
                     {assignment && (
                         <MeetingAssignmentCard
                             assignment={assignment}
+                            assignmentHistories={assignmentHistories}
                             canAssign={can.assign}
                             optionsUrl={assignmentOptions.url({
                                 appointment: appointment.id,

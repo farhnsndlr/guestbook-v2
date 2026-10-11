@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\LeadershipCorrespondenceStatus;
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
@@ -16,6 +17,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->seed([PermissionSeeder::class, RoleSeeder::class, RolePermissionSeeder::class, LeadershipServiceSeeder::class]);
@@ -39,7 +41,7 @@ test('stage seven exact transition graph works for both subjects', function (str
     $this->workflow->verify($correspondence->fresh(), $this->secretary);
     $this->workflow->approve($correspondence, $this->secretary);
     $this->workflow->forwardToLeadership($correspondence, $this->secretary);
-    $this->workflow->recordResponse($correspondence, $this->secretary, 'Permohonan ditindaklanjuti');
+    $this->workflow->recordResponse($correspondence, $this->secretary, 'Tanggapan publik', 'Permohonan ditindaklanjuti');
     $this->workflow->complete($correspondence, $this->secretary);
 
     expect($correspondence->fresh()->status)->toBe(LeadershipCorrespondenceStatus::Completed)
@@ -73,7 +75,7 @@ test('stage seven rejection route and terminal states are exact', function (stri
     $this->workflow->verify($responded->fresh(), $this->secretary);
     $this->workflow->approve($responded, $this->secretary);
     $this->workflow->forwardToLeadership($responded, $this->secretary);
-    $this->workflow->recordResponse($responded, $this->secretary, 'Selesai');
+    $this->workflow->recordResponse($responded, $this->secretary, 'Tanggapan publik', 'Selesai');
     $this->workflow->complete($responded, $this->secretary);
     expect(fn () => $this->workflow->verify($responded, $this->secretary))
         ->toThrow(ValidationException::class);
@@ -85,6 +87,20 @@ test('stage seven rejects every illegal direct transition', function (string $su
         expect(fn () => $this->workflow->approve($correspondence, $this->secretary))
             ->toThrow(ValidationException::class);
     }
+})->with('stage seven subjects');
+
+test('stage seven direct service enforces action permission without mutations', function (string $subject) {
+    $correspondence = stage7Correspondence($subject);
+    $role = Role::findByName(RoleName::LEADERSHIP_SECRETARY->value);
+    $role->revokePermissionTo(PermissionName::LeadershipCorrespondenceVerify->value);
+    $this->secretary->unsetRelation('roles');
+
+    expect(fn () => $this->workflow->verify($correspondence, $this->secretary))
+        ->toThrow(AuthorizationException::class);
+    expect($correspondence->fresh()->status)->toBe(LeadershipCorrespondenceStatus::Submitted)
+        ->and($correspondence->logs()->count())->toBe(1);
+
+    $role->givePermissionTo(PermissionName::LeadershipCorrespondenceVerify->value);
 })->with('stage seven subjects');
 
 test('stage seven rejects non secretary even when role otherwise privileged', function (string $subject) {

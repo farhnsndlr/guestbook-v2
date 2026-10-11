@@ -1,24 +1,33 @@
 <?php
 
 use App\Enums\LeadershipCorrespondenceStatus;
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Mail\LeadershipCorrespondenceStatusMail;
 use App\Models\Appointment;
 use App\Models\Feedback;
+use App\Models\LeadershipCorrespondence;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
+use App\Services\AssignmentLetterService;
 use App\Services\HistoryService;
 use App\Services\LeadershipCorrespondenceService;
 use Database\Seeders\LeadershipServiceSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->seed([PermissionSeeder::class, RoleSeeder::class, RolePermissionSeeder::class, LeadershipServiceSeeder::class]);
@@ -35,6 +44,13 @@ function stage7AssertNoSecrets(string $payload): void
         ->not->toContain('STAGE7-TEAM-SECRET')
         ->not->toContain('Stage7 Secret Staff');
 }
+
+test('stage seven model rejects correspondence without exactly one parent', function () {
+    expect(fn () => LeadershipCorrespondence::factory()->make(['visit_id' => null, 'appointment_id' => null, 'status' => LeadershipCorrespondenceStatus::Submitted])->save())
+        ->toThrow(ValidationException::class);
+    expect(fn () => LeadershipCorrespondence::factory()->make(['appointment_id' => Appointment::factory()->create()->id, 'status' => LeadershipCorrespondenceStatus::Submitted])->save())
+        ->toThrow(ValidationException::class);
+});
 
 test('stage seven secretary receives submitted notification with safe payload', function () {
     $visit = Visit::factory()->for($this->visitor)->for($this->service)->create();
@@ -82,7 +98,7 @@ test('stage seven required owner statuses send safe email and database notificat
     $workflow->verify($correspondence->fresh(), $this->secretary);
     $workflow->approve($correspondence->fresh(), $this->secretary);
     $workflow->forwardToLeadership($correspondence->fresh(), $this->secretary);
-    $workflow->recordResponse($correspondence->fresh(), $this->secretary, 'INTERNAL-STAGE7-SECRET');
+    $workflow->recordResponse($correspondence->fresh(), $this->secretary, 'PUBLIC-RESPONSE', 'INTERNAL-STAGE7-SECRET');
     $workflow->complete($correspondence->fresh(), $this->secretary);
 
     Mail::assertSent(LeadershipCorrespondenceStatusMail::class, 8);
@@ -152,7 +168,7 @@ test('stage seven visitor history export contains public status message and no i
 
     $rows = app(HistoryService::class)->exportRows($this->visitorUser, []);
     $payload = json_encode($rows, JSON_THROW_ON_ERROR);
-    expect($payload)->toContain('Needs Revision')->toContain('Pesan aman ekspor');
+    expect($payload)->toContain('Memerlukan informasi tambahan')->toContain('Pesan aman ekspor');
     stage7AssertNoSecrets($payload);
 
     Excel::fake();
@@ -160,11 +176,147 @@ test('stage seven visitor history export contains public status message and no i
     Excel::assertDownloaded('Riwayat_all.xlsx');
 });
 
-test('stage seven direct secretary endpoints enforce role and validated transition contract', function () {
+test('stage seven authorized secretary can download only the correspondence letter', function () {
+    Storage::fake('assignment-letters');
+    $visit = Visit::factory()->for($this->visitor)->for($this->service)->create();
+    $letter = app(AssignmentLetterService::class)->upload($visit, UploadedFile::fake()->create('surat.pdf', 64, 'application/pdf'));
+
+    $this->actingAs($this->secretary)
+        ->get(route('leadership-correspondences.letter.download', $visit->leadershipCorrespondence))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf')
+        ->assertHeader('content-disposition', 'attachment; filename="surat.pdf"');
+    Storage::disk('assignment-letters')->assertExists($letter->file_path);
+
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    $frontOffice = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE);
+    foreach ([$admin, $frontOffice] as $user) {
+        $this->actingAs($user)->get(route('leadership-correspondences.letter.download', $visit->leadershipCorrespondence))->assertForbidden();
+    }
+    $this->actingAs($this->secretary)->get('/leadership-correspondences/'.str()->uuid().'/letter')->assertNotFound();
+});
+
+test('stage seven correspondence letter rejects missing file and view permission', function () {
+    $visit = Visit::factory()->for($this->visitor)->for($this->service)->create();
+    $role = Role::findByName(RoleName::LEADERSHIP_SECRETARY->value);
+    $role->revokePermissionTo(PermissionName::LeadershipCorrespondenceView->value);
+    $this->secretary->unsetRelation('roles');
+    $this->actingAs($this->secretary)->get(route('leadership-correspondences.letter.download', $visit->leadershipCorrespondence))->assertForbidden();
+
+    $role->givePermissionTo(PermissionName::LeadershipCorrespondenceView->value);
+    $this->secretary->unsetRelation('roles');
+    $this->actingAs($this->secretary)->get(route('leadership-correspondences.letter.download', $visit->leadershipCorrespondence))
+        ->assertRedirect()
+        ->assertSessionHas('error', 'Surat tugas tidak ditemukan.');
+});
+
+test('stage seven history exposes public correspondence only to the owning visitor', function () {
+    $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create();
+    $service = app(LeadershipCorrespondenceService::class);
+    $service->verify($appointment->leadershipCorrespondence, $this->secretary);
+    $service->verify($appointment->leadershipCorrespondence->fresh(), $this->secretary);
+    $service->approve($appointment->leadershipCorrespondence->fresh(), $this->secretary);
+    $service->forwardToLeadership($appointment->leadershipCorrespondence->fresh(), $this->secretary);
+    $service->recordResponse(
+        $appointment->leadershipCorrespondence->fresh(),
+        $this->secretary,
+        'PUBLIC-NOTE-RESPONSE',
+        'INTERNAL-SECRET-RESPONSE',
+    );
+
+    $this->actingAs($this->visitorUser)->get(route('history.index'))->assertInertia(fn ($page) => $page
+        ->where('history.data.0.correspondence_status', 'Sedang diproses')
+        ->where('history.data.0.correspondence_response', 'PUBLIC-NOTE-RESPONSE'));
+
+    $this->actingAs($this->visitorUser)->get(route('appointments.show', $appointment))->assertInertia(fn ($page) => $page
+        ->where('appointment.leadership_correspondence.public_response', 'PUBLIC-NOTE-RESPONSE')
+        ->missing('appointment.leadership_correspondence.internal_response')
+        ->missing('appointment.leadership_correspondence.response'));
+
+    $actors = [
+        User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::ADMINISTRATOR),
+        User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::FRONT_OFFICE),
+    ];
+    foreach ($actors as $actor) {
+        $this->actingAs($actor)->get(route('history.index'))->assertInertia(fn ($page) => $page
+            ->missing('history.data.0.correspondence_status')
+            ->missing('history.data.0.correspondence_notes')
+            ->missing('history.data.0.correspondence_response'));
+    }
+});
+
+test('stage seven history omits correspondence fields for assigned staff', function () {
+    $staffUser = User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::STAFF);
+    $staff = Staff::factory()->create(['user_id' => $staffUser->id]);
+    $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create(['staff_id' => $staff->id]);
+    app(LeadershipCorrespondenceService::class)->verify($appointment->leadershipCorrespondence, $this->secretary);
+    app(LeadershipCorrespondenceService::class)->requestRevision($appointment->leadershipCorrespondence->fresh(), $this->secretary, 'INTERNAL-STAGE7-SECRET', 'Lengkapi lampiran');
+
+    $this->actingAs($staffUser)->get(route('history.index'))->assertInertia(fn ($page) => $page
+        ->missing('history.data.0.correspondence_status')
+        ->missing('history.data.0.correspondence_notes')
+        ->missing('history.data.0.correspondence_response'));
+});
+
+test('stage seven secretary with correspondence permissions may read and export', function () {
+    Excel::fake();
+    $correspondence = Visit::factory()->for($this->visitor)->for($this->service)->create()->leadershipCorrespondence;
+
+    $this->actingAs($this->secretary)->get(route('leadership-correspondences.index'))->assertOk();
+    $this->actingAs($this->secretary)->get(route('leadership-correspondences.show', $correspondence))->assertOk();
+    $this->actingAs($this->secretary)->get(route('leadership-correspondences.export'))->assertOk();
+    Excel::assertDownloaded('Leadership_Correspondence.xlsx');
+});
+
+test('stage seven secretary without view or export permission is denied', function () {
+    $correspondence = Visit::factory()->for($this->visitor)->for($this->service)->create()->leadershipCorrespondence;
+    $role = Role::findByName(RoleName::LEADERSHIP_SECRETARY->value);
+    $role->revokePermissionTo(PermissionName::LeadershipCorrespondenceView->value);
+    $this->secretary->unsetRelation('roles');
+
+    $this->actingAs($this->secretary)->get(route('leadership-correspondences.index'))->assertForbidden();
+    $this->actingAs($this->secretary)->get(route('leadership-correspondences.show', $correspondence))->assertForbidden();
+
+    $role->givePermissionTo(PermissionName::LeadershipCorrespondenceView->value);
+    $role->revokePermissionTo(PermissionName::LeadershipCorrespondenceExport->value);
+    $this->secretary->unsetRelation('roles');
+    $this->actingAs($this->secretary)->get(route('leadership-correspondences.export'))->assertForbidden();
+});
+
+test('stage seven internal meeting pages do not expose private correspondence to administrative roles', function () {
+    $actors = [
+        User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::ADMINISTRATOR),
+        User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::FRONT_OFFICE),
+    ];
+    $visit = Visit::factory()->for($this->visitor)->for($this->service)->create();
+    $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create();
+
+    foreach ($actors as $actor) {
+        foreach ([route('visits.show', $visit) => 'visit', route('appointments.show', $appointment) => 'appointment'] as $url => $prop) {
+            $this->actingAs($actor)->get($url)->assertInertia(fn ($page) => $page->missing("{$prop}.leadership_correspondence"));
+        }
+    }
+});
+
+test('stage seven model leaves invalid parent IDs to foreign key enforcement', function () {
+    expect(fn () => LeadershipCorrespondence::factory()->make([
+        'visit_id' => (string) str()->uuid(),
+        'appointment_id' => null,
+        'status' => LeadershipCorrespondenceStatus::Submitted,
+    ])->save())->toThrow(QueryException::class);
+});
+
+test('stage seven direct secretary endpoints enforce private read access and validated transition contract', function () {
     $correspondence = Visit::factory()->for($this->visitor)->for($this->service)->create()->leadershipCorrespondence;
     $admin = User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::ADMINISTRATOR);
+    $frontOffice = User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::FRONT_OFFICE);
 
-    $this->actingAs($admin)->get(route('leadership-correspondences.index'))->assertOk();
+    foreach ([$admin, $frontOffice] as $user) {
+        $this->actingAs($user)->get(route('leadership-correspondences.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('leadership-correspondences.show', $correspondence))->assertForbidden();
+        $this->actingAs($user)->get(route('leadership-correspondences.export'))->assertForbidden();
+    }
+
     $this->actingAs($admin)->patch(route('visits.leadership-correspondence.verify', [$correspondence->visit, $correspondence]))->assertForbidden();
     $this->actingAs($this->secretary)->patch(route('visits.leadership-correspondence.reject', [$correspondence->visit, $correspondence]))
         ->assertSessionHasErrors('reason');

@@ -15,7 +15,7 @@ class LeadershipCorrespondenceLogFactory extends Factory
             'leadership_correspondence_id' => LeadershipCorrespondence::factory(),
             'event' => 'submitted',
             'from_status' => null,
-            'to_status' => 'submitted',
+            'to_status' => LeadershipCorrespondenceStatus::Submitted->value,
             'actor_id' => null,
         ];
     }

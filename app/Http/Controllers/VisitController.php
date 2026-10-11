@@ -178,11 +178,23 @@ class VisitController extends Controller
     {
         $this->authorize('view', $visit);
 
-        $visit->load([
-            'leadershipCorrespondence.logs.actor', 'visitor.user:id,name,email', 'appointment', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'service', 'resultRecorder:id,name', 'logs.actor', 'assignmentLetter', 'feedback']);
-        $feedbackSubmitted = $visit->feedback()->exists();
         $user = $request->user();
         $isVisitorPortal = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
+        $correspondence = $visit->leadershipCorrespondence;
+        $canViewCorrespondence = $correspondence !== null && ($user?->can('view', $correspondence) ?? false);
+        $visit->unsetRelation('leadershipCorrespondence');
+        $relations = [
+            'visitor.user:id,name,email', 'appointment', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'service', 'resultRecorder:id,name', 'logs.actor', 'assignmentLetter', 'feedback',
+        ];
+
+        if ($isVisitorPortal) {
+            $relations[] = 'leadershipCorrespondence';
+        } elseif ($canViewCorrespondence) {
+            $relations[] = 'leadershipCorrespondence.logs.actor';
+        }
+
+        $visit->load($relations);
+        $feedbackSubmitted = $visit->feedback()->exists();
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $canViewVisitor = ! $isVisitorPortal
@@ -216,7 +228,7 @@ class VisitController extends Controller
                 'service' => $visit->service?->only(['id', 'code', 'name']),
                 'assignment_letter' => $visit->assignmentLetter?->only(['id', 'file_name', 'file_size', 'created_at']),
                 'leadership_correspondence' => $visit->leadershipCorrespondence?->only([
-                    'status', 'public_notes', 'response', 'submitted_at', 'decided_at',
+                    'status', 'public_notes', 'public_response', 'submitted_at', 'decided_at',
                 ]),
             ] : $visit,
             'milestones' => $isVisitorPortal ? [] : $this->meetingMilestoneService->forVisit($visit),

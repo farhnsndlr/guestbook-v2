@@ -100,6 +100,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('visitors', VisitorController::class);
     Route::get('leadership-correspondences', [LeadershipCorrespondenceController::class, 'index'])->name('leadership-correspondences.index');
     Route::get('leadership-correspondences/export', [LeadershipCorrespondenceController::class, 'export'])->name('leadership-correspondences.export');
+    Route::get('leadership-correspondences/{leadershipCorrespondence}/letter', [LeadershipCorrespondenceController::class, 'downloadLetter'])->name('leadership-correspondences.letter.download');
     Route::get('leadership-correspondences/{leadershipCorrespondence}', [LeadershipCorrespondenceController::class, 'show'])->name('leadership-correspondences.show');
     Route::resource('appointments', AppointmentController::class);
     Route::get('janji-temu', [AppointmentController::class, 'createVisitor'])->name('appointments.visitor.create');

@@ -15,7 +15,7 @@ class LeadershipCorrespondenceLog extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['leadership_correspondence_id', 'event', 'from_status', 'to_status', 'actor_id', 'reason', 'public_notes', 'response'];
+    protected $fillable = ['leadership_correspondence_id', 'event', 'from_status', 'to_status', 'actor_id', 'reason', 'public_notes', 'response', 'public_response', 'internal_response'];
 
     protected static function booted(): void
     {

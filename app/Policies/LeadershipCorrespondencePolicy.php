@@ -11,9 +11,7 @@ class LeadershipCorrespondencePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)
-            ? $user->can(PermissionName::LeadershipCorrespondenceView->value)
-            : $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+        return $this->secretaryCan($user, PermissionName::LeadershipCorrespondenceView);
     }
 
     public function view(User $user, LeadershipCorrespondence $leadershipCorrespondence): bool

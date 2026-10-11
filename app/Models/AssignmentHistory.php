@@ -41,4 +41,24 @@ class AssignmentHistory extends Model
     {
         return $this->belongsTo(User::class, 'assigned_by');
     }
+
+    public function previousTeam(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'previous_team_id')->withTrashed();
+    }
+
+    public function newTeam(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'new_team_id')->withTrashed();
+    }
+
+    public function previousStaff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'previous_staff_id')->withTrashed();
+    }
+
+    public function newStaff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'new_staff_id')->withTrashed();
+    }
 }

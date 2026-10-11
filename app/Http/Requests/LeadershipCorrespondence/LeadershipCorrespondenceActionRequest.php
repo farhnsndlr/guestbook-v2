@@ -26,7 +26,10 @@ class LeadershipCorrespondenceActionRequest extends FormRequest
                 'reason' => ['required', 'string', 'max:2000'],
                 'public_notes' => ['nullable', 'string', 'max:5000'],
             ],
-            'recordResponse' => ['response' => ['required', 'string', 'max:10000']],
+            'recordResponse' => [
+                'public_response' => ['nullable', 'string', 'max:10000', 'required_without:internal_response'],
+                'internal_response' => ['nullable', 'string', 'max:10000', 'required_without:public_response'],
+            ],
             default => [],
         };
     }

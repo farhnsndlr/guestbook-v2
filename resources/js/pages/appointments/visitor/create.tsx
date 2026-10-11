@@ -17,10 +17,14 @@ import type { Service, Visitor } from '@/types';
 type Props = {
     services: Service[];
     visitor: Visitor;
+    isBreak: boolean;
+    breakMessage: string;
 };
 export default function CreateVisitorAppointment({
     services,
     visitor,
+    isBreak,
+    breakMessage,
 }: Props) {
     const { data, setData, post, processing, errors, clearErrors } = useForm<{
         service_id: string;
@@ -92,7 +96,7 @@ return iso;
     const handleOpenConfirm = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!isFormValid) {
+        if (!isFormValid || isBreak) {
 return;
 }
 
@@ -289,6 +293,14 @@ result[key] = m;
                             </p>
                         </div>
                     </div>
+                    {isBreak && (
+                        <div
+                            role="alert"
+                            className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-center text-sm font-medium text-amber-900 dark:text-amber-200"
+                        >
+                            {breakMessage}
+                        </div>
+                    )}
                     {/* Server Error Banner */}
                     {serverError && (
                         <div className="mb-6 rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-center text-sm font-medium text-destructive shadow-sm">
@@ -545,7 +557,7 @@ result[key] = m;
                         <div className="mt-4">
                             <button
                                 type="submit"
-                                disabled={processing || !isFormValid}
+                                disabled={processing || isBreak || !isFormValid}
                                 className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {processing && <Spinner className="h-4 w-4" />}

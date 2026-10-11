@@ -8,6 +8,7 @@ use App\Http\Requests\LeadershipCorrespondence\LeadershipCorrespondenceActionReq
 use App\Models\LeadershipCorrespondence;
 use App\Services\LeadershipCorrespondenceService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Facades\Excel;
@@ -22,24 +23,61 @@ class LeadershipCorrespondenceController extends Controller
         $filters = $request->validated();
         $records = $this->query($filters)->latest('submitted_at')->paginate(15)->withQueryString();
 
-        return Inertia::render('leadership-correspondences/index', ['correspondences' => $records, 'filters' => $filters]);
+        return Inertia::render('leadership-correspondences/index', [
+            'correspondences' => $records,
+            'filters' => $filters,
+            'canExport' => $request->user()->can('export', LeadershipCorrespondence::class),
+            'layout_variant' => 'secretary',
+        ]);
     }
 
     public function show(LeadershipCorrespondence $leadershipCorrespondence): Response
     {
         $this->authorize('view', $leadershipCorrespondence);
-        $leadershipCorrespondence->load(['visit.visitor', 'visit.service', 'appointment.visitor', 'appointment.service', 'logs.actor:id,name']);
+        $leadershipCorrespondence->load(['visit.visitor', 'visit.service', 'visit.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size', 'appointment.visitor', 'appointment.service', 'appointment.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size', 'logs.actor:id,name']);
 
-        return Inertia::render('leadership-correspondences/show', ['correspondence' => $leadershipCorrespondence]);
+        return Inertia::render('leadership-correspondences/show', [
+            'correspondence' => $leadershipCorrespondence,
+            'can' => [
+                'verify' => auth()->user()?->can('verify', $leadershipCorrespondence) ?? false,
+                'approve' => auth()->user()?->can('approve', $leadershipCorrespondence) ?? false,
+                'reject' => auth()->user()?->can('reject', $leadershipCorrespondence) ?? false,
+                'requestRevision' => auth()->user()?->can('requestRevision', $leadershipCorrespondence) ?? false,
+                'forwardToLeadership' => auth()->user()?->can('forwardToLeadership', $leadershipCorrespondence) ?? false,
+                'recordResponse' => auth()->user()?->can('recordResponse', $leadershipCorrespondence) ?? false,
+                'complete' => auth()->user()?->can('complete', $leadershipCorrespondence) ?? false,
+            ],
+            'layout_variant' => 'secretary',
+        ]);
+    }
+
+    public function downloadLetter(LeadershipCorrespondence $leadershipCorrespondence): BinaryFileResponse|RedirectResponse
+    {
+        $this->authorize('view', $leadershipCorrespondence);
+
+        $letter = $leadershipCorrespondence->subject()->assignmentLetter;
+        if ($letter === null) {
+            return back()->with('error', 'Surat tugas tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('assignment-letters');
+        if (! $disk->exists($letter->file_path)) {
+            return back()->with('error', 'File surat tugas tidak ditemukan.');
+        }
+
+        return response()->file($disk->path($letter->file_path), [
+            'Content-Disposition' => sprintf('attachment; filename="%s"', str_replace('"', '', $letter->file_name)),
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function export(IndexLeadershipCorrespondenceRequest $request): BinaryFileResponse
     {
         $this->authorize('export', LeadershipCorrespondence::class);
-        $rows = [['Reference', 'Workflow', 'Status', 'Result']];
+        $rows = [['Reference', 'Workflow', 'Status', 'Respons Publik', 'Respons Internal']];
         foreach ($this->query($request->validated())->get() as $record) {
             $subject = $record->subject();
-            $rows[] = [strtoupper(substr($subject->id, 0, 8)), $subject->service->workflow_type->value, $record->status->value, $record->response];
+            $rows[] = [strtoupper(substr($subject->id, 0, 8)), $subject->service->workflow_type->value, $record->status->value, $record->public_response, $record->internal_response];
         }
 
         return Excel::download(new ArraySheet('Correspondence', $rows), 'Leadership_Correspondence.xlsx');
@@ -82,7 +120,12 @@ class LeadershipCorrespondenceController extends Controller
 
     public function recordResponse(LeadershipCorrespondenceActionRequest $request, string $subject, LeadershipCorrespondence $leadershipCorrespondence): RedirectResponse
     {
-        $this->service->recordResponse($leadershipCorrespondence, $request->user(), $request->validated('response'));
+        $this->service->recordResponse(
+            $leadershipCorrespondence,
+            $request->user(),
+            $request->validated('public_response'),
+            $request->validated('internal_response'),
+        );
 
         return back()->with('success', 'Status korespondensi pimpinan diperbarui.');
     }

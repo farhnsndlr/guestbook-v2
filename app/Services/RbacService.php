@@ -57,6 +57,16 @@ class RbacService
                 PermissionName::FEEDBACK_VIEW,
                 PermissionName::DASHBOARD_VIEW,
             ],
+
+            RoleName::LEADERSHIP_SECRETARY->value => [
+            PermissionName::LeadershipCorrespondenceView,
+            PermissionName::LeadershipCorrespondenceVerify,
+            PermissionName::LeadershipCorrespondenceApprove,
+            PermissionName::LeadershipCorrespondenceReject,
+            PermissionName::LeadershipCorrespondenceForward,
+            PermissionName::LeadershipCorrespondenceComplete,
+            PermissionName::LeadershipCorrespondenceExport,
+],
         ];
     }
 

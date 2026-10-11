@@ -255,6 +255,7 @@ class UserManagementController extends Controller
                 RoleName::STAFF->value,
                 RoleName::FRONT_OFFICE->value,
                 RoleName::REGISTERED_VISITOR->value,
+                RoleName::LEADERSHIP_SECRETARY->value,
             ])],
         ]);
 

@@ -128,6 +128,47 @@ test('existing social account with leadership secretary role redirects to leader
     $response->assertRedirect(route('secretary.dashboard', absolute: false));
 });
 
+test('existing social account with leadership secretary role discards stale janji-temu intended url and redirects to secretary dashboard', function () {
+    $secretary = User::factory()->create(['name' => 'Secretary User', 'email' => 'secretary@example.com']);
+    $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+
+    SocialAccount::create([
+        'user_id' => $secretary->id,
+        'provider' => 'google',
+        'provider_id' => 'google-secretary-intended-1',
+    ]);
+
+    $this->withSession(['url.intended' => url('/janji-temu')]);
+
+    mockSocialiteUser('google-secretary-intended-1', 'secretary@example.com', 'Secretary User');
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertAuthenticatedAs($secretary);
+    expect($secretary->fresh()->hasRole(RoleName::LEADERSHIP_SECRETARY->value))->toBeTrue();
+    $response->assertRedirect(route('secretary.dashboard', absolute: false));
+    $response->assertSessionMissing('url.intended');
+});
+
+test('linking google account to existing email with leadership secretary role redirects to secretary dashboard', function () {
+    $secretary = User::factory()->create(['name' => 'Existing Secretary', 'email' => 'sec@example.com']);
+    $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+
+    $this->withSession(['url.intended' => url('/janji-temu')]);
+
+    mockSocialiteUser('google-new-sec-link', 'sec@example.com', 'Existing Secretary');
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertAuthenticatedAs($secretary);
+    $response->assertRedirect(route('secretary.dashboard', absolute: false));
+    $this->assertDatabaseHas('social_accounts', [
+        'user_id' => $secretary->id,
+        'provider' => 'google',
+        'provider_id' => 'google-new-sec-link',
+    ]);
+});
+
 test('new google account with existing email performs account linking without creating duplicate user', function () {
     $originalPassword = Hash::make('secret-existing-password');
     $user = User::factory()->create([

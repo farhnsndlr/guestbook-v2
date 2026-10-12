@@ -142,18 +142,18 @@ class GoogleAuthController extends Controller
      */
     private function redirectAfterLogin(Request $request, User $user): RedirectResponse
     {
+        if ($user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('secretary.dashboard');
+        }
+
         // If the user is a Registered Visitor or if intended URL is /janji-temu,
         // discard intended URL so user lands directly on their dashboard / profile completion.
         if ($user->hasRole(RoleName::REGISTERED_VISITOR->value) || $this->shouldDiscardIntendedUrl($request)) {
             $request->session()->forget('url.intended');
 
             return redirect()->route('dashboard');
-        }
-
-        if ($user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
-            $request->session()->forget('url.intended');
-
-            return redirect()->route('secretary.dashboard');
         }
 
         return redirect()->intended(route('dashboard'));

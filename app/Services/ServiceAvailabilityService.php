@@ -120,6 +120,11 @@ class ServiceAvailabilityService
                     ->orWhereIn('code', ['KORESPONDENSI-PIMPINAN', 'leadership-correspondence']);
             })->orderBy('name')->get();
 
+            if ($leadershipServices->isEmpty()) {
+                $ensuredService = $leadershipAvailability->ensureMasterService();
+                $leadershipServices = Service::query()->whereKey($ensuredService->id)->get();
+            }
+
             return $regularServices->concat($leadershipServices)->sortBy('name')->values();
         }
 

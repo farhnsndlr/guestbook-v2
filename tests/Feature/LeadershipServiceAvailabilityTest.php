@@ -419,3 +419,39 @@ test('normal service still requires attendance', function () {
     // Now normal service is available
     expect($serviceAvailability->getAvailableServices()->pluck('id'))->toContain($normalService->id);
 });
+
+test('leadership service auto provisions if missing from database when active', function () {
+    // Delete leadership service completely to simulate staging database
+    Service::where('code', 'KORESPONDENSI-PIMPINAN')->forceDelete();
+    expect(Service::where('code', 'KORESPONDENSI-PIMPINAN')->exists())->toBeFalse();
+
+    // Admin opens leadership service
+    $this->availabilityService->open($this->admin);
+
+    $serviceAvailability = app(ServiceAvailabilityService::class);
+    $services = $serviceAvailability->getAvailableServices();
+
+    // It automatically provisioned and is available
+    $leadership = $services->first(fn ($s) => $s->code === 'KORESPONDENSI-PIMPINAN');
+    expect($leadership)->not->toBeNull();
+    expect($leadership->name)->toBe('Korespondensi Pimpinan');
+
+    // Appears on public guestbook (Kunjungan Langsung)
+    $response = $this->get(route('guestbook.create'));
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('public/guestbook')
+        ->where('services', fn ($items) => collect($items)->contains('code', 'KORESPONDENSI-PIMPINAN'))
+    );
+});
+
+test('leadership service seeding and provisioning is idempotent without duplicates', function () {
+    // Run seeder multiple times
+    $seeder = new LeadershipServiceSeeder;
+    $seeder->run();
+    $seeder->run();
+    $this->availabilityService->ensureMasterService();
+
+    $count = Service::where('code', 'KORESPONDENSI-PIMPINAN')->count();
+    expect($count)->toBe(1);
+});

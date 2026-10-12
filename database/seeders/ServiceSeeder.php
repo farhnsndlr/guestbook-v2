@@ -36,5 +36,7 @@ class ServiceSeeder extends Seeder
                 ],
             );
         }
+
+        $this->call(LeadershipServiceSeeder::class);
     }
 }

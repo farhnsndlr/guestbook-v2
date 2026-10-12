@@ -102,32 +102,37 @@ export default function UserShow({
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Kelola ${user.name}`} />
 
-            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
+            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
                 {/* Header */}
                 <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                    <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-4">
                             <Link
                                 href="/users"
                                 aria-label="Kembali ke Manajemen Pengguna"
-                                className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
+                                className="neo-raised active:neo-recessed mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
-                            <div className="min-w-0 flex-1">
-                                <h1 className="text-xl font-bold tracking-tight break-words text-foreground sm:text-2xl">
-                                    {user.name}
-                                </h1>
-                                <p className="mt-0.5 text-xs break-words text-muted-foreground sm:text-sm">
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                                    <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl break-words">
+                                        {user.name}
+                                    </h1>
+                                    <span className="neo-sunken inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-0.5 text-xs font-semibold text-foreground/80">
+                                        {roleLabels[current_role] ?? current_role}
+                                    </span>
+                                </div>
+                                <p
+                                    className="text-xs text-muted-foreground sm:text-sm break-words"
+                                    title={user.email}
+                                >
                                     {user.email}
                                 </p>
                             </div>
-                            <span className="neo-sunken inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground/80">
-                                {roleLabels[current_role] ?? current_role}
-                            </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 lg:shrink-0 lg:justify-end">
                             {can.manage && (
                                 <Link
                                     href={`/users/${user.id}/edit`}

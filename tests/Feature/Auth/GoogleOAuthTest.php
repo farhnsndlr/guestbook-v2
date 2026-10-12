@@ -125,7 +125,7 @@ test('existing social account with leadership secretary role redirects to leader
 
     $this->assertAuthenticatedAs($secretary);
     expect($secretary->fresh()->hasRole(RoleName::LEADERSHIP_SECRETARY->value))->toBeTrue();
-    $response->assertRedirect(route('leadership-correspondences.index', absolute: false));
+    $response->assertRedirect(route('secretary.dashboard', absolute: false));
 });
 
 test('new google account with existing email performs account linking without creating duplicate user', function () {

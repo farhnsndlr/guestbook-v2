@@ -158,15 +158,15 @@ test('authenticated leadership secretary on home page is redirected to correspon
     );
 
     $loginResponse = $this->actingAs($secretary)->get('/login');
-    $loginResponse->assertRedirect(route('leadership-correspondences.index'));
+    $loginResponse->assertRedirect(route('secretary.dashboard'));
 
     $janjiTemuResponse = $this->actingAs($secretary)->get('/janji-temu');
-    $janjiTemuResponse->assertRedirect(route('leadership-correspondences.index'));
+    $janjiTemuResponse->assertRedirect(route('secretary.dashboard'));
 
-    $landingResponse = $this->actingAs($secretary)->get(route('leadership-correspondences.index'));
+    $landingResponse = $this->actingAs($secretary)->get(route('secretary.dashboard'));
     $landingResponse->assertOk();
     $landingResponse->assertInertia(fn (Assert $page) => $page
-        ->component('leadership-correspondences/index')
+        ->component('secretary/dashboard')
         ->where('layout_variant', 'secretary')
     );
 

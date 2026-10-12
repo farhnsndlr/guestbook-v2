@@ -20,10 +20,12 @@ class RolePermissionSeeder extends Seeder
         $map = [
             RoleName::ADMINISTRATOR->value => array_values(array_filter(
                 PermissionName::cases(),
-                fn (PermissionName $permission): bool => ! str_starts_with($permission->value, 'leadership-correspondence.'),
+                fn (PermissionName $permission): bool => ! str_starts_with($permission->value, 'leadership-correspondence.')
+                    || $permission === PermissionName::LeadershipCorrespondenceManage,
             )),
 
             RoleName::FRONT_OFFICE->value => [
+                PermissionName::LeadershipCorrespondenceManage,
                 PermissionName::TeamAttendancesView,
                 PermissionName::TeamAttendancesManage,
                 PermissionName::TeamAttendancesExport,
@@ -66,6 +68,9 @@ class RolePermissionSeeder extends Seeder
                 PermissionName::LeadershipCorrespondenceForward,
                 PermissionName::LeadershipCorrespondenceComplete,
                 PermissionName::LeadershipCorrespondenceExport,
+                PermissionName::LeadershipCorrespondenceManage,
+                PermissionName::TeamAttendancesView,
+                PermissionName::TeamAttendancesManage,
             ],
 
             RoleName::REGISTERED_VISITOR->value => [

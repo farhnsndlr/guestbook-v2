@@ -74,13 +74,58 @@ class LeadershipCorrespondenceController extends Controller
     public function export(IndexLeadershipCorrespondenceRequest $request): BinaryFileResponse
     {
         $this->authorize('export', LeadershipCorrespondence::class);
-        $rows = [['Reference', 'Workflow', 'Status', 'Respons Publik', 'Respons Internal']];
+        $rows = [
+            [
+                'No. Referensi',
+                'Jenis Alur',
+                'Pemohon',
+                'Status Korespondensi',
+                'Status Janji Temu',
+                'Jadwal Pertemuan',
+                'Realisasi Pertemuan',
+                'Hasil Pertemuan',
+                'Tindak Lanjut',
+                'Tanggal Pengajuan',
+                'Tanggal Keputusan',
+                'Respons Publik Pimpinan',
+                'Respons Internal Pimpinan',
+            ],
+        ];
+
         foreach ($this->query($request->validated())->get() as $record) {
             $subject = $record->subject();
-            $rows[] = [strtoupper(substr($subject->id, 0, 8)), $subject->service->workflow_type->value, $record->status->value, $record->public_response, $record->internal_response];
+            $isAppointment = $subject instanceof Appointment;
+
+            $scheduledAt = $isAppointment ? ($subject->scheduled_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i') ?? '-') : '-';
+            $appointmentStatus = $isAppointment ? $subject->status : ($subject->visit_status ?? '-');
+
+            $meetingRealization = '-';
+            if ($subject->completed_at) {
+                $meetingRealization = 'Selesai ('.$subject->completed_at->timezone('Asia/Jakarta')->format('Y-m-d H:i').')';
+            } elseif ($subject->started_at) {
+                $meetingRealization = 'Sedang Berlangsung ('.$subject->started_at->timezone('Asia/Jakarta')->format('Y-m-d H:i').')';
+            } elseif ($isAppointment && in_array($subject->status, ['Cancelled', 'Rejected'])) {
+                $meetingRealization = 'Batal/Ditolak';
+            }
+
+            $rows[] = [
+                strtoupper(substr($subject->id, 0, 8)),
+                $subject->service->workflow_type->value ?? 'Korespondensi Pimpinan',
+                $subject->visitor?->name ?? '-',
+                $record->status->value,
+                $appointmentStatus,
+                $scheduledAt,
+                $meetingRealization,
+                $subject->meeting_result ?? '-',
+                $subject->follow_up ?? '-',
+                $record->submitted_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i') ?? '-',
+                $record->decided_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i') ?? '-',
+                $record->public_response ?? '-',
+                $record->internal_response ?? '-',
+            ];
         }
 
-        return Excel::download(new ArraySheet('Correspondence', $rows), 'Leadership_Correspondence.xlsx');
+        return Excel::download(new ArraySheet('Korespondensi', $rows), 'Leadership_Correspondence.xlsx');
     }
 
     public function verify(LeadershipCorrespondenceActionRequest $request, string $subject, LeadershipCorrespondence $leadershipCorrespondence): RedirectResponse
@@ -142,7 +187,9 @@ class LeadershipCorrespondenceController extends Controller
     {
         return LeadershipCorrespondence::query()
             ->with(['visit.visitor:id,name', 'visit.service:id,name,workflow_type', 'appointment.visitor:id,name', 'appointment.service:id,name,workflow_type'])
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when(($filters['status'] ?? null) && $filters['status'] !== 'all', fn ($query) => $query->where('status', $filters['status']))
+            ->when($filters['start_date'] ?? null, fn ($query, $startDate) => $query->whereDate('submitted_at', '>=', $startDate))
+            ->when($filters['end_date'] ?? null, fn ($query, $endDate) => $query->whereDate('submitted_at', '<=', $endDate))
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->where(function ($query) use ($search): void {
                 $query->whereHas('visit.visitor', fn ($query) => $query->where('name', 'like', "%{$search}%"))
                     ->orWhereHas('appointment.visitor', fn ($query) => $query->where('name', 'like', "%{$search}%"));

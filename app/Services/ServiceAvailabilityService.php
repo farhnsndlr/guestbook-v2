@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ServiceWorkflowType;
 use App\Models\Service;
 use App\Models\Team;
 use App\Models\Visit;
@@ -38,7 +39,12 @@ class ServiceAvailabilityService
             throw new LogicException('Team locks require an active transaction.');
         }
 
-        return Team::withTrashed()->whereKey(array_values(array_unique($teamIds)))
+        $ids = array_values(array_unique(array_filter($teamIds)));
+        if (empty($ids)) {
+            return new Collection;
+        }
+
+        return Team::withTrashed()->whereKey($ids)
             ->orderBy('id')->lockForUpdate()->get();
     }
 
@@ -57,22 +63,74 @@ class ServiceAvailabilityService
 
     public function isAvailableForService(Team $team, string $serviceId, DateTimeInterface|string|null $date = null): bool
     {
+        $service = Service::find($serviceId);
+        if ($service && $this->isLeadershipCorrespondence($service)) {
+            return $this->isServiceAvailable($service, $date);
+        }
+
         return $this->presentTeams($date)->whereKey($team->id)
             ->whereHas('activeServices', fn (Builder $query) => $query->whereKey($serviceId))->exists();
     }
 
     public function isTeamAvailableForVisit(Team $team, Visit $visit): bool
     {
+        if ($visit->service && $this->isLeadershipCorrespondence($visit->service)) {
+            return $this->isServiceAvailable($visit->service, $this->visitOperationalDate($visit));
+        }
+
         return $this->isAvailableForService($team, $visit->service_id, $this->visitOperationalDate($visit));
+    }
+
+    public function isServiceAvailable(Service $service, DateTimeInterface|string|null $date = null): bool
+    {
+        if ($this->isLeadershipCorrespondence($service)) {
+            $leadershipAvailability = app(LeadershipServiceAvailabilityService::class);
+
+            return $date === null
+                ? $leadershipAvailability->isActiveToday()
+                : $leadershipAvailability->isServiceActive($this->operationalDate($date));
+        }
+
+        return $this->getAvailableServices($date)->contains('id', $service->id);
     }
 
     /** @return Collection<int, Service> */
     public function getAvailableServices(DateTimeInterface|string|null $date = null): Collection
     {
-        return Service::query()->active()->whereHas('activeTeams', fn (Builder $query) => $query
+        $operationalDate = $this->operationalDate($date);
+
+        $regularServices = Service::query()->active()->where(function (Builder $query) {
+            $query->where('workflow_type', '!=', ServiceWorkflowType::LeadershipCorrespondence)
+                ->orWhereNull('workflow_type');
+        })->where(function (Builder $query) {
+            $query->whereNotIn('code', ['KORESPONDENSI-PIMPINAN', 'leadership-correspondence']);
+        })->whereHas('activeTeams', fn (Builder $query) => $query
             ->whereHas('attendances', fn (Builder $query) => $query
-                ->where('attendance_date', $this->operationalDate($date))->where('status', 'present')))
+                ->where('attendance_date', $operationalDate)->where('status', 'present')))
             ->orderBy('name')->get();
+
+        $leadershipAvailability = app(LeadershipServiceAvailabilityService::class);
+        $isLeadershipActive = $date === null
+            ? $leadershipAvailability->isActiveToday()
+            : $leadershipAvailability->isServiceActive($operationalDate);
+
+        if ($isLeadershipActive) {
+            $leadershipServices = Service::query()->active()->where(function (Builder $query) {
+                $query->where('workflow_type', ServiceWorkflowType::LeadershipCorrespondence)
+                    ->orWhereIn('code', ['KORESPONDENSI-PIMPINAN', 'leadership-correspondence']);
+            })->orderBy('name')->get();
+
+            return $regularServices->concat($leadershipServices)->sortBy('name')->values();
+        }
+
+        return $regularServices;
+    }
+
+    public function isLeadershipCorrespondence(Service $service): bool
+    {
+        return $service->workflow_type === ServiceWorkflowType::LeadershipCorrespondence
+            || strcasecmp($service->code, 'KORESPONDENSI-PIMPINAN') === 0
+            || strcasecmp($service->code, 'leadership-correspondence') === 0;
     }
 
     /** @return Builder<Team> */

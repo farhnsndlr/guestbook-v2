@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Exports\TeamAttendanceExport;
 use App\Http\Requests\TeamAttendance\IndexTeamAttendanceRequest;
@@ -10,6 +11,7 @@ use App\Http\Requests\TeamAttendance\UpdateTeamAttendanceRequest;
 use App\Models\Service;
 use App\Models\Team;
 use App\Models\TeamAttendance;
+use App\Services\LeadershipServiceAvailabilityService;
 use App\Services\TeamAttendanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -28,6 +30,9 @@ class TeamAttendanceController extends Controller
         $rows = $this->attendanceService->rows($filters);
         $page = (int) $request->validated('page', 1);
 
+        $availabilityService = app(LeadershipServiceAvailabilityService::class);
+        $serviceAvailability = $availabilityService->getForDate($filters['date']);
+
         return Inertia::render('team-attendances/index', [
             'teams' => (new LengthAwarePaginator($rows->forPage($page, 15)->values(), $rows->count(), 15, $page, ['path' => $request->url()]))->withQueryString(),
             'summary' => $this->attendanceService->summary($rows),
@@ -36,7 +41,31 @@ class TeamAttendanceController extends Controller
             'serviceOptions' => Service::query()->active()->orderBy('name')->get(['id', 'name']),
             'canManage' => $request->user()->can('recordDate', [TeamAttendance::class, $filters['date']]),
             'canExport' => $request->user()->can('export', TeamAttendance::class),
-            'layout_variant' => $request->user()->hasRole(RoleName::ADMINISTRATOR->value) ? 'admin' : 'front_office',
+            'layout_variant' => $request->user()->hasRole(RoleName::ADMINISTRATOR->value)
+                ? 'admin'
+                : ($request->user()->hasRole(RoleName::LEADERSHIP_SECRETARY->value) ? 'secretary' : 'front_office'),
+            'leadership_service' => [
+                'active' => $serviceAvailability?->status === 'active',
+                'is_active' => $serviceAvailability?->status === 'active',
+                'status' => $serviceAvailability?->status ?? 'inactive',
+                'opened_at' => $serviceAvailability?->opened_at?->timezone('Asia/Jakarta')->format('d M Y H:i'),
+                'activated_at' => $serviceAvailability?->opened_at?->timezone('Asia/Jakarta')->format('d M Y H:i'),
+                'opened_by' => $serviceAvailability?->opener?->name,
+                'activated_by' => $serviceAvailability?->opener?->name,
+                'can_manage' => $request->user()->can(PermissionName::LeadershipCorrespondenceManage->value)
+                    || $request->user()->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value, RoleName::LEADERSHIP_SECRETARY->value]),
+            ],
+            'leadershipServiceAvailability' => [
+                'active' => $serviceAvailability?->status === 'active',
+                'is_active' => $serviceAvailability?->status === 'active',
+                'status' => $serviceAvailability?->status ?? 'inactive',
+                'opened_at' => $serviceAvailability?->opened_at?->timezone('Asia/Jakarta')->format('d M Y H:i'),
+                'activated_at' => $serviceAvailability?->opened_at?->timezone('Asia/Jakarta')->format('d M Y H:i'),
+                'opened_by' => $serviceAvailability?->opener?->name,
+                'activated_by' => $serviceAvailability?->opener?->name,
+                'can_manage' => $request->user()->can(PermissionName::LeadershipCorrespondenceManage->value)
+                    || $request->user()->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value, RoleName::LEADERSHIP_SECRETARY->value]),
+            ],
         ]);
     }
 

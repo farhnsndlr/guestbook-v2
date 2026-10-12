@@ -1,6 +1,8 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Activity,
     AlertCircle,
+    BarChart3,
     Briefcase,
     ChevronDown,
     History,
@@ -10,7 +12,6 @@ import {
     LayoutDashboard,
     LogOut,
     Menu,
-    Activity,
     ListOrdered,
     Mail,
     UserCircle,
@@ -83,9 +84,19 @@ const staffPrimaryNavigation: NavigationItem[] = [
 
 const secretaryPrimaryNavigation: NavigationItem[] = [
     {
+        href: '/secretary/dashboard',
+        icon: LayoutDashboard,
+        label: 'Dashboard',
+    },
+    {
         href: '/leadership-correspondences',
         icon: Mail,
         label: 'Korespondensi Pimpinan',
+    },
+    {
+        href: '/secretary/statistics',
+        icon: BarChart3,
+        label: 'Statistik',
     },
 ];
 
@@ -305,7 +316,7 @@ export default function AdminDashboardLayout({
                 }
             >
                 <Link
-                    href={variant === 'secretary' ? '/leadership-correspondences' : dashboard()}
+                    href={variant === 'secretary' ? '/secretary/dashboard' : dashboard()}
                     className="flex min-w-0 items-center gap-3"
                 >
                     <div className="neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card p-1.5">
@@ -473,7 +484,7 @@ export default function AdminDashboardLayout({
 
             <header className="neo-raised fixed inset-x-0 top-0 z-30 flex h-16 min-w-0 items-center gap-2 border-b border-border bg-card/90 px-3 backdrop-blur sm:gap-3 sm:px-4 md:hidden">
                 <Link
-                    href={variant === 'secretary' ? '/leadership-correspondences' : dashboard()}
+                    href={variant === 'secretary' ? '/secretary/dashboard' : dashboard()}
                     className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden"
                 >
                     <div className="neo-raised flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card p-1">

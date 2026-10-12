@@ -19,6 +19,15 @@ export type CorrespondenceSubjectType = 'visit' | 'appointment';
 
 type CorrespondenceSubject = {
     id: string;
+    status?: string | null;
+    visit_status?: string | null;
+    scheduled_at?: string | null;
+    arrived_at?: string | null;
+    started_at?: string | null;
+    completed_at?: string | null;
+    meeting_result?: string | null;
+    follow_up?: string | null;
+    follow_up_status?: string | null;
     purpose?: string | null;
     notes?: string | null;
     visitor: {

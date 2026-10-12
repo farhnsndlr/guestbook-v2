@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests\Visit;
 
+use App\Models\Service;
 use App\Models\Visit;
+use App\Services\LeadershipServiceAvailabilityService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreVisitRequest extends FormRequest
 {
@@ -40,5 +43,20 @@ class StoreVisitRequest extends FormRequest
             'letter.mimes' => 'Surat tugas harus berformat PDF.',
             'letter.max' => 'Ukuran PDF maksimal 10 MB. Pilih file yang lebih kecil.',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function ($validator) {
+            $serviceId = $this->input('service_id');
+            if ($serviceId && $this->input('visit_source') === 'Walk-in') {
+                $service = Service::find($serviceId);
+                if ($service && $service->isLeadershipCorrespondence()) {
+                    if (! app(LeadershipServiceAvailabilityService::class)->isServiceActive($this->input('visit_date'))) {
+                        $validator->errors()->add('service_id', 'Layanan Korespondensi Pimpinan belum dibuka hari ini.');
+                    }
+                }
+            }
+        });
     }
 }

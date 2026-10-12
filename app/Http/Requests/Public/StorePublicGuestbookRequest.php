@@ -3,9 +3,12 @@
 namespace App\Http\Requests\Public;
 
 use App\Enums\IdentificationType;
+use App\Models\Service;
+use App\Services\LeadershipServiceAvailabilityService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StorePublicGuestbookRequest extends FormRequest
 {
@@ -46,6 +49,24 @@ class StorePublicGuestbookRequest extends FormRequest
             // Document
             'surat_tugas' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ];
+    }
+
+    /**
+     * Customize the after-validation hook.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function ($validator) {
+            $serviceId = $this->input('layanan_id');
+            if ($serviceId) {
+                $service = Service::find($serviceId);
+                if ($service && $service->isLeadershipCorrespondence()) {
+                    if (! app(LeadershipServiceAvailabilityService::class)->isServiceActive()) {
+                        $validator->errors()->add('layanan_id', 'Layanan Korespondensi Pimpinan belum dibuka hari ini.');
+                    }
+                }
+            }
+        });
     }
 
     /**

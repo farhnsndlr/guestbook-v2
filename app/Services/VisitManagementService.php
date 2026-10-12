@@ -126,7 +126,7 @@ class VisitManagementService
             $attributes = [
                 'visitor_id' => $data['visitor_id'],
                 'appointment_id' => $data['appointment_id'] ?? null,
-                'staff_id' => $data['staff_id'],
+                'staff_id' => $data['staff_id'] ?? null,
                 'service_id' => $data['service_id'],
                 'visit_source' => $data['visit_source'],
                 'visit_status' => 'Created',

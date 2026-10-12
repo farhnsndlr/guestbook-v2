@@ -153,7 +153,7 @@ class GoogleAuthController extends Controller
         if ($user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
             $request->session()->forget('url.intended');
 
-            return redirect()->route('leadership-correspondences.index');
+            return redirect()->route('secretary.dashboard');
         }
 
         return redirect()->intended(route('dashboard'));

@@ -2,6 +2,8 @@ import { Head, router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AttendanceStatCard } from '@/components/attendance-stat-card';
+import { LeadershipServiceStatusCard } from '@/components/leadership-service-status-card';
+import type { LeadershipServiceAvailabilityData } from '@/components/leadership-service-status-card';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -37,6 +39,7 @@ type Filters = {
     status: string | null;
 };
 type Props = {
+    leadershipServiceAvailability?: LeadershipServiceAvailabilityData | null;
     teams: PaginatedData<Team>;
     summary: {
         team_count: number;
@@ -51,7 +54,7 @@ type Props = {
     canExport: boolean;
     supportsBulk?: boolean;
     supportsNotes?: boolean;
-    layout_variant: 'admin' | 'front_office';
+    layout_variant: 'admin' | 'front_office' | 'secretary';
 };
 const field =
     'neo-recessed min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm';
@@ -72,6 +75,7 @@ export default function TeamAttendanceIndex(props: Props) {
 }
 
 function AttendancePage({
+    leadershipServiceAvailability,
     teams,
     summary,
     filters,
@@ -192,6 +196,7 @@ function AttendancePage({
             setBusy(false);
         }
     };
+
     const exportExcel = async () => {
         if (locked.current) {
             return;
@@ -298,6 +303,9 @@ function AttendancePage({
                         tone="amber"
                     />
                 </section>
+
+                <LeadershipServiceStatusCard availability={leadershipServiceAvailability} />
+
                 <form onSubmit={apply} className="neo-sunken rounded-xl p-4">
                     <fieldset
                         disabled={busy}

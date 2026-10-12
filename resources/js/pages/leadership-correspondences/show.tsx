@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Clock, Download, FileText, Mail, User } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Download, FileText, Mail, User } from 'lucide-react';
 import { useState } from 'react';
 import { CorrespondenceStatusBadge } from '@/components/leadership-correspondence/status-badge';
 import { Button } from '@/components/ui/button';
@@ -259,6 +259,98 @@ export default function LeadershipCorrespondenceShow({
                                 />
                             </dl>
                         </Section>
+                        {correspondence.appointment && (
+                            <Section title="Realisasi Pertemuan Janji Temu" icon={Calendar}>
+                                <dl className="grid gap-4 sm:grid-cols-2">
+                                    <Info
+                                        label="Status Janji Temu Operasional"
+                                        value={correspondence.appointment.status || 'Belum ada status'}
+                                    />
+                                    <Info
+                                        label="Jadwal Rencana"
+                                        value={
+                                            correspondence.appointment.scheduled_at
+                                                ? new Date(correspondence.appointment.scheduled_at).toLocaleString('id-ID')
+                                                : 'Belum dijadwalkan'
+                                        }
+                                    />
+                                    <Info
+                                        label="Waktu Mulai"
+                                        value={
+                                            correspondence.appointment.started_at
+                                                ? new Date(correspondence.appointment.started_at).toLocaleString('id-ID')
+                                                : 'Belum dimulai'
+                                        }
+                                    />
+                                    <Info
+                                        label="Waktu Selesai"
+                                        value={
+                                            correspondence.appointment.completed_at
+                                                ? new Date(correspondence.appointment.completed_at).toLocaleString('id-ID')
+                                                : 'Belum selesai'
+                                        }
+                                    />
+                                    <Info
+                                        label="Hasil Pertemuan (Notulensi)"
+                                        value={correspondence.appointment.meeting_result || 'Belum dicatat'}
+                                    />
+                                    <Info
+                                        label="Rencana Tindak Lanjut"
+                                        value={correspondence.appointment.follow_up || 'Belum dicatat'}
+                                    />
+                                    <Info
+                                        label="Status Tindak Lanjut"
+                                        value={correspondence.appointment.follow_up_status || 'Belum ada tindak lanjut'}
+                                    />
+                                </dl>
+                            </Section>
+                        )}
+                        {correspondence.visit && (
+                            <Section title="Realisasi Pelaksanaan Kunjungan" icon={Calendar}>
+                                <dl className="grid gap-4 sm:grid-cols-2">
+                                    <Info
+                                        label="Status Kunjungan Operasional"
+                                        value={correspondence.visit.visit_status || 'Belum ada status'}
+                                    />
+                                    <Info
+                                        label="Waktu Kedatangan"
+                                        value={
+                                            correspondence.visit.arrived_at
+                                                ? new Date(correspondence.visit.arrived_at).toLocaleString('id-ID')
+                                                : '—'
+                                        }
+                                    />
+                                    <Info
+                                        label="Waktu Mulai"
+                                        value={
+                                            correspondence.visit.started_at
+                                                ? new Date(correspondence.visit.started_at).toLocaleString('id-ID')
+                                                : 'Belum dimulai'
+                                        }
+                                    />
+                                    <Info
+                                        label="Waktu Selesai"
+                                        value={
+                                            correspondence.visit.completed_at
+                                                ? new Date(correspondence.visit.completed_at).toLocaleString('id-ID')
+                                                : 'Belum selesai'
+                                        }
+                                    />
+                                    <Info
+                                        label="Hasil Pertemuan (Notulensi)"
+                                        value={correspondence.visit.meeting_result || 'Belum dicatat'}
+                                    />
+                                    <Info
+                                        label="Rencana Tindak Lanjut"
+                                        value={correspondence.visit.follow_up || 'Belum dicatat'}
+                                    />
+                                    <Info
+                                        label="Status Tindak Lanjut"
+                                        value={correspondence.visit.follow_up_status || 'Belum ada tindak lanjut'}
+                                    />
+                                </dl>
+                            </Section>
+                        )}
                     </div>
                     <aside className="min-w-0 space-y-4">
                         {availableActions.length > 0 && (

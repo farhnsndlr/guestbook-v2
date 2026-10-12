@@ -233,7 +233,7 @@ test('intended url survives authentication', function () {
     $response->assertRedirect(url('/visitors'));
 });
 
-test('sekretaris pimpinan login redirects to leadership correspondences landing page without 403', function () {
+test('sekretaris pimpinan login redirects to secretary dashboard landing page without 403', function () {
     $secretary = User::factory()->create();
     $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
 
@@ -243,12 +243,12 @@ test('sekretaris pimpinan login redirects to leadership correspondences landing 
     ]);
 
     $this->assertAuthenticatedAs($secretary);
-    $response->assertRedirect(route('leadership-correspondences.index'));
+    $response->assertRedirect(route('secretary.dashboard'));
 
-    $landingResponse = $this->get(route('leadership-correspondences.index'));
+    $landingResponse = $this->get(route('secretary.dashboard'));
     $landingResponse->assertOk();
     $landingResponse->assertInertia(fn ($page) => $page
-        ->component('leadership-correspondences/index')
+        ->component('secretary/dashboard')
         ->where('layout_variant', 'secretary')
     );
 
@@ -257,7 +257,7 @@ test('sekretaris pimpinan login redirects to leadership correspondences landing 
     $dashboardResponse->assertForbidden();
 });
 
-test('sekretaris pimpinan login discards stale intended url to keep secretary on correspondences page', function () {
+test('sekretaris pimpinan login discards stale intended url to keep secretary on secretary dashboard', function () {
     $secretary = User::factory()->create();
     $secretary->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
 
@@ -269,6 +269,6 @@ test('sekretaris pimpinan login discards stale intended url to keep secretary on
     ]);
 
     $this->assertAuthenticatedAs($secretary);
-    $response->assertRedirect(route('leadership-correspondences.index'));
+    $response->assertRedirect(route('secretary.dashboard'));
     $response->assertSessionMissing('url.intended');
 });

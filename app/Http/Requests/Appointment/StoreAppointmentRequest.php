@@ -3,8 +3,10 @@
 namespace App\Http\Requests\Appointment;
 
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Rules\AppointmentScheduleDay;
 use App\Rules\NotDuringBreakTime;
+use App\Services\LeadershipServiceAvailabilityService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -50,6 +52,16 @@ class StoreAppointmentRequest extends FormRequest
                 $visitor = $user->visitor;
                 if (! $visitor || ! $visitor->isProfileComplete()) {
                     $validator->errors()->add('visitor_id', 'Lengkapi data diri Anda terlebih dahulu sebelum mengajukan janji temu.');
+                }
+            }
+
+            $serviceId = $this->input('service_id');
+            if ($serviceId) {
+                $service = Service::find($serviceId);
+                if ($service && $service->isLeadershipCorrespondence()) {
+                    if (! app(LeadershipServiceAvailabilityService::class)->isServiceActive()) {
+                        $validator->errors()->add('service_id', 'Layanan Korespondensi Pimpinan belum dibuka hari ini.');
+                    }
                 }
             }
         });

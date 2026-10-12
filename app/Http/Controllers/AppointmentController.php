@@ -19,6 +19,7 @@ use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
 use App\Services\LeadershipCorrespondenceService;
+use App\Services\LeadershipServiceAvailabilityService;
 use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
@@ -189,7 +190,7 @@ class AppointmentController extends Controller
 
         if (! $user->hasRole(RoleName::REGISTERED_VISITOR->value)) {
             if ($user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
-                return redirect()->route('leadership-correspondences.index');
+                return redirect()->route('secretary.dashboard');
             }
 
             return redirect()->route('dashboard');
@@ -208,10 +209,18 @@ class AppointmentController extends Controller
         }
 
         $breakService = app(ServiceBreakService::class);
+        $leadershipActive = app(LeadershipServiceAvailabilityService::class)->isActiveToday();
+
+        $services = Service::active()
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'workflow_type'])
+            ->filter(fn (Service $service) => ! $service->isLeadershipCorrespondence() || $leadershipActive)
+            ->map(fn (Service $service) => ['id' => $service->id, 'code' => $service->code, 'name' => $service->name])
+            ->values();
 
         return Inertia::render('appointments/visitor/create', [
             'visitor' => $visitor,
-            'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'services' => $services,
             'isBreak' => $breakService->isBreakTime(),
             'breakMessage' => $breakService->getBreakMessage(),
         ]);

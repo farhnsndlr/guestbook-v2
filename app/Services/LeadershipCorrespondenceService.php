@@ -22,7 +22,11 @@ class LeadershipCorrespondenceService
 {
     public function createFor(Visit|Appointment $subject): ?LeadershipCorrespondence
     {
-        if (! $subject->service()->where('workflow_type', ServiceWorkflowType::LeadershipCorrespondence->value)->exists()) {
+        if (! $subject->service()->where(function ($query) {
+            $query->where('workflow_type', ServiceWorkflowType::LeadershipCorrespondence->value)
+                ->orWhere('code', 'KORESPONDENSI-PIMPINAN')
+                ->orWhere('code', 'leadership-correspondence');
+        })->exists()) {
             return null;
         }
 

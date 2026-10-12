@@ -128,4 +128,11 @@ class Service extends Model
                 ->orWhere('description', 'like', "%{$search}%");
         });
     }
+
+    public function isLeadershipCorrespondence(): bool
+    {
+        return $this->workflow_type === ServiceWorkflowType::LeadershipCorrespondence
+            || strcasecmp($this->code, 'KORESPONDENSI-PIMPINAN') === 0
+            || strcasecmp($this->code, 'leadership-correspondence') === 0;
+    }
 }

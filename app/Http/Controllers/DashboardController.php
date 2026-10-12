@@ -10,6 +10,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\DashboardService;
+use App\Services\LeadershipServiceAvailabilityService;
 use App\Services\TeamAttendanceService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -87,6 +88,26 @@ class DashboardController extends Controller
             default => 'admin',
         };
 
+        $leadershipServiceProp = null;
+        if ($user->can(PermissionName::LeadershipCorrespondenceManage->value) || $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value, RoleName::LEADERSHIP_SECRETARY->value])) {
+            $todayAvailability = app(LeadershipServiceAvailabilityService::class)->getForDate($activeDate->toDateString());
+            $isActive = $todayAvailability?->status === 'active';
+            $openedBy = $todayAvailability?->opener?->name ?? $todayAvailability?->activator?->name;
+            $openedAt = $todayAvailability?->opened_at?->timezone('Asia/Jakarta')->format('H:i')
+                ?? $todayAvailability?->activated_at?->timezone('Asia/Jakarta')->format('H:i');
+
+            $leadershipServiceProp = [
+                'active' => $isActive,
+                'is_active' => $isActive,
+                'status' => $todayAvailability?->status ?? 'inactive',
+                'opened_by' => $openedBy,
+                'activated_by' => $openedBy,
+                'opened_at' => $openedAt,
+                'activated_at' => $openedAt,
+                'can_manage' => $user->can(PermissionName::LeadershipCorrespondenceManage->value),
+            ];
+        }
+
         $dashboardProps = [
             'summary' => $this->dashboard->summary($user, $activeDate),
             'latestAppointments' => $this->dashboard->latestAppointments($user, $activeDate),
@@ -105,6 +126,8 @@ class DashboardController extends Controller
                     app(TeamAttendanceService::class)->rows(['date' => $activeDate->toDateString()]),
                 ),
             ] : []),
+            'leadership_service' => $leadershipServiceProp,
+            'leadershipServiceAvailability' => $leadershipServiceProp,
             'layout_variant' => $layoutVariant,
         ];
 

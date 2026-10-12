@@ -15,9 +15,13 @@ class IndexLeadershipCorrespondenceRequest extends FormRequest
 
     public function rules(): array
     {
+        $validStatuses = implode(',', array_column(LeadershipCorrespondenceStatus::cases(), 'value'));
+
         return [
-            'status' => ['nullable', 'in:'.implode(',', array_column(LeadershipCorrespondenceStatus::cases(), 'value'))],
+            'status' => ['nullable', 'string', 'in:all,'.$validStatuses],
             'search' => ['nullable', 'string', 'max:100'],
+            'start_date' => ['nullable', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
         ];
     }
 }

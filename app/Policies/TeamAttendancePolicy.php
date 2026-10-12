@@ -11,12 +11,12 @@ class TeamAttendancePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $this->operator($user) && $user->hasPermissionTo(PermissionName::TeamAttendancesView->value);
+        return $user->hasPermissionTo(PermissionName::TeamAttendancesView->value);
     }
 
     public function create(User $user): bool
     {
-        return $this->operator($user) && $user->hasPermissionTo(PermissionName::TeamAttendancesManage->value);
+        return $user->hasPermissionTo(PermissionName::TeamAttendancesManage->value);
     }
 
     public function recordDate(User $user, string $date): bool
@@ -32,11 +32,6 @@ class TeamAttendancePolicy
 
     public function export(User $user): bool
     {
-        return $this->operator($user) && $user->hasPermissionTo(PermissionName::TeamAttendancesExport->value);
-    }
-
-    private function operator(User $user): bool
-    {
-        return $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+        return $user->hasPermissionTo(PermissionName::TeamAttendancesExport->value);
     }
 }

@@ -28,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $user = $request->user();
 
             if ($user?->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
-                return route('leadership-correspondences.index');
+                return route('secretary.dashboard');
             }
 
             return route('dashboard');

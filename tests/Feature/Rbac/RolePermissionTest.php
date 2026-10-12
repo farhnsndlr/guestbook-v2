@@ -37,7 +37,8 @@ test('administrator has all non leadership correspondence permissions assigned',
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
     foreach (PermissionName::cases() as $permission) {
-        $isSecretaryOnly = str_starts_with($permission->value, 'leadership-correspondence.');
+        $isSecretaryOnly = str_starts_with($permission->value, 'leadership-correspondence.')
+            && $permission !== PermissionName::LeadershipCorrespondenceManage;
         expect($admin->can($permission->value))->toBe(! $isSecretaryOnly);
     }
 });

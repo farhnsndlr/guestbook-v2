@@ -19,6 +19,10 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import MeetingCalendar from '@/components/dashboard/meeting-calendar';
+import {
+    LeadershipServiceStatusCard,
+} from '@/components/leadership-service-status-card';
+import type { LeadershipServiceAvailabilityData } from '@/components/leadership-service-status-card';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
@@ -56,6 +60,8 @@ type Props = {
     staff_profile_linked: boolean;
     layout_variant: 'admin' | 'staff' | 'front_office';
     activeDate: string;
+    leadershipServiceAvailability?: LeadershipServiceAvailabilityData | null;
+    leadership_service?: LeadershipServiceAvailabilityData | null;
     queue: {
         total: number;
         items: Array<{
@@ -825,6 +831,8 @@ export default function Dashboard({
     staff_profile_linked,
     layout_variant,
     activeDate,
+    leadershipServiceAvailability,
+    leadership_service,
     queue,
 }: Props) {
     const { auth } = usePage<DashboardPageProps>().props;
@@ -890,6 +898,9 @@ export default function Dashboard({
                         ) : null}
                     </div>
                 </section>
+
+                {/* Widget Layanan Korespondensi Pimpinan (Admin & Front Office) */}
+                <LeadershipServiceStatusCard availability={leadership_service ?? leadershipServiceAvailability} />
 
                 {!staff_profile_linked ? (
                     <section className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-12 text-center sm:px-6 sm:py-16">

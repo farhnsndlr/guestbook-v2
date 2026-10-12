@@ -24,7 +24,7 @@ class LoginResponse implements LoginResponseContract
         if ($user instanceof User && $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
             $request->session()->forget('url.intended');
 
-            return redirect()->route('leadership-correspondences.index');
+            return redirect()->route('secretary.dashboard');
         }
 
         // If the user is a Registered Visitor or if intended URL is /janji-temu,

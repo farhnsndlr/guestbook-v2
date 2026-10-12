@@ -1,7 +1,21 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Calendar, Clock, Download, FileText, Mail, User } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    Calendar,
+    CheckCircle,
+    Clock,
+    Download,
+    FileText,
+    Mail,
+    Play,
+    User,
+} from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
+import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { CorrespondenceStatusBadge } from '@/components/leadership-correspondence/status-badge';
+import { ServiceResultSection } from '@/components/service-result-section';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -23,6 +37,11 @@ import type {
 type Props = {
     correspondence: LeadershipCorrespondence;
     can?: CorrespondenceCapabilities;
+    appointment_capabilities?: {
+        can_start: boolean;
+        can_complete: boolean;
+        can_record_result: boolean;
+    };
     layout_variant?: 'admin' | 'staff' | 'front_office' | 'secretary';
 };
 type Action =
@@ -107,8 +126,13 @@ const eventLabels: Record<string, string> = {
 export default function LeadershipCorrespondenceShow({
     correspondence,
     can,
+    appointment_capabilities,
     layout_variant = 'staff',
 }: Props) {
+    const [startModalOpen, setStartModalOpen] = useState(false);
+    const [completeModalOpen, setCompleteModalOpen] = useState(false);
+    const [isStarting, setIsStarting] = useState(false);
+    const [isCompleting, setIsCompleting] = useState(false);
     const permissions =
         (
             usePage().props.auth as
@@ -166,6 +190,50 @@ export default function LeadershipCorrespondenceShow({
                 },
             },
         );
+
+    const handleStartAppointment = () => {
+        if (!correspondence.appointment) {
+            return;
+        }
+
+        setIsStarting(true);
+        router.post(
+            `/appointments/${correspondence.appointment.id}/start`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setStartModalOpen(false);
+                    toast.success('Pertemuan janji temu telah dimulai.');
+                },
+                onError: () => toast.error('Gagal memulai pertemuan janji temu.'),
+                onFinish: () => setIsStarting(false),
+            },
+        );
+    };
+
+    const handleCompleteAppointment = () => {
+        if (!correspondence.appointment) {
+            return;
+        }
+
+        setIsCompleting(true);
+        router.post(
+            `/appointments/${correspondence.appointment.id}/complete`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setCompleteModalOpen(false);
+                    toast.success(
+                        'Pertemuan janji temu telah selesai. Feedback telah diaktifkan untuk pengunjung.',
+                    );
+                },
+                onError: () => toast.error('Gagal menyelesaikan pertemuan janji temu.'),
+                onFinish: () => setIsCompleting(false),
+            },
+        );
+    };
     const assignmentLetter = subject?.assignment_letter;
 
     return (
@@ -225,18 +293,24 @@ export default function LeadershipCorrespondenceShow({
                                 {subject?.purpose ?? subject?.notes ?? '—'}
                             </p>
                             {assignmentLetter && (
-                                <Button
-                                    asChild
-                                    variant="outline"
-                                    className="mt-4"
-                                >
-                                    <a
-                                        href={`/leadership-correspondences/${correspondence.id}/letter`}
+                                <div className="mt-4 flex flex-wrap items-center gap-2">
+                                    <AssignmentLetterPreview
+                                        previewUrl={`/leadership-correspondences/${correspondence.id}/letter/preview`}
+                                        downloadUrl={`/leadership-correspondences/${correspondence.id}/letter`}
+                                    />
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        size="sm"
                                     >
-                                        <Download />
-                                        {assignmentLetter.file_name}
-                                    </a>
-                                </Button>
+                                        <a
+                                            href={`/leadership-correspondences/${correspondence.id}/letter`}
+                                        >
+                                            <Download className="size-4" />
+                                            {assignmentLetter.file_name}
+                                        </a>
+                                    </Button>
+                                </div>
                             )}
                         </Section>
                         <Section title="Keputusan dan Tanggapan" icon={Mail}>
@@ -259,7 +333,7 @@ export default function LeadershipCorrespondenceShow({
                                 />
                             </dl>
                         </Section>
-                        {correspondence.appointment && (
+                        {correspondence.appointment && (<>
                             <Section title="Realisasi Pertemuan Janji Temu" icon={Calendar}>
                                 <dl className="grid gap-4 sm:grid-cols-2">
                                     <Info
@@ -302,9 +376,30 @@ export default function LeadershipCorrespondenceShow({
                                         label="Status Tindak Lanjut"
                                         value={correspondence.appointment.follow_up_status || 'Belum ada tindak lanjut'}
                                     />
+                                    <Info
+                                        label="Feedback Pengunjung"
+                                        value={
+                                            correspondence.appointment.status === 'Completed'
+                                                ? correspondence.appointment.feedback_email_sent_at
+                                                    ? 'Email feedback telah dikirimkan'
+                                                    : 'Siap menerima feedback'
+                                                : 'Aktif setelah janji temu selesai'
+                                        }
+                                    />
                                 </dl>
                             </Section>
-                        )}
+                            <ServiceResultSection
+                                record={{
+                                    meeting_result: correspondence.appointment.meeting_result ?? null,
+                                    follow_up: correspondence.appointment.follow_up ?? null,
+                                    follow_up_status: correspondence.appointment.follow_up_status ?? 'Tidak Ada',
+                                    result_recorded_at: correspondence.appointment.result_recorded_at ?? null,
+                                    result_recorder: correspondence.appointment.result_recorder ?? null,
+                                }}
+                                canRecord={Boolean(appointment_capabilities?.can_record_result)}
+                                url={`/appointments/${correspondence.appointment.id}/service-result`}
+                            />
+                        </>)}
                         {correspondence.visit && (
                             <Section title="Realisasi Pelaksanaan Kunjungan" icon={Calendar}>
                                 <dl className="grid gap-4 sm:grid-cols-2">
@@ -353,6 +448,33 @@ export default function LeadershipCorrespondenceShow({
                         )}
                     </div>
                     <aside className="min-w-0 space-y-4">
+                        {correspondence.appointment && (appointment_capabilities?.can_start || appointment_capabilities?.can_complete) && (
+                            <Section title="Aksi Pertemuan Janji Temu" icon={Calendar}>
+                                <div className="grid gap-2">
+                                    {appointment_capabilities.can_start && (
+                                        <Button
+                                            type="button"
+                                            className="w-full gap-2"
+                                            onClick={() => setStartModalOpen(true)}
+                                        >
+                                            <Play className="size-4" />
+                                            Mulai Pertemuan
+                                        </Button>
+                                    )}
+                                    {appointment_capabilities.can_complete && (
+                                        <Button
+                                            type="button"
+                                            className="w-full gap-2"
+                                            variant="secondary"
+                                            onClick={() => setCompleteModalOpen(true)}
+                                        >
+                                            <CheckCircle className="size-4" />
+                                            Selesaikan Pertemuan
+                                        </Button>
+                                    )}
+                                </div>
+                            </Section>
+                        )}
                         {availableActions.length > 0 && (
                             <Section title="Tindakan" icon={Mail}>
                                 <div className="grid gap-2">
@@ -525,6 +647,25 @@ export default function LeadershipCorrespondenceShow({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+                    <ConfirmationDialog
+                open={startModalOpen}
+                onOpenChange={setStartModalOpen}
+                title="Mulai Pertemuan Pimpinan?"
+                description="Apakah Anda yakin ingin memulai pertemuan janji temu pimpinan ini sekarang?"
+                confirmText={isStarting ? 'Memproses...' : 'Mulai Pertemuan'}
+                loading={isStarting}
+                onConfirm={handleStartAppointment}
+            />
+
+            <ConfirmationDialog
+                open={completeModalOpen}
+                onOpenChange={setCompleteModalOpen}
+                title="Akhiri Pertemuan Pimpinan?"
+                description="Apakah Anda yakin ingin mengakhiri pertemuan ini? Pengunjung akan menerima email feedback otomatis setelah pertemuan diselesaikan."
+                confirmText={isCompleting ? 'Memproses...' : 'Ya, Akhiri Pertemuan'}
+                loading={isCompleting}
+                onConfirm={handleCompleteAppointment}
+            />
         </AdminDashboardLayout>
     );
 }

@@ -4,6 +4,7 @@ import {
     ArrowRight,
     CalendarCheck2,
     CalendarDays,
+    CheckCircle2,
     ChevronLeft,
     ChevronRight,
     Clock,
@@ -43,14 +44,7 @@ type RecentActivity = {
     created_at: string;
 };
 
-type LeadershipServiceAvailabilityData = {
-    is_active: boolean;
-    status: 'active' | 'inactive';
-    activated_at?: string | null;
-    activated_by?: string | null;
-    is_team_ready: boolean;
-    can_manage: boolean;
-};
+
 
 type CorrespondenceItem = {
     id: string;

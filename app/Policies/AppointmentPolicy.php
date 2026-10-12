@@ -33,6 +33,20 @@ class AppointmentPolicy
         return $staff !== null && $staff->id === $appointment->staff_id;
     }
 
+    protected function isLeadershipSecretaryForAppointment(User $user, Appointment $appointment): bool
+    {
+        if (! $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+            return false;
+        }
+
+        if (! $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceView->value)) {
+            return false;
+        }
+
+        return $appointment->leadershipCorrespondence()->exists()
+            || ($appointment->service !== null && $appointment->service->isLeadershipCorrespondence());
+    }
+
     /**
      * Determine whether the user can view any models.
      */
@@ -54,6 +68,10 @@ class AppointmentPolicy
         // Staff are isolated to their own assigned appointments
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $appointment);
+        }
+
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)) {
+            return true;
         }
 
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_VIEW->value);
@@ -188,6 +206,11 @@ class AppointmentPolicy
             return false;
         }
 
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)
+            && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value)) {
+            return true;
+        }
+
         return $user->hasRole(RoleName::ADMINISTRATOR->value)
             || $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
@@ -203,6 +226,11 @@ class AppointmentPolicy
 
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $appointment);
+        }
+
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)
+            && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value)) {
+            return true;
         }
 
         return $user->hasRole(RoleName::ADMINISTRATOR->value)
@@ -232,6 +260,11 @@ class AppointmentPolicy
 
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $appointment);
+        }
+
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)
+            && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value)) {
+            return true;
         }
 
         return $user->hasRole(RoleName::ADMINISTRATOR->value)

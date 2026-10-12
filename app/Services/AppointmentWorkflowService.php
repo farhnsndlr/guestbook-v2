@@ -154,11 +154,11 @@ class AppointmentWorkflowService
                     buttonText: 'Berikan Feedback',
                     details: $details,
                 ));
+
+                $lockedAppointment->update(['feedback_email_sent_at' => now()]);
             } catch (\Throwable $e) {
                 Log::error("Failed to send appointment feedback email for appointment {$lockedAppointment->id}: {$e->getMessage()}");
             }
-
-            $lockedAppointment->update(['feedback_email_sent_at' => now()]);
         });
     }
 

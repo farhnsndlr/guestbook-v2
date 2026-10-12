@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Exports\ArraySheet;
 use App\Http\Requests\LeadershipCorrespondence\IndexLeadershipCorrespondenceRequest;
 use App\Http\Requests\LeadershipCorrespondence\LeadershipCorrespondenceActionRequest;
+use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
 use App\Services\LeadershipCorrespondenceService;
+use App\Services\MeetingAssignmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -34,7 +36,39 @@ class LeadershipCorrespondenceController extends Controller
     public function show(LeadershipCorrespondence $leadershipCorrespondence): Response
     {
         $this->authorize('view', $leadershipCorrespondence);
-        $leadershipCorrespondence->load(['visit.visitor', 'visit.service', 'visit.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size', 'appointment.visitor', 'appointment.service', 'appointment.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size', 'logs.actor:id,name']);
+        $leadershipCorrespondence->load([
+            'visit.visitor',
+            'visit.service',
+            'visit.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size',
+            'appointment.visitor',
+            'appointment.service',
+            'appointment.resultRecorder:id,name',
+            'appointment.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size',
+            'logs.actor:id,name',
+        ]);
+
+        $appointment = $leadershipCorrespondence->appointment;
+        $appointmentCapabilities = [
+            'can_start' => false,
+            'can_complete' => false,
+            'can_record_result' => false,
+        ];
+
+        if ($appointment !== null) {
+            $user = auth()->user();
+            $assignmentValid = app(MeetingAssignmentService::class)->hasCompleteAssignment($appointment);
+
+            $appointmentCapabilities = [
+                'can_start' => ($user?->can('start', $appointment) ?? false)
+                    && $appointment->status === 'Approved'
+                    && $appointment->started_at === null
+                    && $assignmentValid,
+                'can_complete' => ($user?->can('complete', $appointment) ?? false)
+                    && $appointment->status === 'In Progress'
+                    && $assignmentValid,
+                'can_record_result' => ($user?->can('recordResult', $appointment) ?? false),
+            ];
+        }
 
         return Inertia::render('leadership-correspondences/show', [
             'correspondence' => $leadershipCorrespondence,
@@ -47,11 +81,22 @@ class LeadershipCorrespondenceController extends Controller
                 'recordResponse' => auth()->user()?->can('recordResponse', $leadershipCorrespondence) ?? false,
                 'complete' => auth()->user()?->can('complete', $leadershipCorrespondence) ?? false,
             ],
+            'appointment_capabilities' => $appointmentCapabilities,
             'layout_variant' => 'secretary',
         ]);
     }
 
     public function downloadLetter(LeadershipCorrespondence $leadershipCorrespondence): BinaryFileResponse|RedirectResponse
+    {
+        return $this->letterResponse($leadershipCorrespondence, true);
+    }
+
+    public function previewLetter(LeadershipCorrespondence $leadershipCorrespondence): BinaryFileResponse|RedirectResponse
+    {
+        return $this->letterResponse($leadershipCorrespondence, false);
+    }
+
+    private function letterResponse(LeadershipCorrespondence $leadershipCorrespondence, bool $download): BinaryFileResponse|RedirectResponse
     {
         $this->authorize('view', $leadershipCorrespondence);
 
@@ -66,7 +111,7 @@ class LeadershipCorrespondenceController extends Controller
         }
 
         return response()->file($disk->path($letter->file_path), [
-            'Content-Disposition' => sprintf('attachment; filename="%s"', str_replace('"', '', $letter->file_name)),
+            'Content-Disposition' => sprintf('%s; filename="%s"', $download ? 'attachment' : 'inline', str_replace('"', '', $letter->file_name)),
             'Content-Type' => 'application/pdf',
         ]);
     }

@@ -1,4 +1,4 @@
-import type { PaginationLink } from '@/types';
+﻿import type { PaginationLink } from '@/types';
 
 export const correspondenceStatuses = [
     'Submitted',
@@ -28,6 +28,9 @@ type CorrespondenceSubject = {
     meeting_result?: string | null;
     follow_up?: string | null;
     follow_up_status?: string | null;
+    result_recorded_at?: string | null;
+    result_recorder?: { name: string } | null;
+    feedback_email_sent_at?: string | null;
     purpose?: string | null;
     notes?: string | null;
     visitor: {

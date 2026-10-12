@@ -1,6 +1,7 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Download, Eye, Search } from 'lucide-react';
+﻿import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Download, Eye, RotateCcw, Search } from 'lucide-react';
 import { useState } from 'react';
+import InputError from '@/components/input-error';
 import { CorrespondenceStatusBadge } from '@/components/leadership-correspondence/status-badge';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,12 @@ import { correspondenceStatuses } from '@/types/leadership-correspondence';
 
 type Props = {
     correspondences: CorrespondencePage;
-    filters: { search?: string; status?: string };
+    filters: {
+        search?: string;
+        status?: string;
+        start_date?: string;
+        end_date?: string;
+    };
     canExport?: boolean;
     layout_variant?: 'admin' | 'staff' | 'front_office' | 'secretary';
 };
@@ -37,25 +43,53 @@ export default function LeadershipCorrespondenceIndex({
     canExport,
     layout_variant = 'staff',
 }: Props) {
+    const page = usePage();
     const permissions =
         (
-            usePage().props.auth as
-                { user?: { permissions?: string[] } } | undefined
+            page.props.auth as
+                | { user?: { permissions?: string[] } }
+                | undefined
         )?.user?.permissions ?? [];
     const mayExport =
         canExport ?? permissions.includes('leadership-correspondence.export');
+    const errors = page.props.errors as Record<string, string> | undefined;
+
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? 'all');
-    const query = Object.fromEntries(
-        Object.entries({ search, status }).filter(
-            ([, value]) => value && value !== 'all',
-        ),
-    );
-    const apply = () =>
-        router.get('/leadership-correspondences', query, {
+    const [startDate, setStartDate] = useState(filters.start_date ?? '');
+    const [endDate, setEndDate] = useState(filters.end_date ?? '');
+
+    const buildQuery = (overrides: Record<string, string | undefined> = {}) => {
+        const raw = {
+            search,
+            status,
+            start_date: startDate,
+            end_date: endDate,
+            ...overrides,
+        };
+
+        return Object.fromEntries(
+            Object.entries(raw).filter(
+                ([, value]) => value !== undefined && value !== '' && value !== 'all',
+            ),
+        );
+    };
+
+    const apply = (overrides?: Record<string, string | undefined>) => {
+        router.get('/leadership-correspondences', buildQuery(overrides), {
             preserveState: true,
             replace: true,
         });
+    };
+
+    const resetDateFilter = () => {
+        setStartDate('');
+        setEndDate('');
+        apply({ start_date: undefined, end_date: undefined });
+    };
+
+    const query = buildQuery();
+    const hasActiveDateFilter = Boolean(startDate || endDate || filters.start_date || filters.end_date);
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -86,32 +120,74 @@ export default function LeadershipCorrespondenceIndex({
                         event.preventDefault();
                         apply();
                     }}
-                    className="neo-sunken grid gap-3 rounded-xl border border-border bg-card p-3 md:grid-cols-[minmax(0,1fr)_18rem_auto]"
+                    className="neo-sunken flex flex-col gap-3 rounded-xl border border-border bg-card p-3"
                 >
-                    <div className="relative">
-                        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            aria-label="Cari nama pengunjung"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Cari nama pengunjung..."
-                            className="h-10 pl-9"
-                        />
+                    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_18rem]">
+                        <div className="relative">
+                            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                                aria-label="Cari nama pengunjung"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder="Cari nama pengunjung..."
+                                className="h-10 pl-9"
+                            />
+                        </div>
+                        <Select value={status} onValueChange={setStatus}>
+                            <SelectTrigger aria-label="Status">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Semua Status</SelectItem>
+                                {correspondenceStatuses.map((value) => (
+                                    <SelectItem key={value} value={value}>
+                                        {value}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
-                    <Select value={status} onValueChange={setStatus}>
-                        <SelectTrigger aria-label="Status">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Semua Status</SelectItem>
-                            {correspondenceStatuses.map((value) => (
-                                <SelectItem key={value} value={value}>
-                                    {value}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Button type="submit">Terapkan</Button>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]">
+                        <div className="flex flex-col gap-1">
+                            <Input
+                                aria-label="Tanggal mulai"
+                                type="date"
+                                value={startDate}
+                                max={endDate || undefined}
+                                onChange={(event) => setStartDate(event.target.value)}
+                                placeholder="Tanggal mulai"
+                                className="h-10"
+                            />
+                            {errors?.start_date && (
+                                <InputError message={errors.start_date} />
+                            )}
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <Input
+                                aria-label="Tanggal akhir"
+                                type="date"
+                                value={endDate}
+                                min={startDate || undefined}
+                                onChange={(event) => setEndDate(event.target.value)}
+                                placeholder="Tanggal akhir"
+                                className="h-10"
+                            />
+                            {errors?.end_date && (
+                                <InputError message={errors.end_date} />
+                            )}
+                        </div>
+                        <Button type="submit" className="h-10">Terapkan</Button>
+                        {hasActiveDateFilter && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={resetDateFilter}
+                                className="h-10"
+                            >
+                                <RotateCcw className="size-4" /> Reset
+                            </Button>
+                        )}
+                    </div>
                 </form>
                 <section className="neo-subtle overflow-hidden rounded-xl border border-border bg-card">
                     <div className="divide-y divide-border md:hidden">

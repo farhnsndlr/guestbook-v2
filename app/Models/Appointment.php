@@ -101,6 +101,7 @@ class Appointment extends Model
         'purpose',
         'description',
         'status',
+        'ticket_number',
         'rejection_reason',
         'rescheduled_to',
         'visitor_reminder_sent_at',
@@ -242,6 +243,24 @@ class Appointment extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class, 'service_id', 'id');
+    }
+
+    public function visit(): HasOne
+    {
+        return $this->hasOne(Visit::class, 'appointment_id');
+    }
+
+    public function ticketNumber(): ?string
+    {
+        if (! empty($this->ticket_number)) {
+            return $this->ticket_number;
+        }
+
+        if ($this->relationLoaded('visit') && $this->visit !== null) {
+            return $this->visit->queueLabel();
+        }
+
+        return null;
     }
 
     public function resultRecorder(): BelongsTo

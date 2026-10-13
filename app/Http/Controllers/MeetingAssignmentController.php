@@ -63,7 +63,7 @@ class MeetingAssignmentController extends Controller
                 $request->user(),
                 $request->validated('reason'),
             );
-        } catch (\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException|\OverflowException $exception) {
             throw ValidationException::withMessages(['staff_id' => $exception->getMessage()]);
         }
 

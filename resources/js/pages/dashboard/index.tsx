@@ -928,7 +928,7 @@ export default function Dashboard({
                         <section className="neo-sunken min-w-0 overflow-hidden rounded-xl bg-background">
                             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/60 px-3 py-3 sm:px-4">
                                 <h2 className="min-w-0 text-sm font-semibold break-words text-foreground">
-                                    Antrean Aktivitas
+                                    Daftar Tiket
                                 </h2>
                                 <div className="ml-auto flex shrink-0 items-center gap-3">
                                     <span className="shrink-0 text-xs font-medium text-muted-foreground">
@@ -947,7 +947,7 @@ export default function Dashboard({
                                 {isDashboardLoading ? (
                                     <div
                                         className="space-y-2"
-                                        aria-label="Memuat antrean aktivitas"
+                                        aria-label="Memuat daftar tiket"
                                     >
                                         {[1, 2, 3].map((item) => (
                                             <div

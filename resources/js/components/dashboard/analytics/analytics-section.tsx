@@ -94,7 +94,7 @@ export default function AnalyticsSection({
                             </h2>
                             <p className="text-xs text-muted-foreground">
                                 {role === 'staff'
-                                    ? 'Performa layanan, antrean, dan kepuasan pengunjung yang Anda tangani.'
+                                    ? 'Performa layanan, tiket layanan, dan kepuasan pengunjung yang Anda tangani.'
                                     : role === 'front_office'
                                       ? 'Ringkasan aktivitas layanan teratas untuk membantu operasional meja resepsionis.'
                                       : 'Visualisasi layanan terpopuler, tren aktivitas, dan rating kepuasan pengunjung.'}

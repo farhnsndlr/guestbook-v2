@@ -66,7 +66,7 @@ class GuestbookController extends Controller
             );
 
             $this->notificationService->notifyNewWalkInVisit($visit);
-        } catch (\InvalidArgumentException $e) {
+        } catch (\InvalidArgumentException|\OverflowException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
@@ -81,6 +81,7 @@ class GuestbookController extends Controller
                 'queue_type' => $visit->queue_type,
                 'queue_date' => $visit->queue_date->toDateString(),
                 'service_name' => $visit->service->name,
+                'ticket_number' => $visit->queueLabel(),
             ],
         ]);
     }

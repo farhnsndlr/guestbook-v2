@@ -422,17 +422,20 @@ export default function VisitShow({
 
                 {isVisitorPortal &&
                     visit.queue_type === 'walk_in' &&
-                    visit.queue_number != null && (
+                    (visit.ticket_number != null || visit.queue_number != null) && (
                         <section className="neo-subtle rounded-xl border border-emerald-500/30 bg-card p-5 text-center">
                             <p className="flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
                                 <Check className="size-5" aria-hidden="true" />
-                                Anda Sudah Masuk Antrean
+                                Tiket Layanan Telah Diterbitkan
                             </p>
                             <p className="mt-4 text-xs text-muted-foreground">
-                                Nomor Antrean
+                                Nomor Tiket
                             </p>
                             <p className="mt-1 text-4xl font-extrabold tracking-tight text-primary">
-                                A-{String(visit.queue_number).padStart(2, '0')}
+                                {visit.ticket_number ??
+                                    (visit.team?.code
+                                        ? `A-${visit.team.code}-${String(visit.queue_number).padStart(2, '0')}`
+                                        : `A-${String(visit.queue_number).padStart(2, '0')}`)}
                             </p>
                             <div className="mt-3">
                                 <StatusBadge status={visit.visit_status} />

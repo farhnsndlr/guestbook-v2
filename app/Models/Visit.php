@@ -72,6 +72,7 @@ class Visit extends Model
         'queue_date',
         'queue_type',
         'queue_number',
+        'ticket_number',
         'institution_name',
         'visitor_position',
         'institution_type',
@@ -99,9 +100,20 @@ class Visit extends Model
 
     public function queueLabel(): string
     {
-        $prefix = $this->queue_type === 'appointment' ? 'B' : 'A';
+        if (! empty($this->ticket_number)) {
+            return $this->ticket_number;
+        }
 
-        return $prefix.'-'.str_pad((string) $this->queue_number, 2, '0', STR_PAD_LEFT);
+        $prefix = $this->queue_type === 'appointment' ? 'B' : 'A';
+        $teamCode = $this->relationLoaded('team') ? $this->team?->code : null;
+        $num = str_pad((string) $this->queue_number, 2, '0', STR_PAD_LEFT);
+
+        return $teamCode ? "{$prefix}-{$teamCode}-{$num}" : "{$prefix}-{$num}";
+    }
+
+    public function ticketNumber(): string
+    {
+        return $this->queueLabel();
     }
 
     public function ensureFeedbackToken(): string

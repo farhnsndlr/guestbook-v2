@@ -65,6 +65,7 @@ export type Appointment = {
         | 'Rescheduled'
         | 'Cancelled'
         | 'No Show';
+    ticket_number?: string | null;
     rejection_reason: string | null;
     rescheduled_to: string | null;
     feedback_token?: string | null;

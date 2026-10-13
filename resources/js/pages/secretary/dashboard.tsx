@@ -319,7 +319,7 @@ export default function SecretaryDashboard({
                                         Agenda: {formatIndonesianDate(selectedDate)}
                                     </h2>
                                     <p className="text-[11px] text-muted-foreground">
-                                        Jadwal pertemuan dan antrean telaah permohonan
+                                        Jadwal pertemuan dan telaah permohonan
                                     </p>
                                 </div>
 

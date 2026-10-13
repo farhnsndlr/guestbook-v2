@@ -136,7 +136,7 @@ class VisitController extends Controller
             } else {
                 $this->notifyAssignedStaff($visit);
             }
-        } catch (\InvalidArgumentException $e) {
+        } catch (\InvalidArgumentException|\OverflowException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 

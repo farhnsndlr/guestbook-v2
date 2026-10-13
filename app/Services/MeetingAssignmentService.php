@@ -59,6 +59,10 @@ class MeetingAssignmentService
                 'assigned_at' => now(),
             ]);
 
+            if ($meeting instanceof Appointment && empty($meeting->ticket_number)) {
+                app(VisitQueueService::class)->issueTicketForAppointment($meeting);
+            }
+
             DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, $staff, $actor, $isReassignment ? 'reassigned' : 'assigned', $reason, $team));
         }, 3);
     }
@@ -302,10 +306,12 @@ class MeetingAssignmentService
     private function meetingReference(Visit|Appointment $meeting): string
     {
         if ($meeting instanceof Visit) {
-            return $meeting->queue_number ? $meeting->queueLabel() : strtoupper(substr($meeting->id, 0, 8));
+            return $meeting->ticket_number
+                ?? ($meeting->queue_number ? $meeting->queueLabel() : strtoupper(substr($meeting->id, 0, 8)));
         }
 
-        return 'B-'.strtoupper(substr($meeting->id, 0, 8));
+        return $meeting->ticket_number
+            ?? ($meeting->visit?->queueLabel() ?? 'B-'.strtoupper(substr($meeting->id, 0, 8)));
     }
 
     private function meetingDateTime(Visit|Appointment $meeting): string

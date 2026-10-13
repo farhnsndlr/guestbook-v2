@@ -168,7 +168,7 @@ class DashboardService
             ->map(fn (Appointment $appointment) => [
                 'id' => $appointment->id,
                 'type' => 'appointment',
-                'identifier' => 'JT-'.strtoupper(substr($appointment->id, 0, 8)),
+                'identifier' => $appointment->ticketNumber() ?? ('JT-'.strtoupper(substr($appointment->id, 0, 8))),
                 'visitor_name' => $appointment->visitor->name,
                 'service_name' => $appointment->service->name,
                 'staff_name' => $appointment->staff?->name,

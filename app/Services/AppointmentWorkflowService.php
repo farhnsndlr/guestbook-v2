@@ -254,6 +254,9 @@ class AppointmentWorkflowService
                 'calendar_attendee_email' => $attendeeEmail,
                 'calendar_snapshotted_at' => $eligible ? now() : null,
             ]);
+            if (empty($appointment->ticket_number)) {
+                $this->visitQueueService->issueTicketForAppointment($appointment);
+            }
 
             $this->calendarOutboxService->queueUpsert($appointment->fresh(['service', 'visitor.user']));
 

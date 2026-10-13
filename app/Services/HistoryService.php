@@ -77,7 +77,7 @@ class HistoryService
             ->when($visitorId !== null, fn (Builder $query) => $query->leftJoin('leadership_correspondences as visit_correspondence', 'visit_correspondence.visit_id', '=', 'visits.id'))
             ->whereNull('visits.deleted_at')
             ->select([
-                'visits.id', DB::raw("'visit' as type"), DB::raw("'Kunjungan Langsung' as type_label"), 'visits.queue_number',
+                'visits.id', DB::raw("'visit' as type"), DB::raw("'Kunjungan Langsung' as type_label"), 'visits.queue_number', 'visits.ticket_number',
                 DB::raw('COALESCE(visits.arrived_at, visits.queue_date) as activity_at'), 'visitors.name as visitor_name',
                 'services.name as service_name', 'staff.name as staff_name', 'visits.visit_status as status', 'visits.notes as purpose',
                 'visits.meeting_result', 'visits.follow_up', DB::raw('NULL as scheduled_at'), DB::raw('COALESCE(visits.started_at, visits.arrived_at) as started_at'), 'visits.completed_at', 'feedback.rating', 'feedback.comment', ...$publicCorrespondenceColumns, ...$columns,
@@ -93,7 +93,7 @@ class HistoryService
             ->whereNull('appointments.deleted_at')
             ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('visits')->whereColumn('visits.appointment_id', 'appointments.id')->whereNull('visits.deleted_at'))
             ->select([
-                'appointments.id', DB::raw("'appointment' as type"), DB::raw("'Janji Temu' as type_label"), DB::raw('NULL as queue_number'), 'appointments.scheduled_at as activity_at',
+                'appointments.id', DB::raw("'appointment' as type"), DB::raw("'Janji Temu' as type_label"), DB::raw('NULL as queue_number'), 'appointments.ticket_number', 'appointments.scheduled_at as activity_at',
                 'visitors.name as visitor_name', 'services.name as service_name', 'staff.name as staff_name', 'appointments.status',
                 'appointments.purpose', 'appointments.meeting_result', 'appointments.follow_up', 'appointments.scheduled_at', 'appointments.started_at', 'appointments.completed_at', 'feedback.rating', 'feedback.comment', ...$appointmentPublicCorrespondenceColumns, ...$columns,
             ]);
@@ -158,9 +158,10 @@ class HistoryService
 
         return [
             ...$attributes,
-            'reference' => $row->type === 'visit'
-                ? ($row->queue_number ? 'A-'.str_pad((string) $row->queue_number, 2, '0', STR_PAD_LEFT) : strtoupper(substr($row->id, 0, 8)))
-                : 'B-'.strtoupper(substr($row->id, 0, 8)),
+            'reference' => $row->ticket_number
+                ?? ($row->type === 'visit'
+                    ? ($row->queue_number ? 'A-'.str_pad((string) $row->queue_number, 2, '0', STR_PAD_LEFT) : strtoupper(substr($row->id, 0, 8)))
+                    : 'B-'.strtoupper(substr($row->id, 0, 8))),
             'visitor' => ['name' => $row->visitor_name],
             'service' => ['name' => $row->service_name],
             ...($showPublicCorrespondence ? [] : ['staff' => $row->staff_name ? ['name' => $row->staff_name] : null]),

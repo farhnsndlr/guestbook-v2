@@ -36,6 +36,7 @@ type GuestbookVisit = {
     queue_type: string;
     queue_date: string;
     service_name: string;
+    ticket_number?: string;
 };
 
 type Props = {
@@ -404,19 +405,14 @@ export default function GuestbookCreate({
                             terdaftar.
                         </p>
 
-                        <div className="my-5" aria-label="Nomor antrean Anda">
+                        <div className="my-5" aria-label="Nomor tiket layanan Anda">
                             <p className="text-xs font-bold tracking-[0.18em] text-muted-foreground">
-                                NOMOR ANTREAN ANDA
+                                NOMOR TIKET LAYANAN ANDA
                             </p>
                             <p className="mt-1 text-5xl font-extrabold tracking-tight text-primary sm:text-6xl">
-                                {successfulVisit.queue_type === 'appointment'
-                                    ? 'B'
-                                    : 'A'}
-                                -
-                                {String(successfulVisit.queue_number).padStart(
-                                    2,
-                                    '0',
-                                )}
+                                {successfulVisit.ticket_number
+                                    ? successfulVisit.ticket_number
+                                    : `${successfulVisit.queue_type === 'appointment' ? 'B' : 'A'}-${String(successfulVisit.queue_number).padStart(2, '0')}`}
                             </p>
                         </div>
 
@@ -433,7 +429,7 @@ export default function GuestbookCreate({
 
                         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
                             Silakan menuju meja resepsionis untuk verifikasi
-                            data, kemudian tunggu giliran pelayanan.
+                            data dan pelayanan oleh Tim Kerja terkait.
                         </p>
                         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                             Kunjungan Anda telah tersimpan. Untuk melihat

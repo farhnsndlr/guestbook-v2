@@ -52,7 +52,7 @@ type NavigationItem = {
 
 const adminPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
-    { href: '/daftar-antrean', icon: ListOrdered, label: 'Daftar Antrean' },
+    { href: '/daftar-antrean', icon: ListOrdered, label: 'Daftar Tiket' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
     {
@@ -64,7 +64,7 @@ const adminPrimaryNavigation: NavigationItem[] = [
 
 const frontOfficePrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
-    { href: '/daftar-antrean', icon: ListOrdered, label: 'Daftar Antrean' },
+    { href: '/daftar-antrean', icon: ListOrdered, label: 'Daftar Tiket' },
     { href: '/visitors', icon: Users, label: 'Pengunjung' },
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
     {
@@ -77,7 +77,7 @@ const frontOfficePrimaryNavigation: NavigationItem[] = [
 // Staff is an operational workspace: appointments and visits lead, the rest follow.
 const staffPrimaryNavigation: NavigationItem[] = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Beranda' },
-    { href: '/daftar-antrean', icon: ListOrdered, label: 'Daftar Antrean' },
+    { href: '/daftar-antrean', icon: ListOrdered, label: 'Daftar Tiket' },
     { href: '/riwayat', icon: History, label: 'Riwayat Pertemuan' },
 ];
 

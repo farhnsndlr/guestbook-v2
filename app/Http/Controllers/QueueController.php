@@ -33,7 +33,7 @@ class QueueController extends Controller
             ->whereNull('visits.deleted_at')
             ->whereNotNull('visits.queue_number')
             ->whereDate('visits.queue_date', $date)
-            ->selectRaw("visits.id, 'visit' as record_type, visits.queue_type, visits.queue_number, visitors.name as visitor_name, services.name as service_name, staff.name as staff_name, visits.arrived_at as operational_at, visits.visit_status as status, visits.staff_id");
+            ->selectRaw("visits.id, 'visit' as record_type, visits.queue_type, visits.queue_number, visits.ticket_number, visitors.name as visitor_name, services.name as service_name, staff.name as staff_name, visits.arrived_at as operational_at, visits.visit_status as status, visits.staff_id");
 
         $appointments = DB::table('appointments')
             ->join('visitors', 'visitors.id', '=', 'appointments.visitor_id')
@@ -45,7 +45,7 @@ class QueueController extends Controller
                 ->from('visits')
                 ->whereColumn('visits.appointment_id', 'appointments.id')
                 ->whereNull('visits.deleted_at'))
-            ->selectRaw("appointments.id, 'appointment' as record_type, 'appointment' as queue_type, NULL as queue_number, visitors.name as visitor_name, services.name as service_name, staff.name as staff_name, appointments.scheduled_at as operational_at, appointments.status as status, appointments.staff_id");
+            ->selectRaw("appointments.id, 'appointment' as record_type, 'appointment' as queue_type, NULL as queue_number, appointments.ticket_number, visitors.name as visitor_name, services.name as service_name, staff.name as staff_name, appointments.scheduled_at as operational_at, appointments.status as status, appointments.staff_id");
 
         foreach ([$visits, $appointments] as $query) {
             $this->applyScopeAndFilters($query, $filters, $staffId, $isStaff);
@@ -78,8 +78,8 @@ class QueueController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $visitModels = Visit::query()->whereIn('id', collect($queues->items())->where('record_type', 'visit')->pluck('id'))->get()->keyBy('id');
-        $appointmentModels = Appointment::query()->whereIn('id', collect($queues->items())->where('record_type', 'appointment')->pluck('id'))->get()->keyBy('id');
+        $visitModels = Visit::query()->with('team')->whereIn('id', collect($queues->items())->where('record_type', 'visit')->pluck('id'))->get()->keyBy('id');
+        $appointmentModels = Appointment::query()->with(['team', 'visit'])->whereIn('id', collect($queues->items())->where('record_type', 'appointment')->pluck('id'))->get()->keyBy('id');
         $queues->through(function (object $item) use ($user, $visitModels, $appointmentModels): array {
             $visit = $visitModels->get($item->id);
             $appointment = $appointmentModels->get($item->id);
@@ -88,7 +88,7 @@ class QueueController extends Controller
             return [
                 'id' => $item->id,
                 'record_type' => $item->record_type,
-                'number' => $visit?->queueLabel() ?? '—',
+                'number' => $visit?->queueLabel() ?? ($appointment?->ticketNumber() ?? '—'),
                 'visitor_name' => $item->visitor_name,
                 'type' => $item->queue_type,
                 'service_name' => $item->service_name ?? '—',

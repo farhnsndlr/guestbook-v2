@@ -99,7 +99,7 @@ function QueueIndex({
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
-            <Head title="Daftar Antrean" />
+            <Head title="Daftar Tiket" />
             <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="neo-subtle rounded-2xl p-5 sm:p-6">
                     <div className="flex items-center gap-3">
@@ -108,10 +108,10 @@ function QueueIndex({
                         </div>
                         <div>
                             <h1 className="text-2xl font-bold">
-                                Daftar Antrean
+                                Daftar Tiket
                             </h1>
                             <p className="text-sm text-muted-foreground">
-                                Seluruh aktivitas pada tanggal antrean atau
+                                Seluruh aktivitas tiket layanan pada tanggal atau
                                 jadwal terpilih.
                             </p>
                         </div>
@@ -136,7 +136,7 @@ function QueueIndex({
                 <section className="neo-recessed rounded-2xl p-4">
                     <div className="flex min-w-0 items-center gap-3 md:hidden">
                         <Input
-                            aria-label="Tanggal antrean"
+                            aria-label="Tanggal tiket"
                             type="date"
                             value={values.date}
                             onChange={(event) =>
@@ -147,7 +147,7 @@ function QueueIndex({
                             activeCount={activeFilterCount}
                             open={filterOpen}
                             onOpenChange={setFilterOpen}
-                            title="Filter Antrean"
+                            title="Filter Tiket"
                         >
                             <QueueFilters
                                 values={values}
@@ -166,7 +166,7 @@ function QueueIndex({
                     <ActiveFilterSummary count={activeFilterCount} />
                     <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
                         <Input
-                            aria-label="Tanggal antrean"
+                            aria-label="Tanggal tiket"
                             type="date"
                             value={values.date}
                             onChange={(event) =>
@@ -196,7 +196,7 @@ function QueueIndex({
                             <thead>
                                 <tr className="text-left text-muted-foreground">
                                     {[
-                                        'Nomor',
+                                        'Nomor Tiket',
                                         'Pengunjung',
                                         'Jenis',
                                         'Layanan',
@@ -223,8 +223,8 @@ function QueueIndex({
                                         <td className="p-4 text-lg font-bold text-primary">
                                             {queue.number === '—' ? (
                                                 <span className="text-sm font-medium text-muted-foreground">
-                                                    Nomor B-* dialokasikan saat
-                                                    pelayanan dimulai
+                                                    Nomor tiket B-* dialokasikan saat
+                                                    penugasan atau pelayanan
                                                 </span>
                                             ) : (
                                                 queue.number
@@ -309,7 +309,7 @@ function QueueIndex({
                     </div>
                     {queues.data.length === 0 && (
                         <p className="p-10 text-center text-muted-foreground">
-                            Tidak ada antrean.
+                            Tidak ada tiket layanan.
                         </p>
                     )}
                     <Pagination
@@ -345,13 +345,13 @@ function QueueFilters({
     return (
         <>
             <Input
-                aria-label="Cari antrean"
+                aria-label="Cari tiket"
                 placeholder="Nama pengunjung"
                 value={values.search ?? ''}
                 onChange={(event) => update('search', event.target.value)}
             />
             <select
-                aria-label="Jenis antrean"
+                aria-label="Jenis tiket"
                 className="form-control"
                 value={values.type ?? ''}
                 onChange={(event) => update('type', event.target.value)}
@@ -361,7 +361,7 @@ function QueueFilters({
                 <option value="appointment">Janji Temu</option>
             </select>
             <select
-                aria-label="Status antrean"
+                aria-label="Status tiket"
                 className="form-control"
                 value={values.status ?? ''}
                 onChange={(event) => update('status', event.target.value)}

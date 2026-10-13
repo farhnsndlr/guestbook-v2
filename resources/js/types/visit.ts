@@ -32,6 +32,7 @@ export type Visit = {
     queue_date: string | null;
     queue_type: 'walk_in' | 'appointment' | null;
     queue_number: number | null;
+    ticket_number?: string | null;
     visitor?: Visitor;
     appointment?: Appointment | null;
     staff?: Staff | null;

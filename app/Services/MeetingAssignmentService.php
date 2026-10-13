@@ -59,7 +59,7 @@ class MeetingAssignmentService
                 'assigned_at' => now(),
             ]);
 
-            DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, $staff, $actor));
+            DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, $staff, $actor, $isReassignment ? 'reassigned' : 'assigned', $reason, $team));
         }, 3);
     }
 
@@ -87,7 +87,7 @@ class MeetingAssignmentService
                 'assigned_by' => $actor->id,
             ]);
             $meeting->update(['team_id' => null, 'staff_id' => null, 'assigned_by' => null, 'assigned_at' => null]);
-            DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, null, $actor));
+            DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, null, $actor, 'unassigned', $reason, null));
         }, 3);
     }
 
@@ -237,17 +237,85 @@ class MeetingAssignmentService
         }
     }
 
-    private function notifyChange(Visit|Appointment $meeting, ?Staff $previous, ?Staff $new, User $actor): void
-    {
+    private function notifyChange(
+        Visit|Appointment $meeting,
+        ?Staff $previous,
+        ?Staff $new,
+        User $actor,
+        string $action = 'assigned',
+        ?string $reason = null,
+        ?Team $destinationTeam = null,
+    ): void {
+        $meeting->loadMissing(['visitor', 'service', 'team']);
         $activity = $meeting instanceof Visit ? 'kunjungan' : 'janji temu';
         $service = $meeting->service?->name ?? '-';
         $url = route($meeting instanceof Visit ? 'visits.show' : 'appointments.show', $meeting);
+        $reference = $this->meetingReference($meeting);
+        $visitorName = $meeting->visitor?->name ?? 'Pengunjung';
+        $dateTime = $this->meetingDateTime($meeting);
+        $teamName = $destinationTeam?->name ?? $meeting->team?->name ?? '-';
+
         if ($previous !== null && $previous->id !== $new?->id && $previous->user_id !== $actor->id) {
             $change = $new === null ? 'dibatalkan' : 'dialihkan';
-            $this->notifications->notifyStaff($previous, NotificationService::TYPE_MEETING_UNASSIGNED, 'Penugasan Pertemuan Diubah', "Penugasan {$activity} untuk layanan {$service} telah {$change}.", $url);
+            $previousDetails = [
+                'Referensi' => $reference,
+                'Pengunjung' => $visitorName,
+                'Waktu' => $dateTime,
+                'Layanan' => $service,
+                'Tim Kerja' => $teamName,
+                'Pegawai Ditugaskan' => $new?->name ?? '-',
+                'Alasan' => $reason ?: '-',
+            ];
+            $this->notifications->notifyStaff(
+                $previous,
+                NotificationService::TYPE_MEETING_UNASSIGNED,
+                'Penugasan Pertemuan Diubah',
+                "Penugasan {$activity} untuk layanan {$service} telah {$change}.",
+                $url,
+                'Buka di Aplikasi',
+                $previousDetails,
+            );
         }
+
         if ($new !== null && $new->id !== $previous?->id && $new->user_id !== $actor->id) {
-            $this->notifications->notifyStaff($new, NotificationService::TYPE_MEETING_ASSIGNED, 'Pertemuan Ditugaskan kepada Anda', "Anda ditugaskan menangani {$activity} untuk layanan {$service}.", $url);
+            $newDetails = [
+                'Referensi' => $reference,
+                'Pengunjung' => $visitorName,
+                'Waktu' => $dateTime,
+                'Layanan' => $service,
+                'Tim Kerja' => $teamName,
+                'Pegawai Ditugaskan' => $new->name,
+                'Alasan' => $reason ?: '-',
+            ];
+            $this->notifications->notifyStaff(
+                $new,
+                NotificationService::TYPE_MEETING_ASSIGNED,
+                'Pertemuan Ditugaskan kepada Anda',
+                "Anda ditugaskan menangani {$activity} untuk layanan {$service}.",
+                $url,
+                'Buka di Aplikasi',
+                $newDetails,
+            );
         }
+    }
+
+    private function meetingReference(Visit|Appointment $meeting): string
+    {
+        if ($meeting instanceof Visit) {
+            return $meeting->queue_number ? $meeting->queueLabel() : strtoupper(substr($meeting->id, 0, 8));
+        }
+
+        return 'B-'.strtoupper(substr($meeting->id, 0, 8));
+    }
+
+    private function meetingDateTime(Visit|Appointment $meeting): string
+    {
+        if ($meeting instanceof Visit) {
+            $dt = $meeting->arrived_at ?? $meeting->queue_date ?? $meeting->created_at;
+
+            return $dt ? $dt->translatedFormat('l, d F Y, H:i').' WIB' : '-';
+        }
+
+        return $meeting->scheduled_at ? $meeting->scheduled_at->translatedFormat('l, d F Y, H:i').' WIB' : '-';
     }
 }

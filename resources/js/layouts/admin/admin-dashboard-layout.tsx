@@ -3,7 +3,6 @@ import {
     Activity,
     AlertCircle,
     BarChart3,
-    Briefcase,
     ChevronDown,
     History,
     Clock,
@@ -138,6 +137,7 @@ export default function AdminDashboardLayout({
                 manageUsers?: boolean;
                 manageStaff?: boolean;
                 managePositions?: boolean;
+                manageTeams?: boolean;
                 manageServices?: boolean;
                 manageServiceHours?: boolean;
                 viewMonitoring?: boolean;
@@ -150,7 +150,7 @@ export default function AdminDashboardLayout({
     const [mobileOpen, setMobileOpen] = useState(false);
     const [operationalOpen, setOperationalOpen] = useState(true);
     const [managementOpen, setManagementOpen] = useState(() =>
-        ['/users', '/staff', '/positions', '/services', '/service-hours'].some(
+        ['/users', '/staff', '/teams', '/positions', '/services', '/service-hours'].some(
             (path) => url === path || url.startsWith(`${path}/`),
         ),
     );
@@ -209,12 +209,12 @@ export default function AdminDashboardLayout({
                   ...(auth.can?.manageStaff
                       ? [{ href: '/staff', icon: Users, label: 'Pegawai' }]
                       : []),
-                  ...(auth.can?.managePositions
+                  ...(auth.can?.manageTeams
                       ? [
                             {
-                                href: '/positions',
-                                icon: Briefcase,
-                                label: 'Jabatan',
+                                href: '/teams',
+                                icon: Users,
+                                label: 'Tim Kerja',
                             },
                         ]
                       : []),

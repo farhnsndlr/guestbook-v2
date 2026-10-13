@@ -40,6 +40,7 @@ type Props = {
     filters: TeamFilters;
     can: {
         create: boolean;
+        update: boolean;
     };
 };
 
@@ -53,7 +54,7 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: '#',
     },
     {
-        title: 'Tim',
+        title: 'Tim Kerja',
         href: '/teams',
     },
 ];
@@ -134,14 +135,14 @@ export default function TeamIndex({ teams, filters, can }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Daftar Tim - Master Data" />
+            <Head title="Daftar Tim Kerja - Master Data" />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
                 {/* Header */}
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">
-                            Daftar Tim
+                            Daftar Tim Kerja
                         </h1>
                         <p className="text-sm text-muted-foreground">
                             Kelola tim kerja dalam organisasi Direktorat Sumber
@@ -396,7 +397,7 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                                                                 Lihat Detail
                                                             </Link>
                                                         </DropdownMenuItem>
-                                                        {can.create && (
+                                                        {can.update && (
                                                             <>
                                                                 <DropdownMenuItem
                                                                     asChild
@@ -465,14 +466,21 @@ export default function TeamIndex({ teams, filters, can }: Props) {
                                             <DropdownMenuItem asChild>
                                                 <Link href={`/teams/${team.id}`} className="gap-2"><Eye className="h-4 w-4" /> Lihat Detail</Link>
                                             </DropdownMenuItem>
-                                            {can.create && <>
-                                                <DropdownMenuItem asChild>
-                                                    <Link href={`/teams/${team.id}/edit`} className="gap-2"><Pencil className="h-4 w-4" /> Ubah</Link>
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => handleDeleteClick(team)} className="gap-2 text-destructive focus:text-destructive">
-                                                    <Trash2 className="h-4 w-4" /> Hapus
-                                                </DropdownMenuItem>
-                                            </>}
+                                            {can.update && (
+                                                <>
+                                                    <DropdownMenuItem asChild>
+                                                        <Link href={`/teams/${team.id}/edit`} className="gap-2">
+                                                            <Pencil className="h-4 w-4" /> Ubah
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        onClick={() => handleDeleteClick(team)}
+                                                        className="gap-2 text-destructive focus:text-destructive"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" /> Hapus
+                                                    </DropdownMenuItem>
+                                                </>
+                                            )}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>

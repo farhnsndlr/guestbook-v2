@@ -47,7 +47,7 @@ export function AppSidebar() {
         ...(canViewMasterData
             ? [
                   {
-                      title: 'Teams',
+                      title: 'Tim Kerja',
                       href: '/teams',
                       icon: Users,
                   },

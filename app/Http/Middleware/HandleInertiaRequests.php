@@ -7,6 +7,7 @@ use App\Models\Position;
 use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
+use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -63,6 +64,7 @@ class HandleInertiaRequests extends Middleware
                     'manageUsers' => $this->canManageUsers($user),
                     'manageStaff' => $this->canManageStaff($user),
                     'managePositions' => $this->canManagePositions($user),
+                    'manageTeams' => $this->canManageTeams($user),
                     'manageServices' => $this->canManageServices($user),
                     'manageServiceHours' => $this->canManageServiceHours($user),
                     'viewMonitoring' => $this->canViewMonitoring($user),
@@ -123,6 +125,23 @@ class HandleInertiaRequests extends Middleware
 
         try {
             return $user->hasRole(RoleName::ADMINISTRATOR->value) || $user->can('viewAny', Position::class);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether the authenticated user may manage teams (Administrator & Front Office).
+     */
+    private function canManageTeams(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->can('viewAny', Team::class)
+                && ($user->hasRole(RoleName::ADMINISTRATOR->value) || $user->hasRole(RoleName::FRONT_OFFICE->value));
         } catch (\Throwable) {
             return false;
         }

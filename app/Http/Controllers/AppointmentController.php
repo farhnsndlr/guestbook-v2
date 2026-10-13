@@ -232,33 +232,53 @@ class AppointmentController extends Controller
      */
     public function show(Request $request, Appointment $appointment): Response
     {
-        $this->authorize('view', $appointment);
-
         $user = $request->user();
         $isRegisteredVisitor = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
 
         $visitorAppointment = null;
 
         if ($isRegisteredVisitor) {
-            $appointment->load([
+            $appointment->loadMissing([
+                'visitor',
                 'service:id,code,name',
                 'assignmentLetter:id,assignable_id,assignable_type,file_name,file_size,created_at',
                 'logs:id,appointment_id,previous_status,new_status,created_at',
                 'leadershipCorrespondence:id,appointment_id,status,public_notes,public_response,submitted_at,decided_at',
             ]);
 
+            $this->authorize('view', $appointment);
+
             $visitorAppointment = $this->visitorAppointmentPayload($appointment);
         } else {
-            $correspondence = $appointment->leadershipCorrespondence;
-            $canViewCorrespondence = $correspondence !== null && ($user?->can('view', $correspondence) ?? false);
-            $appointment->unsetRelation('leadershipCorrespondence');
-            $relations = ['visitor.user:id,name,email', 'service', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'originalStaff', 'resultRecorder:id,name', 'assignmentLetter', 'logs.actor', 'logs.previousStaff', 'logs.newStaff', 'assignmentHistories.assignedBy:id,name', 'assignmentHistories.previousTeam:id,code,name', 'assignmentHistories.newTeam:id,code,name', 'assignmentHistories.previousStaff:id,name', 'assignmentHistories.newStaff:id,name'];
+            $appointment->loadMissing([
+                'visitor.user:id,name,email',
+                'service',
+                'staff',
+                'team:id,code,name',
+                'assignedBy:id,name',
+                'originalStaff',
+                'resultRecorder:id,name',
+                'assignmentLetter',
+                'logs.actor',
+                'logs.previousStaff',
+                'logs.newStaff',
+                'assignmentHistories.assignedBy:id,name',
+                'assignmentHistories.previousTeam:id,code,name',
+                'assignmentHistories.newTeam:id,code,name',
+                'assignmentHistories.previousStaff:id,name',
+                'assignmentHistories.newStaff:id,name',
+                'leadershipCorrespondence',
+            ]);
+
+            $this->authorize('view', $appointment);
+
+            $canViewCorrespondence = $appointment->leadershipCorrespondence !== null
+                && ($user?->can('view', $appointment->leadershipCorrespondence) ?? false);
 
             if ($canViewCorrespondence) {
-                $relations[] = 'leadershipCorrespondence.logs.actor';
+                $appointment->loadMissing(['leadershipCorrespondence.logs.actor']);
             }
 
-            $appointment->load($relations);
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());
             $appointment->setAttribute('calendar_summary', $appointment->calendarSummary());
         }
@@ -328,8 +348,8 @@ class AppointmentController extends Controller
         return Inertia::render($page, [
             'appointment' => $visitorAppointment ?? $appointment,
             'milestones' => $isRegisteredVisitor ? [] : $this->meetingMilestoneService->forAppointment($appointment),
-            'disposition_staff' => $transitions['can_dispose']
-                ? $appointment->service->staff()->active()->whereKeyNot($user?->staff?->id)->orderBy('name')->get(['staff.id', 'staff.name'])
+            'disposition_staff' => ($transitions['can_dispose'] && $appointment->service !== null && $user?->staff !== null)
+                ? $appointment->service->staff()->active()->whereKeyNot($user->staff->id)->orderBy('name')->get(['staff.id', 'staff.name'])
                 : [],
             'transitions' => $transitions,
             'can' => $can,

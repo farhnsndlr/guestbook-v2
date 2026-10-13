@@ -190,10 +190,17 @@ class MeetingAssignmentService
             throw new \InvalidArgumentException('Tim dan pegawai penanggung jawab wajib ditetapkan.');
         }
 
+        $team = Team::withTrashed()->find($meeting->team_id);
+        $staff = Staff::withTrashed()->find($meeting->staff_id);
+
+        if (! $team || ! $staff) {
+            throw new \InvalidArgumentException('Tim atau pegawai penanggung jawab tidak ditemukan.');
+        }
+
         $this->guardEligible(
             $meeting,
-            Team::withTrashed()->findOrFail($meeting->team_id),
-            Staff::withTrashed()->findOrFail($meeting->staff_id),
+            $team,
+            $staff,
         );
     }
 

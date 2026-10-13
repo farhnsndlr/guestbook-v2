@@ -261,9 +261,30 @@ export default function LeadershipCorrespondenceShow({
                                 {subject?.visitor.name ?? '—'}
                             </h1>
                         </div>
-                        <CorrespondenceStatusBadge
-                            status={correspondence.status}
-                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex flex-col items-start sm:items-end gap-1">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Status Administrasi Surat
+                                </span>
+                                <CorrespondenceStatusBadge
+                                    status={correspondence.status}
+                                />
+                            </div>
+                            <div className="hidden h-8 w-px bg-border sm:block" />
+                            <div className="flex flex-col items-start sm:items-end gap-1">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                    {correspondence.visit
+                                        ? 'Status Pelaksanaan Kunjungan'
+                                        : 'Status Pelaksanaan Janji Temu'}
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
+                                    <span className="size-1.5 rounded-full bg-blue-500" />
+                                    {correspondence.visit
+                                        ? (correspondence.visit.visit_status || 'Belum ada status')
+                                        : (correspondence.appointment?.status || 'Belum ada status')}
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </section>
                 <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">

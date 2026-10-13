@@ -21,7 +21,7 @@ class MeetingMilestoneService
             'new_status' => 'Created',
             'remarks' => null,
             'actor' => null,
-            'created_at' => $visit->created_at->toISOString(),
+            'created_at' => $visit->created_at?->toISOString(),
         ]]);
 
         $transitions = $visit->logs
@@ -41,8 +41,8 @@ class MeetingMilestoneService
                     'remarks' => $log->remarks,
                     'actor' => $log->actor,
                     'created_at' => $log->new_status === 'In Service' && $visit->started_at
-                        ? $visit->started_at->toISOString()
-                        : $log->created_at->toISOString(),
+                        ? $visit->started_at?->toISOString()
+                        : $log->created_at?->toISOString(),
                 ];
             });
 
@@ -62,7 +62,7 @@ class MeetingMilestoneService
             'new_status' => 'Created',
             'remarks' => null,
             'actor' => null,
-            'created_at' => $appointment->created_at->toISOString(),
+            'created_at' => $appointment->created_at?->toISOString(),
         ]]);
 
         $transitions = $appointment->logs
@@ -81,8 +81,8 @@ class MeetingMilestoneService
                     'remarks' => $log->remarks,
                     'actor' => $log->actor,
                     'created_at' => $log->new_status === 'In Progress' && $appointment->started_at
-                        ? $appointment->started_at->toISOString()
-                        : $log->created_at->toISOString(),
+                        ? $appointment->started_at?->toISOString()
+                        : $log->created_at?->toISOString(),
                 ];
             });
 

@@ -177,24 +177,40 @@ class VisitController extends Controller
 
     public function show(Request $request, Visit $visit): Response
     {
-        $this->authorize('view', $visit);
-
         $user = $request->user();
         $isVisitorPortal = $user?->hasRole(RoleName::REGISTERED_VISITOR->value) ?? false;
-        $correspondence = $visit->leadershipCorrespondence;
-        $canViewCorrespondence = $correspondence !== null && ($user?->can('view', $correspondence) ?? false);
-        $visit->unsetRelation('leadershipCorrespondence');
-        $relations = [
-            'visitor.user:id,name,email', 'appointment', 'staff', 'team:id,code,name', 'assignedBy:id,name', 'service', 'resultRecorder:id,name', 'logs.actor', 'assignmentLetter', 'feedback',
+
+        $baseRelations = [
+            'visitor.user:id,name,email',
+            'service',
+            'assignmentLetter',
+            'leadershipCorrespondence',
         ];
 
         if ($isVisitorPortal) {
-            $relations[] = 'leadershipCorrespondence';
-        } elseif ($canViewCorrespondence) {
-            $relations[] = 'leadershipCorrespondence.logs.actor';
+            $visit->loadMissing($baseRelations);
+        } else {
+            $visit->loadMissing([
+                ...$baseRelations,
+                'appointment',
+                'staff',
+                'team:id,code,name',
+                'assignedBy:id,name',
+                'resultRecorder:id,name',
+                'logs.actor',
+                'feedback',
+            ]);
         }
 
-        $visit->load($relations);
+        $this->authorize('view', $visit);
+
+        $correspondence = $visit->leadershipCorrespondence;
+        $canViewCorrespondence = $correspondence !== null && ($user?->can('view', $correspondence) ?? false);
+
+        if (! $isVisitorPortal && $canViewCorrespondence) {
+            $visit->loadMissing(['leadershipCorrespondence.logs.actor']);
+        }
+
         $feedbackSubmitted = $visit->feedback()->exists();
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);

@@ -47,7 +47,7 @@ class StorePublicGuestbookRequest extends FormRequest
             'catatan' => ['nullable', 'string', 'max:5000'],
 
             // Document
-            'surat_tugas' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'surat_tugas' => ['required', 'file', 'mimes:pdf', 'max:10240'],
         ];
     }
 
@@ -104,6 +104,7 @@ class StorePublicGuestbookRequest extends FormRequest
             'team_id.prohibited' => 'Tim kerja tidak boleh ditentukan oleh pengunjung.',
             'catatan.string' => 'Keperluan harus berupa teks.',
             'catatan.max' => 'Keperluan maksimal 5000 karakter.',
+            'surat_tugas.required' => 'Surat tugas wajib diunggah.',
             'surat_tugas.file' => 'Surat tugas harus berupa file.',
             'surat_tugas.mimes' => 'Surat tugas harus berformat PDF.',
             'surat_tugas.max' => 'Ukuran surat tugas maksimal 10 MB.',

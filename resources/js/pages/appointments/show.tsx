@@ -76,6 +76,8 @@ type Props = {
     };
     can: {
         update: boolean;
+        uploadLetter?: boolean;
+        manageLetter?: boolean;
         assign: boolean;
         delete: boolean;
         recordResult: boolean;
@@ -997,7 +999,7 @@ export default function AppointmentShow({
                             <p className="mb-4 text-sm text-muted-foreground">
                                 Belum ada surat tugas yang diunggah.
                             </p>
-                            {can.update && (
+                            {(can.uploadLetter ?? can.update) && (
                                 <form
                                     onSubmit={handleUploadLetter}
                                     className="flex flex-col gap-3 sm:flex-row sm:items-end"

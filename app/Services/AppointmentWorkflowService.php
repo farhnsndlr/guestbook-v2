@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class AppointmentWorkflowService
@@ -238,6 +239,7 @@ class AppointmentWorkflowService
             $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
             $this->guardTransition($appointment, 'Approved');
             $this->assignments->guardCompleteAssignment($appointment);
+            $this->guardAssignmentLetter($appointment);
             $previous = $appointment->status;
             $appointment->load(['service:id,workflow_type,default_duration_minutes', 'visitor.user:id,email']);
             $eligible = $appointment->isCalendarEligible();
@@ -369,6 +371,30 @@ class AppointmentWorkflowService
             throw new \InvalidArgumentException(
                 "Transisi dari '{$appointment->status}' ke '{$newStatus}' tidak diizinkan."
             );
+        }
+    }
+
+    /**
+     * Guard that assignment letter relation and physical file exist and are valid.
+     */
+    protected function guardAssignmentLetter(Appointment $appointment): void
+    {
+        $letter = $appointment->assignmentLetter()->whereNull('deleted_at')->first();
+
+        if (! $letter) {
+            throw new \InvalidArgumentException('Surat tugas belum tersedia.');
+        }
+
+        if ($letter->assignable_type !== $appointment->getMorphClass() || $letter->assignable_id !== $appointment->id) {
+            throw new \InvalidArgumentException('Surat tugas tidak terhubung dengan record yang benar.');
+        }
+
+        if (blank($letter->file_path)) {
+            throw new \InvalidArgumentException('Berkas surat tugas tidak ditemukan atau tidak dapat diverifikasi.');
+        }
+
+        if (! Storage::disk('assignment-letters')->exists($letter->file_path)) {
+            throw new \InvalidArgumentException('Berkas surat tugas tidak ditemukan atau tidak dapat diverifikasi.');
         }
     }
 

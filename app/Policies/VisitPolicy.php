@@ -86,6 +86,23 @@ class VisitPolicy
     }
 
     /**
+     * Upload an initial assignment letter when not yet present.
+     * Front Office may upload a follow-up letter if missing, without granting replace or delete rights.
+     */
+    public function uploadLetter(User $user, Visit $visit): bool
+    {
+        if ($this->update($user, $visit)) {
+            return true;
+        }
+
+        if ($user->hasPermissionTo(PermissionName::VISITS_LETTER_UPLOAD->value)) {
+            return $visit->assignmentLetter === null;
+        }
+
+        return false;
+    }
+
+    /**
      * Service-stage operations (start service / complete).
      *
      * Front Office and Administrator perform service operations globally;

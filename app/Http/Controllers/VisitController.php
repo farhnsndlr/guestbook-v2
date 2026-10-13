@@ -11,6 +11,7 @@ use App\Http\Requests\Visit\UpdateVisitRequest;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Visit;
+use App\Models\VisitLog;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
 use App\Services\MeetingAssignmentService;
@@ -242,6 +243,8 @@ class VisitController extends Controller
             ],
             'can' => [
                 'update' => $request->user()?->can('update', $visit) ?? false,
+                'uploadLetter' => $request->user()?->can('uploadLetter', $visit) ?? false,
+                'manageLetter' => $request->user()?->can('update', $visit) ?? false,
                 'reception' => $request->user()?->can('reception', $visit) ?? false,
                 'service' => $request->user()?->can('service', $visit) ?? false,
                 'delete' => $request->user()?->can('delete', $visit) ?? false,
@@ -298,12 +301,22 @@ class VisitController extends Controller
 
     public function uploadLetter(Request $request, Visit $visit): RedirectResponse
     {
-        $this->authorize('update', $visit);
+        $this->authorize('uploadLetter', $visit);
 
         $request->validate(['letter' => ['required', 'file', 'mimes:pdf', 'max:10240']]);
 
         try {
-            $this->letterService->upload($visit, $request->file('letter'));
+            $letter = $this->letterService->upload($visit, $request->file('letter'));
+
+            $fileSizeKb = round($letter->file_size / 1024, 1);
+            VisitLog::create([
+                'visit_id' => $visit->id,
+                'previous_status' => $visit->visit_status,
+                'new_status' => $visit->visit_status,
+                'remarks' => "Surat tugas diunggah: {$letter->file_name} ({$fileSizeKb} KB)",
+                'actor_type' => $request->user() ? get_class($request->user()) : null,
+                'actor_id' => $request->user()?->id,
+            ]);
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

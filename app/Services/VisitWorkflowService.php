@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Visit;
 use App\Models\VisitLog;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class VisitWorkflowService
 {
@@ -31,6 +32,7 @@ class VisitWorkflowService
         DB::transaction(function () use ($visit, $remarks, $actor) {
             $lockedVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
             $this->assignments->guardCompleteAssignment($lockedVisit);
+            $this->guardAssignmentLetter($lockedVisit);
             $this->transitionTo($lockedVisit, 'Verified', $remarks, $actor);
         }, 3);
     }
@@ -72,6 +74,30 @@ class VisitWorkflowService
             $lockedVisit->update(['completed_at' => now()]);
             $this->transitionTo($lockedVisit, 'Completed', $remarks, $actor);
         });
+    }
+
+    /**
+     * Guard that assignment letter relation and physical file exist and are valid.
+     */
+    protected function guardAssignmentLetter(Visit $visit): void
+    {
+        $letter = $visit->assignmentLetter()->whereNull('deleted_at')->first();
+
+        if (! $letter) {
+            throw new \InvalidArgumentException('Surat tugas belum tersedia.');
+        }
+
+        if ($letter->assignable_type !== $visit->getMorphClass() || $letter->assignable_id !== $visit->id) {
+            throw new \InvalidArgumentException('Surat tugas tidak terhubung dengan record yang benar.');
+        }
+
+        if (blank($letter->file_path)) {
+            throw new \InvalidArgumentException('Berkas surat tugas tidak ditemukan atau tidak dapat diverifikasi.');
+        }
+
+        if (! Storage::disk('assignment-letters')->exists($letter->file_path)) {
+            throw new \InvalidArgumentException('Berkas surat tugas tidak ditemukan atau tidak dapat diverifikasi.');
+        }
     }
 
     /**

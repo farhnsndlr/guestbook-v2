@@ -62,6 +62,8 @@ type Props = {
     };
     can: {
         update: boolean;
+        uploadLetter?: boolean;
+        manageLetter?: boolean;
         assign: boolean;
         reception: boolean;
         service: boolean;
@@ -634,7 +636,7 @@ export default function VisitShow({
                                     <p className="mb-4 text-sm text-muted-foreground">
                                         Belum ada surat tugas yang diunggah.
                                     </p>
-                                    {can.update && (
+                                    {(can.uploadLetter ?? can.update) && (
                                         <form
                                             onSubmit={handleUploadLetter}
                                             className="flex flex-col gap-3 sm:flex-row sm:items-end"

@@ -147,6 +147,23 @@ class AppointmentPolicy
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
 
+    /**
+     * Upload an initial assignment letter when not yet present.
+     * Front Office may upload a follow-up letter if missing, without granting replace or delete rights.
+     */
+    public function uploadLetter(User $user, Appointment $appointment): bool
+    {
+        if ($this->canManageLetter($user, $appointment)) {
+            return true;
+        }
+
+        if ($user->hasPermissionTo(PermissionName::APPOINTMENTS_LETTER_UPLOAD->value)) {
+            return $appointment->assignmentLetter === null;
+        }
+
+        return false;
+    }
+
     public function dispose(User $user, Appointment $appointment): bool
     {
         return $appointment->team_id === null && $appointment->assigned_at === null && $appointment->assigned_by === null

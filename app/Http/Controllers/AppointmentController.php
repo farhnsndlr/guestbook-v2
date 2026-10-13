@@ -10,6 +10,7 @@ use App\Http\Requests\Appointment\StoreAppointmentRequest;
 use App\Http\Requests\Appointment\UpdateAppointmentRequest;
 use App\Http\Requests\ServiceResultRequest;
 use App\Models\Appointment;
+use App\Models\AppointmentLog;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Visitor;
@@ -277,6 +278,8 @@ class AppointmentController extends Controller
             'delete' => $user?->can('delete', $appointment) ?? false,
             'recordResult' => $user?->can('recordResult', $appointment) ?? false,
             'viewVisitor' => $canViewVisitor,
+            'uploadLetter' => $user?->can('uploadLetter', $appointment) ?? false,
+            'manageLetter' => $user?->can('canManageLetter', $appointment) ?? false,
             // Registered Visitors may cancel their own Pending/Approved
             // appointment even though update() is now Pending-gated.
             'cancel' => $user?->can('cancel', $appointment) ?? false,
@@ -619,14 +622,24 @@ class AppointmentController extends Controller
      */
     public function uploadLetter(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('canManageLetter', $appointment);
+        $this->authorize('uploadLetter', $appointment);
 
         $request->validate([
             'letter' => ['required', 'file', 'mimes:pdf', 'max:10240'],
         ]);
 
         try {
-            $this->letterService->upload($appointment, $request->file('letter'));
+            $letter = $this->letterService->upload($appointment, $request->file('letter'));
+
+            $fileSizeKb = round($letter->file_size / 1024, 1);
+            AppointmentLog::create([
+                'appointment_id' => $appointment->id,
+                'previous_status' => $appointment->status,
+                'new_status' => $appointment->status,
+                'remarks' => "Surat tugas diunggah: {$letter->file_name} ({$fileSizeKb} KB)",
+                'actor_type' => $request->user() ? get_class($request->user()) : null,
+                'actor_id' => $request->user()?->id,
+            ]);
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

@@ -532,3 +532,89 @@ test('authorized user can delete a visit assignment letter', function () {
     expect($visit->assignmentLetter)->toBeNull();
     Storage::disk('assignment-letters')->assertMissing($filePath);
 });
+
+test('front office can upload initial assignment letter to appointment and visit with audit log', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    [$appointment] = letterSetup();
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    $appPdf = UploadedFile::fake()->create('surat-fo-app.pdf', 300, 'application/pdf');
+    $visitPdf = UploadedFile::fake()->create('surat-fo-visit.pdf', 400, 'application/pdf');
+
+    $this->actingAs($fo)->post(route('appointments.letter.upload', $appointment), [
+        'letter' => $appPdf,
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $this->actingAs($fo)->post(route('visits.letter.upload', $visit), [
+        'letter' => $visitPdf,
+    ])->assertRedirect()->assertSessionHas('success');
+
+    expect($appointment->fresh()->assignmentLetter)->not->toBeNull()
+        ->and($appointment->fresh()->assignmentLetter->file_name)->toBe('surat-fo-app.pdf')
+        ->and($visit->fresh()->assignmentLetter)->not->toBeNull()
+        ->and($visit->fresh()->assignmentLetter->file_name)->toBe('surat-fo-visit.pdf');
+
+    $this->assertDatabaseHas('appointment_logs', [
+        'appointment_id' => $appointment->id,
+        'actor_id' => $fo->id,
+        'remarks' => 'Surat tugas diunggah: surat-fo-app.pdf (300 KB)',
+    ]);
+
+    $this->assertDatabaseHas('visit_logs', [
+        'visit_id' => $visit->id,
+        'actor_id' => $fo->id,
+        'remarks' => 'Surat tugas diunggah: surat-fo-visit.pdf (400 KB)',
+    ]);
+});
+
+test('front office cannot replace existing assignment letter or delete it', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    [$appointment] = letterSetup();
+    $visitor = Visitor::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $visit = Visit::factory()->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'visit_source' => 'Walk-in',
+    ]);
+
+    // Create existing letters
+    $existingAppLetter = $appointment->assignmentLetter()->create([
+        'file_path' => 'existing-app.pdf',
+        'file_name' => 'existing-app.pdf',
+        'file_size' => 200,
+    ]);
+    $existingVisitLetter = $visit->assignmentLetter()->create([
+        'file_path' => 'existing-visit.pdf',
+        'file_name' => 'existing-visit.pdf',
+        'file_size' => 200,
+    ]);
+
+    $newPdf = UploadedFile::fake()->create('new-attempt.pdf', 300, 'application/pdf');
+
+    // Attempt replace
+    $this->actingAs($fo)->post(route('appointments.letter.upload', $appointment), [
+        'letter' => $newPdf,
+    ])->assertForbidden();
+
+    $this->actingAs($fo)->post(route('visits.letter.upload', $visit), [
+        'letter' => $newPdf,
+    ])->assertForbidden();
+
+    // Attempt delete
+    $this->actingAs($fo)->delete(route('appointments.letter.delete', $appointment))->assertForbidden();
+    $this->actingAs($fo)->delete(route('visits.letter.delete', $visit))->assertForbidden();
+
+    expect($appointment->fresh()->assignmentLetter->id)->toBe($existingAppLetter->id)
+        ->and($visit->fresh()->assignmentLetter->id)->toBe($existingVisitLetter->id);
+});

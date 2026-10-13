@@ -7,10 +7,12 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
+    Storage::fake('assignment-letters');
 });
 
 function workflowVisit(string $status = 'Created'): array
@@ -28,6 +30,13 @@ function workflowVisit(string $status = 'Created'): array
         'queue_date' => today(config('app.timezone')),
         'queue_type' => 'walk_in',
         'queue_number' => random_int(1000, 999999),
+    ]);
+
+    Storage::disk('assignment-letters')->put("visit-letters/{$visit->id}.pdf", 'pdf-content');
+    $visit->assignmentLetter()->create([
+        'file_path' => "visit-letters/{$visit->id}.pdf",
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 1024,
     ]);
 
     return [$visit, $staff];
@@ -114,4 +123,26 @@ test('detail exposes only new workflow actions', function () {
 
     $this->get(route('visits.show', $verified))
         ->assertInertia(fn (Assert $page) => $page->where('transitions.can_start_service', true));
+});
+
+test('visit verification fails if assignment letter relation missing', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visit] = workflowVisit();
+    $visit->assignmentLetter()->delete();
+
+    $this->actingAs($admin)->post(route('visits.verify', $visit))
+        ->assertSessionHas('error', 'Surat tugas belum tersedia.');
+
+    expect($visit->fresh()->visit_status)->toBe('Created');
+});
+
+test('visit verification fails if physical file missing from storage', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    [$visit] = workflowVisit();
+    Storage::disk('assignment-letters')->delete("visit-letters/{$visit->id}.pdf");
+
+    $this->actingAs($admin)->post(route('visits.verify', $visit))
+        ->assertSessionHas('error', 'Berkas surat tugas tidak ditemukan atau tidak dapat diverifikasi.');
+
+    expect($visit->fresh()->visit_status)->toBe('Created');
 });

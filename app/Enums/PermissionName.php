@@ -41,6 +41,7 @@ enum PermissionName: string
     case APPOINTMENTS_REVIEW = 'appointments.review';
     case APPOINTMENTS_RESCHEDULE = 'appointments.reschedule';
     case APPOINTMENTS_CANCEL = 'appointments.cancel';
+    case APPOINTMENTS_LETTER_UPLOAD = 'appointments.letter.upload';
 
     // Verification
     case VERIFICATION_VIEW = 'verification.view';
@@ -52,6 +53,7 @@ enum PermissionName: string
     case VISITS_ASSIGN = 'visits.assign';
     case APPOINTMENTS_ASSIGN = 'appointments.assign';
     case ASSIGNMENT_HISTORY_VIEW = 'assignment-history.view';
+    case VISITS_LETTER_UPLOAD = 'visits.letter.upload';
 
     // Feedback
     case FEEDBACK_VIEW = 'feedback.view';
@@ -102,9 +104,9 @@ enum PermissionName: string
             self::MASTER_DATA_VIEW, self::MASTER_DATA_MANAGE => 'Master Data',
             self::TEAMS_VIEW, self::TEAMS_CREATE, self::TEAMS_UPDATE, self::TEAMS_MANAGE_MEMBERS, self::TEAMS_MANAGE_SERVICES => 'Team Management',
             self::VISITORS_VIEW, self::VISITORS_CREATE, self::VISITORS_EDIT, self::VISITORS_DELETE => 'Visitor Management',
-            self::APPOINTMENTS_VIEW, self::APPOINTMENTS_CREATE, self::APPOINTMENTS_REVIEW, self::APPOINTMENTS_RESCHEDULE, self::APPOINTMENTS_CANCEL => 'Appointment Management',
+            self::APPOINTMENTS_VIEW, self::APPOINTMENTS_CREATE, self::APPOINTMENTS_REVIEW, self::APPOINTMENTS_RESCHEDULE, self::APPOINTMENTS_CANCEL, self::APPOINTMENTS_LETTER_UPLOAD => 'Appointment Management',
             self::VERIFICATION_VIEW, self::VERIFICATION_VERIFY => 'Verification',
-            self::VISITOR_SERVICE_MANAGE, self::VISITOR_SERVICE_CHECK_IN, self::VISITS_ASSIGN, self::APPOINTMENTS_ASSIGN, self::ASSIGNMENT_HISTORY_VIEW => 'Visitor Service',
+            self::VISITOR_SERVICE_MANAGE, self::VISITOR_SERVICE_CHECK_IN, self::VISITS_ASSIGN, self::APPOINTMENTS_ASSIGN, self::ASSIGNMENT_HISTORY_VIEW, self::VISITS_LETTER_UPLOAD => 'Visitor Service',
             self::FEEDBACK_VIEW, self::FEEDBACK_CREATE, self::FEEDBACK_DELETE => 'Feedback',
             self::DASHBOARD_VIEW => 'Dashboard',
             self::MONITORING_VIEW => 'Monitoring',

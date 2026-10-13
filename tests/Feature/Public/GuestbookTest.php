@@ -29,6 +29,11 @@ function guestbookPresentTeam(Service $service): void
     TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
 }
 
+function guestbookPdf(): UploadedFile
+{
+    return UploadedFile::fake()->create('surat_tugas.pdf', 1024, 'application/pdf');
+}
+
 afterEach(function () {
     $this->travelBack();
 });
@@ -69,6 +74,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
         'jabatan' => 'Dosen',
         'layanan_id' => $service->id,
         'catatan' => 'Konsultasi usulan beasiswa.',
+        'surat_tugas' => guestbookPdf(),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -131,6 +137,7 @@ test('guest can submit public walk-in guestbook without purpose', function () {
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
         'catatan' => '',
+        'surat_tugas' => guestbookPdf(),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -168,6 +175,7 @@ test('existing visitor is updated instead of duplicated on matching identity num
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
         'catatan' => 'Keperluan memperbarui data pengunjung.',
+        'surat_tugas' => guestbookPdf(),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -225,6 +233,7 @@ test('public guestbook validates required fields', function () {
         'instansi' => 'Nama instansi wajib diisi.',
         'jabatan' => 'Jabatan wajib diisi.',
         'layanan_id' => 'Layanan wajib dipilih.',
+        'surat_tugas' => 'Surat tugas wajib diunggah.',
     ]);
 });
 
@@ -291,6 +300,7 @@ test('walk-in continues without selecting staff', function () {
         'jabatan' => 'Staf',
         'layanan_id' => $service->id,
         'catatan' => 'Konsultasi melalui Front Office.',
+        'surat_tugas' => guestbookPdf(),
     ])->assertSessionHasNoErrors();
 
     expect(Visit::sole()->staff_id)->toBeNull();
@@ -355,7 +365,17 @@ test('non-pdf assignment letter is rejected', function () {
         'surat_tugas' => $file,
     ]);
 
-    $response->assertSessionHasErrors('surat_tugas');
+    $response->assertSessionHasErrors([
+        'surat_tugas' => 'Surat tugas harus berformat PDF.',
+    ]);
+});
+
+test('missing assignment letter is rejected with indonesian message', function () {
+    $response = $this->post(route('guestbook.store'), []);
+
+    $response->assertSessionHasErrors([
+        'surat_tugas' => 'Surat tugas wajib diunggah.',
+    ]);
 });
 
 test('assignment letter above 10MB is rejected', function () {
@@ -395,6 +415,7 @@ test('walk-in registration after 16:00 is rejected', function () {
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
         'catatan' => 'Konsultasi layanan.',
+        'surat_tugas' => guestbookPdf(),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -422,6 +443,7 @@ test('walk-in registration on friday saturday or sunday is rejected', function (
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
         'catatan' => 'Konsultasi layanan.',
+        'surat_tugas' => guestbookPdf(),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -450,6 +472,7 @@ test('walk-in registration on monday to thursday before 16:00 is allowed', funct
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
         'catatan' => 'Konsultasi layanan.',
+        'surat_tugas' => guestbookPdf(),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -475,6 +498,7 @@ test('walk-in guestbook preserves leading zero on NIK or NUPTK', function () {
         'jabatan' => 'Guru',
         'layanan_id' => $service->id,
         'catatan' => 'Konsultasi data guru.',
+        'surat_tugas' => guestbookPdf(),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));

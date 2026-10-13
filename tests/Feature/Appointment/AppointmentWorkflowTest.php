@@ -11,12 +11,14 @@ use App\Services\AppointmentWorkflowService;
 use App\Services\RbacService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     $rbacService = app(RbacService::class);
     $rbacService->syncRolesAndPermissions();
+    Storage::fake('assignment-letters');
 });
 
 function workflowSetup(): array
@@ -31,6 +33,13 @@ function workflowSetup(): array
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'status' => 'Pending',
+    ]);
+
+    Storage::disk('assignment-letters')->put("appointment-letters/{$appointment->id}.pdf", 'pdf-content');
+    $appointment->assignmentLetter()->create([
+        'file_path' => "appointment-letters/{$appointment->id}.pdf",
+        'file_name' => 'surat-tugas-app.pdf',
+        'file_size' => 1024,
     ]);
 
     return [$appointment, $staff];
@@ -517,4 +526,46 @@ test('public feedback can be submitted via appointment feedback token', function
     $response->assertSessionHas('success');
     expect($appointment->fresh()->feedback)->not->toBeNull();
     expect($appointment->fresh()->feedback->rating)->toBe(5);
+});
+
+test('appointment approval fails if assignment letter relation missing', function () {
+    [$appointment, $staff] = workflowSetup();
+    $appointment->assignmentLetter()->delete();
+    $user = staffUser($staff);
+
+    $response = $this->actingAs($user)->post(route('appointments.approve', $appointment), [
+        'scheduled_at' => now()->addDay()->format('Y-m-d H:i:s'),
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error', 'Surat tugas belum tersedia.');
+    expect($appointment->fresh()->status)->toBe('Pending');
+});
+
+test('appointment approval fails if assignment letter relation is soft deleted', function () {
+    [$appointment, $staff] = workflowSetup();
+    $appointment->assignmentLetter->delete();
+    $user = staffUser($staff);
+
+    $response = $this->actingAs($user)->post(route('appointments.approve', $appointment), [
+        'scheduled_at' => now()->addDay()->format('Y-m-d H:i:s'),
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error', 'Surat tugas belum tersedia.');
+    expect($appointment->fresh()->status)->toBe('Pending');
+});
+
+test('appointment approval fails if physical file missing from storage', function () {
+    [$appointment, $staff] = workflowSetup();
+    Storage::disk('assignment-letters')->delete("appointment-letters/{$appointment->id}.pdf");
+    $user = staffUser($staff);
+
+    $response = $this->actingAs($user)->post(route('appointments.approve', $appointment), [
+        'scheduled_at' => now()->addDay()->format('Y-m-d H:i:s'),
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error', 'Berkas surat tugas tidak ditemukan atau tidak dapat diverifikasi.');
+    expect($appointment->fresh()->status)->toBe('Pending');
 });

@@ -26,6 +26,7 @@ beforeEach(function () {
     Storage::fake('assignment-letters');
 
     $this->admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    $this->frontOffice = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE);
     $this->visitorUser = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR);
     $this->visitor = Visitor::factory()->create(['user_id' => $this->visitorUser->id]);
     $this->unauthorizedUser = User::factory()->create(); // No role, no permissions
@@ -65,15 +66,25 @@ test('visit detail normal returns 200', function () {
     );
 });
 
-test('visit detail without assignment letter is not 500', function () {
+test('visit detail opened by front office is not 500', function () {
     $visit = Visit::factory()->create([
         'visitor_id' => $this->visitor->id,
         'visit_status' => 'Created',
     ]);
 
-    expect($visit->assignmentLetter)->toBeNull();
+    $response = $this->actingAs($this->frontOffice)->get(route('visits.show', $visit));
 
-    $response = $this->actingAs($this->admin)->get(route('visits.show', $visit));
+    expect($response->status())->not->toBe(500);
+    $response->assertOk();
+});
+
+test('appointment detail opened by front office is not 500', function () {
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $this->visitor->id,
+        'status' => 'Pending',
+    ]);
+
+    $response = $this->actingAs($this->frontOffice)->get(route('appointments.show', $appointment));
 
     expect($response->status())->not->toBe(500);
     $response->assertOk();

@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\HistoryClaimController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\LeadershipCorrespondenceController;
 use App\Http\Controllers\LeadershipServiceAvailabilityController;
 use App\Http\Controllers\MeetingAssignmentController;
@@ -49,6 +50,8 @@ Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->n
 // Public Guestbook Routes
 Route::get('guestbook', [GuestbookController::class, 'create'])->name('guestbook.create');
 Route::post('guestbook', [GuestbookController::class, 'store'])->name('guestbook.store');
+Route::get('guestbook/institutions', [GuestbookController::class, 'institutions'])->middleware('throttle:60,1')->name('guestbook.institutions.index');
+Route::post('guestbook/institutions', [GuestbookController::class, 'storeInstitution'])->middleware('throttle:30,1')->name('guestbook.institutions.store');
 Route::get('konfirmasi-riwayat/{token}', [VisitOwnershipConfirmationController::class, 'show'])->name('visit-ownership-confirmations.show');
 Route::post('konfirmasi-riwayat/{token}', [VisitOwnershipConfirmationController::class, 'store'])
     ->middleware(['auth', 'verified', 'throttle:5,10'])
@@ -86,6 +89,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('teams', TeamController::class);
     Route::resource('positions', PositionController::class);
     Route::resource('services', ServiceController::class);
+    Route::apiResource('institutions', InstitutionController::class)->only(['index', 'store']);
     Route::get('service-hours', [ServiceHourController::class, 'index'])->name('service-hours.index');
     Route::put('service-hours', [ServiceHourController::class, 'update'])->name('service-hours.update');
     Route::resource('staff', StaffController::class);

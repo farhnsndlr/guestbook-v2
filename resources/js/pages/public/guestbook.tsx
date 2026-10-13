@@ -2,6 +2,8 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { CircleCheck } from 'lucide-react';
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { InstitutionCombobox } from '@/components/institution-combobox';
+import type { InstitutionItem } from '@/components/institution-combobox';
 import {
     Dialog,
     DialogContent,
@@ -42,6 +44,7 @@ type GuestbookVisit = {
 type Props = {
     services: ServiceItem[];
     identificationTypes?: string[];
+    institutions?: InstitutionItem[];
     isClosed?: boolean;
     closedReason?: string | null;
     closedMessage?: string | null;
@@ -52,6 +55,7 @@ type Props = {
 
 export default function GuestbookCreate({
     services,
+    institutions = [],
     isClosed,
     closedReason,
     closedMessage,
@@ -1002,28 +1006,18 @@ export default function GuestbookCreate({
                                                 *
                                             </span>
                                         </label>
-                                        <input
-                                            className="form-control"
+                                        <InstitutionCombobox
                                             id="instansi"
                                             name="instansi"
-                                            type="text"
-                                            placeholder="Masukkan nama instansi/organisasi"
                                             value={data.instansi}
-                                            aria-invalid={Boolean(
+                                            onChange={(val) => {
+                                                clearFieldError('instansi');
+                                                setData('instansi', val);
+                                            }}
+                                            initialInstitutions={institutions}
+                                            hasError={Boolean(
                                                 mergedErrors.instansi,
                                             )}
-                                            aria-describedby={
-                                                mergedErrors.instansi
-                                                    ? 'instansi-error'
-                                                    : undefined
-                                            }
-                                            onChange={(e) => {
-                                                clearFieldError('instansi');
-                                                setData(
-                                                    'instansi',
-                                                    e.target.value,
-                                                );
-                                            }}
                                         />
                                         {mergedErrors.instansi && (
                                             <span

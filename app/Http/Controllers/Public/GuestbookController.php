@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Public;
 use App\Enums\IdentificationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Public\StorePublicGuestbookRequest;
+use App\Http\Requests\StoreInstitutionRequest;
 use App\Models\ServiceHour;
+use App\Services\InstitutionService;
 use App\Services\NotificationService;
 use App\Services\PublicGuestbookService;
 use App\Services\ServiceAvailabilityService;
 use App\Services\ServiceBreakService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,6 +24,7 @@ class GuestbookController extends Controller
         protected PublicGuestbookService $guestbookService,
         protected ServiceAvailabilityService $availability,
         protected NotificationService $notificationService,
+        protected InstitutionService $institutionService,
         protected ?ServiceBreakService $breakService = null,
     ) {
         $this->breakService ??= app(ServiceBreakService::class);
@@ -37,6 +42,7 @@ class GuestbookController extends Controller
         return Inertia::render('public/guestbook', [
             'services' => $this->availability->getAvailableServices($nowWib)->map->only(['id', 'code', 'name'])->values(),
             'identificationTypes' => IdentificationType::values(),
+            'institutions' => $this->institutionService->search(null, 50)->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->values(),
             'isClosed' => ! $check['is_open'],
             'closedReason' => $check['reason'],
             'closedMessage' => $check['message'],
@@ -84,5 +90,39 @@ class GuestbookController extends Controller
                 'ticket_number' => $visit->queueLabel(),
             ],
         ]);
+    }
+
+    /**
+     * Search institutions for guestbook combobox.
+     */
+    public function institutions(Request $request): JsonResponse
+    {
+        $query = $request->query('q') ?? $request->query('search');
+        $institutions = $this->institutionService->search($query, 30);
+
+        return response()->json(
+            $institutions->map(fn ($i) => [
+                'id' => $i->id,
+                'name' => $i->name,
+            ])
+        );
+    }
+
+    /**
+     * Store a new institution from guestbook dialog.
+     */
+    public function storeInstitution(StoreInstitutionRequest $request): JsonResponse
+    {
+        $result = $this->institutionService->createOrFind($request->validated('name'));
+
+        return response()->json([
+            'id' => $result['institution']->id,
+            'name' => $result['institution']->name,
+            'was_created' => $result['was_created'],
+            'suggestion' => $result['suggestion'] ? [
+                'id' => $result['suggestion']->id,
+                'name' => $result['suggestion']->name,
+            ] : null,
+        ], $result['was_created'] ? 201 : 200);
     }
 }

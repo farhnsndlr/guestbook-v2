@@ -90,6 +90,7 @@ class PublicGuestbookService
                     'address' => trim($data['alamat']),
                     'identification_type' => $data['jenis_identitas'],
                     'identification_number' => trim($data['nomor_identitas']),
+                    'institution_name' => trim($data['instansi']),
                     'is_active' => true,
                 ]);
             } elseif ($user === null) {
@@ -100,8 +101,11 @@ class PublicGuestbookService
                     'email' => $email,
                     'address' => trim($data['alamat']),
                     'identification_type' => $data['jenis_identitas'],
+                    'institution_name' => trim($data['instansi']),
                 ]);
             }
+
+            app(InstitutionService::class)->createOrFind($data['instansi']);
 
             // Create walk-in visit
             $visit = $this->visitQueueService->create([

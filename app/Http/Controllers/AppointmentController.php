@@ -259,7 +259,9 @@ class AppointmentController extends Controller
         if ($isRegisteredVisitor) {
             $appointment->loadMissing([
                 'visitor',
-                'service:id,code,name',
+                'service',
+                'team',
+                'staff',
                 'assignmentLetter:id,assignable_id,assignable_type,file_name,file_size,created_at',
                 'logs:id,appointment_id,previous_status,new_status,created_at',
                 'leadershipCorrespondence:id,appointment_id,status,public_notes,public_response,submitted_at,decided_at',
@@ -273,7 +275,7 @@ class AppointmentController extends Controller
                 'visitor.user:id,name,email',
                 'service',
                 'staff',
-                'team:id,code,name',
+                'team',
                 'assignedBy:id,name',
                 'originalStaff',
                 'resultRecorder:id,name',

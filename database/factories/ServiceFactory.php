@@ -28,7 +28,7 @@ class ServiceFactory extends Factory
 
         return [
             'code' => $code,
-            'queue_prefix' => strtoupper(fake()->unique()->lexify('?')),
+            'queue_prefix' => strtoupper(fake()->unique()->bothify('?#')),
             'name' => fake()->unique()->words(2, true).' '.$code,
             'description' => fake()->sentence(),
             'is_active' => true,

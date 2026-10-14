@@ -199,8 +199,11 @@ class Appointment extends Model
 
     public function hasChangedSchedule(): bool
     {
-        return $this->original_scheduled_at !== null
-            && ! $this->original_scheduled_at->equalTo($this->scheduled_at);
+        if (! $this->scheduled_at || ! $this->original_scheduled_at) {
+            return false;
+        }
+
+        return ! $this->original_scheduled_at->equalTo($this->scheduled_at);
     }
 
     /**

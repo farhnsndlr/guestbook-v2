@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    fake()->unique(true);
     $this->seed([PermissionSeeder::class, RoleSeeder::class, RolePermissionSeeder::class, LeadershipServiceSeeder::class]);
     app(RbacService::class)->syncRolesAndPermissions();
     Storage::fake('assignment-letters');
@@ -393,4 +394,145 @@ test('dashboard queue and latest visits with assigned visit returns 200 without 
         ->has('latestVisits')
         ->has('queue.items')
     );
+});
+
+/*
+|--------------------------------------------------------------------------
+| Critical Bug Regression Tests (Task 4)
+|--------------------------------------------------------------------------
+*/
+
+test('get visits create as administrator and front office returns 200 with required inertia props', function () {
+    expect(Model::preventsLazyLoading())->toBeTrue();
+
+    // Administrator
+    $adminResponse = $this->actingAs($this->admin)->get(route('visits.create'));
+    $adminResponse->assertOk();
+    $adminResponse->assertInertia(fn (Assert $page) => $page
+        ->component('visits/create')
+        ->has('services')
+        ->has('staff')
+        ->has('visitDate')
+        ->has('visitors')
+    );
+
+    // Front Office
+    $foResponse = $this->actingAs($this->frontOffice)->get(route('visits.create'));
+    $foResponse->assertOk();
+    $foResponse->assertInertia(fn (Assert $page) => $page
+        ->component('visits/create')
+        ->has('services')
+        ->has('staff')
+        ->has('visitDate')
+        ->has('visitors')
+    );
+
+    // Partial reload when service is selected
+    $service = Service::factory()->create(['is_active' => true, 'queue_prefix' => 'QA1']);
+    $partialResponse = $this->actingAs($this->frontOffice)->get(route('visits.create', [
+        'visit_date' => '2026-10-14',
+        'service_id' => $service->id,
+    ]));
+    $partialResponse->assertOk();
+    $partialResponse->assertInertia(fn (Assert $page) => $page
+        ->component('visits/create')
+        ->has('staff')
+        ->has('services')
+        ->where('visitDate', '2026-10-14')
+        ->where('serviceId', $service->id)
+    );
+});
+
+test('get visits show without staff and without team returns 200', function () {
+    expect(Model::preventsLazyLoading())->toBeTrue();
+
+    $service = Service::factory()->create(['is_active' => true, 'queue_prefix' => 'QA2']);
+
+    $unassignedVisit = Visit::factory()->create([
+        'visitor_id' => $this->visitor->id,
+        'service_id' => $service->id,
+        'team_id' => null,
+        'staff_id' => null,
+        'assigned_at' => null,
+        'assigned_by' => null,
+        'visit_status' => 'Created',
+    ]);
+
+    // As Admin
+    $adminResponse = $this->actingAs($this->admin)->get(route('visits.show', $unassignedVisit));
+    $adminResponse->assertOk();
+    $adminResponse->assertInertia(fn (Assert $page) => $page
+        ->component('visits/show')
+        ->where('visit.id', $unassignedVisit->id)
+    );
+
+    // As Front Office
+    $foResponse = $this->actingAs($this->frontOffice)->get(route('visits.show', $unassignedVisit));
+    $foResponse->assertOk();
+    $foResponse->assertInertia(fn (Assert $page) => $page
+        ->component('visits/show')
+        ->where('visit.id', $unassignedVisit->id)
+    );
+});
+
+test('get appointments show with null scheduled_at returns 200 without TypeError', function () {
+    expect(Model::preventsLazyLoading())->toBeTrue();
+
+    $service = Service::factory()->create(['is_active' => true, 'queue_prefix' => 'QA3']);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $this->visitor->id,
+        'service_id' => $service->id,
+        'team_id' => null,
+        'staff_id' => null,
+        'scheduled_at' => now(),
+        'original_scheduled_at' => null,
+        'status' => 'Pending',
+    ]);
+
+    Route::bind('appointment', function ($id) use ($appointment) {
+        $appointment->scheduled_at = null;
+
+        return $appointment;
+    });
+
+    // As Admin
+    $adminResponse = $this->actingAs($this->admin)->get(route('appointments.show', $appointment));
+    $adminResponse->assertOk();
+    $adminResponse->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/show')
+        ->where('appointment.id', $appointment->id)
+    );
+
+    // As Front Office
+    $foResponse = $this->actingAs($this->frontOffice)->get(route('appointments.show', $appointment));
+    $foResponse->assertOk();
+    $foResponse->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/show')
+        ->where('appointment.id', $appointment->id)
+    );
+
+    // As Registered Visitor
+    $visitorResponse = $this->actingAs($this->visitor->user)->get(route('appointments.show', $appointment));
+    $visitorResponse->assertOk();
+    $visitorResponse->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/visitor/show')
+        ->where('appointment.id', $appointment->id)
+    );
+});
+
+test('appointment hasChangedSchedule returns false when scheduled_at or original_scheduled_at is null', function () {
+    $appointment = new Appointment;
+
+    $appointment->scheduled_at = null;
+    $appointment->original_scheduled_at = now();
+    expect($appointment->hasChangedSchedule())->toBeFalse();
+
+    $appointment->scheduled_at = now();
+    $appointment->original_scheduled_at = null;
+    expect($appointment->hasChangedSchedule())->toBeFalse();
+
+    $appointment->scheduled_at = null;
+    $appointment->original_scheduled_at = null;
+    expect($appointment->hasChangedSchedule())->toBeFalse();
 });

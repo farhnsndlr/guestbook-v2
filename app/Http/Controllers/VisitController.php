@@ -20,6 +20,7 @@ use App\Services\NotificationService;
 use App\Services\QrCodeService;
 use App\Services\ServiceAvailabilityService;
 use App\Services\ServiceBreakService;
+use App\Services\StaffAttendanceService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
 use Carbon\Carbon;
@@ -41,7 +42,10 @@ class VisitController extends Controller
         protected QrCodeService $qrCodeService,
         protected ServiceAvailabilityService $availability,
         protected MeetingMilestoneService $meetingMilestoneService,
-    ) {}
+        protected ?StaffAttendanceService $staffAttendanceService = null,
+    ) {
+        $this->staffAttendanceService ??= app(StaffAttendanceService::class);
+    }
 
     public function index(IndexVisitRequest $request): Response
     {
@@ -109,9 +113,14 @@ class VisitController extends Controller
         $visitDate = ! empty($validated['visit_date']) ? $validated['visit_date'] : Carbon::today('Asia/Jakarta')->toDateString();
         $serviceId = ! empty($validated['service_id']) ? $validated['service_id'] : null;
 
+        $availableStaff = $serviceId
+            ? $this->staffAttendanceService->getAvailableStaff($visitDate, $serviceId)
+            : collect();
+
         return Inertia::render('visits/create', [
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
             'teams' => $this->availability->getAvailableTeams($visitDate, $serviceId)->map->only(['id', 'code', 'name']),
+            'staff' => $availableStaff,
             'services' => $this->availability->getAvailableServices($visitDate)->map->only(['id', 'code', 'name']),
             'visitDate' => $visitDate,
             'serviceId' => $serviceId,
@@ -185,11 +194,14 @@ class VisitController extends Controller
             'service',
             'assignmentLetter',
             'leadershipCorrespondence',
-            'team:id,code,name',
+            'team',
         ];
 
         if ($isVisitorPortal) {
-            $visit->loadMissing($baseRelations);
+            $visit->loadMissing([
+                ...$baseRelations,
+                'staff',
+            ]);
         } else {
             $visit->loadMissing([
                 ...$baseRelations,
@@ -242,8 +254,10 @@ class VisitController extends Controller
             ...($isVisitorPortal ? [] : ['availability_warning' => $teamUnavailable ? 'Tim tidak tersedia pada tanggal kunjungan.' : null]),
             'visit' => $isVisitorPortal ? [
                 ...$visit->only(['id', 'visit_status', 'visit_source', 'queue_number', 'queue_date', 'arrived_at', 'started_at', 'completed_at', 'notes', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'created_at', 'updated_at']),
+                'visitor' => $visit->visitor?->only(['id', 'name', 'phone', 'institution_name', 'address', 'contact_email']),
                 'service' => $visit->service?->only(['id', 'code', 'name']),
                 'team' => $visit->team?->only(['id', 'code', 'name']),
+                'staff' => $visit->staff?->only(['id', 'name']),
                 'assignment_letter' => $visit->assignmentLetter?->only(['id', 'file_name', 'file_size', 'created_at']),
                 'leadership_correspondence' => $visit->leadershipCorrespondence?->only([
                     'status', 'public_notes', 'public_response', 'submitted_at', 'decided_at',

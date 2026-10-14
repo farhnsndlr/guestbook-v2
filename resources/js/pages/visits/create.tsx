@@ -38,15 +38,18 @@ type Props = {
 };
 
 export default function VisitCreate({
-    visitors,
-    staff,
-    services,
+    visitors = [],
+    staff = [],
+    services = [],
     visitDate,
     serviceId,
     layout_variant,
     isBreakTime,
     breakMessage,
 }: Props) {
+    const availableStaff = staff ?? [];
+    const availableServices = services ?? [];
+    const availableVisitors = visitors ?? [];
     const { data, setData, post, processing, errors } = useForm({
         visitor_id: '',
         appointment_id: '',
@@ -122,7 +125,7 @@ export default function VisitCreate({
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     };
 
-    const selectedVisitor = visitors.find((v) => v.id === data.visitor_id);
+    const selectedVisitor = availableVisitors.find((v) => v.id === data.visitor_id);
 
     const fetchAvailableStaff = (targetDate: string, targetServiceId: string) => {
         if (!targetServiceId) {
@@ -174,7 +177,7 @@ export default function VisitCreate({
 
         if (data.service_id && !data.staff_id) {
             const message =
-                staff.length === 0
+                availableStaff.length === 0
                     ? 'Tidak ada pegawai tersedia untuk layanan dan tanggal ini. Pilih layanan atau tanggal lain.'
                     : 'Pegawai Tujuan wajib dipilih.';
             setStaffError(message);
@@ -282,7 +285,7 @@ export default function VisitCreate({
                                     <SelectValue placeholder="Pilih pengunjung..." />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {visitors.map((v) => (
+                                    {availableVisitors.map((v) => (
                                         <SelectItem key={v.id} value={v.id}>
                                             {v.name} ({v.phone})
                                         </SelectItem>
@@ -424,7 +427,7 @@ setData('appointment_id', '');
                                         <SelectValue placeholder="Pilih layanan..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {services.map((s) => (
+                                        {availableServices.map((s) => (
                                             <SelectItem key={s.id} value={s.id}>
                                                 {s.name} ({s.code})
                                             </SelectItem>
@@ -482,7 +485,7 @@ setData('appointment_id', '');
                                     disabled={
                                         !data.service_id ||
                                         staffLoading ||
-                                        staff.length === 0
+                                        availableStaff.length === 0
                                     }
                                 >
                                     <SelectTrigger
@@ -495,7 +498,7 @@ setData('appointment_id', '');
                                                     ? 'Memuat pegawai yang tersedia...'
                                                     : !data.service_id
                                                       ? 'Pilih layanan terlebih dahulu.'
-                                                      : staff.length === 0
+                                                      : availableStaff.length === 0
                                                         ? 'Tidak ada pegawai yang hadir dan tersedia untuk layanan ini pada tanggal tersebut.'
                                                         : 'Pilih pegawai hadir...'
                                             }
@@ -511,12 +514,12 @@ setData('appointment_id', '');
                                             <div className="px-2 py-4 text-center text-sm text-muted-foreground">
                                                 Pilih layanan terlebih dahulu.
                                             </div>
-                                        ) : staff.length === 0 ? (
+                                        ) : availableStaff.length === 0 ? (
                                             <div className="px-2 py-4 text-center text-sm text-muted-foreground">
                                                 Tidak ada pegawai yang hadir dan tersedia untuk layanan ini pada tanggal tersebut.
                                             </div>
                                         ) : (
-                                            staff.map((s) => (
+                                            availableStaff.map((s) => (
                                                 <SelectItem
                                                     key={s.id}
                                                     value={s.id}
@@ -528,7 +531,7 @@ setData('appointment_id', '');
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.staff_id ?? staffError ?? undefined} />
-                                {!staffLoading && data.service_id && staff.length === 0 ? (
+                                {!staffLoading && data.service_id && availableStaff.length === 0 ? (
                                     <p className="text-sm font-medium text-destructive">
                                         Tidak ada pegawai tersedia untuk layanan dan tanggal ini. Pilih layanan atau tanggal lain.
                                     </p>

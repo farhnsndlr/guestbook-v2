@@ -185,6 +185,7 @@ class VisitController extends Controller
             'service',
             'assignmentLetter',
             'leadershipCorrespondence',
+            'team:id,code,name',
         ];
 
         if ($isVisitorPortal) {
@@ -194,7 +195,6 @@ class VisitController extends Controller
                 ...$baseRelations,
                 'appointment',
                 'staff',
-                'team:id,code,name',
                 'assignedBy:id,name',
                 'resultRecorder:id,name',
                 'logs.actor',
@@ -243,6 +243,7 @@ class VisitController extends Controller
             'visit' => $isVisitorPortal ? [
                 ...$visit->only(['id', 'visit_status', 'visit_source', 'queue_number', 'queue_date', 'arrived_at', 'started_at', 'completed_at', 'notes', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'created_at', 'updated_at']),
                 'service' => $visit->service?->only(['id', 'code', 'name']),
+                'team' => $visit->team?->only(['id', 'code', 'name']),
                 'assignment_letter' => $visit->assignmentLetter?->only(['id', 'file_name', 'file_size', 'created_at']),
                 'leadership_correspondence' => $visit->leadershipCorrespondence?->only([
                     'status', 'public_notes', 'public_response', 'submitted_at', 'decided_at',

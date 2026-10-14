@@ -15,6 +15,7 @@ use Database\Seeders\LeadershipServiceSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -63,6 +64,45 @@ test('visit detail normal returns 200', function () {
         ->component('visits/show')
         ->has('visit')
         ->has('milestones')
+    );
+});
+
+test('visit detail with strict mode active and assigned team returns 200 without lazy loading violation', function () {
+    expect(Model::preventsLazyLoading())->toBeTrue();
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $team->services()->attach($service, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    $team->staff()->attach($staff->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $this->visitor->id,
+        'service_id' => $service->id,
+        'team_id' => $team->id,
+        'staff_id' => $staff->id,
+        'assigned_at' => now(),
+        'assigned_by' => $this->admin->id,
+        'visit_status' => 'Created',
+    ]);
+
+    // Test as Admin
+    $adminResponse = $this->actingAs($this->admin)->get(route('visits.show', $visit));
+    $adminResponse->assertOk();
+    $adminResponse->assertInertia(fn (Assert $page) => $page
+        ->component('visits/show')
+        ->where('visit.id', $visit->id)
+        ->where('assignment.team.id', $team->id)
+    );
+
+    // Test as Registered Visitor
+    $visitorUser = $this->visitor->user;
+    $visitorResponse = $this->actingAs($visitorUser)->get(route('visits.show', $visit));
+    $visitorResponse->assertOk();
+    $visitorResponse->assertInertia(fn (Assert $page) => $page
+        ->component('visits/show')
+        ->where('visit.id', $visit->id)
+        ->where('visit.team.id', $team->id)
     );
 });
 
@@ -259,5 +299,98 @@ test('completed leadership correspondence does not change visit status and UI di
         ->component('leadership-correspondences/show')
         ->where('correspondence.status', 'Completed')
         ->where('correspondence.visit.visit_status', 'Created')
+    );
+});
+
+/*
+|--------------------------------------------------------------------------
+| Strict Mode Eager Loading Regression Tests
+|--------------------------------------------------------------------------
+*/
+
+test('appointment detail with assigned team, service, and staff returns 200 without lazy loading violation', function () {
+    expect(Model::preventsLazyLoading())->toBeTrue();
+
+    $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $team->services()->attach($service, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    $team->staff()->attach($staff->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $this->visitor->id,
+        'service_id' => $service->id,
+        'team_id' => $team->id,
+        'staff_id' => $staff->id,
+        'assigned_at' => now(),
+        'assigned_by' => $this->admin->id,
+        'status' => 'Pending',
+    ]);
+
+    // Admin access
+    $adminResponse = $this->actingAs($this->admin)->get(route('appointments.show', $appointment));
+    $adminResponse->assertOk();
+    $adminResponse->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/show')
+        ->where('appointment.id', $appointment->id)
+        ->where('assignment.team.id', $team->id)
+        ->where('assignment.staff.id', $staff->id)
+    );
+
+    // Front office access
+    $foResponse = $this->actingAs($this->frontOffice)->get(route('appointments.show', $appointment));
+    $foResponse->assertOk();
+
+    // Registered visitor access
+    $visitorResponse = $this->actingAs($this->visitor->user)->get(route('appointments.show', $appointment));
+    $visitorResponse->assertOk();
+    $visitorResponse->assertInertia(fn (Assert $page) => $page
+        ->component('appointments/visitor/show')
+        ->where('appointment.id', $appointment->id)
+        ->where('appointment.service.id', $service->id)
+    );
+});
+
+test('dashboard queue and latest visits with assigned visit returns 200 without lazy loading violation', function () {
+    expect(Model::preventsLazyLoading())->toBeTrue();
+
+    $today = now('Asia/Jakarta');
+    $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $team->services()->attach($service, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    $team->staff()->attach($staff->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+
+    $visit = Visit::factory()->create([
+        'visitor_id' => $this->visitor->id,
+        'service_id' => $service->id,
+        'team_id' => $team->id,
+        'staff_id' => $staff->id,
+        'assigned_at' => $today,
+        'assigned_by' => $this->admin->id,
+        'visit_status' => 'Created',
+        'visit_source' => 'Walk-in',
+        'appointment_id' => null,
+        'arrived_at' => $today,
+        'queue_date' => $today->toDateString(),
+        'queue_number' => 1,
+    ]);
+
+    // Admin dashboard loads latestVisits and queue
+    $adminResponse = $this->actingAs($this->admin)->get(route('dashboard', ['date' => $today->toDateString()]));
+    $adminResponse->assertOk();
+    $adminResponse->assertInertia(fn (Assert $page) => $page
+        ->component('dashboard/index')
+        ->has('latestVisits')
+        ->has('queue.items')
+    );
+
+    // Front office dashboard loads latestVisits and queue
+    $foResponse = $this->actingAs($this->frontOffice)->get(route('dashboard', ['date' => $today->toDateString()]));
+    $foResponse->assertOk();
+    $foResponse->assertInertia(fn (Assert $page) => $page
+        ->component('dashboard/index')
+        ->has('latestVisits')
+        ->has('queue.items')
     );
 });

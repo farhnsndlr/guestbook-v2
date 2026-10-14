@@ -110,7 +110,7 @@ class DashboardService
             $this->visitQuery($user)->whereNull('appointment_id'),
             $visitDate,
         )
-            ->with(['visitor:id,name', 'staff:id,name', 'service:id,code,name'])
+            ->with(['visitor:id,name', 'staff:id,name', 'service:id,code,name', 'team:id,code,name'])
             ->orderBy('queue_number')
             ->limit(10)
             ->get()
@@ -137,7 +137,7 @@ class DashboardService
         $appointments = $this->applyDateScope($this->appointmentQuery($user), 'scheduled_at', $activeDate);
 
         $visitItems = (clone $visits)
-            ->with(['visitor:id,name', 'service:id,name', 'staff:id,name'])
+            ->with(['visitor:id,name', 'service:id,code,name', 'staff:id,name', 'team:id,code,name'])
             ->orderBy('arrived_at')
             ->limit(10)
             ->get()

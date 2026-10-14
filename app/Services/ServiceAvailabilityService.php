@@ -133,7 +133,11 @@ class ServiceAvailabilityService
 
     public function isLeadershipCorrespondence(Service $service): bool
     {
-        return $service->workflow_type === ServiceWorkflowType::LeadershipCorrespondence
+        $workflowType = $service->relationLoaded('workflow_type') || array_key_exists('workflow_type', $service->getAttributes())
+            ? $service->workflow_type
+            : null;
+
+        return $workflowType === ServiceWorkflowType::LeadershipCorrespondence
             || strcasecmp($service->code, 'KORESPONDENSI-PIMPINAN') === 0
             || strcasecmp($service->code, 'leadership-correspondence') === 0;
     }

@@ -1,8 +1,7 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarDays } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { CalendarDays, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import Heading from '@/components/heading';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -34,18 +33,19 @@ export default function GoogleCalendar({
     const [confirming, setConfirming] = useState(false);
     const [processing, setProcessing] = useState(false);
     const connected = connection?.status === 'connected';
-    const status = !enabled
-        ? 'Dinonaktifkan'
+
+    const integrationStatus = !enabled || !configured
+        ? 'Belum dikonfigurasi'
         : connected
           ? 'Terhubung'
           : connection
-            ? 'Hubungkan kembali'
+            ? 'Perlu Otentikasi Ulang'
             : 'Belum terhubung';
 
     const disconnect = () => {
         if (processing) {
-return;
-}
+            return;
+        }
 
         setProcessing(true);
         router.delete('/settings/google-calendar', {
@@ -59,101 +59,168 @@ return;
 
     return (
         <>
-            <Head title="Google Calendar" />
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Google Calendar"
-                    description="Hubungkan akun organizer Google. Tahap ini hanya menyimpan otorisasi; sinkronisasi acara belum dijalankan."
-                />
+            <Head title="Integrasi Sistem" />
+
+            <div className="space-y-4">
                 {flash?.success && (
-                    <Alert>
+                    <Alert className="neo-subtle border-emerald-500/20 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-300">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                         <AlertDescription>{flash.success}</AlertDescription>
                     </Alert>
                 )}
+
                 {flash?.error && (
-                    <Alert variant="destructive">
+                    <Alert variant="destructive" className="neo-subtle">
                         <AlertDescription>{flash.error}</AlertDescription>
                     </Alert>
                 )}
+
                 {!configured && enabled && (
-                    <Alert variant="destructive">
+                    <Alert className="neo-subtle border-amber-500/20 bg-amber-50 text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                         <AlertDescription>
-                            Konfigurasi Google Calendar belum lengkap.
+                            Konfigurasi kredensial Google Calendar belum lengkap pada environment sistem.
                         </AlertDescription>
                     </Alert>
                 )}
 
-                <div className="rounded-lg border p-5">
-                    <div className="flex items-start gap-3">
-                        <CalendarDays className="mt-0.5 h-5 w-5" />
-                        <div className="flex-1 space-y-1">
-                            <p className="font-medium">{status}</p>
-                            <p className="text-sm text-muted-foreground">
-                                Kalender: {calendarId ?? 'belum dikonfigurasi'}
+                <div className="neo-subtle rounded-xl border border-border bg-card p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                        <div>
+                            <h2 className="text-base font-semibold text-foreground">
+                                Integrasi Kalender
+                            </h2>
+                            <p className="text-xs text-muted-foreground">
+                                Sinkronisasi agenda jadwal janji temu ke kalender kerja kedinasan.
                             </p>
-                            <p className="text-sm text-muted-foreground">
-                                Zona waktu: {timezone ?? 'belum dikonfigurasi'}
-                            </p>
-                            {connection && (
-                                <>
-                                    <p className="text-sm text-muted-foreground">
-                                        {connection.email}
-                                    </p>
-                                    <p className="text-sm text-muted-foreground">
-                                        Dihubungkan oleh{' '}
-                                        {connection.connectedBy ??
-                                            'pengguna yang tidak tersedia'}
-                                    </p>
-                                    {connection.errorCode && (
-                                        <p className="text-sm text-destructive">
-                                            Kode kesalahan:{' '}
-                                            {connection.errorCode}
-                                        </p>
-                                    )}
-                                </>
-                            )}
                         </div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-xs font-medium text-foreground">
+                            <span
+                                className={`size-2 rounded-full ${
+                                    connected ? 'bg-emerald-500' : 'bg-slate-400'
+                                }`}
+                            />
+                            {integrationStatus}
+                        </span>
                     </div>
 
-                    <div className="mt-5 flex gap-2">
-                        {connected && (
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <div className="neo-sunken rounded-xl border border-border bg-card p-3.5 space-y-1">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Penyedia Layanan (Provider)
+                            </span>
+                            <div className="flex items-center gap-2 pt-0.5">
+                                <CalendarDays className="h-4 w-4 text-primary" />
+                                <span className="text-sm font-semibold text-foreground">
+                                    Google Calendar
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="neo-sunken rounded-xl border border-border bg-card p-3.5 space-y-1">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Status Integrasi
+                            </span>
+                            <p className="text-sm font-medium text-foreground">
+                                {integrationStatus}
+                            </p>
+                        </div>
+
+                        <div className="neo-sunken rounded-xl border border-border bg-card p-3.5 space-y-1">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Kalender
+                            </span>
+                            <p className="font-mono text-sm text-foreground">
+                                {calendarId ?? 'primary'}
+                            </p>
+                        </div>
+
+                        <div className="neo-sunken rounded-xl border border-border bg-card p-3.5 space-y-1">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Zona Waktu
+                            </span>
+                            <p className="text-sm text-foreground">
+                                {timezone ?? 'Asia/Jakarta'}
+                            </p>
+                        </div>
+
+                        {connection && (
+                            <>
+                                <div className="neo-sunken rounded-xl border border-border bg-card p-3.5 space-y-1">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Akun Terhubung
+                                    </span>
+                                    <p className="text-sm text-foreground">
+                                        {connection.email}
+                                    </p>
+                                </div>
+
+                                <div className="neo-sunken rounded-xl border border-border bg-card p-3.5 space-y-1">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Dihubungkan Oleh
+                                    </span>
+                                    <p className="text-sm text-foreground">
+                                        {connection.connectedBy ?? 'Sistem'}
+                                    </p>
+                                </div>
+
+                                {connection.errorCode && (
+                                    <div className="col-span-full neo-sunken rounded-xl border border-destructive/20 bg-destructive/5 p-3.5 space-y-1">
+                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-destructive">
+                                            Kode Kesalahan
+                                        </span>
+                                        <p className="font-mono text-xs text-destructive">
+                                            {connection.errorCode}
+                                        </p>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                        {connected ? (
                             <Button
                                 variant="destructive"
+                                size="sm"
                                 disabled={processing}
                                 onClick={() => setConfirming(true)}
+                                className="neo-raised"
                             >
-                                Cabut akses
+                                Cabut Akses
                             </Button>
-                        )}
-                        {!connected && (
+                        ) : (
                             <Button
+                                size="sm"
                                 asChild={enabled && configured}
                                 disabled={!enabled || !configured || processing}
+                                className="neo-raised"
                             >
                                 {enabled && configured ? (
-                                    <Link
+                                    <a
                                         href="/settings/google-calendar/connect"
-                                        onStart={() => setProcessing(true)}
-                                        onFinish={() => setProcessing(false)}
+                                        onClick={() => setProcessing(true)}
                                     >
-                                        {processing && <Spinner />}Hubungkan
-                                        Google Calendar
-                                    </Link>
+                                        {processing && <Spinner className="h-4 w-4 mr-2" />}Hubungkan Kalender
+                                    </a>
                                 ) : (
-                                    <span>Hubungkan Google Calendar</span>
+                                    <span>Hubungkan Kalender</span>
                                 )}
                             </Button>
                         )}
+                        <span className="text-xs text-muted-foreground">
+                            Otorisasi diperlukan untuk mengizinkan aplikasi mengelola jadwal pertemuan.
+                        </span>
                     </div>
                 </div>
             </div>
+
             <ConfirmationDialog
                 open={confirming}
                 onOpenChange={setConfirming}
-                title="Cabut akses Google Calendar?"
-                description="Penggunaan kredensial akan segera dihentikan dan rahasia lokal dihapus. Pencabutan akses Google tetap akan dicoba dan dapat memengaruhi grant lain untuk project Google Cloud yang sama. Kalender maupun acara yang sudah ada tidak dihapus."
-                confirmText="Cabut akses"
+                title="Cabut Akses Integrasi Kalender?"
+                description="Penggunaan kredensial akan segera dihentikan dan rahasia lokal dihapus. Acara kalender yang sudah terbentuk sebelumnya tidak akan dihapus dari Google Calendar."
+                confirmText="Cabut Akses"
                 cancelText="Batal"
                 loading={processing}
                 onConfirm={disconnect}

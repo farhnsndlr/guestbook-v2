@@ -86,6 +86,9 @@ test('incomplete or disabled configuration never starts oauth', function () {
 
 test('redirect stores bounded user state and requests consent offline exact scope', function () {
     $response = $this->actingAs($this->user)->get(route('google-calendar.redirect'));
+    $response->assertRedirect();
+    expect($response->getStatusCode())->toBe(302);
+    expect($response->headers->get('Location'))->toStartWith('https://accounts.google.com/o/oauth2/v2/auth?');
     parse_str((string) parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
 
     expect($query)->toMatchArray(['access_type' => 'offline', 'prompt' => 'consent', 'include_granted_scopes' => 'true'])

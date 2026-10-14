@@ -7,20 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { send } from '@/routes/verification';
 import type { Auth } from '@/types';
 
 type Props = {
     mustVerifyEmail: boolean;
     status?: string;
-    layout_variant: 'admin' | 'staff' | 'front_office' | 'secretary';
+    layout_variant?: 'admin' | 'staff' | 'front_office' | 'secretary';
 };
 
 export default function Profile({
     mustVerifyEmail,
     status,
-    layout_variant,
 }: Props) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const user = auth.user;
@@ -32,44 +30,40 @@ export default function Profile({
         .join('');
 
     return (
-        <AdminDashboardLayout variant={layout_variant}>
-            <Head title="Profil" />
+        <div className="space-y-4">
+            <Head title="Profil Pengguna" />
 
-            <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4 sm:p-6 md:p-8">
-                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
-                    <div className="flex flex-col gap-3">
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                            Profil
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Kelola informasi akun dan keamanan Anda.
-                        </p>
-                        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                            <div className="neo-sunken flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-card text-lg font-semibold text-primary">
-                                {initials || 'U'}
-                            </div>
-                            <div className="min-w-0">
-                                <p className="truncate font-semibold text-foreground">
-                                    {user.name}
-                                </p>
-                                <p className="truncate text-sm text-muted-foreground">
-                                    {user.email}
-                                </p>
-                                {user.roles?.[0] && (
-                                    <span className="mt-1 inline-flex shrink-0 items-center rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                                        {user.roles[0]}
-                                    </span>
-                                )}
-                            </div>
+            <section className="neo-subtle rounded-xl border border-border bg-card p-5">
+                <div className="flex flex-col gap-3">
+                    <h2 className="text-base font-semibold text-foreground">
+                        Ringkasan Akun
+                    </h2>
+                    <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                        <div className="neo-sunken flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-card text-lg font-semibold text-primary">
+                            {initials || 'U'}
+                        </div>
+                        <div className="min-w-0">
+                            <p className="truncate font-semibold text-foreground">
+                                {user.name}
+                            </p>
+                            <p className="truncate text-sm text-muted-foreground">
+                                {user.email}
+                            </p>
+                            {user.roles?.[0] && (
+                                <span className="mt-1 inline-flex shrink-0 items-center rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                                    {user.roles[0]}
+                                </span>
+                            )}
                         </div>
                     </div>
-                </section>
+                </div>
+            </section>
 
-                <section className="neo-subtle rounded-xl border border-border bg-card p-5">
-                    <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-                        <UserPen className="h-4 w-4 text-primary" />
-                        Informasi Pribadi
-                    </h2>
+            <section className="neo-subtle rounded-xl border border-border bg-card p-5">
+                <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <UserPen className="h-4 w-4 text-primary" />
+                    Informasi Pribadi
+                </h2>
 
                     <Form
                         {...ProfileController.update.form()}
@@ -176,7 +170,6 @@ export default function Profile({
                 </section>
 
                 <DeleteUser />
-            </main>
-        </AdminDashboardLayout>
+        </div>
     );
 }

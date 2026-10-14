@@ -33,13 +33,12 @@ createInertiaApp({
             case name.startsWith('history/'):
             case name.startsWith('leadership-correspondences/'):
             case name.startsWith('secretary/'):
-            case name === 'settings/profile':
             case name === 'settings/profile-visitor':
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
+                return SettingsLayout;
             default:
                 return AppLayout;
         }

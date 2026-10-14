@@ -44,14 +44,14 @@ export default function ManagePasskeys(props: Props) {
     }
 
     return (
-        <div className="space-y-6">
+        <section className="neo-subtle rounded-xl border border-border bg-card p-5 space-y-4">
             <Heading
                 variant="small"
-                title="Passkeys"
-                description="Manage your passkeys for passwordless sign-in"
+                title="Kunci Akses (Passkeys)"
+                description="Kelola passkey untuk masuk cepat dan aman tanpa kata sandi."
             />
 
-            <div className="overflow-hidden rounded-lg border border-border">
+            <div className="neo-sunken overflow-hidden rounded-xl border border-border bg-card">
                 {passkeys.length > 0 ? (
                     passkeys.map((passkey) => (
                         <PasskeyItem
@@ -66,6 +66,6 @@ export default function ManagePasskeys(props: Props) {
             </div>
 
             <PasskeyRegistration onSuccess={handleRegisterSuccess} />
-        </div>
+        </section>
     );
 }

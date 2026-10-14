@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Position;
 use App\Models\Service;
@@ -69,6 +70,7 @@ class HandleInertiaRequests extends Middleware
                     'manageServiceHours' => $this->canManageServiceHours($user),
                     'viewMonitoring' => $this->canViewMonitoring($user),
                     'viewAssignedVisitors' => $this->canViewAssignedVisitors($user),
+                    'manageGoogleCalendar' => $this->canManageGoogleCalendar($user),
                 ],
                 'notifications' => $this->notificationData($user),
             ],
@@ -202,6 +204,20 @@ class HandleInertiaRequests extends Middleware
 
         try {
             return $user->can('monitoring.view');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function canManageGoogleCalendar(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->hasRole(RoleName::ADMINISTRATOR->value)
+                && $user->can(PermissionName::GoogleCalendarManage->value);
         } catch (\Throwable) {
             return false;
         }

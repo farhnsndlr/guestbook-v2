@@ -138,7 +138,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
     );
 
     return (
-        <div className="relative min-h-svh w-full min-w-0 bg-card font-sans text-foreground">
+        <div className="relative min-h-svh w-full min-w-0 overflow-x-hidden bg-card font-sans text-foreground">
             {/* Abstract Background Shapes */}
             <div
                 className="neo-bg-shape-1 fixed hidden md:block"
@@ -157,7 +157,7 @@ export default function VisitorDashboardLayout({ children }: Props) {
             <aside className="neo-raised fixed z-20 hidden h-full w-64 flex-col border-r border-border bg-card md:flex">
                 {renderSidebarBranding()}
 
-                <div className="mt-2 flex flex-1 flex-col overflow-y-auto px-4 py-2">
+                <div className="sidebar-scrollable mt-2 flex flex-1 flex-col overflow-y-auto px-4 py-2">
                     <div className="neo-sunken mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3">
                         <span className="truncate text-sm font-semibold text-foreground">
                             {auth.user?.name}

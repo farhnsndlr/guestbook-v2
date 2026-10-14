@@ -13,7 +13,7 @@ import {
     Menu,
     ListOrdered,
     Mail,
-    UserCircle,
+    Settings,
     UserCog,
     Users,
     X,
@@ -29,7 +29,6 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard, logout } from '@/routes';
-import { edit as editProfile } from '@/routes/profile';
 import { index as teamAttendanceIndex } from '@/routes/team-attendances';
 import type { NotificationData } from '@/types';
 
@@ -100,7 +99,7 @@ const secretaryPrimaryNavigation: NavigationItem[] = [
 ];
 
 const secondaryNavigation: NavigationItem[] = [
-    { href: editProfile().url, icon: UserCircle, label: 'Profil' },
+    { href: '/settings', icon: Settings, label: 'Pengaturan' },
 ];
 
 const brand = (variant: 'admin' | 'staff' | 'front_office' | 'secretary') => {
@@ -140,6 +139,7 @@ export default function AdminDashboardLayout({
                 manageTeams?: boolean;
                 manageServices?: boolean;
                 manageServiceHours?: boolean;
+                manageGoogleCalendar?: boolean;
                 viewMonitoring?: boolean;
                 viewAssignedVisitors?: boolean;
             };
@@ -249,6 +249,10 @@ export default function AdminDashboardLayout({
             );
         }
 
+        if (path === '/settings') {
+            return url === '/settings' || url.startsWith('/settings/');
+        }
+
         return url === path || url.startsWith(`${path}/`);
     };
 
@@ -347,7 +351,7 @@ export default function AdminDashboardLayout({
                 </Link>
             </div>
 
-            <div className="flex flex-1 flex-col overflow-y-auto px-4 py-2">
+            <div className="sidebar-scrollable flex flex-1 flex-col overflow-y-auto px-4 py-2">
                 <div className="neo-subtle mb-4 flex flex-col rounded-xl border border-border bg-card px-4 py-3">
                     <span className="truncate text-sm font-semibold text-foreground">
                         {auth.user?.name}
@@ -410,7 +414,7 @@ export default function AdminDashboardLayout({
     );
 
     return (
-        <div className="relative min-h-svh w-full min-w-0 bg-card font-sans text-foreground">
+        <div className="relative min-h-svh w-full min-w-0 overflow-x-hidden bg-card font-sans text-foreground">
             <div
                 className="neo-bg-shape-1 fixed hidden md:block"
                 aria-hidden="true"

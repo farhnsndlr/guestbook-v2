@@ -17,15 +17,14 @@ use App\Models\Staff;
 use App\Models\Visitor;
 use App\Rules\AppointmentScheduleDay;
 use App\Rules\NotDuringBreakTime;
+use App\Services\AppointmentAvailabilityService;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
 use App\Services\LeadershipCorrespondenceService;
-use App\Services\LeadershipServiceAvailabilityService;
 use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
-use App\Services\ServiceBreakService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -210,37 +209,24 @@ class AppointmentController extends Controller
                 ->with('error', 'Lengkapi data diri Anda terlebih dahulu sebelum membuat janji temu.');
         }
 
-        $breakService = app(ServiceBreakService::class);
-        $leadershipActive = app(LeadershipServiceAvailabilityService::class)->isActiveToday();
-
-        $nowWib = $breakService->currentDateTime();
-        $serviceHourCheck = ServiceHour::checkIsOpen($nowWib);
-        $isBreak = $breakService->isBreakTime($nowWib);
-        $isClosed = ! $serviceHourCheck['is_open'];
-        $isUnavailable = $isClosed || $isBreak;
-
-        $services = Service::active()
-            ->orderBy('name')
-            ->get(['id', 'code', 'name', 'workflow_type'])
-            ->filter(fn (Service $service) => ! $service->isLeadershipCorrespondence() || $leadershipActive)
+        $appointmentAvailability = app(AppointmentAvailabilityService::class);
+        $services = $appointmentAvailability->getAvailableServices()
             ->map(fn (Service $service) => ['id' => $service->id, 'code' => $service->code, 'name' => $service->name])
             ->values();
+
+        $nowWib = now('Asia/Jakarta');
 
         return Inertia::render('appointments/visitor/create', [
             'visitor' => $visitor,
             'services' => $services,
-            'isBreak' => $isBreak,
-            'breakMessage' => $breakService->getBreakMessage(),
-            'isClosed' => $isClosed,
-            'closedReason' => $serviceHourCheck['reason'],
-            'closedMessage' => $serviceHourCheck['message'],
-            'isUnavailable' => $isUnavailable,
-            'unavailableTitle' => $isBreak
-                ? 'Layanan Janji Temu Sedang Istirahat'
-                : 'Layanan Janji Temu Sedang Tidak Tersedia',
-            'unavailableDescription' => $isBreak
-                ? $breakService->getBreakMessage()
-                : ($serviceHourCheck['reason'] ?? 'Pengajuan janji temu hanya dapat dilakukan pada jam layanan aktif.'),
+            'isBreak' => false,
+            'breakMessage' => '',
+            'isClosed' => false,
+            'closedReason' => null,
+            'closedMessage' => null,
+            'isUnavailable' => false,
+            'unavailableTitle' => null,
+            'unavailableDescription' => null,
             'scheduleSummary' => ServiceHour::getActiveScheduleSummary(),
             'serverTime' => $nowWib->format('H:i:s').' WIB',
         ]);

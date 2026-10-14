@@ -4,12 +4,15 @@ use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\RbacService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => app(RbacService::class)->syncRolesAndPermissions());
@@ -20,6 +23,8 @@ function scheduleFixture(): array
     $staffUser->assignRole(RoleName::STAFF->value);
     $staff = Staff::factory()->create(['user_id' => $staffUser->id]);
     $service = Service::factory()->create();
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::ulid()]);
     $staff->services()->attach($service);
     $visitorUser = User::factory()->create();
     $visitorUser->assignRole(RoleName::REGISTERED_VISITOR->value);
@@ -30,6 +35,15 @@ function scheduleFixture(): array
         'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => $original->format('Y-m-d H:i:s'),
+    ]);
+
+    Storage::fake('assignment-letters');
+    $path = 'letters/test.pdf';
+    Storage::disk('assignment-letters')->put($path, 'dummy content');
+    $appointment->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'test.pdf',
+        'file_size' => 100,
     ]);
 
     return [$appointment, $staffUser, $staff, $visitorUser, $original];

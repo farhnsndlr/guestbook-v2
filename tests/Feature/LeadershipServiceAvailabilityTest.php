@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\LeadershipServiceAvailabilityService;
 use App\Services\ServiceAvailabilityService;
+use Carbon\Carbon;
 use Database\Seeders\LeadershipServiceSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -164,13 +165,9 @@ test('staff tidak dapat membuka layanan', function () {
 test('visitor ditolak ketika layanan tutup', function () {
     Storage::fake('assignment-letters');
 
-    expect($this->availabilityService->isActiveToday())->toBeFalse();
+    $this->leadershipService->update(['is_active' => false]);
 
-    $scheduledAt = now('Asia/Jakarta')->addDays(2);
-    while ($scheduledAt->isWeekend()) {
-        $scheduledAt->addDay();
-    }
-    $scheduledAt = $scheduledAt->setTime(10, 0);
+    $scheduledAt = now('Asia/Jakarta')->next(Carbon::TUESDAY)->setTime(10, 0);
 
     $response = $this->actingAs($this->visitorUser)->post(route('appointments.store'), [
         'visitor_id' => $this->visitor->id,
@@ -181,7 +178,7 @@ test('visitor ditolak ketika layanan tutup', function () {
         'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 500, 'application/pdf'),
     ]);
 
-    $response->assertSessionHasErrors(['service_id' => 'Layanan Korespondensi Pimpinan belum dibuka hari ini.']);
+    $response->assertSessionHasErrors(['service_id' => 'Layanan yang dipilih tidak aktif.']);
     expect(Appointment::count())->toBe(0);
 });
 
@@ -192,11 +189,7 @@ test('visitor dapat membuat permohonan ketika layanan aktif', function () {
     $this->availabilityService->open($this->secretary, $today);
     expect($this->availabilityService->isActiveToday())->toBeTrue();
 
-    $scheduledAt = now('Asia/Jakarta')->addDays(2);
-    while ($scheduledAt->isWeekend()) {
-        $scheduledAt->addDay();
-    }
-    $scheduledAt = $scheduledAt->setTime(10, 0);
+    $scheduledAt = now('Asia/Jakarta')->next(Carbon::TUESDAY)->setTime(10, 0);
 
     $response = $this->actingAs($this->visitorUser)->post(route('appointments.store'), [
         'visitor_id' => $this->visitor->id,
@@ -358,7 +351,7 @@ test('leadership service active appears on direct visit', function () {
     );
 });
 
-test('leadership service inactive hidden from visitor', function () {
+test('leadership service inactive hidden from walkin visitor but available for appointment', function () {
     expect($this->availabilityService->isActiveToday())->toBeFalse();
 
     $response = $this->get(route('guestbook.create'));
@@ -372,7 +365,7 @@ test('leadership service inactive hidden from visitor', function () {
     $visitorResponse->assertOk();
     $visitorResponse->assertInertia(fn (Assert $page) => $page
         ->component('appointments/visitor/create')
-        ->where('services', fn ($services) => ! collect($services)->contains('id', $this->leadershipService->id))
+        ->where('services', fn ($services) => collect($services)->contains('id', $this->leadershipService->id))
     );
 });
 

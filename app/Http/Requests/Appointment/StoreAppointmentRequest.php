@@ -6,7 +6,7 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Rules\AppointmentScheduleDay;
 use App\Rules\NotDuringBreakTime;
-use App\Services\LeadershipServiceAvailabilityService;
+use App\Services\AppointmentAvailabilityService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -58,10 +58,22 @@ class StoreAppointmentRequest extends FormRequest
             $serviceId = $this->input('service_id');
             if ($serviceId) {
                 $service = Service::find($serviceId);
-                if ($service && $service->isLeadershipCorrespondence()) {
-                    if (! app(LeadershipServiceAvailabilityService::class)->isServiceActive()) {
-                        $validator->errors()->add('service_id', 'Layanan Korespondensi Pimpinan belum dibuka hari ini.');
-                    }
+                if (! $service || ! $service->is_active) {
+                    $validator->errors()->add('service_id', 'Layanan yang dipilih tidak aktif.');
+                }
+            }
+
+            $scheduledAt = $this->input('scheduled_at');
+            $visitorId = $this->input('visitor_id');
+            $staffId = $this->input('staff_id');
+
+            if ($scheduledAt && ! $validator->errors()->has('scheduled_at')) {
+                $availability = app(AppointmentAvailabilityService::class);
+                $check = $availability->isScheduleAllowed($scheduledAt);
+                if (! $check['allowed']) {
+                    $validator->errors()->add('scheduled_at', $check['reason']);
+                } elseif ($visitorId && $availability->hasConflict($visitorId, $scheduledAt, $staffId)) {
+                    $validator->errors()->add('scheduled_at', 'Waktu pertemuan yang dipilih bertabrakan dengan jadwal janji temu lain.');
                 }
             }
         });

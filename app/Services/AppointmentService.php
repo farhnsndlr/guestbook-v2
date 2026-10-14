@@ -14,8 +14,10 @@ class AppointmentService
     public function __construct(
         private MeetingAssignmentService $assignments,
         private ?ServiceBreakService $breakService = null,
+        private ?AppointmentAvailabilityService $availabilityService = null,
     ) {
         $this->breakService ??= app(ServiceBreakService::class);
+        $this->availabilityService ??= app(AppointmentAvailabilityService::class);
     }
 
     /**
@@ -102,6 +104,15 @@ class AppointmentService
     {
         $this->breakService->assertNotBreakTime($data['scheduled_at']);
 
+        $scheduleCheck = $this->availabilityService->isScheduleAllowed($data['scheduled_at'], checkFuture: false);
+        if (! $scheduleCheck['allowed']) {
+            throw new \InvalidArgumentException($scheduleCheck['reason'] ?? 'Jadwal pertemuan tidak valid.');
+        }
+
+        if ($this->availabilityService->hasConflict($data['visitor_id'], $data['scheduled_at'], $data['staff_id'] ?? null)) {
+            throw new \InvalidArgumentException('Waktu pertemuan yang dipilih bertabrakan dengan jadwal janji temu lain.');
+        }
+
         if (! empty($data['staff_id'])) {
             $this->validateStaffAssignment($data['staff_id'], $data['service_id']);
         }
@@ -137,6 +148,16 @@ class AppointmentService
     {
         if (isset($data['scheduled_at'])) {
             $this->breakService->assertNotBreakTime($data['scheduled_at']);
+
+            $scheduleCheck = $this->availabilityService->isScheduleAllowed($data['scheduled_at'], checkFuture: false);
+            if (! $scheduleCheck['allowed']) {
+                throw new \InvalidArgumentException($scheduleCheck['reason'] ?? 'Jadwal pertemuan tidak valid.');
+            }
+
+            $targetStaffId = $data['staff_id'] ?? $appointment->staff_id;
+            if ($this->availabilityService->hasConflict($appointment->visitor_id, $data['scheduled_at'], $targetStaffId, $appointment->id)) {
+                throw new \InvalidArgumentException('Waktu pertemuan yang dipilih bertabrakan dengan jadwal janji temu lain.');
+            }
         }
 
         return DB::transaction(function () use ($appointment, $data, $actor) {

@@ -20,8 +20,8 @@ import type { Service, Visitor } from '@/types';
 type Props = {
     services: Service[];
     visitor: Visitor;
-    isBreak: boolean;
-    breakMessage: string;
+    isBreak?: boolean;
+    breakMessage?: string;
     isClosed?: boolean;
     closedReason?: string | null;
     closedMessage?: string | null;
@@ -35,8 +35,8 @@ type Props = {
 export default function CreateVisitorAppointment({
     services,
     visitor,
-    isBreak,
-    breakMessage,
+    isBreak = false,
+    breakMessage = '',
     isUnavailable = false,
     unavailableTitle = 'Layanan Janji Temu Sedang Tidak Tersedia',
     unavailableDescription = 'Pengajuan janji temu hanya dapat dilakukan pada jam layanan aktif.',
@@ -64,25 +64,47 @@ export default function CreateVisitorAppointment({
     const selectedService = services.find((s) => s.id === data.service_id);
     const isScheduledAtValid = useMemo(() => {
         if (!data.scheduled_at) {
-return false;
-}
+            return false;
+        }
 
-        const [d] = data.scheduled_at.replace(' ', 'T').split('T');
+        const [d, t] = data.scheduled_at.replace(' ', 'T').split('T');
 
         if (!d) {
-return false;
-}
+            return false;
+        }
 
         const [y, m, day] = d.split('-').map(Number);
 
         if (isNaN(y) || isNaN(m) || isNaN(day)) {
-return false;
-}
+            return false;
+        }
 
         const date = new Date(y, m - 1, day);
         const dayOfWeek = date.getDay();
 
-        return dayOfWeek >= 1 && dayOfWeek <= 4;
+        // 1 (Monday) to 4 (Thursday)
+        if (dayOfWeek < 1 || dayOfWeek > 4) {
+            return false;
+        }
+
+        // If time is provided, check operating hours (08:00 - 16:00) and break time (12:00 - 13:00)
+        if (t) {
+            const [hours, minutes] = t.split(':').map(Number);
+
+            if (!isNaN(hours) && !isNaN(minutes)) {
+                const totalMinutes = hours * 60 + minutes;
+
+                if (totalMinutes < 480 || totalMinutes > 960) {
+                    return false;
+                }
+
+                if (totalMinutes >= 720 && totalMinutes < 780) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }, [data.scheduled_at]);
 
     const isFormValid =
@@ -113,9 +135,9 @@ return iso;
     const handleOpenConfirm = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!isFormValid || isBreak) {
-return;
-}
+        if (!isFormValid) {
+            return;
+        }
 
         setServerError(null);
         setConfirmOpen(true);
@@ -357,9 +379,22 @@ result[key] = m;
                                     Ajukan Janji Temu
                                 </h2>
                                 <p className="px-4 text-sm text-muted-foreground">
-                                    Lengkapi data berikut untuk mengajukan jadwal
-                                    pertemuan layanan.
+                                    Lengkapi data berikut untuk mengajukan jadwal pertemuan layanan. Anda dapat memilih jadwal kunjungan yang tersedia.
                                 </p>
+                            </div>
+                        </div>
+                        {/* Information Guide Banner */}
+                        <div className="neo-sunken mb-6 rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs sm:text-sm text-muted-foreground">
+                            <div className="flex items-start gap-2.5">
+                                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                <div>
+                                    <p className="font-semibold text-foreground">
+                                        Anda dapat memilih jadwal kunjungan yang tersedia.
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground/80">
+                                        Jadwal layanan tatap muka: <span className="font-medium text-foreground">{scheduleSummary}</span>. Jam istirahat: <span className="font-medium text-foreground">12.00–13.00 WIB</span>.
+                                    </p>
+                                </div>
                             </div>
                         </div>
                         {isBreak && (
@@ -626,7 +661,7 @@ result[key] = m;
                         <div className="mt-4">
                             <button
                                 type="submit"
-                                disabled={processing || isBreak || !isFormValid}
+                                disabled={processing || !isFormValid}
                                 className="neo-raised hover:shadow-neo-subtle active:neo-recessed flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {processing && <Spinner className="h-4 w-4" />}

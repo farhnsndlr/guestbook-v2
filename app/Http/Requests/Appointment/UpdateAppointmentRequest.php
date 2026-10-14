@@ -3,10 +3,13 @@
 namespace App\Http\Requests\Appointment;
 
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Rules\AppointmentScheduleDay;
 use App\Rules\NotDuringBreakTime;
+use App\Services\AppointmentAvailabilityService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UpdateAppointmentRequest extends FormRequest
 {
@@ -30,6 +33,38 @@ class UpdateAppointmentRequest extends FormRequest
         }
 
         return $this->user()?->can('update', $appointment) ?? false;
+    }
+
+    /**
+     * Customize the after-validation hook.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function ($validator) {
+            /** @var Appointment|null $appointment */
+            $appointment = $this->route('appointment');
+            $scheduledAt = $this->input('scheduled_at');
+            $visitorId = $appointment?->visitor_id;
+            $staffId = $this->input('staff_id', $appointment?->staff_id);
+
+            $serviceId = $this->input('service_id');
+            if ($serviceId) {
+                $service = Service::find($serviceId);
+                if (! $service || ! $service->is_active) {
+                    $validator->errors()->add('service_id', 'Layanan yang dipilih tidak aktif.');
+                }
+            }
+
+            if ($scheduledAt && ! $validator->errors()->has('scheduled_at')) {
+                $availability = app(AppointmentAvailabilityService::class);
+                $check = $availability->isScheduleAllowed($scheduledAt);
+                if (! $check['allowed']) {
+                    $validator->errors()->add('scheduled_at', $check['reason']);
+                } elseif ($visitorId && $availability->hasConflict($visitorId, $scheduledAt, $staffId, $appointment?->id)) {
+                    $validator->errors()->add('scheduled_at', 'Waktu pertemuan yang dipilih bertabrakan dengan jadwal janji temu lain.');
+                }
+            }
+        });
     }
 
     /**

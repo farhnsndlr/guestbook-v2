@@ -103,14 +103,14 @@ test('registered visitor can load the appointment creation page', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('appointments/visitor/create')
             ->where('visitor.id', $visitor->id)
-            ->where('services.0.id', $service->id)
+            ->where('services', fn ($services) => collect($services)->contains('id', $service->id))
             ->has('isUnavailable')
             ->has('scheduleSummary')
             ->missing('staff')
         );
 });
 
-test('appointment creation page correctly flags unavailable during service break time', function () {
+test('appointment creation page is available during service break time', function () {
     Carbon::setTestNow(Carbon::parse('2026-04-06 12:30:00', 'Asia/Jakarta')); // Monday 12:30 WIB
     ServiceHour::query()->updateOrCreate(
         ['day_of_week' => 1],
@@ -132,15 +132,14 @@ test('appointment creation page correctly flags unavailable during service break
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('appointments/visitor/create')
-            ->where('isUnavailable', true)
-            ->where('isBreak', true)
-            ->where('unavailableTitle', 'Layanan Janji Temu Sedang Istirahat')
+            ->where('isUnavailable', false)
+            ->where('isBreak', false)
         );
 
     Carbon::setTestNow();
 });
 
-test('appointment creation page correctly flags unavailable outside operational service hours', function () {
+test('appointment creation page is available outside operational service hours', function () {
     Carbon::setTestNow(Carbon::parse('2026-04-06 19:30:00', 'Asia/Jakarta')); // Monday 19:30 WIB
     ServiceHour::query()->updateOrCreate(
         ['day_of_week' => 1],
@@ -162,9 +161,8 @@ test('appointment creation page correctly flags unavailable outside operational 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('appointments/visitor/create')
-            ->where('isUnavailable', true)
-            ->where('isClosed', true)
-            ->where('unavailableTitle', 'Layanan Janji Temu Sedang Tidak Tersedia')
+            ->where('isUnavailable', false)
+            ->where('isClosed', false)
         );
 
     Carbon::setTestNow();

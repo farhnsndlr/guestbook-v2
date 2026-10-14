@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Feedback;
@@ -118,7 +119,12 @@ class AppServiceProvider extends ServiceProvider
         // Implicitly grant Administrator role all permissions
         Gate::before(function (User $user, string $ability, array $arguments): ?bool {
             $subject = $arguments[0] ?? null;
-            if (str_starts_with($ability, 'leadership-correspondence.') || $subject === LeadershipCorrespondence::class || $subject instanceof LeadershipCorrespondence) {
+            if (
+                str_starts_with($ability, 'leadership-correspondence.')
+                || $ability === PermissionName::SERVICES_OWNERSHIP_OVERRIDE->value
+                || $subject === LeadershipCorrespondence::class
+                || $subject instanceof LeadershipCorrespondence
+            ) {
                 return null;
             }
 

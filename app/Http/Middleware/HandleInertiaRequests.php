@@ -67,6 +67,7 @@ class HandleInertiaRequests extends Middleware
                     'managePositions' => $this->canManagePositions($user),
                     'manageTeams' => $this->canManageTeams($user),
                     'manageServices' => $this->canManageServices($user),
+                    'manageServiceOwnership' => $this->canManageServiceOwnership($user),
                     'manageServiceHours' => $this->canManageServiceHours($user),
                     'viewMonitoring' => $this->canViewMonitoring($user),
                     'viewAssignedVisitors' => $this->canViewAssignedVisitors($user),
@@ -161,6 +162,23 @@ class HandleInertiaRequests extends Middleware
 
         try {
             return $user->hasRole(RoleName::ADMINISTRATOR->value) || $user->can('viewAny', Service::class);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether the authenticated user may manage service ownership governance.
+     */
+    private function canManageServiceOwnership(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->hasRole(RoleName::ADMINISTRATOR->value)
+                || $user->can(PermissionName::SERVICES_OWNERSHIP_MANAGE->value);
         } catch (\Throwable) {
             return false;
         }

@@ -21,8 +21,9 @@ class RbacService
         return [
             RoleName::ADMINISTRATOR->value => array_values(array_filter(
                 PermissionName::cases(),
-                fn (PermissionName $permission): bool => ! str_starts_with($permission->value, 'leadership-correspondence.')
-                    || $permission === PermissionName::LeadershipCorrespondenceManage,
+                fn (PermissionName $permission): bool => (! str_starts_with($permission->value, 'leadership-correspondence.')
+                    || $permission === PermissionName::LeadershipCorrespondenceManage)
+                    && $permission !== PermissionName::SERVICES_OWNERSHIP_OVERRIDE,
             )),
 
             RoleName::FRONT_OFFICE->value => [

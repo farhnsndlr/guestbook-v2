@@ -55,6 +55,12 @@ type Option = {
     name: string;
     staff: Array<{ id: string; name: string }>;
 };
+
+type AssignmentOptionsResponse = {
+    service?: { id: string; code?: string; name: string } | null;
+    owner_team?: { id: string; code: string; name: string } | null;
+    teams: Option[];
+};
 type Props = {
     assignment: Assignment;
     assignmentHistories?: AssignmentHistory[];
@@ -73,6 +79,8 @@ export function MeetingAssignmentCard({
     const [open, setOpen] = useState(false);
     const [unassignOpen, setUnassignOpen] = useState(false);
     const [options, setOptions] = useState<Option[]>([]);
+    const [serviceInfo, setServiceInfo] = useState<{ name: string } | null>(null);
+    const [ownerTeamInfo, setOwnerTeamInfo] = useState<{ id: string; code: string; name: string } | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -121,7 +129,24 @@ export function MeetingAssignmentCard({
                 throw new Error('Gagal memuat pilihan penugasan.');
             }
 
-            setOptions((await response.json()) as Option[]);
+            const rawData = await response.json();
+            const parsedTeams: Option[] = Array.isArray(rawData)
+                ? rawData
+                : (rawData as AssignmentOptionsResponse).teams ?? [];
+
+            setOptions(parsedTeams);
+
+            if (!Array.isArray(rawData)) {
+                const structured = rawData as AssignmentOptionsResponse;
+                setServiceInfo(structured.service ?? null);
+                setOwnerTeamInfo(structured.owner_team ?? null);
+
+                if (structured.owner_team && !assignment.team_id) {
+                    setTeamId(structured.owner_team.id);
+                }
+            } else if (parsedTeams.length === 1 && !assignment.team_id) {
+                setTeamId(parsedTeams[0].id);
+            }
         } catch (caught) {
             setError(
                 caught instanceof Error
@@ -310,7 +335,7 @@ export function MeetingAssignmentCard({
                     <DialogHeader>
                         <DialogTitle>Penanggung Jawab Pertemuan</DialogTitle>
                         <DialogDescription>
-                            Pilih tim, lalu pegawai aktif dari tim tersebut.
+                            Daftar pegawai berasal dari anggota unit kerja penanggung jawab layanan.
                         </DialogDescription>
                     </DialogHeader>
                     {loading ? (
@@ -342,42 +367,73 @@ export function MeetingAssignmentCard({
                                         role="alert"
                                     />
                                 ))}
-                            <div className="space-y-2">
-                                <Label htmlFor="assignment-team">Tim</Label>
-                                <Select
-                                    disabled={!canAssign || processing}
-                                    value={teamId}
-                                    onValueChange={(value) => {
-                                        setTeamId(value);
-                                        setStaffId('');
-                                        setStaffSearch('');
-                                    }}
-                                >
-                                    <SelectTrigger
-                                        id="assignment-team"
-                                        className="w-full"
+                            {serviceInfo && (
+                                <div className="rounded-lg border bg-muted/40 p-3 text-xs space-y-1">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-muted-foreground">Layanan:</span>
+                                        <span className="font-semibold text-foreground">{serviceInfo.name}</span>
+                                    </div>
+                                    {(ownerTeamInfo || team) && (
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-muted-foreground">Unit Penanggung Jawab:</span>
+                                            <span className="font-medium text-foreground">
+                                                {ownerTeamInfo?.name ?? team?.name}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {options.length > 1 ? (
+                                <div className="space-y-2">
+                                    <Label htmlFor="assignment-team">Unit Penanggung Jawab</Label>
+                                    <Select
+                                        disabled={!canAssign || processing}
+                                        value={teamId}
+                                        onValueChange={(value) => {
+                                            setTeamId(value);
+                                            setStaffId('');
+                                            setStaffSearch('');
+                                        }}
                                     >
-                                        <SelectValue placeholder="Pilih tim" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {options.map((option) => (
-                                            <SelectItem
-                                                key={option.id}
-                                                value={option.id}
-                                            >
-                                                {option.code} · {option.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <InputError
-                                    message={errors.team_id}
-                                    role="alert"
-                                />
-                            </div>
+                                        <SelectTrigger
+                                            id="assignment-team"
+                                            className="w-full"
+                                        >
+                                            <SelectValue placeholder="Pilih unit kerja penanggung jawab" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {options.map((option) => (
+                                                <SelectItem
+                                                    key={option.id}
+                                                    value={option.id}
+                                                >
+                                                    {option.code} · {option.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={errors.team_id}
+                                        role="alert"
+                                    />
+                                </div>
+                            ) : (
+                                (ownerTeamInfo || options[0]) && (
+                                    <div className="space-y-1">
+                                        <Label className="text-xs text-muted-foreground">
+                                            Unit Penanggung Jawab
+                                        </Label>
+                                        <div className="rounded-md border bg-muted/20 px-3 py-2 text-xs font-medium">
+                                            {(ownerTeamInfo ?? options[0]).code} · {(ownerTeamInfo ?? options[0]).name}
+                                        </div>
+                                    </div>
+                                )
+                            )}
+
                             <div className="space-y-2">
                                 <Label htmlFor="assignment-staff">
-                                    Pegawai (PIC)
+                                    Petugas (PIC)
                                 </Label>
                                 {team && team.staff.length > 5 && (
                                     <Input

@@ -89,7 +89,7 @@ class MeetingAssignmentController extends Controller
         $service = Service::find($serviceId);
         $isLeadership = $service && $service->isLeadershipCorrespondence();
 
-        return Team::query()->active()
+        $teams = Team::query()->active()
             ->when($isLeadership, fn ($query) => $query->where('code', 'SEKPRI'))
             ->when(! $isLeadership && $visit !== null, fn ($query) => $query->whereKey($availability->getAvailableTeams($availability->visitOperationalDate($visit), $serviceId)->modelKeys()))
             ->whereHas('activeServices', fn ($query) => $query->whereKey($serviceId))
@@ -107,5 +107,21 @@ class MeetingAssignmentController extends Controller
                 'name' => $team->name,
                 'staff' => $team->activeStaff->map->only(['id', 'name'])->all(),
             ])->all();
+
+        $ownerTeam = count($teams) === 1 ? [
+            'id' => $teams[0]['id'],
+            'code' => $teams[0]['code'],
+            'name' => $teams[0]['name'],
+        ] : null;
+
+        return [
+            'service' => $service ? [
+                'id' => $service->id,
+                'code' => $service->code,
+                'name' => $service->name,
+            ] : null,
+            'owner_team' => $ownerTeam,
+            'teams' => $teams,
+        ];
     }
 }

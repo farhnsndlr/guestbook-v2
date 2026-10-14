@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\RoleName;
+use App\Models\Appointment;
+use App\Models\Service;
+use App\Models\Staff;
+use App\Models\Team;
+use App\Models\Visit;
+use InvalidArgumentException;
+
+class AssignmentValidationService
+{
+    /**
+     * Determine if a service, team, and staff combination is valid for assignment.
+     */
+    public function canAssign(Service $service, Team $team, Staff $staff): bool
+    {
+        try {
+            $this->validateAssignment($service, $team, $staff);
+
+            return true;
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+    }
+
+    /**
+     * Validate the entire Service -> Team -> Staff chain.
+     * Throws an InvalidArgumentException with a descriptive message upon violation.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function validateAssignment(Service $service, Team $team, Staff $staff): void
+    {
+        // 1. Service must be active and not deleted
+        if (! $service->is_active || $service->trashed()) {
+            throw new InvalidArgumentException("Layanan [{$service->name}] tidak aktif.");
+        }
+
+        // 2. Team must be active and not deleted
+        if (! $team->is_active || $team->trashed()) {
+            throw new InvalidArgumentException("Unit kerja [{$team->name}] tidak aktif.");
+        }
+
+        // 3. Team must be an authorized active owner/handler for this service
+        $isTeamHandlingService = $team->activeServices()
+            ->where('services.id', $service->id)
+            ->exists();
+
+        if (! $isTeamHandlingService) {
+            throw new InvalidArgumentException("Unit kerja [{$team->name}] tidak memiliki wewenang menangani layanan [{$service->name}].");
+        }
+
+        // 4. Staff must be active and not deleted
+        if (! $staff->is_active || $staff->trashed()) {
+            throw new InvalidArgumentException("Pegawai [{$staff->name}] tidak aktif.");
+        }
+
+        // 5. Staff must be an active member of this team
+        $isMemberOfTeam = $team->activeStaff()
+            ->where('staff.id', $staff->id)
+            ->exists();
+
+        if (! $isMemberOfTeam) {
+            throw new InvalidArgumentException("Pegawai [{$staff->name}] bukan merupakan anggota aktif dari unit kerja [{$team->name}].");
+        }
+
+        // 6. Leadership Correspondence guard: must be SEKPRI team and staff must hold Sekretaris Pimpinan role
+        if ($service->isLeadershipCorrespondence()) {
+            if ($team->code !== 'SEKPRI') {
+                throw new InvalidArgumentException('Layanan Korespondensi Pimpinan hanya dapat ditugaskan ke Unit Kerja Sekretariat Pimpinan (SEKPRI).');
+            }
+
+            $user = $staff->relationLoaded('user') ? $staff->user : $staff->user;
+            if (! $user || ! $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+                throw new InvalidArgumentException('Penanggung jawab layanan Korespondensi Pimpinan harus memiliki peran Sekretaris Pimpinan.');
+            }
+        }
+    }
+
+    /**
+     * Validate an existing meeting (Visit or Appointment) assignment.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function validateMeetingAssignment(Visit|Appointment $meeting): void
+    {
+        // Defensive handling for legacy/unassigned records
+        if ($meeting->team_id === null || $meeting->staff_id === null) {
+            throw new InvalidArgumentException('Tim dan pegawai penanggung jawab wajib ditetapkan.');
+        }
+
+        $service = $meeting->relationLoaded('service') ? $meeting->service : Service::find($meeting->service_id);
+        $team = $meeting->relationLoaded('team') ? $meeting->team : Team::withTrashed()->find($meeting->team_id);
+        $staff = $meeting->relationLoaded('staff') ? $meeting->staff : Staff::withTrashed()->find($meeting->staff_id);
+
+        if (! $service) {
+            throw new InvalidArgumentException('Layanan tidak ditemukan.');
+        }
+
+        if (! $team || ! $staff) {
+            throw new InvalidArgumentException('Tim atau pegawai penanggung jawab tidak ditemukan.');
+        }
+
+        $this->validateAssignment($service, $team, $staff);
+    }
+
+    /**
+     * Assert a service has at least one active owner team.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function assertServiceHasOwnerTeam(Service $service): void
+    {
+        if (! $service->activeTeams()->exists()) {
+            throw new InvalidArgumentException("Layanan [{$service->name}] belum memiliki penugasan Unit Kerja aktif.");
+        }
+    }
+}

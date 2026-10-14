@@ -14,6 +14,7 @@ import {
     ListOrdered,
     Mail,
     Settings,
+    ShieldCheck,
     UserCog,
     Users,
     X,
@@ -138,6 +139,7 @@ export default function AdminDashboardLayout({
                 managePositions?: boolean;
                 manageTeams?: boolean;
                 manageServices?: boolean;
+                manageServiceOwnership?: boolean;
                 manageServiceHours?: boolean;
                 manageGoogleCalendar?: boolean;
                 viewMonitoring?: boolean;
@@ -150,7 +152,7 @@ export default function AdminDashboardLayout({
     const [mobileOpen, setMobileOpen] = useState(false);
     const [operationalOpen, setOperationalOpen] = useState(true);
     const [managementOpen, setManagementOpen] = useState(() =>
-        ['/users', '/staff', '/teams', '/positions', '/services', '/service-hours'].some(
+        ['/users', '/staff', '/teams', '/positions', '/services', '/service-ownership', '/service-hours'].some(
             (path) => url === path || url.startsWith(`${path}/`),
         ),
     );
@@ -220,6 +222,15 @@ export default function AdminDashboardLayout({
                       : []),
                   ...(auth.can?.manageServices
                       ? [{ href: '/services', icon: Layers, label: 'Layanan' }]
+                      : []),
+                  ...(auth.can?.manageServiceOwnership
+                      ? [
+                            {
+                                href: '/service-ownership',
+                                icon: ShieldCheck,
+                                label: 'Penanggung Jawab Layanan',
+                            },
+                        ]
                       : []),
                   ...(auth.can?.manageServiceHours
                       ? [

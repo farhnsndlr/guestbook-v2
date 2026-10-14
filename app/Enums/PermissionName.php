@@ -18,6 +18,10 @@ enum PermissionName: string
     case MASTER_DATA_VIEW = 'master-data.view';
     case MASTER_DATA_MANAGE = 'master-data.manage';
 
+    // Service Ownership Management
+    case SERVICES_OWNERSHIP_MANAGE = 'services.ownership.manage';
+    case SERVICES_OWNERSHIP_OVERRIDE = 'services.ownership.override';
+
     // Team Management
     case TEAMS_VIEW = 'teams.view';
     case TEAMS_CREATE = 'teams.create';
@@ -102,7 +106,7 @@ enum PermissionName: string
             self::TeamAttendancesView, self::TeamAttendancesManage, self::TeamAttendancesExport => 'Team Attendance',
             self::USERS_VIEW, self::USERS_CREATE, self::USERS_EDIT, self::USERS_DELETE => 'User Management',
             self::ROLES_VIEW, self::ROLES_MANAGE => 'Role Management',
-            self::MASTER_DATA_VIEW, self::MASTER_DATA_MANAGE => 'Master Data',
+            self::MASTER_DATA_VIEW, self::MASTER_DATA_MANAGE, self::SERVICES_OWNERSHIP_MANAGE, self::SERVICES_OWNERSHIP_OVERRIDE => 'Master Data',
             self::TEAMS_VIEW, self::TEAMS_CREATE, self::TEAMS_UPDATE, self::TEAMS_MANAGE_MEMBERS, self::TEAMS_MANAGE_SERVICES => 'Team Management',
             self::VISITORS_VIEW, self::VISITORS_CREATE, self::VISITORS_EDIT, self::VISITORS_DELETE => 'Visitor Management',
             self::APPOINTMENTS_VIEW, self::APPOINTMENTS_CREATE, self::APPOINTMENTS_REVIEW, self::APPOINTMENTS_RESCHEDULE, self::APPOINTMENTS_CANCEL, self::APPOINTMENTS_LETTER_UPLOAD => 'Appointment Management',

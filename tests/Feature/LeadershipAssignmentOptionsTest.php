@@ -75,11 +75,12 @@ test('sekretariat pimpinan options berhasil dimuat with HTTP 200', function () {
     $data = $response->json();
 
     expect($data)->toBeArray()
-        ->and($data)->toHaveCount(1)
-        ->and($data[0]['code'])->toBe('SEKPRI')
-        ->and($data[0]['name'])->toBe('Sekretariat Pimpinan')
-        ->and($data[0]['staff'])->toHaveCount(1)
-        ->and($data[0]['staff'][0]['name'])->toBe('Anis Apriliawati');
+        ->and($data['teams'])->toHaveCount(1)
+        ->and($data['teams'][0]['code'])->toBe('SEKPRI')
+        ->and($data['teams'][0]['name'])->toBe('Sekretariat Pimpinan')
+        ->and($data['teams'][0]['staff'])->toHaveCount(1)
+        ->and($data['teams'][0]['staff'][0]['name'])->toBe('Anis Apriliawati')
+        ->and($data['owner_team']['code'])->toBe('SEKPRI');
 });
 
 test('non leadership service tetap menampilkan semua opsi normal', function () {
@@ -131,7 +132,7 @@ test('non leadership service tetap menampilkan semua opsi normal', function () {
     $data = $response->json();
 
     expect($data)->toBeArray()
-        ->and(collect($data)->pluck('code'))->toContain('TEKNO');
+        ->and(collect($data['teams'])->pluck('code'))->toContain('TEKNO');
 });
 
 test('leadership service tanpa staff SEKPRI tidak crash dan return HTTP 200 dengan staff array kosong', function () {
@@ -146,10 +147,10 @@ test('leadership service tanpa staff SEKPRI tidak crash dan return HTTP 200 deng
     $data = $response->json();
 
     expect($data)->toBeArray()
-        ->and($data)->toHaveCount(1)
-        ->and($data[0]['code'])->toBe('SEKPRI')
-        ->and($data[0]['staff'])->toBeArray()
-        ->and($data[0]['staff'])->toBeEmpty();
+        ->and($data['teams'])->toHaveCount(1)
+        ->and($data['teams'][0]['code'])->toBe('SEKPRI')
+        ->and($data['teams'][0]['staff'])->toBeArray()
+        ->and($data['teams'][0]['staff'])->toBeEmpty();
 });
 
 test('user tanpa permission assignment tetap 403', function () {

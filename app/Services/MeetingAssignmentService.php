@@ -17,7 +17,11 @@ use Illuminate\Validation\ValidationException;
 
 class MeetingAssignmentService
 {
-    public function __construct(private NotificationService $notifications, private ServiceAvailabilityService $availability) {}
+    public function __construct(
+        private NotificationService $notifications,
+        private ServiceAvailabilityService $availability,
+        private AssignmentValidationService $assignmentValidation,
+    ) {}
 
     public function assign(Visit|Appointment $meeting, Team $team, Staff $staff, User $actor, ?string $reason = null): void
     {
@@ -156,9 +160,14 @@ class MeetingAssignmentService
         if ($clearVisitorAssignment || $serviceId !== $meeting->service_id) {
             $candidate = clone $meeting;
             $candidate->service_id = $serviceId;
+            // ponytail: deprecated legacy fallback checking staff_service directly; using new team membership validation path
             $compatible = $isNewAssignment
                 ? $this->hasCompleteAssignment($candidate)
-                : $meeting->staff()->where('is_active', true)->whereHas('services', fn ($query) => $query->whereKey($serviceId))->exists();
+                : ($meeting->team_id !== null && $meeting->staff_id !== null && $this->assignmentValidation->canAssign(
+                    Service::findOrFail($serviceId),
+                    Team::findOrFail($meeting->team_id),
+                    Staff::findOrFail($meeting->staff_id)
+                ));
             if ($clearVisitorAssignment || ! $compatible) {
                 $this->unassign($meeting, $actor, 'Layanan diubah');
                 $meeting->refresh();
@@ -171,12 +180,14 @@ class MeetingAssignmentService
             return $meeting->staff_id;
         }
 
+        // ponytail: deprecated legacy staff assignment without team ownership
         $staffId = array_key_exists('staff_id', $data) ? $data['staff_id'] : $meeting->staff_id;
-        if ($staffId !== null) {
-            $staff = Staff::query()->whereKey($staffId)->where('is_active', true)
-                ->whereHas('services', fn ($query) => $query->whereKey($serviceId))->first();
-            if ($staff === null) {
-                throw new \InvalidArgumentException('Pegawai tidak aktif atau tidak menangani layanan yang dipilih.');
+        if ($staffId !== null && $meeting->team_id !== null) {
+            $service = Service::find($serviceId);
+            $team = Team::find($meeting->team_id);
+            $staff = Staff::find($staffId);
+            if ($service && $team && $staff && ! $this->assignmentValidation->canAssign($service, $team, $staff)) {
+                throw new \InvalidArgumentException('Pegawai tidak aktif atau tidak memenuhi kualifikasi unit kerja layanan.');
             }
         }
 
@@ -185,62 +196,32 @@ class MeetingAssignmentService
 
     public function guardCompleteAssignment(Visit|Appointment $meeting): void
     {
+        // Defensive handling for legacy records
         if ($meeting->team_id === null && $meeting->staff_id !== null && $meeting->assigned_at === null && $meeting->assigned_by === null) {
             if ($meeting instanceof Visit) {
                 return;
             }
 
-            $staffIsValid = $meeting->staff()
-                ->where('is_active', true)
-                ->whereHas('services', fn ($query) => $query->whereKey($meeting->service_id))
-                ->exists();
-
-            if (! $staffIsValid) {
-                throw new \InvalidArgumentException('Pegawai tujuan tidak aktif atau tidak menangani layanan ini.');
+            // ponytail: deprecated legacy check for unassigned appointment
+            $staff = $meeting->staff;
+            if ($staff && ! $staff->is_active) {
+                throw new \InvalidArgumentException('Pegawai tujuan tidak aktif.');
             }
 
             return;
         }
-        if ($meeting->team_id === null || $meeting->staff_id === null || $meeting->assigned_at === null) {
-            throw new \InvalidArgumentException('Tim dan pegawai penanggung jawab wajib ditetapkan.');
-        }
 
-        $team = Team::withTrashed()->find($meeting->team_id);
-        $staff = Staff::withTrashed()->find($meeting->staff_id);
-
-        if (! $team || ! $staff) {
-            throw new \InvalidArgumentException('Tim atau pegawai penanggung jawab tidak ditemukan.');
-        }
-
-        $this->guardEligible(
-            $meeting,
-            $team,
-            $staff,
-        );
+        $this->assignmentValidation->validateMeetingAssignment($meeting);
     }
 
     private function guardEligible(Visit|Appointment $meeting, Team $team, Staff $staff): void
     {
-        $eligible = $team->is_active && ! $team->trashed() && $staff->is_active && ! $staff->trashed()
-            && $team->activeServices()->whereKey($meeting->service_id)->first() !== null
-            && $team->activeStaff()->whereKey($staff->id)->first() !== null;
-
-        if (! $eligible) {
-            throw new \InvalidArgumentException('Tim atau pegawai tidak aktif atau tidak memenuhi penugasan layanan.');
-        }
-
-        // Leadership Workflow Guard: must be SEKPRI team and staff must hold Sekretaris Pimpinan role
         $service = $meeting->relationLoaded('service') ? $meeting->service : Service::find($meeting->service_id);
-        if ($service && $service->isLeadershipCorrespondence()) {
-            if ($team->code !== 'SEKPRI') {
-                throw new \InvalidArgumentException('Layanan Korespondensi Pimpinan hanya dapat ditugaskan ke Unit Kerja Sekretariat Pimpinan (SEKPRI).');
-            }
-
-            $user = $staff->relationLoaded('user') ? $staff->user : $staff->user;
-            if (! $user || ! $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
-                throw new \InvalidArgumentException('Penanggung jawab layanan Korespondensi Pimpinan harus memiliki peran Sekretaris Pimpinan.');
-            }
+        if (! $service) {
+            throw new \InvalidArgumentException('Layanan pertemuan tidak ditemukan.');
         }
+
+        $this->assignmentValidation->validateAssignment($service, $team, $staff);
     }
 
     /** @param list<string> $candidateTeamIds */

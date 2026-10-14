@@ -1,11 +1,18 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, Layers } from 'lucide-react';
+import { ArrowLeft, Layers } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
@@ -14,8 +21,10 @@ export default function ServiceCreate() {
     const { data, setData, post, processing, errors } = useForm({
         code: '',
         name: '',
+        queue_prefix: '',
+        workflow_type: 'general',
         description: '',
-        default_duration_minutes: '',
+        default_duration_minutes: '30',
         is_active: true,
     });
 
@@ -33,214 +42,192 @@ export default function ServiceCreate() {
     };
 
     return (
-        <AdminDashboardLayout variant="admin">
-            <Head title="Tambah Layanan Baru" />
+        <AdminDashboardLayout>
+            <Head title="Tambah Layanan Baru - Manajemen Layanan" />
 
-            <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
-                {/* Header */}
-                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                    <div className="flex items-center gap-3.5">
-                        <Link
-                            href="/services"
-                            aria-label="Kembali ke Manajemen Layanan"
-                            className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
-                        >
+            <div className="space-y-6">
+                <div className="flex items-center gap-3">
+                    <Button variant="outline" size="icon" asChild className="h-9 w-9 rounded-xl shadow-sm">
+                        <Link href="/services">
                             <ArrowLeft className="h-4 w-4" />
+                            <span className="sr-only">Kembali</span>
                         </Link>
-                        <div className="min-w-0 flex-1">
-                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                                Tambah Layanan Baru
-                            </h1>
-                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                Tambahkan data master jenis layanan publik
-                                Direktorat Sumber Daya.
-                            </p>
-                        </div>
+                    </Button>
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                            Tambah Layanan Baru
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            Tambahkan master jenis layanan publik Direktorat Sumber Daya.
+                        </p>
                     </div>
-                </section>
+                </div>
 
-                <form
-                    onSubmit={handleSubmit}
-                    className="flex flex-col gap-5"
-                    noValidate
-                >
-                    <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-                            <Layers className="h-4 w-4 text-primary" />
-                            Informasi Layanan
-                        </h2>
-
-                        <div className="flex flex-col gap-4">
-                            {/* Kode Layanan */}
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="code"
-                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-                                >
-                                    Kode Layanan{' '}
-                                    <span className="text-destructive">*</span>
-                                </Label>
-                                <Input
-                                    id="code"
-                                    type="text"
-                                    placeholder="Contoh: BEASISWA, UJI-KOMPETENSI, PAK"
-                                    value={data.code}
-                                    onChange={(e) =>
-                                        setData(
-                                            'code',
-                                            e.target.value.toUpperCase(),
-                                        )
-                                    }
-                                    required
-                                    className="font-mono uppercase"
-                                    aria-invalid={Boolean(errors.code)}
-                                />
-                                <p className="text-[11px] text-muted-foreground">
-                                    Gunakan format huruf kapital singkat dan
-                                    unik sebagai identifikasi sistem.
-                                </p>
-                                <InputError message={errors.code} />
-                            </div>
-
-                            {/* Nama Layanan */}
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="name"
-                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-                                >
-                                    Nama Layanan{' '}
-                                    <span className="text-destructive">*</span>
+                <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-6 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)]">
+                    <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
+                        <div className="space-y-4">
+                            <div>
+                                <Label htmlFor="name" className="text-xs font-semibold">
+                                    Nama Layanan <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="name"
                                     type="text"
-                                    placeholder="Contoh: Layanan Beasiswa"
                                     value={data.name}
-                                    onChange={(e) =>
-                                        setData('name', e.target.value)
-                                    }
-                                    required
-                                    aria-invalid={Boolean(errors.name)}
+                                    onChange={(e) => setData('name', e.target.value)}
+                                    placeholder="Contoh: Layanan Penilaian Angka Kredit"
+                                    className="mt-1.5 h-10 text-sm"
+                                    disabled={processing}
                                 />
-                                <InputError message={errors.name} />
+                                <InputError message={errors.name} className="mt-1" />
                             </div>
 
-                            {/* Deskripsi Layanan */}
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="description"
-                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-                                >
-                                    Deskripsi Layanan{' '}
-                                    <span className="text-xs font-normal text-muted-foreground/70">
-                                        (Opsional)
-                                    </span>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <Label htmlFor="code" className="text-xs font-semibold">
+                                        Kode Layanan <span className="text-destructive">*</span>
+                                    </Label>
+                                    <Input
+                                        id="code"
+                                        type="text"
+                                        value={data.code}
+                                        onChange={(e) => setData('code', e.target.value.toUpperCase())}
+                                        placeholder="Contoh: PAK"
+                                        className="mt-1.5 h-10 text-sm font-mono"
+                                        disabled={processing}
+                                    />
+                                    <InputError message={errors.code} className="mt-1" />
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="queue_prefix" className="text-xs font-semibold">
+                                        Prefix Tiket Antrean (1-3 Huruf)
+                                    </Label>
+                                    <Input
+                                        id="queue_prefix"
+                                        type="text"
+                                        maxLength={3}
+                                        value={data.queue_prefix}
+                                        onChange={(e) => setData('queue_prefix', e.target.value.toUpperCase())}
+                                        placeholder="Contoh: P"
+                                        className="mt-1.5 h-10 text-sm font-mono"
+                                        disabled={processing}
+                                    />
+                                    <p className="text-[11px] text-muted-foreground mt-1">
+                                        Format tiket: [Channel][Prefix]-[Sequence] (contoh: WP-01)
+                                    </p>
+                                    <InputError message={errors.queue_prefix} className="mt-1" />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <Label htmlFor="workflow_type" className="text-xs font-semibold">
+                                        Tipe Alur Kerja (Workflow)
+                                    </Label>
+                                    <Select
+                                        value={data.workflow_type}
+                                        onValueChange={(val) => setData('workflow_type', val)}
+                                        disabled={processing}
+                                    >
+                                        <SelectTrigger id="workflow_type" className="mt-1.5 h-10 text-sm">
+                                            <SelectValue placeholder="Pilih alur kerja" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="general">General</SelectItem>
+                                            <SelectItem value="leadership_correspondence">
+                                                Leadership Correspondence
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.workflow_type} className="mt-1" />
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="default_duration_minutes" className="text-xs font-semibold">
+                                        Durasi Janji Temu (Menit)
+                                    </Label>
+                                    <Input
+                                        id="default_duration_minutes"
+                                        type="number"
+                                        min={1}
+                                        max={1440}
+                                        value={data.default_duration_minutes}
+                                        onChange={(e) => setData('default_duration_minutes', e.target.value)}
+                                        placeholder="30"
+                                        className="mt-1.5 h-10 text-sm"
+                                        disabled={processing}
+                                    />
+                                    <InputError message={errors.default_duration_minutes} className="mt-1" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <Label htmlFor="description" className="text-xs font-semibold">
+                                    Deskripsi Layanan
                                 </Label>
                                 <Textarea
                                     id="description"
-                                    rows={3}
-                                    placeholder="Jelaskan cakupan layanan publik ini secara singkat..."
                                     value={data.description}
-                                    onChange={(e) =>
-                                        setData('description', e.target.value)
-                                    }
-                                    className="resize-none text-sm"
-                                    aria-invalid={Boolean(errors.description)}
+                                    onChange={(e) => setData('description', e.target.value)}
+                                    placeholder="Jelaskan ruang lingkup layanan publik ini..."
+                                    rows={3}
+                                    className="mt-1.5 text-sm"
+                                    disabled={processing}
                                 />
-                                <InputError message={errors.description} />
+                                <InputError message={errors.description} className="mt-1" />
                             </div>
 
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="default_duration_minutes"
-                                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-                                >
-                                    Durasi Rencana Janji Temu (Menit){' '}
-                                    <span className="text-xs font-normal text-muted-foreground/70">
-                                        (Opsional)
-                                    </span>
-                                </Label>
-                                <Input
-                                    id="default_duration_minutes"
-                                    type="number"
-                                    min={1}
-                                    max={1440}
-                                    value={data.default_duration_minutes}
-                                    onChange={(e) =>
-                                        setData(
-                                            'default_duration_minutes',
-                                            e.target.value,
-                                        )
-                                    }
-                                    aria-invalid={Boolean(
-                                        errors.default_duration_minutes,
-                                    )}
-                                />
-                                <InputError
-                                    message={errors.default_duration_minutes}
-                                />
-                            </div>
-
-                            {/* Status Aktif */}
-                            <div className="pt-2">
-                                <label
-                                    htmlFor="is_active"
-                                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                                        data.is_active
-                                            ? 'neo-sunken border-primary/40 bg-primary/5'
-                                            : 'neo-subtle border-border bg-card'
-                                    }`}
-                                >
+                            <div className="rounded-xl border bg-white/40 p-4 space-y-2">
+                                <div className="flex items-center space-x-2">
                                     <Checkbox
                                         id="is_active"
                                         checked={data.is_active}
                                         onCheckedChange={(checked) =>
-                                            setData(
-                                                'is_active',
-                                                Boolean(checked),
-                                            )
+                                            setData('is_active', Boolean(checked))
                                         }
-                                        className="mt-0.5"
+                                        disabled={processing}
                                     />
-                                    <div className="space-y-0.5 leading-none">
-                                        <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                                            Status Layanan Aktif
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            Layanan aktif dapat dipilih oleh
-                                            pengunjung pada form Janji Temu dan
-                                            Kunjungan Langsung.
-                                        </p>
-                                    </div>
-                                </label>
+                                    <Label htmlFor="is_active" className="text-xs font-medium cursor-pointer">
+                                        Layanan aktif dan tersedia untuk publik
+                                    </Label>
+                                </div>
+                                <p className="text-[11px] text-muted-foreground ml-6">
+                                    Layanan yang aktif dapat dipilih oleh pengunjung saat mendaftar buku tamu atau janji temu.
+                                </p>
                             </div>
                         </div>
 
-                        {/* Actions */}
-                        <div className="mt-6 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-end">
+                        <div className="flex items-center gap-3 pt-4 border-t">
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                className="gap-2 shadow-sm"
+                            >
+                                {processing ? (
+                                    <>
+                                        <Spinner className="size-4" />
+                                        Menyimpan...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Layers className="size-4" />
+                                        Simpan Layanan
+                                    </>
+                                )}
+                            </Button>
                             <Button
                                 type="button"
                                 variant="outline"
                                 asChild
-                                className="neo-raised active:neo-recessed h-11 rounded-xl border border-border bg-card px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
+                                disabled={processing}
                             >
                                 <Link href="/services">Batal</Link>
                             </Button>
-                            <Button
-                                type="submit"
-                                disabled={processing}
-                                className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-                            >
-                                {processing && (
-                                    <Spinner className="mr-2 h-4 w-4" />
-                                )}
-                                Simpan Layanan
-                            </Button>
                         </div>
-                    </section>
-                </form>
-            </main>
+                    </form>
+                </div>
+            </div>
         </AdminDashboardLayout>
     );
 }

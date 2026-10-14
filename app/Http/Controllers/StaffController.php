@@ -8,6 +8,7 @@ use App\Http\Requests\Staff\UpdateStaffRequest;
 use App\Models\Position;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
 use App\Services\StaffAssignmentService;
 use App\Services\StaffService;
 use Illuminate\Http\RedirectResponse;
@@ -32,9 +33,53 @@ class StaffController extends Controller
         $filters = $request->only(['search', 'position_id', 'sort_by', 'sort_direction', 'is_active']);
         $staff = $this->staffService->list($filters, 10);
 
+        $staff->through(function (Staff $member): array {
+            $resolvedEmail = $member->resolveEmail();
+
+            return [
+                'id' => $member->id,
+                'name' => $member->name,
+                'email' => $member->email,
+                'phone' => $member->phone,
+                'is_active' => (bool) $member->is_active,
+                'position_id' => $member->position_id,
+                'position' => $member->position ? [
+                    'id' => $member->position->id,
+                    'name' => $member->position->name,
+                ] : null,
+                'user' => $member->user ? [
+                    'id' => $member->user->id,
+                    'name' => $member->user->name,
+                    'email' => $member->user->email,
+                ] : null,
+                'has_user' => (bool) $member->user_id,
+                'resolved_email' => $resolvedEmail,
+                'calendar_ready' => (bool) $resolvedEmail,
+                'active_teams' => $member->activeTeams->map(fn ($team) => [
+                    'id' => $team->id,
+                    'code' => $team->code,
+                    'name' => $team->name,
+                    'services' => $team->activeServices->map(fn ($srv) => [
+                        'id' => $srv->id,
+                        'code' => $srv->code,
+                        'name' => $srv->name,
+                    ])->values()->all(),
+                ])->values()->all(),
+                'created_at' => $member->created_at?->toISOString(),
+            ];
+        });
+
+        $summary = [
+            'total_staff' => Staff::count(),
+            'active_staff' => Staff::where('is_active', true)->count(),
+            'connected_accounts' => Staff::whereNotNull('user_id')->count(),
+            'total_teams' => Team::where('is_active', true)->count(),
+        ];
+
         return Inertia::render('staff/index', [
             'positions' => Position::active()->orderBy('name')->get(['id', 'name']),
             'staff' => $staff,
+            'summary' => $summary,
             'filters' => [
                 'search' => $filters['search'] ?? '',
                 'position_id' => $filters['position_id'] ?? '',

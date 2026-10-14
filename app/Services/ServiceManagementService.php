@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ServiceWorkflowType;
 use App\Models\Service;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,17 @@ class ServiceManagementService
      */
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Service::query()->withCount('staff');
+        $query = Service::query()->with([
+            'activeTeams' => function ($q) {
+                $q->select('teams.id', 'teams.code', 'teams.name')
+                    ->with([
+                        'activeStaff' => function ($sq) {
+                            $sq->select('staff.id', 'staff.name', 'staff.email', 'staff.user_id')
+                                ->with(['user:id,name,email']);
+                        },
+                    ]);
+            },
+        ])->withCount('staff');
 
         if (! empty($filters['search'])) {
             $query->search($filters['search']);
@@ -54,6 +65,8 @@ class ServiceManagementService
      *     code: string,
      *     name: string,
      *     description?: string|null,
+     *     queue_prefix?: string|null,
+     *     workflow_type?: string|ServiceWorkflowType|null,
      *     default_duration_minutes?: int|null,
      *     is_active?: bool,
      * }  $data
@@ -61,10 +74,22 @@ class ServiceManagementService
     public function create(array $data): Service
     {
         return DB::transaction(function () use ($data) {
+            $workflowType = isset($data['workflow_type'])
+                ? ($data['workflow_type'] instanceof ServiceWorkflowType
+                    ? $data['workflow_type']
+                    : ServiceWorkflowType::tryFrom($data['workflow_type']) ?? ServiceWorkflowType::General)
+                : ServiceWorkflowType::General;
+
+            $queuePrefix = isset($data['queue_prefix']) && trim($data['queue_prefix']) !== ''
+                ? strtoupper(trim($data['queue_prefix']))
+                : null;
+
             return Service::create([
                 'code' => strtoupper(trim($data['code'])),
                 'name' => trim($data['name']),
                 'description' => isset($data['description']) ? trim($data['description']) : null,
+                'queue_prefix' => $queuePrefix,
+                'workflow_type' => $workflowType,
                 'default_duration_minutes' => $data['default_duration_minutes'] ?? null,
                 'is_active' => $data['is_active'] ?? true,
             ]);
@@ -78,6 +103,8 @@ class ServiceManagementService
      *     code?: string,
      *     name?: string,
      *     description?: string|null,
+     *     queue_prefix?: string|null,
+     *     workflow_type?: string|ServiceWorkflowType|null,
      *     default_duration_minutes?: int|null,
      *     is_active?: bool,
      * }  $data
@@ -85,7 +112,7 @@ class ServiceManagementService
     public function update(Service $service, array $data): Service
     {
         return DB::transaction(function () use ($service, $data) {
-            $service->update([
+            $payload = [
                 'code' => isset($data['code']) ? strtoupper(trim($data['code'])) : $service->code,
                 'name' => isset($data['name']) ? trim($data['name']) : $service->name,
                 'description' => array_key_exists('description', $data)
@@ -95,7 +122,21 @@ class ServiceManagementService
                     ? $data['default_duration_minutes']
                     : $service->default_duration_minutes,
                 'is_active' => $data['is_active'] ?? $service->is_active,
-            ]);
+            ];
+
+            if (array_key_exists('queue_prefix', $data)) {
+                $payload['queue_prefix'] = $data['queue_prefix'] !== null && trim($data['queue_prefix']) !== ''
+                    ? strtoupper(trim($data['queue_prefix']))
+                    : null;
+            }
+
+            if (array_key_exists('workflow_type', $data)) {
+                $payload['workflow_type'] = $data['workflow_type'] instanceof ServiceWorkflowType
+                    ? $data['workflow_type']
+                    : (ServiceWorkflowType::tryFrom($data['workflow_type'] ?? '') ?? $service->workflow_type);
+            }
+
+            $service->update($payload);
 
             return $service->fresh();
         });

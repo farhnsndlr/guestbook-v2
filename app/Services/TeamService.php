@@ -16,7 +16,10 @@ class TeamService
                 'memberships as active_members_count' => fn ($query) => $query->where('is_active', true),
                 'services as active_services_count' => fn ($query) => $query->where('team_service.is_active', true),
             ])
-            ->with(['leader' => fn ($query) => $query->select('staff.id', 'staff.name')]);
+            ->with([
+                'leader' => fn ($query) => $query->select('staff.id', 'staff.name'),
+                'activeStaff' => fn ($query) => $query->orderBy('name')->select('staff.id', 'staff.name', 'staff.email'),
+            ]);
 
         if (! empty($filters['search'])) {
             $query->search($filters['search']);

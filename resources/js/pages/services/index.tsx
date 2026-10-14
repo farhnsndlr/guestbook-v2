@@ -1,21 +1,33 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    ArrowRight,
+    Building2,
     CheckCircle2,
+    Clock,
     Eye,
+    FolderPlus,
+    Hash,
     Layers,
     Pencil,
     Plus,
     Search,
-    SearchX,
+    Shield,
     Trash2,
-    Users,
-    XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -25,33 +37,35 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import type { PaginatedData, Service, ServiceFilters } from '@/types';
-
-type ServiceWithCount = Service & {
-    staff_count?: number;
-};
+import type { PaginatedData, Service, ServiceFilters, ServiceSummary } from '@/types';
 
 type Props = {
-    services: PaginatedData<ServiceWithCount>;
+    services: PaginatedData<Service>;
+    summary?: ServiceSummary;
     filters: ServiceFilters;
     can: {
         create: boolean;
     };
 };
 
-export default function ServiceIndex({ services, filters, can }: Props) {
+export default function ServiceIndex({
+    services,
+    summary,
+    filters,
+    can,
+}: Props) {
     const [search, setSearch] = useState(filters.search || '');
-    const [statusFilter, setStatusFilter] = useState(
-        filters.is_active || 'all',
-    );
-    const [sortBy] = useState(filters.sort_by || 'name');
-    const [sortDirection] = useState(filters.sort_direction || 'asc');
+    const [statusFilter, setStatusFilter] = useState(filters.is_active || 'all');
+    const [sortBy, setSortBy] = useState(filters.sort_by || 'name');
+    const [sortDirection, setSortDirection] = useState(filters.sort_direction || 'asc');
 
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-    const [selectedService, setSelectedService] = useState<Service | null>(
-        null,
-    );
+    const [selectedService, setSelectedService] = useState<Service | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+
+    // Detail/Manage Modal
+    const [detailModalOpen, setDetailModalOpen] = useState(false);
+    const [activeDetailService, setActiveDetailService] = useState<Service | null>(null);
 
     const applyFilters = (newOverrides: Partial<ServiceFilters> = {}) => {
         const currentParams = {
@@ -79,10 +93,11 @@ export default function ServiceIndex({ services, filters, can }: Props) {
         applyFilters({ is_active: val !== 'all' ? val : undefined });
     };
 
-    const resetFilters = () => {
-        setSearch('');
-        setStatusFilter('all');
-        router.get('/services', {}, { preserveState: true, replace: true });
+    const handleSortChange = (val: string) => {
+        const [field, dir] = val.split(':');
+        setSortBy(field);
+        setSortDirection(dir as 'asc' | 'desc');
+        applyFilters({ sort_by: field, sort_direction: dir as 'asc' | 'desc' });
     };
 
     const handleDeleteClick = (service: Service) => {
@@ -97,354 +112,521 @@ export default function ServiceIndex({ services, filters, can }: Props) {
 
         setIsDeleting(true);
         router.delete(`/services/${selectedService.id}`, {
+            preserveScroll: true,
             onSuccess: () => {
                 setDeleteModalOpen(false);
                 setSelectedService(null);
                 toast.success('Layanan berhasil dihapus.');
             },
-            onError: () => {
-                toast.error('Gagal menghapus layanan.');
-            },
-            onFinish: () => {
-                setIsDeleting(false);
-            },
+            onError: () => toast.error('Gagal menghapus layanan.'),
+            onFinish: () => setIsDeleting(false),
         });
     };
 
-    const hasFilter = Boolean(
-        filters.search || (filters.is_active && filters.is_active !== 'all'),
-    );
+    const openDetailModal = (service: Service) => {
+        setActiveDetailService(service);
+        setDetailModalOpen(true);
+    };
 
     return (
-        <AdminDashboardLayout variant="admin">
-            <Head title="Manajemen Layanan" />
+        <AdminDashboardLayout>
+            <Head title="Layanan - Manajemen Layanan Ditdaya" />
 
-            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
+            <div className="space-y-6">
                 {/* Header */}
-                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                                Manajemen Layanan
-                            </h1>
-                            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                                Kelola master data layanan publik Ditdaya dan
-                                penugasan pegawai penanggung jawab.
-                            </p>
-                        </div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                            Layanan
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            Kelola layanan Ditdaya, unit penanggung jawab, dan konfigurasi operasional.
+                        </p>
+                    </div>
 
-                        {can.create && (
-                            <Link
-                                href="/services/create"
-                                className="neo-raised active:neo-recessed inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                            >
+                    {can.create && (
+                        <Button asChild className="gap-2 shadow-sm">
+                            <Link href="/services/create">
                                 <Plus className="h-4 w-4" />
                                 Tambah Layanan
                             </Link>
-                        )}
-                    </div>
-                </section>
+                        </Button>
+                    )}
+                </div>
 
-                {/* Search & Filter Toolbar */}
-                <section className="neo-sunken rounded-2xl border border-border bg-card p-4">
-                    <form
-                        onSubmit={handleSearchSubmit}
-                        className="flex flex-col gap-3 sm:flex-row sm:items-center"
-                    >
-                        <div className="relative flex-1">
-                            <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                aria-label="Cari layanan"
-                                placeholder="Cari berdasarkan nama, kode, atau deskripsi layanan..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="h-11 rounded-xl border border-border bg-card pl-10 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-primary/20"
-                            />
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <Select
-                                value={statusFilter}
-                                onValueChange={handleStatusChange}
-                            >
-                                <SelectTrigger
-                                    aria-label="Filter status"
-                                    className="h-11 w-full min-w-[150px] flex-1 rounded-xl border border-border bg-card text-sm sm:w-[170px] sm:flex-initial"
-                                >
-                                    <SelectValue placeholder="Semua Status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua Status
-                                    </SelectItem>
-                                    <SelectItem value="1">Aktif</SelectItem>
-                                    <SelectItem value="0">Nonaktif</SelectItem>
-                                </SelectContent>
-                            </Select>
-
-                            <Button
-                                type="submit"
-                                className="neo-raised active:neo-recessed h-11 flex-1 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:flex-none"
-                            >
-                                Cari
-                            </Button>
-
-                            {hasFilter && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={resetFilters}
-                                    className="h-11 rounded-xl px-4 text-sm text-muted-foreground hover:bg-primary/5 hover:text-primary"
-                                >
-                                    Reset
-                                </Button>
-                            )}
-                        </div>
-                    </form>
-                </section>
-
-                {/* Table & Cards or Empty State */}
-                {services.data.length > 0 ? (
-                    <>
-                        {/* Desktop Table */}
-                        <section className="neo-sunken hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
-                                    <thead>
-                                        <tr className="border-b border-border bg-muted/30 text-xs font-semibold tracking-[0.05em] text-muted-foreground/80 uppercase">
-                                            <th className="w-[28%] px-5 py-3.5">
-                                                Nama Layanan
-                                            </th>
-                                            <th className="px-5 py-3.5">
-                                                Deskripsi
-                                            </th>
-                                            <th className="w-[140px] px-5 py-3.5">
-                                                Pegawai
-                                            </th>
-                                            <th className="w-[110px] px-5 py-3.5">
-                                                Status
-                                            </th>
-                                            <th className="w-[180px] px-5 py-3.5 text-right">
-                                                Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/50">
-                                        {services.data.map((svc) => (
-                                            <tr
-                                                key={svc.id}
-                                                className="transition-colors hover:bg-muted/20"
-                                            >
-                                                <td className="px-5 py-3.5 align-middle">
-                                                    <Link
-                                                        href={`/services/${svc.id}`}
-                                                        className="line-clamp-2 font-semibold text-foreground transition-colors hover:text-primary"
-                                                    >
-                                                        {svc.name}
-                                                    </Link>
-                                                </td>
-                                                <td className="px-5 py-3.5 align-middle">
-                                                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                                                        {svc.description || '—'}
-                                                    </p>
-                                                </td>
-                                                <td className="px-5 py-3.5 align-middle">
-                                                    <span className="neo-sunken inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium whitespace-nowrap text-foreground">
-                                                        <Users className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                                        <span>
-                                                            {svc.staff_count ??
-                                                                0}{' '}
-                                                            Pegawai
-                                                        </span>
-                                                    </span>
-                                                </td>
-                                                <td className="px-5 py-3.5 align-middle">
-                                                    {svc.is_active ? (
-                                                        <span className="neo-sunken inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold whitespace-nowrap text-emerald-700">
-                                                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                                                            Aktif
-                                                        </span>
-                                                    ) : (
-                                                        <span className="neo-sunken inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold whitespace-nowrap text-muted-foreground">
-                                                            <XCircle className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                                            Nonaktif
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-5 py-3.5 text-right align-middle">
-                                                    <div className="flex items-center justify-end gap-1.5">
-                                                        <Link
-                                                            href={`/services/${svc.id}`}
-                                                            className="neo-raised active:neo-recessed inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
-                                                        >
-                                                            <Eye className="h-3.5 w-3.5 shrink-0" />
-                                                            Lihat
-                                                        </Link>
-                                                        {can.create && (
-                                                            <>
-                                                                <Link
-                                                                    href={`/services/${svc.id}/edit`}
-                                                                    className="neo-raised active:neo-recessed inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                                                                >
-                                                                    <Pencil className="h-3.5 w-3.5 shrink-0" />
-                                                                    Ubah
-                                                                </Link>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        handleDeleteClick(
-                                                                            svc,
-                                                                        )
-                                                                    }
-                                                                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-destructive/20 bg-destructive/10 px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
-                                                                >
-                                                                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                                                                    Hapus
-                                                                </button>
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                {/* Summary Cards */}
+                {summary && (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.45),-4px_-4px_10px_rgb(255_255_255/0.7)]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Total Layanan
+                                </span>
+                                <div className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                    <Layers className="size-4" />
+                                </div>
                             </div>
-                        </section>
+                            <p className="mt-2 text-2xl font-bold text-foreground">
+                                {summary.total_services}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Master jenis layanan</p>
+                        </div>
 
-                        {/* Mobile / Tablet cards */}
-                        <section className="flex flex-col gap-3.5 lg:hidden">
-                            {services.data.map((svc) => (
+                        <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.45),-4px_-4px_10px_rgb(255_255_255/0.7)]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Layanan Aktif
+                                </span>
+                                <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                                    <CheckCircle2 className="size-4" />
+                                </div>
+                            </div>
+                            <p className="mt-2 text-2xl font-bold text-emerald-600">
+                                {summary.active_services}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Dapat dipilih publik</p>
+                        </div>
+
+                        <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.45),-4px_-4px_10px_rgb(255_255_255/0.7)]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Layanan Terkelola
+                                </span>
+                                <div className="flex size-8 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
+                                    <Shield className="size-4" />
+                                </div>
+                            </div>
+                            <p className="mt-2 text-2xl font-bold text-sky-600">
+                                {summary.services_with_owner}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Memiliki unit penanggung jawab</p>
+                        </div>
+
+                        <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.45),-4px_-4px_10px_rgb(255_255_255/0.7)]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Total Unit Pengelola
+                                </span>
+                                <div className="flex size-8 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600">
+                                    <Building2 className="size-4" />
+                                </div>
+                            </div>
+                            <p className="mt-2 text-2xl font-bold text-purple-600">
+                                {summary.total_owner_teams}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Unit kerja menangani layanan</p>
+                        </div>
+                    </div>
+                )}
+
+                {/* Filter and Search Bar */}
+                <div className="flex flex-col gap-3 rounded-2xl bg-[#f0f2f5] p-4 shadow-[inset_2px_2px_5px_rgb(190_199_210/0.45),inset_-2px_-2px_5px_rgb(255_255_255/0.7)] sm:flex-row sm:items-center">
+                    <form onSubmit={handleSearchSubmit} className="relative flex-1">
+                        <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Cari nama, kode layanan, atau deskripsi..."
+                            className="h-10 pl-10 text-sm"
+                        />
+                    </form>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select value={statusFilter} onValueChange={handleStatusChange}>
+                            <SelectTrigger className="h-10 w-[140px] text-xs">
+                                <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Semua Status</SelectItem>
+                                <SelectItem value="1">Aktif</SelectItem>
+                                <SelectItem value="0">Tidak Aktif</SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={`${sortBy}:${sortDirection}`}
+                            onValueChange={handleSortChange}
+                        >
+                            <SelectTrigger className="h-10 w-[170px] text-xs">
+                                <SelectValue placeholder="Urutan" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="name:asc">Nama (A-Z)</SelectItem>
+                                <SelectItem value="name:desc">Nama (Z-A)</SelectItem>
+                                <SelectItem value="code:asc">Kode (A-Z)</SelectItem>
+                                <SelectItem value="created_at:desc">Terbaru</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                {/* Service Card Grid */}
+                {services.data.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                        {services.data.map((service) => {
+                            const isLeadership = Boolean(service.is_leadership || service.workflow_type === 'leadership_correspondence');
+                            const hasOwner = Boolean(service.owner_team);
+
+                            return (
                                 <div
-                                    key={svc.id}
-                                    className="neo-subtle rounded-2xl border border-border bg-card p-4 sm:p-5"
+                                    key={service.id}
+                                    className="flex flex-col justify-between rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] transition-all duration-200"
                                 >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0 flex-1">
-                                            <p className="font-semibold break-words text-foreground">
-                                                {svc.name}
-                                            </p>
-                                            {svc.description && (
-                                                <p className="mt-1 line-clamp-2 text-xs break-words text-muted-foreground">
-                                                    {svc.description}
+                                    <div className="space-y-4">
+                                        {/* Header & Badges */}
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="font-mono text-xs text-muted-foreground uppercase tracking-wider">
+                                                    {service.code}
                                                 </p>
-                                            )}
-                                            <div className="mt-2.5 flex items-center gap-2">
-                                                <span className="neo-sunken inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground">
-                                                    <Users className="h-3.5 w-3.5 shrink-0" />
-                                                    {svc.staff_count ?? 0}{' '}
-                                                    Pegawai
-                                                </span>
+                                                <h3 className="font-semibold text-foreground text-base mt-0.5 line-clamp-1">
+                                                    {service.name}
+                                                </h3>
                                             </div>
+
+                                            <Badge
+                                                variant="outline"
+                                                className={`text-[10px] shrink-0 font-medium ${
+                                                    service.is_active
+                                                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                                        : 'border-rose-300 bg-rose-50 text-rose-800'
+                                                }`}
+                                            >
+                                                <span
+                                                    className={`mr-1 size-1.5 rounded-full ${
+                                                        service.is_active ? 'bg-emerald-500' : 'bg-rose-500'
+                                                    }`}
+                                                />
+                                                {service.is_active ? 'Aktif' : 'Non-aktif'}
+                                            </Badge>
                                         </div>
-                                        <div>
-                                            {svc.is_active ? (
-                                                <span className="neo-sunken inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                                                    <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
-                                                    Aktif
+
+                                        {service.description && (
+                                            <p className="text-xs text-muted-foreground line-clamp-2">
+                                                {service.description}
+                                            </p>
+                                        )}
+
+                                        {/* Information Badges */}
+                                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                            {isLeadership ? (
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-0.5 font-medium text-purple-700 border border-purple-200">
+                                                    <Shield className="size-3" />
+                                                    Leadership Correspondence
                                                 </span>
                                             ) : (
-                                                <span className="neo-sunken inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                                                    <XCircle className="h-3 w-3 shrink-0" />
-                                                    Nonaktif
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-medium text-sky-700 border border-sky-200">
+                                                    General Workflow
                                                 </span>
+                                            )}
+
+                                            {service.queue_prefix ? (
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-white/70 px-2 py-0.5 font-mono text-foreground border shadow-2xs">
+                                                    <Hash className="size-3 text-muted-foreground" />
+                                                    Prefix: {service.queue_prefix}
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 font-mono text-muted-foreground border">
+                                                    No Prefix
+                                                </span>
+                                            )}
+
+                                            {service.default_duration_minutes && (
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-white/70 px-2 py-0.5 text-muted-foreground border shadow-2xs">
+                                                    <Clock className="size-3" />
+                                                    {service.default_duration_minutes}m
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {/* Ownership Section */}
+                                        <div className="space-y-1.5 rounded-xl bg-white/40 p-3 text-xs shadow-inner">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                                    Unit Penanggung Jawab
+                                                </span>
+                                                {hasOwner ? (
+                                                    <span className="text-[10px] text-emerald-700 font-medium bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                                                        Penanggung jawab tersedia
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[10px] text-amber-700 font-medium bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                                                        Belum memiliki unit
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            {hasOwner && service.owner_team ? (
+                                                <div className="space-y-1 mt-1">
+                                                    <p className="font-semibold text-foreground">
+                                                        [{service.owner_team.code}] {service.owner_team.name}
+                                                    </p>
+                                                    <p className="text-[11px] text-muted-foreground">
+                                                        {service.owner_team.staff_count} pegawai aktif terpetakan
+                                                    </p>
+                                                    {service.owner_team.staff && service.owner_team.staff.length > 0 && (
+                                                        <div className="flex flex-wrap gap-1 pt-1">
+                                                            {service.owner_team.staff.slice(0, 2).map((st) => (
+                                                                <span
+                                                                    key={st.id}
+                                                                    className="inline-flex items-center rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-foreground border"
+                                                                >
+                                                                    ✓ {st.name}
+                                                                </span>
+                                                            ))}
+                                                            {service.owner_team.staff.length > 2 && (
+                                                                <span className="text-[10px] text-muted-foreground self-center">
+                                                                    +{service.owner_team.staff.length - 2} lainnya
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <div className="mt-1 flex items-center justify-between text-muted-foreground">
+                                                    <span>Belum memiliki unit pengelola</span>
+                                                    <Link
+                                                        href={`/service-ownership?search=${service.code}`}
+                                                        className="text-primary hover:underline font-semibold text-[11px] inline-flex items-center gap-0.5"
+                                                    >
+                                                        Konfigurasi <ArrowRight className="size-3" />
+                                                    </Link>
+                                                </div>
                                             )}
                                         </div>
                                     </div>
 
-                                    <div className="mt-4 flex gap-2">
-                                        <Link
-                                            href={`/services/${svc.id}`}
-                                            className="neo-raised active:neo-recessed inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+                                    {/* Actions Bottom Bar */}
+                                    <div className="mt-4 pt-3 border-t border-muted/30 flex items-center justify-between gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="flex-1 justify-center shadow-sm text-xs h-8"
+                                            onClick={() => openDetailModal(service)}
                                         >
-                                            <Eye className="h-3.5 w-3.5 shrink-0" />
-                                            Lihat
-                                        </Link>
-                                        {can.create && (
-                                            <>
-                                                <Link
-                                                    href={`/services/${svc.id}/edit`}
-                                                    className="neo-raised active:neo-recessed inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                                                >
-                                                    <Pencil className="h-3.5 w-3.5 shrink-0" />
-                                                    Ubah
-                                                </Link>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleDeleteClick(svc)
-                                                    }
-                                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                                                </button>
-                                            </>
-                                        )}
+                                            <Eye className="mr-1.5 h-3.5 w-3.5" />
+                                            Kelola
+                                        </Button>
+
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            asChild
+                                            className="h-8 px-2.5 text-xs shadow-sm"
+                                        >
+                                            <Link href={`/services/${service.id}/edit`}>
+                                                <Pencil className="h-3.5 w-3.5" />
+                                                <span className="sr-only">Ubah</span>
+                                            </Link>
+                                        </Button>
+
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-8 px-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                                            onClick={() => handleDeleteClick(service)}
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                            <span className="sr-only">Hapus</span>
+                                        </Button>
                                     </div>
                                 </div>
-                            ))}
-                        </section>
-
-                        <div className="mt-2">
-                            <Pagination
-                                links={services.links}
-                                from={services.from}
-                                to={services.to}
-                                total={services.total}
-                            />
-                        </div>
-                    </>
+                            );
+                        })}
+                    </div>
                 ) : (
-                    /* Empty state */
-                    <section className="neo-sunken flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-14 text-center">
-                        <div className="neo-raised mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground">
-                            {hasFilter ? (
-                                <SearchX className="h-6 w-6" />
-                            ) : (
-                                <Layers className="h-6 w-6" />
-                            )}
-                        </div>
-                        <h3 className="text-base font-semibold text-foreground">
-                            {hasFilter
-                                ? 'Layanan Tidak Ditemukan'
-                                : 'Belum Ada Data Layanan'}
-                        </h3>
-                        <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                            {hasFilter
-                                ? 'Tidak ditemukan data layanan yang cocok dengan kriteria pencarian Anda.'
-                                : 'Mulai dengan menambahkan data layanan publik baru ke dalam sistem Ditdaya.'}
+                    <div className="flex flex-col items-center justify-center rounded-2xl bg-[#f0f2f5] p-12 text-center shadow-[inset_2px_2px_5px_rgb(190_199_210/0.45),inset_-2px_-2px_5px_rgb(255_255_255/0.7)]">
+                        <FolderPlus className="mb-3 h-10 w-10 text-muted-foreground/60" />
+                        <h3 className="font-semibold text-foreground">Tidak ada layanan ditemukan</h3>
+                        <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+                            Coba sesuaikan kata kunci atau filter status pencarian Anda.
                         </p>
-                        {hasFilter ? (
-                            <button
-                                type="button"
-                                onClick={resetFilters}
-                                className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center justify-center rounded-xl border border-border bg-card px-5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
-                            >
-                                Reset Filter
-                            </button>
-                        ) : (
-                            can.create && (
-                                <Link
-                                    href="/services/create"
-                                    className="neo-raised active:neo-recessed mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                                >
+                        {can.create && (
+                            <Button asChild className="mt-4 gap-2 shadow-sm">
+                                <Link href="/services/create">
                                     <Plus className="h-4 w-4" />
-                                    Tambah Layanan Baru
+                                    Tambah Layanan
                                 </Link>
-                            )
+                            </Button>
                         )}
-                    </section>
+                    </div>
+                )}
+
+                {/* Pagination */}
+                {services.total > services.per_page && (
+                    <div className="mt-6">
+                        <Pagination
+                            links={services.links}
+                            from={services.from}
+                            to={services.to}
+                            total={services.total}
+                        />
+                    </div>
                 )}
             </div>
 
-            {/* Confirmation Dialog */}
+            {/* Service Detail / Kelola Modal */}
+            <Dialog open={detailModalOpen} onOpenChange={setDetailModalOpen}>
+                <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{activeDetailService?.name}</DialogTitle>
+                        <DialogDescription>
+                            Konfigurasi operasional dan penanggung jawab layanan Ditdaya.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {activeDetailService && (
+                        <div className="space-y-4 py-2">
+                            <div className="rounded-xl border bg-muted/30 p-3 text-xs space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Kode Layanan:</span>
+                                    <span className="font-mono font-semibold text-foreground">
+                                        {activeDetailService.code}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Prefix Tiket Antrean:</span>
+                                    <span className="font-mono font-semibold text-foreground">
+                                        {activeDetailService.queue_prefix ?? '—'}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Tipe Alur Kerja (Workflow):</span>
+                                    <Badge variant="outline" className="text-[10px]">
+                                        {activeDetailService.is_leadership || activeDetailService.workflow_type === 'leadership_correspondence'
+                                            ? 'Leadership Correspondence'
+                                            : 'General'}
+                                    </Badge>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Durasi Rencana Janji Temu:</span>
+                                    <span className="font-medium text-foreground">
+                                        {activeDetailService.default_duration_minutes
+                                            ? `${activeDetailService.default_duration_minutes} menit`
+                                            : 'Standar (30 menit)'}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Status Operasional:</span>
+                                    <Badge
+                                        variant="outline"
+                                        className={
+                                            activeDetailService.is_active
+                                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px]'
+                                                : 'border-rose-300 bg-rose-50 text-rose-800 text-[10px]'
+                                        }
+                                    >
+                                        {activeDetailService.is_active ? 'Aktif' : 'Non-aktif'}
+                                    </Badge>
+                                </div>
+                            </div>
+
+                            {activeDetailService.description && (
+                                <div className="space-y-1">
+                                    <p className="text-xs font-semibold text-muted-foreground">Deskripsi:</p>
+                                    <p className="text-xs text-foreground bg-white/40 p-2.5 rounded-lg border">
+                                        {activeDetailService.description}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Owner Team Block */}
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-semibold text-foreground">
+                                        Unit Penanggung Jawab
+                                    </span>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        asChild
+                                        className="h-6 text-xs text-primary px-2 hover:bg-primary/10"
+                                    >
+                                        <Link href={`/service-ownership?search=${activeDetailService.code}`}>
+                                            Kelola Penanggung Jawab
+                                            <ArrowRight className="ml-1 size-3" />
+                                        </Link>
+                                    </Button>
+                                </div>
+
+                                {activeDetailService.owner_team ? (
+                                    <div className="rounded-xl border bg-white/50 p-3 space-y-2">
+                                        <div className="flex items-center justify-between text-xs">
+                                            <span className="font-semibold text-foreground">
+                                                [{activeDetailService.owner_team.code}] {activeDetailService.owner_team.name}
+                                            </span>
+                                            <Badge variant="outline" className="text-[10px] border-emerald-300 text-emerald-800 bg-emerald-50">
+                                                Unit Utama
+                                            </Badge>
+                                        </div>
+
+                                        <p className="text-[11px] text-muted-foreground">
+                                            Pegawai yang ditugaskan sebagai PIC layanan:
+                                        </p>
+
+                                        {activeDetailService.owner_team.staff && activeDetailService.owner_team.staff.length > 0 ? (
+                                            <div className="max-h-36 overflow-y-auto space-y-1">
+                                                {activeDetailService.owner_team.staff.map((st) => (
+                                                    <div
+                                                        key={st.id}
+                                                        className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs bg-muted/30"
+                                                    >
+                                                        <span className="font-medium text-foreground">✓ {st.name}</span>
+                                                        <span className="text-[11px] text-muted-foreground">{st.email}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs text-amber-700 italic">
+                                                Unit kerja ini belum memiliki anggota aktif.
+                                            </p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-4 text-center space-y-2">
+                                        <p className="text-xs text-amber-800 font-medium">
+                                            Layanan ini belum memiliki unit kerja penanggung jawab.
+                                        </p>
+                                        <Button size="sm" variant="outline" asChild className="h-7 text-xs">
+                                            <Link href={`/service-ownership?search=${activeDetailService.code}`}>
+                                                Tetapkan Penanggung Jawab
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        {activeDetailService && (
+                            <Button asChild size="sm">
+                                <Link href={`/services/${activeDetailService.id}/edit`}>
+                                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                                    Ubah Konfigurasi Layanan
+                                </Link>
+                            </Button>
+                        )}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDetailModalOpen(false)}
+                        >
+                            Tutup
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Confirmation Dialog */}
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Hapus Layanan?"
-                description={`Apakah Anda yakin ingin menghapus layanan "${selectedService?.name}" (${selectedService?.code})? Data layanan ini akan dinonaktifkan/dihapus dari daftar.`}
+                title="Hapus Layanan"
+                description={`Apakah Anda yakin ingin menghapus layanan "${selectedService?.name}"? Tindakan ini dapat memengaruhi penjadwalan antrean yang sedang aktif.`}
                 confirmText="Hapus Layanan"
+                cancelText="Batal"
                 variant="destructive"
                 loading={isDeleting}
                 onConfirm={handleConfirmDelete}

@@ -1,35 +1,21 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Calendar,
-    CheckCircle2,
-    Clock,
-    Hash,
-    Layers,
+    ArrowRight,
     Pencil,
     Shield,
     Trash2,
-    UserCheck,
-    Users,
-    XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import type { Position, Service, Staff } from '@/types';
-
-type StaffWithPosition = Staff & {
-    position?: Position | null;
-};
-
-type ServiceWithStaff = Service & {
-    staff?: StaffWithPosition[];
-};
+import type { Service } from '@/types';
 
 type Props = {
-    service: ServiceWithStaff;
+    service: Service;
     can: {
         update: boolean;
         delete: boolean;
@@ -53,279 +39,190 @@ export default function ServiceShow({ service, can }: Props) {
         });
     };
 
-    const formatDate = (dateString?: string | null) => {
-        if (!dateString) {
-            return '—';
-        }
-
-        return new Date(dateString).toLocaleDateString('id-ID', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-    };
-
-    const assignedStaff = service.staff || [];
+    const isLeadership = Boolean(service.is_leadership || service.workflow_type === 'leadership_correspondence');
+    const primaryTeam = service.active_teams?.[0];
 
     return (
-        <AdminDashboardLayout variant="admin">
+        <AdminDashboardLayout>
             <Head title={`${service.name} - Detail Layanan`} />
 
-            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
-                {/* Header */}
-                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                            <Link
-                                href="/services"
-                                aria-label="Kembali ke Manajemen Layanan"
-                                className="neo-raised active:neo-recessed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
-                            >
+            <div className="space-y-6">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="flex items-center gap-3">
+                        <Button variant="outline" size="icon" asChild className="h-9 w-9 rounded-xl shadow-sm">
+                            <Link href="/services">
                                 <ArrowLeft className="h-4 w-4" />
+                                <span className="sr-only">Kembali</span>
                             </Link>
-                            <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h1 className="text-xl font-bold tracking-tight break-words text-foreground sm:text-2xl">
-                                        {service.name}
-                                    </h1>
-                                    {service.is_active ? (
-                                        <span className="neo-sunken inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                                            <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                                            Aktif
-                                        </span>
-                                    ) : (
-                                        <span className="neo-sunken inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                                            <XCircle className="h-3 w-3" />
-                                            Nonaktif
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="mt-0.5 font-mono text-xs text-muted-foreground sm:text-sm">
-                                    Kode: {service.code}
+                        </Button>
+                        <div>
+                            <h1 className="text-2xl font-bold tracking-tight text-foreground">{service.name}</h1>
+                            <p className="font-mono text-xs text-muted-foreground">Kode: {service.code}</p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        {can.update && (
+                            <Button variant="outline" asChild className="gap-2 shadow-sm">
+                                <Link href={`/services/${service.id}/edit`}>
+                                    <Pencil className="h-4 w-4" />
+                                    Ubah
+                                </Link>
+                            </Button>
+                        )}
+                        {can.delete && (
+                            <Button variant="destructive" onClick={() => setDeleteModalOpen(true)} className="gap-2 shadow-sm">
+                                <Trash2 className="h-4 w-4" />
+                                Hapus
+                            </Button>
+                        )}
+                    </div>
+                </div>
+
+                <div className="grid gap-6 md:grid-cols-3">
+                    <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-6 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] md:col-span-1 space-y-4">
+                        <h2 className="font-semibold text-foreground text-sm border-b pb-2">Informasi Layanan</h2>
+
+                        <div className="space-y-3 text-xs">
+                            <div>
+                                <span className="text-muted-foreground block text-[11px]">Status Operasional</span>
+                                <Badge
+                                    variant="outline"
+                                    className={`mt-1 text-[10px] ${
+                                        service.is_active
+                                            ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                            : 'border-rose-300 bg-rose-50 text-rose-800'
+                                    }`}
+                                >
+                                    {service.is_active ? 'Aktif' : 'Non-aktif'}
+                                </Badge>
+                            </div>
+
+                            <div>
+                                <span className="text-muted-foreground block text-[11px]">Prefix Tiket Antrean</span>
+                                <span className="font-mono font-semibold text-foreground mt-0.5 block">
+                                    {service.queue_prefix ?? '—'}
+                                </span>
+                            </div>
+
+                            <div>
+                                <span className="text-muted-foreground block text-[11px]">Tipe Alur Kerja</span>
+                                <Badge variant="outline" className="mt-1 text-[10px]">
+                                    {isLeadership ? 'Leadership Correspondence' : 'General Workflow'}
+                                </Badge>
+                            </div>
+
+                            <div>
+                                <span className="text-muted-foreground block text-[11px]">Durasi Rencana Janji Temu</span>
+                                <p className="font-medium text-foreground mt-0.5">
+                                    {service.default_duration_minutes
+                                        ? `${service.default_duration_minutes} menit`
+                                        : 'Standar (30 menit)'}
                                 </p>
                             </div>
-                        </div>
 
-                        <div className="flex items-center gap-2">
-                            {can.update && (
-                                <Link
-                                    href={`/services/${service.id}/edit`}
-                                    className="neo-raised active:neo-recessed inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                                >
-                                    <Pencil className="h-4 w-4" />
-                                    Ubah Data
-                                </Link>
-                            )}
-                            {can.delete && (
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setDeleteModalOpen(true)}
-                                    className="neo-raised active:neo-recessed h-10 rounded-xl border border-destructive/30 bg-destructive/5 px-4 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                    Hapus
-                                </Button>
-                            )}
+                            <div>
+                                <span className="text-muted-foreground block text-[11px]">Deskripsi</span>
+                                <p className="text-muted-foreground mt-0.5">{service.description ?? 'Tidak ada deskripsi.'}</p>
+                            </div>
                         </div>
                     </div>
-                </section>
 
-                <div className="grid gap-5 lg:grid-cols-3">
-                    {/* Left 2 Cols: Service Information & Staff */}
-                    <div className="flex flex-col gap-5 lg:col-span-2">
-                        {/* Service Information */}
-                        <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-                                <Layers className="h-4 w-4 text-primary" />
-                                Informasi Layanan
-                            </h2>
-
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-4">
-                                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                        Kode Layanan
-                                    </p>
-                                    <p className="mt-1 font-mono text-base font-bold text-primary">
-                                        {service.code}
-                                    </p>
-                                </div>
-
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-4">
-                                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                        Status Layanan
-                                    </p>
-                                    <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                                        {service.is_active ? (
-                                            <>
-                                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                                                Tersedia untuk Pengunjung
-                                            </>
-                                        ) : (
-                                            <>
-                                                <XCircle className="h-4 w-4 text-muted-foreground" />
-                                                Dinonaktifkan
-                                            </>
-                                        )}
-                                    </p>
-                                </div>
-
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-4">
-                                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                        Durasi Rencana Janji Temu
-                                    </p>
-                                    <p className="mt-1 text-sm font-semibold text-foreground">
-                                        {service.default_duration_minutes
-                                            ? `${service.default_duration_minutes} menit`
-                                            : '—'}
-                                    </p>
-                                </div>
-
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-4">
-                                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                        Nama Layanan
-                                    </p>
-                                    <p className="mt-1 text-base font-semibold text-foreground">
-                                        {service.name}
-                                    </p>
-                                </div>
-
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-4 sm:col-span-2">
-                                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                        Deskripsi Layanan
-                                    </p>
-                                    <p className="mt-1 text-sm whitespace-pre-wrap text-foreground/90">
-                                        {service.description ||
-                                            'Tidak ada deskripsi tambahan untuk layanan ini.'}
-                                    </p>
-                                </div>
-                            </div>
-                        </section>
-
-                        {/* Pegawai yang Menangani Layanan */}
-                        <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                            <div className="mb-4 flex items-center justify-between gap-3">
-                                <div>
-                                    <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                                        <Users className="h-4 w-4 text-primary" />
-                                        Pegawai yang Menangani (
-                                        {assignedStaff.length})
-                                    </h2>
-                                    <p className="mt-0.5 text-xs text-muted-foreground">
-                                        Daftar pegawai yang memiliki kompetensi
-                                        / tanggung jawab menangani jenis layanan
-                                        ini.
-                                    </p>
-                                </div>
-                            </div>
-
-                            {assignedStaff.length === 0 ? (
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-6 text-center">
-                                    <Users className="mx-auto h-8 w-8 text-muted-foreground/60" />
-                                    <p className="mt-2 text-sm font-medium text-foreground">
-                                        Belum Ada Pegawai Ditugaskan
-                                    </p>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        Pegawai dapat dihubungkan ke layanan ini
-                                        melalui menu Master Pegawai.
-                                    </p>
-                                    <Link
-                                        href="/staff"
-                                        className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                                    >
-                                        Buka Master Pegawai &rarr;
+                    <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-6 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] md:col-span-2 space-y-6">
+                        {/* Unit Penanggung Jawab */}
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between border-b pb-2">
+                                <h2 className="font-semibold text-foreground text-sm">
+                                    Unit Penanggung Jawab (Team Governance)
+                                </h2>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    asChild
+                                    className="h-7 text-xs text-primary px-2"
+                                >
+                                    <Link href={`/service-ownership?search=${service.code}`}>
+                                        Kelola Penanggung Jawab
+                                        <ArrowRight className="ml-1 size-3" />
                                     </Link>
+                                </Button>
+                            </div>
+
+                            {primaryTeam ? (
+                                <div className="rounded-xl border bg-white/50 p-4 space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <p className="font-semibold text-foreground text-sm">
+                                                [{primaryTeam.code}] {primaryTeam.name}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                Unit kerja utama penanggung jawab operasional layanan.
+                                            </p>
+                                        </div>
+                                        <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px]">
+                                            Unit Utama
+                                        </Badge>
+                                    </div>
+
+                                    <div className="space-y-2 pt-2 border-t">
+                                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                                            Daftar Pegawai yang Ditugaskan ({primaryTeam.active_staff?.length ?? 0})
+                                        </span>
+
+                                        {primaryTeam.active_staff && primaryTeam.active_staff.length > 0 ? (
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                {primaryTeam.active_staff.map((st) => (
+                                                    <div
+                                                        key={st.id}
+                                                        className="rounded-lg border bg-white/70 p-2.5 text-xs shadow-2xs"
+                                                    >
+                                                        <p className="font-medium text-foreground">{st.name}</p>
+                                                        <p className="text-[11px] text-muted-foreground truncate">{st.email}</p>
+                                                        {st.position && (
+                                                            <span className="text-[10px] text-primary block mt-0.5">
+                                                                {st.position.name}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs text-amber-700 italic">
+                                                Unit kerja ini belum memiliki anggota aktif.
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
                             ) : (
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    {assignedStaff.map((staffMember) => (
-                                        <div
-                                            key={staffMember.id}
-                                            className="neo-sunken flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-3.5"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <Link
-                                                    href={`/staff/${staffMember.id}`}
-                                                    className="block truncate text-sm font-semibold text-foreground transition-colors hover:text-primary hover:underline"
-                                                >
-                                                    {staffMember.name}
-                                                </Link>
-                                                <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                                                    {staffMember.position
-                                                        ?.name ?? '—'}
-                                                </p>
-                                                {staffMember.email && (
-                                                    <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground/80">
-                                                        {staffMember.email}
-                                                    </p>
-                                                )}
-                                            </div>
-                                            <Link
-                                                href={`/staff/${staffMember.id}`}
-                                                className="neo-raised active:neo-recessed inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:text-primary"
-                                                title="Lihat Pegawai"
-                                            >
-                                                <UserCheck className="h-4 w-4" />
-                                            </Link>
-                                        </div>
-                                    ))}
+                                <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-6 text-center space-y-3">
+                                    <Shield className="mx-auto size-6 text-amber-600" />
+                                    <div>
+                                        <p className="text-sm font-semibold text-amber-900">
+                                            Belum memiliki unit kerja penanggung jawab
+                                        </p>
+                                        <p className="text-xs text-amber-700 mt-1 max-w-md mx-auto">
+                                            Layanan ini tidak dapat ditugaskan ke pegawai sebelum dihubungkan dengan unit kerja penanggung jawab.
+                                        </p>
+                                    </div>
+                                    <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                                        <Link href={`/service-ownership?search=${service.code}`}>
+                                            Konfigurasi Penanggung Jawab
+                                        </Link>
+                                    </Button>
                                 </div>
                             )}
-                        </section>
-                    </div>
-
-                    {/* Right Col: Metadata */}
-                    <div className="flex flex-col gap-5">
-                        <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-                                <Shield className="h-4 w-4 text-primary" />
-                                Metadata Sistem
-                            </h2>
-
-                            <div className="space-y-3.5">
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-3.5">
-                                    <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                        <Hash className="h-3.5 w-3.5 text-primary" />
-                                        ID Layanan
-                                    </p>
-                                    <p className="mt-1 font-mono text-xs break-all text-foreground">
-                                        {service.id}
-                                    </p>
-                                </div>
-
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-3.5">
-                                    <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                        <Calendar className="h-3.5 w-3.5 text-primary" />
-                                        Dibuat Pada
-                                    </p>
-                                    <p className="mt-1 text-xs font-medium text-foreground">
-                                        {formatDate(service.created_at)}
-                                    </p>
-                                </div>
-
-                                <div className="neo-sunken rounded-xl border border-border bg-card p-3.5">
-                                    <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                        <Clock className="h-3.5 w-3.5 text-primary" />
-                                        Terakhir Diperbarui
-                                    </p>
-                                    <p className="mt-1 text-xs font-medium text-foreground">
-                                        {formatDate(service.updated_at)}
-                                    </p>
-                                </div>
-                            </div>
-                        </section>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* Confirmation Dialog */}
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Hapus Layanan?"
-                description={`Apakah Anda yakin ingin menghapus layanan "${service.name}" (${service.code})? Data layanan ini akan dinonaktifkan/dihapus dari daftar master.`}
-                confirmText="Hapus Layanan"
+                title="Hapus Layanan"
+                description={`Apakah Anda yakin ingin menghapus layanan "${service.name}"?`}
+                confirmText="Hapus"
+                cancelText="Batal"
                 variant="destructive"
                 loading={isDeleting}
                 onConfirm={handleConfirmDelete}

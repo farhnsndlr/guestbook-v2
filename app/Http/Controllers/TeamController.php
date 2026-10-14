@@ -13,6 +13,7 @@ use App\Services\TeamManagementService;
 use App\Services\TeamService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,10 +42,18 @@ class TeamController extends Controller
             'id' => $team->id, 'code' => $team->code, 'name' => $team->name, 'description' => $team->description,
             'is_active' => $team->is_active, 'leader' => $team->leader->first()?->only(['id', 'name']),
             'active_members_count' => $team->active_members_count, 'active_services_count' => $team->active_services_count,
+            'members' => $team->activeStaff->map->only(['id', 'name', 'email'])->values()->all(),
         ]);
+
+        $summary = [
+            'total_teams' => Team::count(),
+            'active_teams' => Team::where('is_active', true)->count(),
+            'total_members' => DB::table('team_memberships')->where('is_active', true)->count(),
+        ];
 
         return Inertia::render('teams/index', [
             'teams' => $teams,
+            'summary' => $summary,
             'filters' => ['search' => $filters['search'] ?? '', 'sort_by' => $filters['sort_by'] ?? 'name', 'sort_direction' => $filters['sort_direction'] ?? 'asc', 'is_active' => $filters['is_active'] ?? ''],
             'can' => ['create' => $user->can('create', Team::class), 'update' => $user->hasRole(RoleName::ADMINISTRATOR->value)],
         ]);

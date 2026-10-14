@@ -1,30 +1,33 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    Briefcase,
+    Building2,
+    CalendarCheck2,
+    Check,
     Eye,
-    MoreHorizontal,
+    FolderPlus,
+    Link2,
     Pencil,
     Plus,
     Search,
-    SearchX,
     Trash2,
+    UserCheck,
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import {
-    ActiveFilterSummary,
-    MobileFilterActions,
-    MobileFilterSheet,
-} from '@/components/mobile-filter-sheet';
 import { Pagination } from '@/components/pagination';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -33,12 +36,14 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useInitials } from '@/hooks/use-initials';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import type { PaginatedData, Position, Staff, StaffFilters } from '@/types';
+import type { PaginatedData, Position, Staff, StaffFilters, StaffSummary } from '@/types';
 
 type Props = {
     staff: PaginatedData<Staff>;
     positions: Position[];
+    summary?: StaffSummary;
     filters: StaffFilters;
     can: {
         create: boolean;
@@ -47,126 +52,71 @@ type Props = {
     };
 };
 
-function StaffStatus({ active }: { active: boolean }) {
-    return (
-        <span
-            className={`inline-flex items-center gap-1.5 text-xs font-medium ${active ? 'text-emerald-700' : 'text-muted-foreground'}`}
-        >
-            <span
-                className={`size-2 rounded-full ${active ? 'bg-emerald-500' : 'bg-rose-300'}`}
-            />
-            {active ? 'Aktif' : 'Tidak Aktif'}
-        </span>
-    );
-}
-
-function StaffAdvancedFilters({
-    positionFilter,
-    positions,
-    setPositionFilter,
-    statusFilter,
-    setStatusFilter,
-}: {
-    positionFilter: string;
-    positions: Position[];
-    setPositionFilter: (value: string) => void;
-    statusFilter: string;
-    setStatusFilter: (value: string) => void;
-}) {
-    return (
-        <div className="space-y-3">
-            <label className="block space-y-1.5 text-xs font-medium">
-                Jabatan
-                <Select
-                    value={positionFilter}
-                    onValueChange={setPositionFilter}
-                >
-                    <SelectTrigger className="neo-recessed h-11 w-full bg-background">
-                        <SelectValue placeholder="Semua Jabatan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Semua Jabatan</SelectItem>
-                        {positions.map((position) => (
-                            <SelectItem key={position.id} value={position.id}>
-                                {position.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </label>
-            <label className="block space-y-1.5 text-xs font-medium">
-                Status
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="neo-recessed h-11 w-full bg-background">
-                        <SelectValue placeholder="Semua Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Semua Status</SelectItem>
-                        <SelectItem value="1">Aktif</SelectItem>
-                        <SelectItem value="0">Tidak Aktif</SelectItem>
-                    </SelectContent>
-                </Select>
-            </label>
-        </div>
-    );
-}
-
 export default function StaffIndex({
     staff,
     positions = [],
+    summary,
     filters,
     can,
 }: Props) {
+    const getInitials = useInitials();
+
     const [search, setSearch] = useState(filters.search || '');
-    const [statusFilter, setStatusFilter] = useState(
-        filters.is_active || 'all',
-    );
-    const [positionFilter, setPositionFilter] = useState(
-        filters.position_id || 'all',
-    );
-    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+    const [statusFilter, setStatusFilter] = useState(filters.is_active || 'all');
+    const [positionFilter, setPositionFilter] = useState(filters.position_id || 'all');
     const [sortBy, setSortBy] = useState(filters.sort_by || 'name');
-    const [sortDirection, setSortDirection] = useState(
-        filters.sort_direction || 'asc',
-    );
+    const [sortDirection, setSortDirection] = useState(filters.sort_direction || 'asc');
+
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
+    // Detail/Manage Modal
+    const [detailModalOpen, setDetailModalOpen] = useState(false);
+    const [activeDetailStaff, setActiveDetailStaff] = useState<Staff | null>(null);
+
     const applyFilters = (newOverrides: Partial<StaffFilters> = {}) => {
-        router.get(
-            '/staff',
-            {
-                search: search || undefined,
-                is_active: statusFilter !== 'all' ? statusFilter : undefined,
-                position_id:
-                    positionFilter !== 'all' ? positionFilter : undefined,
-                sort_by: sortBy,
-                sort_direction: sortDirection,
-                ...newOverrides,
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
+        const currentParams = {
+            search: search || undefined,
+            is_active: statusFilter !== 'all' ? statusFilter : undefined,
+            position_id: positionFilter !== 'all' ? positionFilter : undefined,
+            sort_by: sortBy,
+            sort_direction: sortDirection,
+            ...newOverrides,
+        };
+
+        router.get('/staff', currentParams, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
     };
 
-    const handleSortChange = () => {
-        const nextDirection = sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortBy('name');
-        setSortDirection(nextDirection);
-        applyFilters({ sort_by: 'name', sort_direction: nextDirection });
+    const handleSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        applyFilters({ search });
     };
 
-    const resetFilters = () => {
-        setSearch('');
-        setStatusFilter('all');
-        setPositionFilter('all');
-        setSortBy('name');
-        setSortDirection('asc');
-        router.get('/staff', {}, { preserveState: true, replace: true });
+    const handleStatusChange = (val: string) => {
+        setStatusFilter(val);
+        applyFilters({ is_active: val !== 'all' ? val : undefined });
+    };
+
+    const handlePositionChange = (val: string) => {
+        setPositionFilter(val);
+        applyFilters({ position_id: val !== 'all' ? val : undefined });
+    };
+
+    const handleSortChange = (val: string) => {
+        const [field, dir] = val.split(':');
+        setSortBy(field);
+        setSortDirection(dir as 'asc' | 'desc');
+        applyFilters({ sort_by: field, sort_direction: dir as 'asc' | 'desc' });
+    };
+
+    const handleDeleteClick = (member: Staff) => {
+        setSelectedStaff(member);
+        setDeleteModalOpen(true);
     };
 
     const handleConfirmDelete = () => {
@@ -187,377 +137,550 @@ export default function StaffIndex({
         });
     };
 
-    const hasFilter = Boolean(
-        filters.search || filters.position_id || filters.is_active,
-    );
-    const activeFilterCount = [filters.position_id, filters.is_active].filter(
-        Boolean,
-    ).length;
+    const openDetailModal = (member: Staff) => {
+        setActiveDetailStaff(member);
+        setDetailModalOpen(true);
+    };
 
     return (
-        <AdminDashboardLayout variant="admin">
-            <Head title="Manajemen Pegawai" />
+        <AdminDashboardLayout>
+            <Head title="Pegawai - Manajemen Unit Kerja" />
 
-            <div className="flex w-full min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 md:p-8">
-                <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                                Manajemen Pegawai
-                            </h1>
-                            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                                Kelola data pegawai, jabatan, dan penugasan
-                                layanan.
-                            </p>
-                        </div>
-                        {can.create && (
-                            <Link
-                                href="/staff/create"
-                                className="neo-raised active:neo-recessed inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                            >
-                                <Plus className="size-4" />
+            <div className="space-y-6">
+                {/* Header */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                            Pegawai
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            Kelola data pegawai, jabatan, dan unit kerja yang menangani layanan.
+                        </p>
+                    </div>
+
+                    {can.create && (
+                        <Button asChild className="gap-2 shadow-sm">
+                            <Link href="/staff/create">
+                                <Plus className="h-4 w-4" />
                                 Tambah Pegawai
                             </Link>
-                        )}
-                    </div>
-                </section>
+                        </Button>
+                    )}
+                </div>
 
-                <section className="neo-sunken rounded-2xl border border-border bg-card p-4">
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            applyFilters();
-                        }}
-                        className="space-y-3"
-                    >
-                        <div className="flex gap-2">
-                            <div className="relative min-w-0 flex-1">
-                                <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                    type="search"
-                                    aria-label="Cari pegawai"
-                                    placeholder="Cari berdasarkan nama atau email..."
-                                    value={search}
-                                    onChange={(event) =>
-                                        setSearch(event.target.value)
-                                    }
-                                    className="h-11 rounded-xl border border-border bg-card pl-10 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-primary/20"
-                                />
-                            </div>
-                            <MobileFilterSheet
-                                title="Filter Pegawai"
-                                activeCount={activeFilterCount}
-                                open={mobileFilterOpen}
-                                onOpenChange={setMobileFilterOpen}
-                            >
-                                <StaffAdvancedFilters
-                                    positionFilter={positionFilter}
-                                    positions={positions}
-                                    setPositionFilter={setPositionFilter}
-                                    statusFilter={statusFilter}
-                                    setStatusFilter={setStatusFilter}
-                                />
-                                <MobileFilterActions
-                                    onReset={resetFilters}
-                                    onApply={() => {
-                                        setMobileFilterOpen(false);
-                                        applyFilters();
-                                    }}
-                                />
-                            </MobileFilterSheet>
-                        </div>
-                        <ActiveFilterSummary count={activeFilterCount} />
-                        <div className="hidden flex-wrap items-center gap-2.5 md:flex">
-                            <Select
-                                value={positionFilter}
-                                onValueChange={setPositionFilter}
-                            >
-                                <SelectTrigger
-                                    aria-label="Filter jabatan"
-                                    className="h-11 w-full min-w-[150px] flex-1 rounded-xl border border-border bg-card text-sm sm:w-[170px] sm:flex-initial"
-                                >
-                                    <SelectValue placeholder="Semua Jabatan" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua Jabatan
-                                    </SelectItem>
-                                    {positions.map((position) => (
-                                        <SelectItem
-                                            key={position.id}
-                                            value={position.id}
-                                        >
-                                            {position.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <Select
-                                value={statusFilter}
-                                onValueChange={setStatusFilter}
-                            >
-                                <SelectTrigger
-                                    aria-label="Filter status"
-                                    className="h-11 w-full min-w-[150px] flex-1 rounded-xl border border-border bg-card text-sm sm:w-[170px] sm:flex-initial"
-                                >
-                                    <SelectValue placeholder="Semua Status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua Status
-                                    </SelectItem>
-                                    <SelectItem value="1">Aktif</SelectItem>
-                                    <SelectItem value="0">
-                                        Tidak Aktif
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <Button
-                                type="submit"
-                                className="neo-raised active:neo-recessed h-11 flex-1 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:flex-none"
-                            >
-                                Cari
-                            </Button>
-                            {hasFilter && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={resetFilters}
-                                    className="h-11 rounded-xl px-4 text-sm text-muted-foreground hover:bg-primary/5 hover:text-primary"
-                                >
-                                    Reset
-                                </Button>
-                            )}
-                        </div>
-                    </form>
-                </section>
-
-                <section className="neo-sunken hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
-                    <div className="overflow-x-auto">
-                        <table className="w-full table-fixed text-left text-sm">
-                            <thead>
-                                <tr className="border-b border-border bg-muted/30 text-xs font-semibold tracking-[0.05em] text-muted-foreground/80 uppercase">
-                                    <th
-                                        className="w-1/4 cursor-pointer px-5 py-4 hover:text-foreground"
-                                        onClick={handleSortChange}
-                                    >
-                                        Pegawai{' '}
-                                        {sortBy === 'name' &&
-                                            (sortDirection === 'asc'
-                                                ? '↑'
-                                                : '↓')}
-                                    </th>
-                                    <th className="w-[30%] px-5 py-4">
-                                        Jabatan
-                                    </th>
-                                    <th className="w-[15%] px-5 py-4">
-                                        Kontak
-                                    </th>
-                                    <th className="w-[10%] px-5 py-4">
-                                        Status
-                                    </th>
-                                    <th className="w-[20%] px-5 py-4 text-right">
-                                        Aksi
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border/50">
-                                {staff.data.map((employee) => (
-                                    <tr
-                                        key={employee.id}
-                                        className="transition-colors hover:bg-muted/20"
-                                    >
-                                        <td className="px-5 py-4">
-                                            <p className="font-semibold break-words text-foreground">
-                                                {employee.name}
-                                            </p>
-                                            <p className="mt-0.5 text-xs break-all text-muted-foreground">
-                                                {employee.email}
-                                            </p>
-                                        </td>
-                                        <td className="px-5 py-4 text-xs">
-                                            {employee.position ? (
-                                                <span className="inline-flex max-w-full items-start gap-1.5 font-medium text-foreground">
-                                                    <span className="mt-1 size-2 shrink-0 rounded-full bg-primary" />
-                                                    <span className="line-clamp-2 break-words">
-                                                        {employee.position.name}
-                                                    </span>
-                                                </span>
-                                            ) : (
-                                                <span className="text-muted-foreground/40">
-                                                    —
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className="px-5 py-4 text-sm text-foreground tabular-nums">
-                                            {employee.phone || '—'}
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <StaffStatus
-                                                active={employee.is_active}
-                                            />
-                                        </td>
-                                        <td className="px-5 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Link
-                                                    href={`/staff/${employee.id}`}
-                                                    className="neo-raised active:neo-recessed inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
-                                                >
-                                                    <Eye className="size-3.5" />
-                                                    Lihat
-                                                </Link>
-                                                {can.update && (
-                                                    <Link
-                                                        href={`/staff/${employee.id}/edit`}
-                                                        className="neo-raised active:neo-recessed inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                                                    >
-                                                        <Pencil className="size-3.5" />
-                                                        Ubah
-                                                    </Link>
-                                                )}
-                                                {can.delete && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        onClick={() => {
-                                                            setSelectedStaff(
-                                                                employee,
-                                                            );
-                                                            setDeleteModalOpen(
-                                                                true,
-                                                            );
-                                                        }}
-                                                        className="neo-raised active:neo-recessed h-9 gap-1.5 rounded-lg border-destructive/30 bg-destructive/5 px-3 text-xs font-medium text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                                                    >
-                                                        <Trash2 className="size-3.5" />
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section className="flex flex-col gap-3.5 lg:hidden">
-                    {staff.data.map((employee) => (
-                        <article
-                            key={employee.id}
-                            className="neo-subtle rounded-2xl border border-border bg-card p-4 sm:p-5"
-                        >
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0 flex-1">
-                                    <p className="font-semibold break-words text-foreground">
-                                        {employee.name}
-                                    </p>
-                                    <p className="mt-0.5 text-xs break-all text-muted-foreground">
-                                        {employee.email}
-                                    </p>
+                {/* Summary Cards */}
+                {summary && (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.45),-4px_-4px_10px_rgb(255_255_255/0.7)]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Total Pegawai
+                                </span>
+                                <div className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                    <Users className="size-4" />
                                 </div>
-                                <StaffStatus active={employee.is_active} />
                             </div>
-                            <div className="mt-3.5 grid gap-2 border-t border-border/50 pt-3 text-xs">
-                                <p className="inline-flex items-start gap-1.5 font-medium text-foreground">
-                                    <span className="mt-1 size-2 shrink-0 rounded-full bg-primary" />
-                                    {employee.position?.name ?? '—'}
-                                </p>
-                                <p className="text-muted-foreground tabular-nums">
-                                    {employee.phone || '—'}
-                                </p>
-                            </div>
-                            <div className="mt-4 flex justify-end">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button
-                                            variant="outline"
-                                            className="neo-raised active:neo-recessed h-10 gap-2 rounded-xl border-border bg-card"
-                                        >
-                                            <MoreHorizontal className="size-4" />
-                                            Aksi
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        <DropdownMenuItem asChild>
-                                            <Link
-                                                href={`/staff/${employee.id}`}
-                                            >
-                                                <Eye className="size-4" /> Lihat
-                                            </Link>
-                                        </DropdownMenuItem>
-                                        {can.update && (
-                                            <DropdownMenuItem asChild>
-                                                <Link
-                                                    href={`/staff/${employee.id}/edit`}
-                                                >
-                                                    <Pencil className="size-4" />{' '}
-                                                    Ubah
-                                                </Link>
-                                            </DropdownMenuItem>
-                                        )}
-                                        {can.delete && (
-                                            <DropdownMenuItem
-                                                className="text-destructive focus:text-destructive"
-                                                onClick={() => {
-                                                    setSelectedStaff(employee);
-                                                    setDeleteModalOpen(true);
-                                                }}
-                                            >
-                                                <Trash2 className="size-4" />{' '}
-                                                Hapus
-                                            </DropdownMenuItem>
-                                        )}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            </div>
-                        </article>
-                    ))}
-                </section>
-
-                {staff.data.length === 0 && (
-                    <section className="neo-sunken flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-14 text-center">
-                        <div className="neo-raised mb-3.5 flex size-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground">
-                            {hasFilter ? (
-                                <SearchX className="size-6" />
-                            ) : (
-                                <Users className="size-6" />
-                            )}
+                            <p className="mt-2 text-2xl font-bold text-foreground">
+                                {summary.total_staff}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Pegawai terdaftar</p>
                         </div>
-                        <h2 className="text-base font-semibold text-foreground">
-                            {hasFilter
-                                ? 'Pegawai Tidak Ditemukan'
-                                : 'Belum Ada Pegawai'}
-                        </h2>
-                        <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                            {hasFilter
-                                ? 'Tidak ditemukan data pegawai yang cocok dengan kriteria pencarian Anda.'
-                                : 'Belum ada data pegawai yang terdaftar di dalam sistem.'}
-                        </p>
-                    </section>
+
+                        <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.45),-4px_-4px_10px_rgb(255_255_255/0.7)]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Aktif
+                                </span>
+                                <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                                    <UserCheck className="size-4" />
+                                </div>
+                            </div>
+                            <p className="mt-2 text-2xl font-bold text-emerald-600">
+                                {summary.active_staff}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Status aktif bertugas</p>
+                        </div>
+
+                        <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.45),-4px_-4px_10px_rgb(255_255_255/0.7)]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Terhubung Akun
+                                </span>
+                                <div className="flex size-8 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
+                                    <Link2 className="size-4" />
+                                </div>
+                            </div>
+                            <p className="mt-2 text-2xl font-bold text-sky-600">
+                                {summary.connected_accounts}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Akun Google SSO terhubung</p>
+                        </div>
+
+                        <div className="rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.45),-4px_-4px_10px_rgb(255_255_255/0.7)]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                    Jumlah Unit Kerja
+                                </span>
+                                <div className="flex size-8 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600">
+                                    <Building2 className="size-4" />
+                                </div>
+                            </div>
+                            <p className="mt-2 text-2xl font-bold text-purple-600">
+                                {summary.total_teams}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Tim aktif tersedia</p>
+                        </div>
+                    </div>
                 )}
 
-                <div className="mt-2">
-                    <Pagination
-                        links={staff.links}
-                        from={staff.from}
-                        to={staff.to}
-                        total={staff.total}
-                    />
+                {/* Filter and Search Bar */}
+                <div className="flex flex-col gap-3 rounded-2xl bg-[#f0f2f5] p-4 shadow-[inset_2px_2px_5px_rgb(190_199_210/0.45),inset_-2px_-2px_5px_rgb(255_255_255/0.7)] sm:flex-row sm:items-center">
+                    <form onSubmit={handleSearchSubmit} className="relative flex-1">
+                        <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Cari berdasarkan nama atau email..."
+                            className="h-10 pl-10 text-sm"
+                        />
+                    </form>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select value={positionFilter} onValueChange={handlePositionChange}>
+                            <SelectTrigger className="h-10 w-[150px] text-xs">
+                                <SelectValue placeholder="Semua Jabatan" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Semua Jabatan</SelectItem>
+                                {positions.map((pos) => (
+                                    <SelectItem key={pos.id} value={pos.id}>
+                                        {pos.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+
+                        <Select value={statusFilter} onValueChange={handleStatusChange}>
+                            <SelectTrigger className="h-10 w-[130px] text-xs">
+                                <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Semua Status</SelectItem>
+                                <SelectItem value="1">Aktif</SelectItem>
+                                <SelectItem value="0">Tidak Aktif</SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={`${sortBy}:${sortDirection}`}
+                            onValueChange={handleSortChange}
+                        >
+                            <SelectTrigger className="h-10 w-[160px] text-xs">
+                                <SelectValue placeholder="Urutan" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="name:asc">Nama (A-Z)</SelectItem>
+                                <SelectItem value="name:desc">Nama (Z-A)</SelectItem>
+                                <SelectItem value="email:asc">Email (A-Z)</SelectItem>
+                                <SelectItem value="created_at:desc">Terbaru</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
+
+                {/* Staff Card Grid */}
+                {staff.data.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                        {staff.data.map((member) => {
+                            const isOAuthConnected = Boolean(member.user);
+                            const isCalendarReady = Boolean(member.calendar_ready);
+                            const hasTeams = Boolean(member.active_teams && member.active_teams.length > 0);
+
+                            // Collect distinct service names handled by staff via active teams
+                            const distinctServices = new Map<string, string>();
+                            member.active_teams?.forEach((t) => {
+                                t.services?.forEach((s) => {
+                                    distinctServices.set(s.id, s.name);
+                                });
+                            });
+                            const servicesList = Array.from(distinctServices.values());
+
+                            return (
+                                <div
+                                    key={member.id}
+                                    className="flex flex-col justify-between rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] transition-all duration-200"
+                                >
+                                    <div className="space-y-4">
+                                        {/* Avatar & Header */}
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-sm font-bold text-primary shadow-inner">
+                                                    {getInitials(member.name)}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <h3 className="font-semibold text-foreground text-sm truncate">
+                                                        {member.name}
+                                                    </h3>
+                                                    <p className="text-xs text-muted-foreground truncate flex items-center gap-1 mt-0.5">
+                                                        <Briefcase className="size-3 shrink-0" />
+                                                        {member.position?.name ?? 'Tanpa Jabatan'}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <Badge
+                                                variant="outline"
+                                                className={`text-[10px] shrink-0 font-medium ${
+                                                    member.is_active
+                                                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                                        : 'border-rose-300 bg-rose-50 text-rose-800'
+                                                }`}
+                                            >
+                                                <span
+                                                    className={`mr-1 size-1.5 rounded-full ${
+                                                        member.is_active ? 'bg-emerald-500' : 'bg-rose-500'
+                                                    }`}
+                                                />
+                                                {member.is_active ? 'Aktif' : 'Non-aktif'}
+                                            </Badge>
+                                        </div>
+
+                                        {/* Account & Calendar Badges */}
+                                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                            {isOAuthConnected ? (
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-medium text-sky-700 border border-sky-200">
+                                                    <Link2 className="size-3" />
+                                                    Akun terhubung
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 font-medium text-muted-foreground border">
+                                                    Belum memiliki akun
+                                                </span>
+                                            )}
+
+                                            {isCalendarReady ? (
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700 border border-emerald-200">
+                                                    <CalendarCheck2 className="size-3" />
+                                                    Kalender siap
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700 border border-amber-200">
+                                                    Belum terhubung
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {/* Unit Kerja (Teams) Section */}
+                                        <div className="space-y-1 rounded-xl bg-white/40 p-3 text-xs shadow-inner">
+                                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                                                Unit Kerja
+                                            </span>
+                                            {hasTeams ? (
+                                                <div className="flex flex-wrap gap-1 mt-1">
+                                                    {member.active_teams?.map((t) => (
+                                                        <span
+                                                            key={t.id}
+                                                            className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+                                                        >
+                                                            [{t.code}] {t.name}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <p className="text-xs text-muted-foreground italic mt-0.5">
+                                                    Belum memiliki unit kerja
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {/* Layanan Ditangani Section */}
+                                        <div className="space-y-1 rounded-xl bg-white/40 p-3 text-xs shadow-inner">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                                    Layanan Ditangani
+                                                </span>
+                                                <span className="font-mono text-[10px] text-muted-foreground">
+                                                    {servicesList.length} layanan
+                                                </span>
+                                            </div>
+                                            {servicesList.length > 0 ? (
+                                                <div className="flex flex-wrap gap-1 mt-1">
+                                                    {servicesList.slice(0, 2).map((srv, idx) => (
+                                                        <span
+                                                            key={idx}
+                                                            className="inline-flex items-center gap-1 rounded-md bg-white/80 px-2 py-0.5 text-[11px] text-foreground border shadow-2xs"
+                                                        >
+                                                            <Check className="size-3 text-emerald-600" />
+                                                            <span className="truncate max-w-[140px]">{srv}</span>
+                                                        </span>
+                                                    ))}
+                                                    {servicesList.length > 2 && (
+                                                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                                            +{servicesList.length - 2} lainnya
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <p className="text-xs text-muted-foreground italic mt-0.5">
+                                                    Tidak ada layanan terkait
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Actions Bottom Bar */}
+                                    <div className="mt-4 pt-3 border-t border-muted/30 flex items-center justify-between gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="flex-1 justify-center shadow-sm text-xs h-8"
+                                            onClick={() => openDetailModal(member)}
+                                        >
+                                            <Eye className="mr-1.5 h-3.5 w-3.5" />
+                                            Kelola
+                                        </Button>
+
+                                        {can.update && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                asChild
+                                                className="h-8 px-2.5 text-xs shadow-sm"
+                                            >
+                                                <Link href={`/staff/${member.id}/edit`}>
+                                                    <Pencil className="h-3.5 w-3.5" />
+                                                    <span className="sr-only">Ubah</span>
+                                                </Link>
+                                            </Button>
+                                        )}
+
+                                        {can.delete && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-8 px-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                                                onClick={() => handleDeleteClick(member)}
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                                <span className="sr-only">Hapus</span>
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center justify-center rounded-2xl bg-[#f0f2f5] p-12 text-center shadow-[inset_2px_2px_5px_rgb(190_199_210/0.45),inset_-2px_-2px_5px_rgb(255_255_255/0.7)]">
+                        <FolderPlus className="mb-3 h-10 w-10 text-muted-foreground/60" />
+                        <h3 className="font-semibold text-foreground">Belum ada data pegawai.</h3>
+                        <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+                            Pegawai yang didaftarkan akan dapat ditugaskan ke unit kerja untuk melayani kunjungan.
+                        </p>
+                        {can.create && (
+                            <Button asChild className="mt-4 gap-2 shadow-sm">
+                                <Link href="/staff/create">
+                                    <Plus className="h-4 w-4" />
+                                    Tambah Pegawai
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                )}
+
+                {/* Pagination */}
+                {staff.total > staff.per_page && (
+                    <div className="mt-6">
+                        <Pagination
+                            links={staff.links}
+                            from={staff.from}
+                            to={staff.to}
+                            total={staff.total}
+                        />
+                    </div>
+                )}
             </div>
 
+            {/* Staff Detail / Kelola Modal */}
+            <Dialog open={detailModalOpen} onOpenChange={setDetailModalOpen}>
+                <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{activeDetailStaff?.name}</DialogTitle>
+                        <DialogDescription>
+                            Unit kerja menentukan layanan yang dapat ditangani pegawai.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {activeDetailStaff && (
+                        <div className="space-y-4 py-2">
+                            {/* Staff Identity Block */}
+                            <div className="rounded-xl border bg-muted/30 p-3 text-xs space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Jabatan:</span>
+                                    <span className="font-semibold text-foreground">
+                                        {activeDetailStaff.position?.name ?? 'Belum ditentukan'}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Email:</span>
+                                    <span className="font-medium text-foreground">
+                                        {activeDetailStaff.email}
+                                    </span>
+                                </div>
+                                {activeDetailStaff.phone && (
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-muted-foreground">Telepon:</span>
+                                        <span className="font-medium text-foreground">
+                                            {activeDetailStaff.phone}
+                                        </span>
+                                    </div>
+                                )}
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Status Operasional:</span>
+                                    <Badge
+                                        variant="outline"
+                                        className={
+                                            activeDetailStaff.is_active
+                                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px]'
+                                                : 'border-rose-300 bg-rose-50 text-rose-800 text-[10px]'
+                                        }
+                                    >
+                                        {activeDetailStaff.is_active ? 'Aktif' : 'Non-aktif'}
+                                    </Badge>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Akun Sistem:</span>
+                                    {activeDetailStaff.user ? (
+                                        <span className="inline-flex items-center gap-1 font-medium text-sky-700">
+                                            <Link2 className="size-3.5" />
+                                            Google OAuth connected ({activeDetailStaff.user.email})
+                                        </span>
+                                    ) : (
+                                        <span className="text-muted-foreground">Belum memiliki akun</span>
+                                    )}
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Integrasi Google Calendar:</span>
+                                    {activeDetailStaff.calendar_ready ? (
+                                        <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px]">
+                                            <CalendarCheck2 className="size-3 mr-1" />
+                                            Kalender siap
+                                        </Badge>
+                                    ) : (
+                                        <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800 text-[10px]">
+                                            Belum terhubung
+                                        </Badge>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Unit Kerja (Teams) List */}
+                            <div className="space-y-2">
+                                <span className="text-xs font-semibold text-foreground">
+                                    Unit Kerja ({activeDetailStaff.active_teams?.length ?? 0})
+                                </span>
+                                {activeDetailStaff.active_teams && activeDetailStaff.active_teams.length > 0 ? (
+                                    <div className="space-y-1.5">
+                                        {activeDetailStaff.active_teams.map((team) => (
+                                            <div
+                                                key={team.id}
+                                                className="rounded-lg border bg-white/50 p-2.5 text-xs flex items-center justify-between"
+                                            >
+                                                <div>
+                                                    <p className="font-semibold text-foreground">
+                                                        [{team.code}] {team.name}
+                                                    </p>
+                                                    <p className="text-[11px] text-muted-foreground">
+                                                        {team.services?.length ?? 0} layanan terikat
+                                                    </p>
+                                                </div>
+                                                <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
+                                                    Anggota Aktif
+                                                </Badge>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-3 text-center">
+                                        <p className="text-xs text-amber-800">
+                                            Pegawai belum terdaftar di unit kerja mana pun.
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Layanan Ditangani List */}
+                            <div className="space-y-2">
+                                <span className="text-xs font-semibold text-foreground">
+                                    Layanan Ditangani (via Unit Kerja)
+                                </span>
+                                {(() => {
+                                    const allServices = new Map<string, { code: string; name: string }>();
+                                    activeDetailStaff.active_teams?.forEach((t) => {
+                                        t.services?.forEach((s) => {
+                                            allServices.set(s.id, { code: s.code, name: s.name });
+                                        });
+                                    });
+                                    const list = Array.from(allServices.values());
+
+                                    if (list.length === 0) {
+                                        return (
+                                            <p className="text-xs text-muted-foreground bg-white/30 p-2.5 rounded-lg border">
+                                                Tidak ada layanan yang dapat ditangani saat ini.
+                                            </p>
+                                        );
+                                    }
+
+                                    return (
+                                        <div className="max-h-40 overflow-y-auto rounded-xl border bg-white/50 p-2 space-y-1">
+                                            {list.map((srv, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-muted/30"
+                                                >
+                                                    <span className="font-medium text-foreground">
+                                                        ✓ {srv.name}
+                                                    </span>
+                                                    <span className="font-mono text-[10px] text-muted-foreground">
+                                                        {srv.code}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    );
+                                })()}
+                            </div>
+                        </div>
+                    )}
+
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        {can.update && activeDetailStaff && (
+                            <Button asChild size="sm">
+                                <Link href={`/staff/${activeDetailStaff.id}/edit`}>
+                                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                                    Ubah Profil Pegawai
+                                </Link>
+                            </Button>
+                        )}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDetailModalOpen(false)}
+                        >
+                            Tutup
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Confirmation Dialog */}
             <ConfirmationDialog
                 open={deleteModalOpen}
                 onOpenChange={setDeleteModalOpen}
-                title="Hapus Pegawai?"
-                description={
-                    selectedStaff
-                        ? `Apakah Anda yakin ingin menghapus "${selectedStaff.name}"? Data pegawai akan dinonaktifkan dari sistem.`
-                        : undefined
-                }
-                confirmText="Hapus"
+                title="Hapus Pegawai"
+                description={`Apakah Anda yakin ingin menghapus data pegawai "${selectedStaff?.name}"? Tindakan ini tidak dapat dibatalkan.`}
+                confirmText="Hapus Pegawai"
                 cancelText="Batal"
                 variant="destructive"
                 loading={isDeleting}

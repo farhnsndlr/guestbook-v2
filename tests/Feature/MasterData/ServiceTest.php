@@ -4,11 +4,13 @@ use App\Enums\RoleName;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\RbacService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
+uses(RefreshDatabase::class);
+
 beforeEach(function () {
-    $rbacService = app(RbacService::class);
-    $rbacService->syncRolesAndPermissions();
+    app(RbacService::class)->syncRolesAndPermissions();
 });
 
 test('unauthenticated users cannot access services list', function () {
@@ -21,6 +23,9 @@ test('administrator can view services list with search and filters', function ()
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
 
+    // Note: migration 2026_10_12_000002 seeds KORESPONDENSI-PIMPINAN into :memory:
+    $initialCount = Service::count();
+
     $svc1 = Service::factory()->create(['name' => 'Konsultasi', 'code' => 'KONSULTASI']);
     $svc2 = Service::factory()->create(['name' => 'Koordinasi', 'code' => 'KOORDINASI']);
 
@@ -29,7 +34,7 @@ test('administrator can view services list with search and filters', function ()
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('services/index')
-        ->has('services.data', 2)
+        ->has('services.data', $initialCount + 2)
         ->where('can.create', true),
     );
 

@@ -23,6 +23,7 @@ class LeadershipServiceSeeder extends Seeder
 
         $service = Service::query()
             ->where('code', 'KORESPONDENSI-PIMPINAN')
+            ->orWhere('queue_prefix', 'S')
             ->orWhere('workflow_type', ServiceWorkflowType::LeadershipCorrespondence)
             ->orWhere('name', 'Korespondensi Pimpinan')
             ->first();

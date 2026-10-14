@@ -388,9 +388,9 @@ export default function StaffIndex({
                                                     ))}
                                                 </div>
                                             ) : (
-                                                <p className="text-xs text-muted-foreground italic mt-0.5">
+                                                <span className="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300 mt-1">
                                                     Belum memiliki unit kerja
-                                                </p>
+                                                </span>
                                             )}
                                         </div>
 

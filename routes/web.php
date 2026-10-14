@@ -173,6 +173,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('staff/{staff}')->name('staff.')->group(function () {
         Route::post('services', [StaffController::class, 'assignService'])->name('services.assign');
         Route::delete('services/{service}', [StaffController::class, 'removeService'])->name('services.remove');
+        Route::post('teams', [StaffController::class, 'assignTeams'])->name('teams.assign');
     });
 });
 

@@ -24,6 +24,7 @@ class ProductionSeeder extends Seeder
             RolePermissionSeeder::class,
             PositionSeeder::class,
             TeamSeeder::class,
+            ServiceSeeder::class,
             LeadershipServiceSeeder::class,
         ]);
 

@@ -80,6 +80,9 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
                 'guestbookVisit' => $request->session()->get('guestbookVisit'),
+                'requires_team_assignment' => (bool) $request->session()->get('requires_team_assignment', false),
+                'provisioned_staff_id' => $request->session()->get('provisioned_staff_id'),
+                'provisioned_staff_name' => $request->session()->get('provisioned_staff_name'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

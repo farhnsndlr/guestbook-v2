@@ -1,7 +1,9 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Building2,
     CheckCircle2,
+    Plus,
     Trash2,
     UserCog,
     UserPen,
@@ -10,6 +12,15 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -25,9 +36,17 @@ import type { User } from '@/types';
 type Props = {
     user: User & {
         visitor?: { id: string; name: string; phone?: string | null } | null;
+        staff?: {
+            id: string;
+            name: string;
+            email: string;
+            position?: { id: string; name: string } | null;
+            active_teams?: Array<{ id: string; code: string; name: string }>;
+        } | null;
     };
     current_role: string;
     roleOptions: string[];
+    availableTeams?: Array<{ id: string; code: string; name: string }>;
     can: {
         manage: boolean;
         visitor_edit: boolean;
@@ -49,13 +68,19 @@ export default function UserShow({
     user,
     current_role,
     roleOptions,
+    availableTeams = [],
     can,
     layout_variant,
 }: Props) {
-    const { auth } = usePage<{
+    const pageProps = usePage<{
         auth: { user?: { id: number; name: string; email: string } };
+        flash?: {
+            requires_team_assignment?: boolean;
+            provisioned_staff_id?: string;
+            provisioned_staff_name?: string;
+        };
     }>().props;
-    const currentUserId = auth?.user?.id;
+    const currentUserId = pageProps.auth?.user?.id;
 
     const [role, setRole] = useState<string>(
         current_role !== 'Administrator' ? current_role : '',
@@ -63,6 +88,12 @@ export default function UserShow({
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+
+    const [teamModalOpen, setTeamModalOpen] = useState(
+        Boolean(pageProps.flash?.requires_team_assignment),
+    );
+    const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([]);
+    const [isSavingTeams, setIsSavingTeams] = useState(false);
 
     const isAdmin = current_role === 'Administrator';
     const isUnchanged = role === '' || role === current_role;
@@ -74,10 +105,14 @@ export default function UserShow({
     const submit = () => {
         setData('role', role);
         post(`/users/${user.id}/role`, {
-            onSuccess: () => {
+            onSuccess: (page) => {
                 setConfirmOpen(false);
                 clearErrors();
                 toast.success('Peran pengguna berhasil diubah.');
+
+                if ((page.props as typeof pageProps).flash?.requires_team_assignment) {
+                    setTeamModalOpen(true);
+                }
             },
         });
     };
@@ -96,6 +131,42 @@ export default function UserShow({
                 setIsDeleting(false);
             },
         });
+    };
+
+    const handleSaveTeams = () => {
+        if (selectedTeamIds.length === 0) {
+            toast.error('Pilih minimal 1 unit kerja.');
+
+            return;
+        }
+
+        const targetStaffId =
+            pageProps.flash?.provisioned_staff_id || user.staff?.id;
+
+        if (!targetStaffId) {
+            toast.error('ID Pegawai tidak ditemukan.');
+
+            return;
+        }
+
+        setIsSavingTeams(true);
+        router.post(
+            `/staff/${targetStaffId}/teams`,
+            { team_ids: selectedTeamIds },
+            {
+                onSuccess: () => {
+                    setTeamModalOpen(false);
+                    setSelectedTeamIds([]);
+                    toast.success('Unit kerja pegawai berhasil disimpan.');
+                },
+                onError: () => {
+                    toast.error('Gagal menyimpan unit kerja pegawai.');
+                },
+                onFinish: () => {
+                    setIsSavingTeams(false);
+                },
+            },
+        );
     };
 
     return (
@@ -254,6 +325,56 @@ export default function UserShow({
                     )}
                 </section>
 
+                {/* Unit Kerja Pegawai (Hanya untuk peran Staff) */}
+                {current_role === 'Staff' && (
+                    <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
+                        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <Building2 className="h-4 w-4 text-primary" />
+                                Unit Kerja Pegawai
+                            </h2>
+                            {can.manage && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        const currentIds =
+                                            user.staff?.active_teams?.map(
+                                                (t) => t.id,
+                                            ) ?? [];
+                                        setSelectedTeamIds(currentIds);
+                                        setTeamModalOpen(true);
+                                    }}
+                                    className="neo-raised active:neo-recessed inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-medium text-foreground hover:text-primary"
+                                >
+                                    <Plus className="h-3.5 w-3.5" />
+                                    Atur Unit Kerja
+                                </Button>
+                            )}
+                        </div>
+
+                        {user.staff?.active_teams &&
+                        user.staff.active_teams.length > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                                {user.staff.active_teams.map((t) => (
+                                    <span
+                                        key={t.id}
+                                        className="inline-flex items-center rounded-lg border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+                                    >
+                                        [{t.code}] {t.name}
+                                    </span>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                                <span className="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+                                    Belum memiliki unit kerja
+                                </span>
+                            </div>
+                        )}
+                    </section>
+                )}
+
                 <ConfirmationDialog
                     open={confirmOpen}
                     onOpenChange={setConfirmOpen}
@@ -283,6 +404,97 @@ export default function UserShow({
                     loading={isDeleting}
                     onConfirm={handleConfirmDelete}
                 />
+
+                {/* Dialog Atur Unit Kerja Pegawai */}
+                <Dialog open={teamModalOpen} onOpenChange={setTeamModalOpen}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Atur Unit Kerja Pegawai</DialogTitle>
+                            <DialogDescription>
+                                Pilih minimal 1 unit kerja aktif untuk{' '}
+                                <strong>
+                                    {pageProps.flash?.provisioned_staff_name ||
+                                        user.staff?.name ||
+                                        user.name}
+                                </strong>
+                                .
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="max-h-[300px] space-y-3 overflow-y-auto py-3">
+                            {availableTeams.length > 0 ? (
+                                availableTeams.map((team) => {
+                                    const isChecked = selectedTeamIds.includes(
+                                        team.id,
+                                    );
+
+                                    return (
+                                        <label
+                                            key={team.id}
+                                            className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-muted/50"
+                                        >
+                                            <Checkbox
+                                                checked={isChecked}
+                                                onCheckedChange={(checked) => {
+                                                    if (checked) {
+                                                        setSelectedTeamIds(
+                                                            (prev) => [
+                                                                ...prev,
+                                                                team.id,
+                                                            ],
+                                                        );
+                                                    } else {
+                                                        setSelectedTeamIds(
+                                                            (prev) =>
+                                                                prev.filter(
+                                                                    (id) =>
+                                                                        id !==
+                                                                        team.id,
+                                                                ),
+                                                        );
+                                                    }
+                                                }}
+                                            />
+                                            <div className="space-y-0.5 text-xs">
+                                                <div className="font-semibold text-foreground">
+                                                    [{team.code}] {team.name}
+                                                </div>
+                                            </div>
+                                        </label>
+                                    );
+                                })
+                            ) : (
+                                <p className="py-4 text-center text-xs text-muted-foreground">
+                                    Tidak ada unit kerja aktif tersedia.
+                                </p>
+                            )}
+                        </div>
+
+                        <DialogFooter className="gap-2 sm:gap-0">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setTeamModalOpen(false)}
+                                disabled={isSavingTeams}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={handleSaveTeams}
+                                disabled={
+                                    isSavingTeams ||
+                                    selectedTeamIds.length === 0
+                                }
+                            >
+                                {isSavingTeams && (
+                                    <Spinner className="mr-2 h-4 w-4" />
+                                )}
+                                Simpan Unit Kerja
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </AdminDashboardLayout>
     );

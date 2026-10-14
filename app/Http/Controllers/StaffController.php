@@ -11,6 +11,8 @@ use App\Models\Staff;
 use App\Models\Team;
 use App\Services\StaffAssignmentService;
 use App\Services\StaffService;
+use App\Services\TeamManagementService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -211,5 +213,36 @@ class StaffController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Layanan berhasil dihapus.');
+    }
+
+    /**
+     * Assign team memberships to a staff member.
+     */
+    public function assignTeams(Request $request, Staff $staff): RedirectResponse|JsonResponse
+    {
+        $this->authorize('update', $staff);
+
+        $validated = $request->validate([
+            'team_ids' => ['required', 'array', 'min:1'],
+            'team_ids.*' => ['required', 'string', 'exists:teams,id'],
+        ]);
+
+        $teamManagement = app(TeamManagementService::class);
+        foreach ($validated['team_ids'] as $teamId) {
+            $team = Team::findOrFail($teamId);
+            $teamManagement->addMember($team, $staff);
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Unit kerja untuk {$staff->name} berhasil disimpan.",
+                'staff' => $staff->fresh(['activeTeams']),
+            ]);
+        }
+
+        return redirect()
+            ->back()
+            ->with('success', "Unit kerja untuk {$staff->name} berhasil disimpan.");
     }
 }

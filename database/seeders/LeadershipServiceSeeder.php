@@ -6,6 +6,7 @@ use App\Enums\ServiceWorkflowType;
 use App\Models\Service;
 use App\Models\Team;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class LeadershipServiceSeeder extends Seeder
@@ -34,6 +35,7 @@ class LeadershipServiceSeeder extends Seeder
                 'name' => 'Korespondensi Pimpinan',
                 'queue_prefix' => 'S',
                 'description' => 'Korespondensi dan permohonan layanan pimpinan',
+                'default_duration_minutes' => 60,
                 'is_active' => true,
                 'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
             ]);
@@ -43,17 +45,23 @@ class LeadershipServiceSeeder extends Seeder
                 'name' => 'Korespondensi Pimpinan',
                 'queue_prefix' => 'S',
                 'description' => 'Korespondensi dan permohonan layanan pimpinan',
+                'default_duration_minutes' => 60,
                 'is_active' => true,
                 'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
             ]);
         }
 
         // Attach Korespondensi Pimpinan to Team SEKPRI
-        $service->teams()->syncWithoutDetaching([
-            $team->id => [
+        $exists = DB::table('team_service')
+            ->where('team_id', $team->id)
+            ->where('service_id', $service->id)
+            ->exists();
+
+        if (! $exists) {
+            $service->teams()->attach($team->id, [
                 'id' => (string) Str::uuid(),
                 'is_active' => true,
-            ],
-        ]);
+            ]);
+        }
     }
 }

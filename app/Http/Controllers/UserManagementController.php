@@ -8,8 +8,10 @@ use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Position;
 use App\Models\Staff;
+use App\Models\Team;
 use App\Models\User;
 use App\Services\UserEnrollmentService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -148,6 +150,9 @@ class UserManagementController extends Controller
         $this->authorize('view', $user);
 
         $user->load([
+            'staff:id,user_id,name,email,phone,position_id',
+            'staff.position:id,name',
+            'staff.activeTeams:id,code,name',
             'visitor:id,user_id,name',
         ]);
 
@@ -155,6 +160,7 @@ class UserManagementController extends Controller
             'user' => $user,
             'current_role' => $this->resolveRole($user),
             'roleOptions' => RoleName::values(),
+            'availableTeams' => Team::query()->active()->orderBy('name')->get(['id', 'code', 'name']),
             'can' => [
                 'update' => $request->user()?->can('update', $user) ?? false,
                 'delete' => $request->user()?->can('delete', $user) ?? false,
@@ -241,7 +247,7 @@ class UserManagementController extends Controller
      * Administrator is protected: it cannot be assigned via this endpoint and
      * an Administrator user's role cannot be changed directly here.
      */
-    public function updateRole(Request $request, User $user): RedirectResponse
+    public function updateRole(Request $request, User $user): RedirectResponse|JsonResponse
     {
         abort_unless(
             $request->user()?->hasRole(RoleName::ADMINISTRATOR->value)
@@ -269,8 +275,12 @@ class UserManagementController extends Controller
             ]);
         }
 
+        $requiresTeamAssignment = false;
+        $staffId = null;
+        $staffName = null;
+
         try {
-            DB::transaction(function () use ($user, $role) {
+            DB::transaction(function () use ($user, $role, &$requiresTeamAssignment, &$staffId, &$staffName) {
                 $hasAdmin = $user->hasRole(RoleName::ADMINISTRATOR->value);
                 $newRoles = $hasAdmin ? [RoleName::ADMINISTRATOR->value, $role] : [$role];
                 $user->syncRoles($newRoles);
@@ -282,7 +292,7 @@ class UserManagementController extends Controller
                         ->first();
 
                     if (! $staff) {
-                        Staff::create([
+                        $staff = Staff::create([
                             'user_id' => $user->id,
                             'name' => trim($user->name),
                             'email' => trim($user->email),
@@ -295,12 +305,37 @@ class UserManagementController extends Controller
                             'email' => trim($user->email),
                         ]);
                     }
+
+                    $staffId = $staff->id;
+                    $staffName = $staff->name;
+
+                    if ($staff->activeTeams()->count() === 0) {
+                        $requiresTeamAssignment = true;
+                    }
                 }
             });
         } catch (RoleDoesNotExist $e) {
             throw ValidationException::withMessages([
                 'role' => "Peran '{$role}' belum terdaftar pada sistem. Hubungi administrator untuk menjalankan sinkronisasi peran.",
             ]);
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Peran pengguna berhasil diubah.',
+                'requires_team_assignment' => $requiresTeamAssignment,
+                'staff_id' => $staffId,
+                'staff_name' => $staffName,
+            ]);
+        }
+
+        if ($requiresTeamAssignment) {
+            return redirect()->back()
+                ->with('success', 'Peran pengguna berhasil diubah ke Pegawai.')
+                ->with('requires_team_assignment', true)
+                ->with('provisioned_staff_id', $staffId)
+                ->with('provisioned_staff_name', $staffName);
         }
 
         return redirect()->back()->with('success', 'Peran pengguna berhasil diubah.');

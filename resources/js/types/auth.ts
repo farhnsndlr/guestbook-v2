@@ -17,6 +17,7 @@ export type User = {
 export type Auth = {
     user: User;
     notifications?: NotificationData;
+    can?: Record<string, boolean>;
 };
 
 /* @chisel-passkeys */

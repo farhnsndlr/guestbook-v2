@@ -71,6 +71,7 @@ class HandleInertiaRequests extends Middleware
                     'viewMonitoring' => $this->canViewMonitoring($user),
                     'viewAssignedVisitors' => $this->canViewAssignedVisitors($user),
                     'manageGoogleCalendar' => $this->canManageGoogleCalendar($user),
+                    'createAppointment' => $this->canCreateAppointment($user),
                 ],
                 'notifications' => $this->notificationData($user),
             ],
@@ -251,5 +252,26 @@ class HandleInertiaRequests extends Middleware
                 ];
             })->values(),
         ];
+    }
+
+    /**
+     * Whether an appointment can currently be created (respecting service hours & break time).
+     */
+    private function canCreateAppointment(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            $breakService = app(ServiceBreakService::class);
+            $nowWib = $breakService->currentDateTime();
+            $serviceHourCheck = ServiceHour::checkIsOpen($nowWib);
+            $isBreak = $breakService->isBreakTime($nowWib);
+
+            return $serviceHourCheck['is_open'] && ! $isBreak;
+        } catch (\Throwable) {
+            return true;
+        }
     }
 }

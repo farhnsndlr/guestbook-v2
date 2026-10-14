@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     CalendarPlus,
     Calendar,
@@ -8,6 +8,11 @@ import {
     User as UserIcon,
 } from 'lucide-react';
 import { useState } from 'react';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import {
@@ -28,6 +33,9 @@ export default function VisitorDashboard({
     latestAppointments,
     completedAppointmentsWithoutFeedback,
 }: Props) {
+    const page = usePage();
+    const canCreateAppointment = page.props.auth?.can?.createAppointment ?? true;
+
     // Next upcoming (future, non-terminal) appointment from the own-data list.
     const [now] = useState(() => Date.now());
     const upcoming = latestAppointments
@@ -117,17 +125,28 @@ export default function VisitorDashboard({
 
                 {/* Quick Actions */}
                 <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-                    <Link
-                        href={createVisitorAppointment().url}
-                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed group flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card p-5 text-center transition-all"
-                    >
-                        <div className="neo-sunken flex h-12 w-12 items-center justify-center rounded-full text-primary">
-                            <CalendarPlus className="h-6 w-6" />
-                        </div>
-                        <span className="font-semibold text-foreground transition-colors group-hover:text-primary">
-                            Ajukan Janji Temu
-                        </span>
-                    </Link>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Link
+                                href={createVisitorAppointment().url}
+                                className={`neo-raised hover:shadow-neo-subtle active:neo-recessed group flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card p-5 text-center transition-all ${
+                                    !canCreateAppointment ? 'opacity-70' : ''
+                                }`}
+                            >
+                                <div className="neo-sunken flex h-12 w-12 items-center justify-center rounded-full text-primary">
+                                    <CalendarPlus className="h-6 w-6" />
+                                </div>
+                                <span className="font-semibold text-foreground transition-colors group-hover:text-primary">
+                                    Ajukan Janji Temu
+                                </span>
+                            </Link>
+                        </TooltipTrigger>
+                        {!canCreateAppointment && (
+                            <TooltipContent>
+                                Janji temu tidak tersedia di luar jam layanan
+                            </TooltipContent>
+                        )}
+                    </Tooltip>
 
                     <Link
                         href={appointmentsIndex().url}
@@ -268,12 +287,23 @@ export default function VisitorDashboard({
                                 <p className="mb-6 text-sm text-muted-foreground">
                                     Anda belum memiliki pengajuan janji temu.
                                 </p>
-                                <Link
-                                    href={createVisitorAppointment().url}
-                                    className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-[52px] items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90"
-                                >
-                                    Ajukan Janji Temu
-                                </Link>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Link
+                                            href={createVisitorAppointment().url}
+                                            className={`neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-[52px] items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 ${
+                                                !canCreateAppointment ? 'opacity-70' : ''
+                                            }`}
+                                        >
+                                            Ajukan Janji Temu
+                                        </Link>
+                                    </TooltipTrigger>
+                                    {!canCreateAppointment && (
+                                        <TooltipContent>
+                                            Janji temu tidak tersedia di luar jam layanan
+                                        </TooltipContent>
+                                    )}
+                                </Tooltip>
                             </div>
                         )}
                     </div>

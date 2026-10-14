@@ -12,6 +12,7 @@ use App\Http\Requests\ServiceResultRequest;
 use App\Models\Appointment;
 use App\Models\AppointmentLog;
 use App\Models\Service;
+use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\Visitor;
 use App\Rules\AppointmentScheduleDay;
@@ -212,6 +213,12 @@ class AppointmentController extends Controller
         $breakService = app(ServiceBreakService::class);
         $leadershipActive = app(LeadershipServiceAvailabilityService::class)->isActiveToday();
 
+        $nowWib = $breakService->currentDateTime();
+        $serviceHourCheck = ServiceHour::checkIsOpen($nowWib);
+        $isBreak = $breakService->isBreakTime($nowWib);
+        $isClosed = ! $serviceHourCheck['is_open'];
+        $isUnavailable = $isClosed || $isBreak;
+
         $services = Service::active()
             ->orderBy('name')
             ->get(['id', 'code', 'name', 'workflow_type'])
@@ -222,8 +229,20 @@ class AppointmentController extends Controller
         return Inertia::render('appointments/visitor/create', [
             'visitor' => $visitor,
             'services' => $services,
-            'isBreak' => $breakService->isBreakTime(),
+            'isBreak' => $isBreak,
             'breakMessage' => $breakService->getBreakMessage(),
+            'isClosed' => $isClosed,
+            'closedReason' => $serviceHourCheck['reason'],
+            'closedMessage' => $serviceHourCheck['message'],
+            'isUnavailable' => $isUnavailable,
+            'unavailableTitle' => $isBreak
+                ? 'Layanan Janji Temu Sedang Istirahat'
+                : 'Layanan Janji Temu Sedang Tidak Tersedia',
+            'unavailableDescription' => $isBreak
+                ? $breakService->getBreakMessage()
+                : ($serviceHourCheck['reason'] ?? 'Pengajuan janji temu hanya dapat dilakukan pada jam layanan aktif.'),
+            'scheduleSummary' => ServiceHour::getActiveScheduleSummary(),
+            'serverTime' => $nowWib->format('H:i:s').' WIB',
         ]);
     }
 

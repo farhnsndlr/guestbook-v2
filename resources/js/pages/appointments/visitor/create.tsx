@@ -1,7 +1,9 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
+    Calendar,
     CalendarPlus,
     CheckCircle,
+    Clock,
     FileText,
     Lock,
     Upload,
@@ -14,17 +16,32 @@ import VisitorConfirmModal from '@/components/visitor-confirm-modal';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { store } from '@/routes/appointments';
 import type { Service, Visitor } from '@/types';
+
 type Props = {
     services: Service[];
     visitor: Visitor;
     isBreak: boolean;
     breakMessage: string;
+    isClosed?: boolean;
+    closedReason?: string | null;
+    closedMessage?: string | null;
+    isUnavailable?: boolean;
+    unavailableTitle?: string;
+    unavailableDescription?: string;
+    scheduleSummary?: string;
+    serverTime?: string;
 };
+
 export default function CreateVisitorAppointment({
     services,
     visitor,
     isBreak,
     breakMessage,
+    isUnavailable = false,
+    unavailableTitle = 'Layanan Janji Temu Sedang Tidak Tersedia',
+    unavailableDescription = 'Pengajuan janji temu hanya dapat dilakukan pada jam layanan aktif.',
+    scheduleSummary = 'Senin–Kamis, 08.00–16.00 WIB',
+    serverTime,
 }: Props) {
     const { data, setData, post, processing, errors, clearErrors } = useForm<{
         service_id: string;
@@ -197,8 +214,7 @@ result[key] = m;
 
     return (
         <VisitorDashboardLayout>
-            <Head title="Ajukan Janji Temu" />
-            {/* Success Modal */}
+            <Head title={isUnavailable ? unavailableTitle : 'Ajukan Janji Temu'} />
             {/* Success Modal */}
             <VisitorConfirmModal
                 open={successOpen}
@@ -257,60 +273,113 @@ result[key] = m;
                     </div>
                 </div>
             </VisitorConfirmModal>
-            {/* Main Form */}
-            <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col p-3 sm:p-6 md:p-8">
-                <div className="neo-subtle flex-1 rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8">
-                    <div className="relative mb-6 flex items-start">
-                        <div className="relative z-10 -mt-1 -ml-2 shrink-0">
+
+            {isUnavailable ? (
+                /* Unavailable State Screen - Form is completely blocked */
+                <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col p-3 sm:p-6 md:p-8">
+                    <div className="neo-subtle flex-1 rounded-2xl border border-border bg-card p-6 text-center sm:rounded-3xl sm:p-10">
+                        <div className="neo-sunken mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-600 sm:h-24 sm:w-24">
+                            <Clock className="h-10 w-10 sm:h-12 sm:w-12" strokeWidth={1.75} />
+                        </div>
+
+                        <h2 className="mb-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                            {unavailableTitle}
+                        </h2>
+
+                        <p className="mx-auto mb-6 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+                            {unavailableDescription}
+                        </p>
+
+                        {/* Operational Schedule & Timezone Information Card */}
+                        <div className="neo-sunken mx-auto mb-8 w-full max-w-md rounded-2xl border border-border bg-card p-4 sm:p-5 text-left">
+                            <div className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-xs font-semibold uppercase tracking-wider text-primary">
+                                <Calendar className="h-4 w-4" />
+                                <span>Informasi Operasional</span>
+                            </div>
+
+                            <div className="space-y-2.5 text-xs sm:text-sm">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Jadwal Layanan:</span>
+                                    <span className="font-semibold text-foreground">{scheduleSummary}</span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">Jam Istirahat:</span>
+                                    <span className="font-semibold text-amber-600">12.00–13.00 WIB</span>
+                                </div>
+                                {serverTime && (
+                                    <div className="flex items-center justify-between border-t border-border pt-2 text-[11px] sm:text-xs text-muted-foreground/80">
+                                        <span>Waktu Server Saat Ini:</span>
+                                        <span className="font-mono font-medium text-foreground">{serverTime}</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                             <Link
                                 href="/dashboard"
-                                className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-muted-foreground transition-all hover:text-primary focus:ring-2 focus:ring-ring focus:outline-none"
-                                aria-label="Kembali"
+                                className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary px-8 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
                             >
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="18"
-                                    height="18"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.5"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                >
-                                    <path d="m12 19-7-7 7-7" />
-                                    <path d="M19 12H5" />
-                                </svg>
+                                Kembali ke Dashboard
                             </Link>
                         </div>
-                        <div className="-ml-8 flex-1 space-y-1 pt-1 pr-2 text-center">
-                            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                                Ajukan Janji Temu
-                            </h2>
-                            <p className="px-4 text-sm text-muted-foreground">
-                                Lengkapi data berikut untuk mengajukan jadwal
-                                pertemuan layanan.
-                            </p>
-                        </div>
                     </div>
-                    {isBreak && (
-                        <div
-                            role="alert"
-                            className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-center text-sm font-medium text-amber-900 dark:text-amber-200"
+                </div>
+            ) : (
+                /* Main Form */
+                <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col p-3 sm:p-6 md:p-8">
+                    <div className="neo-subtle flex-1 rounded-2xl border border-border bg-card p-5 sm:rounded-3xl sm:p-6 md:p-8">
+                        <div className="relative mb-6 flex items-start">
+                            <div className="relative z-10 -mt-1 -ml-2 shrink-0">
+                                <Link
+                                    href="/dashboard"
+                                    className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-muted-foreground transition-all hover:text-primary focus:ring-2 focus:ring-ring focus:outline-none"
+                                    aria-label="Kembali"
+                                >
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.5"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <path d="m12 19-7-7 7-7" />
+                                        <path d="M19 12H5" />
+                                    </svg>
+                                </Link>
+                            </div>
+                            <div className="-ml-8 flex-1 space-y-1 pt-1 pr-2 text-center">
+                                <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                    Ajukan Janji Temu
+                                </h2>
+                                <p className="px-4 text-sm text-muted-foreground">
+                                    Lengkapi data berikut untuk mengajukan jadwal
+                                    pertemuan layanan.
+                                </p>
+                            </div>
+                        </div>
+                        {isBreak && (
+                            <div
+                                role="alert"
+                                className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-center text-sm font-medium text-amber-900 dark:text-amber-200"
+                            >
+                                {breakMessage}
+                            </div>
+                        )}
+                        {/* Server Error Banner */}
+                        {serverError && (
+                            <div className="mb-6 rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-center text-sm font-medium text-destructive shadow-sm">
+                                {serverError}
+                            </div>
+                        )}
+                        <form
+                            onSubmit={handleOpenConfirm}
+                            className="flex flex-col gap-5"
                         >
-                            {breakMessage}
-                        </div>
-                    )}
-                    {/* Server Error Banner */}
-                    {serverError && (
-                        <div className="mb-6 rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-center text-sm font-medium text-destructive shadow-sm">
-                            {serverError}
-                        </div>
-                    )}
-                    <form
-                        onSubmit={handleOpenConfirm}
-                        className="flex flex-col gap-5"
-                    >
                         {/* Informasi Pengunjung (read-only, from profile) */}
                         <div className="neo-sunken rounded-xl border border-border bg-card p-4">
                             <div className="mb-3 flex items-center justify-between">
@@ -569,6 +638,7 @@ result[key] = m;
                     </form>
                 </div>
             </div>
+            )}
         </VisitorDashboardLayout>
     );
 }

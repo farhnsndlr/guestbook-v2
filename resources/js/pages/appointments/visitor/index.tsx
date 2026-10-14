@@ -1,5 +1,10 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { CalendarPlus, ChevronRight, Clock, History } from 'lucide-react';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import VisitorDashboardLayout from '@/layouts/visitor/visitor-dashboard-layout';
 import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { index, show } from '@/routes/appointments';
@@ -15,6 +20,9 @@ export default function VisitorAppointmentsIndex({
     appointments,
     filters,
 }: Props) {
+    const page = usePage();
+    const canCreateAppointment = page.props.auth?.can?.createAppointment ?? true;
+
     const {
         data: filterData,
         setData,
@@ -68,13 +76,24 @@ export default function VisitorAppointmentsIndex({
                         </p>
                     </div>
                     <div className="hidden sm:block">
-                        <Link
-                            href={createVisitorAppointment().url}
-                            className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
-                        >
-                            <CalendarPlus className="h-4 w-4" />
-                            Ajukan Janji Temu
-                        </Link>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href={createVisitorAppointment().url}
+                                    className={`neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 ${
+                                        !canCreateAppointment ? 'opacity-70' : ''
+                                    }`}
+                                >
+                                    <CalendarPlus className="h-4 w-4" />
+                                    Ajukan Janji Temu
+                                </Link>
+                            </TooltipTrigger>
+                            {!canCreateAppointment && (
+                                <TooltipContent>
+                                    Janji temu tidak tersedia di luar jam layanan
+                                </TooltipContent>
+                            )}
+                        </Tooltip>
                     </div>
                 </div>
 
@@ -158,12 +177,23 @@ export default function VisitorAppointmentsIndex({
                                         Anda belum memiliki pengajuan janji
                                         temu.
                                     </p>
-                                    <Link
-                                        href={createVisitorAppointment().url}
-                                        className="neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-[52px] items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90"
-                                    >
-                                        Ajukan Janji Temu
-                                    </Link>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Link
+                                                href={createVisitorAppointment().url}
+                                                className={`neo-raised hover:shadow-neo-subtle active:neo-recessed inline-flex h-[52px] items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold tracking-[0.05em] text-primary-foreground uppercase transition-all duration-200 hover:bg-primary/90 ${
+                                                    !canCreateAppointment ? 'opacity-70' : ''
+                                                }`}
+                                            >
+                                                Ajukan Janji Temu
+                                            </Link>
+                                        </TooltipTrigger>
+                                        {!canCreateAppointment && (
+                                            <TooltipContent>
+                                                Janji temu tidak tersedia di luar jam layanan
+                                            </TooltipContent>
+                                        )}
+                                    </Tooltip>
                                 </div>
                             )}
                         </>

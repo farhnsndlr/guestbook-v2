@@ -3,6 +3,7 @@
 use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Service;
+use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
@@ -103,8 +104,70 @@ test('registered visitor can load the appointment creation page', function () {
             ->component('appointments/visitor/create')
             ->where('visitor.id', $visitor->id)
             ->where('services.0.id', $service->id)
+            ->has('isUnavailable')
+            ->has('scheduleSummary')
             ->missing('staff')
         );
+});
+
+test('appointment creation page correctly flags unavailable during service break time', function () {
+    Carbon::setTestNow(Carbon::parse('2026-04-06 12:30:00', 'Asia/Jakarta')); // Monday 12:30 WIB
+    ServiceHour::query()->updateOrCreate(
+        ['day_of_week' => 1],
+        [
+            'day_name' => 'Senin',
+            'open_time' => '08:00',
+            'close_time' => '16:00',
+            'is_active' => true,
+        ]
+    );
+
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+    Service::factory()->create(['is_active' => true]);
+
+    $this->actingAs($user)
+        ->get(route('appointments.visitor.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('appointments/visitor/create')
+            ->where('isUnavailable', true)
+            ->where('isBreak', true)
+            ->where('unavailableTitle', 'Layanan Janji Temu Sedang Istirahat')
+        );
+
+    Carbon::setTestNow();
+});
+
+test('appointment creation page correctly flags unavailable outside operational service hours', function () {
+    Carbon::setTestNow(Carbon::parse('2026-04-06 19:30:00', 'Asia/Jakarta')); // Monday 19:30 WIB
+    ServiceHour::query()->updateOrCreate(
+        ['day_of_week' => 1],
+        [
+            'day_name' => 'Senin',
+            'open_time' => '08:00',
+            'close_time' => '16:00',
+            'is_active' => true,
+        ]
+    );
+
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    Visitor::factory()->create(['user_id' => $user->id]);
+    Service::factory()->create(['is_active' => true]);
+
+    $this->actingAs($user)
+        ->get(route('appointments.visitor.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('appointments/visitor/create')
+            ->where('isUnavailable', true)
+            ->where('isClosed', true)
+            ->where('unavailableTitle', 'Layanan Janji Temu Sedang Tidak Tersedia')
+        );
+
+    Carbon::setTestNow();
 });
 
 test('scheduled date must be in the future', function () {

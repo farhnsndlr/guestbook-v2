@@ -259,7 +259,10 @@ class AppointmentPolicy
     {
         return ! $user->hasRole(RoleName::REGISTERED_VISITOR->value)
             && ! $this->isStaffPortalUser($user)
-            && $user->hasPermissionTo(PermissionName::APPOINTMENTS_ASSIGN->value);
+            && (
+                $user->hasPermissionTo(PermissionName::APPOINTMENTS_ASSIGN->value)
+                || $user->hasPermissionTo(PermissionName::APPOINTMENTS_ASSIGNMENT_MANAGE->value)
+            );
     }
 
     public function viewAssignmentHistory(User $user, Appointment $appointment): bool

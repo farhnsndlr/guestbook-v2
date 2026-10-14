@@ -6,10 +6,12 @@ use App\Enums\AppointmentStatus;
 use App\Enums\RoleName;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Visit;
+use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -63,6 +65,12 @@ class MeetingAssignmentService
                 app(VisitQueueService::class)->issueTicketForAppointment($meeting);
             }
 
+            if ($meeting instanceof Appointment && $meeting->status === 'Approved' && $meeting->isCalendarEligible()) {
+                app(GoogleCalendarOutboxService::class)->queueUpsert(
+                    $meeting->fresh(['service', 'staff.user', 'visitor.user'])
+                );
+            }
+
             DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, $staff, $actor, $isReassignment ? 'reassigned' : 'assigned', $reason, $team));
         }, 3);
     }
@@ -91,6 +99,13 @@ class MeetingAssignmentService
                 'assigned_by' => $actor->id,
             ]);
             $meeting->update(['team_id' => null, 'staff_id' => null, 'assigned_by' => null, 'assigned_at' => null]);
+
+            if ($meeting instanceof Appointment && $meeting->status === 'Approved' && $meeting->isCalendarEligible()) {
+                app(GoogleCalendarOutboxService::class)->queueUpsert(
+                    $meeting->fresh(['service', 'staff.user', 'visitor.user'])
+                );
+            }
+
             DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, null, $actor, 'unassigned', $reason, null));
         }, 3);
     }
@@ -212,6 +227,19 @@ class MeetingAssignmentService
 
         if (! $eligible) {
             throw new \InvalidArgumentException('Tim atau pegawai tidak aktif atau tidak memenuhi penugasan layanan.');
+        }
+
+        // Leadership Workflow Guard: must be SEKPRI team and staff must hold Sekretaris Pimpinan role
+        $service = $meeting->relationLoaded('service') ? $meeting->service : Service::find($meeting->service_id);
+        if ($service && $service->isLeadershipCorrespondence()) {
+            if ($team->code !== 'SEKPRI') {
+                throw new \InvalidArgumentException('Layanan Korespondensi Pimpinan hanya dapat ditugaskan ke Unit Kerja Sekretariat Pimpinan (SEKPRI).');
+            }
+
+            $user = $staff->relationLoaded('user') ? $staff->user : $staff->user;
+            if (! $user || ! $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+                throw new \InvalidArgumentException('Penanggung jawab layanan Korespondensi Pimpinan harus memiliki peran Sekretaris Pimpinan.');
+            }
         }
     }
 

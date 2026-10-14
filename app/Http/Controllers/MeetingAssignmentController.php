@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RoleName;
 use App\Http\Requests\AssignMeetingRequest;
 use App\Http\Requests\UnassignMeetingRequest;
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\Visit;
@@ -84,11 +86,19 @@ class MeetingAssignmentController extends Controller
     private function options(string $serviceId, ?Visit $visit = null): array
     {
         $availability = app(ServiceAvailabilityService::class);
+        $service = Service::find($serviceId);
+        $isLeadership = $service && $service->isLeadershipCorrespondence();
 
         return Team::query()->active()
-            ->when($visit !== null, fn ($query) => $query->whereKey($availability->getAvailableTeams($availability->visitOperationalDate($visit), $serviceId)->modelKeys()))
+            ->when($isLeadership, fn ($query) => $query->where('code', 'SEKPRI'))
+            ->when(! $isLeadership && $visit !== null, fn ($query) => $query->whereKey($availability->getAvailableTeams($availability->visitOperationalDate($visit), $serviceId)->modelKeys()))
             ->whereHas('activeServices', fn ($query) => $query->whereKey($serviceId))
-            ->with(['activeStaff' => fn ($query) => $query->orderBy('name')->select('staff.id', 'staff.name')])
+            ->with(['activeStaff' => function ($query) use ($isLeadership) {
+                $query->orderBy('name')->select('staff.id', 'staff.name', 'staff.user_id')
+                    ->when($isLeadership, function ($sq) {
+                        $sq->whereHas('user', fn ($uq) => $uq->role(RoleName::LEADERSHIP_SECRETARY->value));
+                    });
+            }])
             ->orderBy('name')
             ->get(['id', 'code', 'name'])
             ->map(fn (Team $team) => [

@@ -4,36 +4,55 @@ namespace Database\Seeders;
 
 use App\Enums\ServiceWorkflowType;
 use App\Models\Service;
+use App\Models\Team;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class LeadershipServiceSeeder extends Seeder
 {
     public function run(): void
     {
-        $existing = Service::query()
+        $team = Team::firstOrCreate(
+            ['code' => 'SEKPRI'],
+            [
+                'name' => 'Sekretariat Pimpinan',
+                'description' => 'Unit kerja sekretariat dan penanganan korespondensi pimpinan',
+                'is_active' => true,
+            ],
+        );
+
+        $service = Service::query()
             ->where('code', 'KORESPONDENSI-PIMPINAN')
             ->orWhere('workflow_type', ServiceWorkflowType::LeadershipCorrespondence)
             ->orWhere('name', 'Korespondensi Pimpinan')
             ->first();
 
-        if ($existing) {
-            $existing->update([
+        if ($service) {
+            $service->update([
                 'code' => 'KORESPONDENSI-PIMPINAN',
                 'name' => 'Korespondensi Pimpinan',
+                'queue_prefix' => 'S',
                 'description' => 'Korespondensi dan permohonan layanan pimpinan',
                 'is_active' => true,
                 'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
             ]);
-
-            return;
+        } else {
+            $service = Service::create([
+                'code' => 'KORESPONDENSI-PIMPINAN',
+                'name' => 'Korespondensi Pimpinan',
+                'queue_prefix' => 'S',
+                'description' => 'Korespondensi dan permohonan layanan pimpinan',
+                'is_active' => true,
+                'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
+            ]);
         }
 
-        Service::create([
-            'code' => 'KORESPONDENSI-PIMPINAN',
-            'name' => 'Korespondensi Pimpinan',
-            'description' => 'Korespondensi dan permohonan layanan pimpinan',
-            'is_active' => true,
-            'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
+        // Attach Korespondensi Pimpinan to Team SEKPRI
+        $service->teams()->syncWithoutDetaching([
+            $team->id => [
+                'id' => (string) Str::uuid(),
+                'is_active' => true,
+            ],
         ]);
     }
 }

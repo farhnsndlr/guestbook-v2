@@ -140,19 +140,26 @@ class Staff extends Model
      * @param  Builder<Staff>  $query
      * @return Builder<Staff>
      */
-    public function scopeSearch(Builder $query, ?string $search): Builder
+    public function scopeSearch(Builder $query, string $search): Builder
     {
-        if (! $search) {
-            return $query;
-        }
-
         return $query->where(function (Builder $q) use ($search) {
             $q->where('name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")
-                ->orWhereHas('user', function (Builder $uq) use ($search) {
-                    $uq->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
-                });
+                ->orWhere('email', 'like', "%{$search}%");
         });
+    }
+
+    /**
+     * Resolve email for staff, prioritizing linked User email over Staff email.
+     * Returns null if no valid email is found.
+     */
+    public function resolveEmail(): ?string
+    {
+        $email = $this->relationLoaded('user')
+            ? ($this->user?->email ?? $this->email)
+            : ($this->user()->value('email') ?? $this->email);
+
+        $filtered = filter_var($email, FILTER_VALIDATE_EMAIL);
+
+        return $filtered !== false ? (string) $filtered : null;
     }
 }

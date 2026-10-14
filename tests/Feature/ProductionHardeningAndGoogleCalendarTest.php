@@ -1,14 +1,28 @@
 <?php
 
+use App\Enums\GoogleCalendarOutboxStatus;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
+use App\Enums\ServiceWorkflowType;
+use App\Enums\VisitSource;
+use App\Enums\VisitStatus;
+use App\Models\Appointment;
+use App\Models\GoogleCalendarOutboxItem;
+use App\Models\Service;
+use App\Models\Staff;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
+use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
+use App\Services\MeetingAssignmentService;
 use App\Services\RbacService;
+use App\Services\VisitQueueService;
 use Database\Seeders\DevelopmentSeeder;
 use Database\Seeders\ProductionSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
@@ -235,4 +249,306 @@ test('direct access to settings/appearance returns 404 and not 500', function ()
         ->assertNotFound();
 
     expect(Route::has('appearance.edit'))->toBeFalse();
+});
+
+/*
+|--------------------------------------------------------------------------
+| Dynamic Google Calendar Attendee Mapping Tests
+|--------------------------------------------------------------------------
+*/
+
+test('google calendar event payload contains both visitor and staff attendees without duplicate', function () {
+    $staffUser = User::factory()->create(['email' => 'pic.staff@ditdaya.test']);
+    $staff = Staff::factory()->create([
+        'user_id' => $staffUser->id,
+        'email' => 'staff.internal@ditdaya.test',
+        'is_active' => true,
+    ]);
+
+    $visitorUser = User::factory()->create(['email' => 'visitor@community.test']);
+    $visitor = Visitor::factory()->create([
+        'user_id' => $visitorUser->id,
+        'email' => 'visitor@community.test',
+    ]);
+
+    $service = Service::factory()->create([
+        'workflow_type' => ServiceWorkflowType::General,
+        'default_duration_minutes' => 60,
+    ]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Approved',
+        'scheduled_at' => now()->addDays(2),
+        'calendar_duration_minutes' => 60,
+        'calendar_ends_at' => now()->addDays(2)->addHour(),
+        'calendar_location' => 'Ruang Konsultasi 1',
+        'calendar_attendee_email' => 'visitor@community.test',
+        'calendar_snapshotted_at' => now(),
+    ]);
+
+    $builder = app(GoogleCalendarEventPayloadBuilder::class);
+    $payload = $builder->build($appointment);
+
+    expect($payload['attendees'])->toHaveCount(2)
+        ->and(collect($payload['attendees'])->pluck('email')->all())
+        ->toContain('visitor@community.test', 'pic.staff@ditdaya.test');
+});
+
+test('google calendar event payload handles invalid or missing staff email gracefully', function () {
+    $staff = Staff::factory()->create([
+        'user_id' => null,
+        'email' => 'invalid-email-format',
+        'is_active' => true,
+    ]);
+
+    $visitorUser = User::factory()->create(['email' => 'valid.visitor@example.com']);
+    $visitor = Visitor::factory()->create([
+        'user_id' => $visitorUser->id,
+        'email' => 'valid.visitor@example.com',
+    ]);
+
+    $service = Service::factory()->create([
+        'workflow_type' => ServiceWorkflowType::General,
+        'default_duration_minutes' => 60,
+    ]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff->id,
+        'service_id' => $service->id,
+        'status' => 'Approved',
+        'scheduled_at' => now()->addDays(2),
+        'calendar_duration_minutes' => 60,
+        'calendar_ends_at' => now()->addDays(2)->addHour(),
+        'calendar_location' => 'Ruang Konsultasi 1',
+        'calendar_attendee_email' => 'valid.visitor@example.com',
+        'calendar_snapshotted_at' => now(),
+    ]);
+
+    $builder = app(GoogleCalendarEventPayloadBuilder::class);
+    $payload = $builder->build($appointment);
+
+    expect($payload['attendees'])->toHaveCount(1)
+        ->and($payload['attendees'][0]['email'])->toBe('valid.visitor@example.com');
+});
+
+test('google calendar outbox service syncs appointment without staff', function () {
+    $visitorUser = User::factory()->create(['email' => 'solo.visitor@example.com']);
+    $visitor = Visitor::factory()->create([
+        'user_id' => $visitorUser->id,
+        'email' => 'solo.visitor@example.com',
+    ]);
+
+    $service = Service::factory()->create([
+        'workflow_type' => ServiceWorkflowType::General,
+        'default_duration_minutes' => 30,
+    ]);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => null,
+        'service_id' => $service->id,
+        'status' => 'Approved',
+        'scheduled_at' => now()->addDays(2),
+        'calendar_duration_minutes' => 30,
+        'calendar_ends_at' => now()->addDays(2)->addMinutes(30),
+        'calendar_location' => 'Front Desk',
+        'calendar_attendee_email' => 'solo.visitor@example.com',
+        'calendar_snapshotted_at' => now(),
+    ]);
+
+    $outboxService = app(GoogleCalendarOutboxService::class);
+    $item = $outboxService->queueUpsert($appointment);
+
+    expect($item)->not->toBeNull()
+        ->and($item->status)->toBe(GoogleCalendarOutboxStatus::Pending)
+        ->and($item->payload['attendees'])->toHaveCount(1)
+        ->and($item->payload['attendees'][0]['email'])->toBe('solo.visitor@example.com');
+});
+
+test('reassigning staff on approved appointment creates new upsert outbox item', function () {
+    $service = Service::factory()->create([
+        'workflow_type' => ServiceWorkflowType::General,
+        'default_duration_minutes' => 45,
+        'is_active' => true,
+    ]);
+    $team = presentServiceTeam($service);
+
+    $staff1 = Staff::factory()->create(['is_active' => true, 'email' => 'staff1@ditdaya.test']);
+    $staff2 = Staff::factory()->create(['is_active' => true, 'email' => 'staff2@ditdaya.test']);
+    $team->memberships()->create(['staff_id' => $staff1->id, 'is_active' => true, 'is_leader' => false, 'joined_at' => now()]);
+    $team->memberships()->create(['staff_id' => $staff2->id, 'is_active' => true, 'is_leader' => false, 'joined_at' => now()]);
+
+    $visitor = Visitor::factory()->create(['email' => 'vis@test.com']);
+
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'staff_id' => $staff1->id,
+        'team_id' => $team->id,
+        'service_id' => $service->id,
+        'status' => 'Approved',
+        'scheduled_at' => now()->addDays(2),
+        'calendar_duration_minutes' => 45,
+        'calendar_ends_at' => now()->addDays(2)->addMinutes(45),
+        'calendar_location' => 'Ruang 1',
+        'calendar_attendee_email' => 'vis@test.com',
+        'calendar_snapshotted_at' => now(),
+    ]);
+
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
+    $assignmentService = app(MeetingAssignmentService::class);
+
+    $assignmentService->assign($appointment, $team, $staff2, $admin, 'Reassign ke staf lain');
+
+    $latestOutbox = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)
+        ->latest('created_at')
+        ->first();
+
+    expect($latestOutbox)->not->toBeNull()
+        ->and($latestOutbox->status)->toBe(GoogleCalendarOutboxStatus::Pending)
+        ->and(collect($latestOutbox->payload['attendees'])->pluck('email')->all())
+        ->toContain('staff2@ditdaya.test');
+});
+
+test('unauthorized user cannot assign appointment and receives 403', function () {
+    $visitorUser = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $appointment = Appointment::factory()->create();
+
+    $this->actingAs($visitorUser)
+        ->put(route('appointments.assignment.update', $appointment), [
+            'team_id' => (string) Str::uuid(),
+            'staff_id' => (string) Str::uuid(),
+        ])
+        ->assertForbidden();
+});
+
+/*
+|--------------------------------------------------------------------------
+| Leadership Correspondence Responsible Team SEKPRI Tests
+|--------------------------------------------------------------------------
+*/
+
+test('leadership service resolves SEKPRI team for queue numbers', function () {
+    $sekpri = Team::firstOrCreate(['code' => 'SEKPRI'], [
+        'name' => 'Sekretariat Pimpinan',
+        'is_active' => true,
+    ]);
+
+    $service = Service::factory()->create([
+        'code' => 'KORESPONDENSI-TEST',
+        'queue_prefix' => 'S',
+        'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
+        'is_active' => true,
+    ]);
+    $service->teams()->attach($sekpri->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+
+    $visitor = Visitor::factory()->create();
+    $queueService = app(VisitQueueService::class);
+
+    // 1. Walk-in visit ticket generation: WS-xx
+    $visit = $queueService->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'visit_source' => VisitSource::WALK_IN->value,
+        'visit_status' => VisitStatus::CREATED->value,
+    ]);
+
+    expect($visit->team_id)->toBe($sekpri->id)
+        ->and($visit->ticket_number)->toStartWith('WS-');
+
+    // 2. Appointment ticket generation: AS-xx
+    $appointment = Appointment::factory()->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'scheduled_at' => now()->addDays(2),
+        'status' => 'Pending',
+    ]);
+
+    $ticketNumber = $queueService->issueTicketForAppointment($appointment);
+
+    expect($appointment->fresh()->team_id)->toBe($sekpri->id)
+        ->and($ticketNumber)->toStartWith('AS-');
+});
+
+test('service without team mapping throws LogicException when resolving queue team', function () {
+    $orphanService = Service::factory()->create([
+        'name' => 'Layanan Tanpa Tim',
+        'is_active' => true,
+    ]);
+
+    $visitor = Visitor::factory()->create();
+    $queueService = app(VisitQueueService::class);
+
+    expect(fn () => $queueService->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $orphanService->id,
+        'visit_source' => VisitSource::WALK_IN->value,
+        'visit_status' => VisitStatus::CREATED->value,
+    ]))->toThrow(LogicException::class, 'Layanan [Layanan Tanpa Tim] belum memiliki penugasan Unit Kerja/Tim Kerja aktif.');
+});
+
+test('non leadership service retains its configured team assignment and queue prefix', function () {
+    $service = Service::factory()->create([
+        'is_active' => true,
+        'queue_prefix' => null,
+    ]);
+    $team = presentServiceTeam($service);
+    $visitor = Visitor::factory()->create();
+
+    $queueService = app(VisitQueueService::class);
+    $visit = $queueService->create([
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'visit_source' => VisitSource::WALK_IN->value,
+        'visit_status' => VisitStatus::CREATED->value,
+    ]);
+
+    expect($visit->team_id)->toBe($team->id)
+        ->and($visit->ticket_number)->toStartWith("A-{$team->code}-");
+});
+
+test('leadership service assignment requires SEKPRI team and secretary staff', function () {
+    $sekpri = Team::firstOrCreate(['code' => 'SEKPRI'], [
+        'name' => 'Sekretariat Pimpinan',
+        'is_active' => true,
+    ]);
+    $otherTeam = Team::firstOrCreate(['code' => 'TMPT'], [
+        'name' => 'Tim Kerja Pendidikan Tinggi',
+        'is_active' => true,
+    ]);
+
+    $service = Service::factory()->create([
+        'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
+        'is_active' => true,
+    ]);
+    $service->teams()->attach($sekpri->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    $service->teams()->attach($otherTeam->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+
+    $secUser = User::factory()->create()->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+    $secStaff = Staff::factory()->create(['user_id' => $secUser->id, 'is_active' => true]);
+    $sekpri->memberships()->create(['staff_id' => $secStaff->id, 'is_active' => true, 'is_leader' => false, 'joined_at' => now()]);
+
+    $ordinaryUser = User::factory()->create()->assignRole(RoleName::STAFF->value);
+    $ordinaryStaff = Staff::factory()->create(['user_id' => $ordinaryUser->id, 'is_active' => true]);
+    $otherTeam->memberships()->create(['staff_id' => $ordinaryStaff->id, 'is_active' => true, 'is_leader' => false, 'joined_at' => now()]);
+
+    $appointment = Appointment::factory()->create([
+        'service_id' => $service->id,
+        'status' => 'Pending',
+    ]);
+
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
+    $assignmentService = app(MeetingAssignmentService::class);
+
+    // 1. Penugasan ke tim non-SEKPRI ditolak
+    expect(fn () => $assignmentService->assign($appointment, $otherTeam, $ordinaryStaff, $admin, 'Penugasan salah'))
+        ->toThrow(InvalidArgumentException::class, 'Layanan Korespondensi Pimpinan hanya dapat ditugaskan ke Unit Kerja Sekretariat Pimpinan (SEKPRI).');
+
+    // 2. Penugasan ke SEKPRI dengan Sekretaris Pimpinan berhasil
+    $assignmentService->assign($appointment, $sekpri, $secStaff, $admin, 'Penugasan sekretaris sah');
+    expect($appointment->fresh()->team_id)->toBe($sekpri->id)
+        ->and($appointment->fresh()->staff_id)->toBe($secStaff->id);
 });

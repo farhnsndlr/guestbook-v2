@@ -16,21 +16,22 @@ class ServiceSeeder extends Seeder
     public function run(): void
     {
         $services = [
-            ['code' => 'UJI-KOMPETENSI', 'name' => 'Layanan Uji Kompetensi', 'description' => 'Layanan uji kompetensi pendidik dan tenaga kependidikan'],
-            ['code' => 'SERTIFIKASI-DOSEN', 'name' => 'Layanan Sertifikasi Pendidik untuk Dosen', 'description' => 'Layanan sertifikasi pendidik untuk dosen'],
-            ['code' => 'LKD-BKD', 'name' => 'Layanan Laporan Kinerja Dosen Beban Kinerja Dosen (LKD/BKD)', 'description' => 'Layanan laporan kinerja dosen dan beban kinerja dosen (LKD/BKD)'],
-            ['code' => 'MANAJEMEN-PTK', 'name' => 'Layanan Manajemen Pendidik dan Tenaga Kependidikan dan Perubahan Data Dosen', 'description' => 'Layanan manajemen pendidik dan tenaga kependidikan serta perubahan data dosen'],
-            ['code' => 'PENINGKATAN-KOMPETENSI', 'name' => 'Layanan Peningkatan Kompetensi Pendidik dan Tenaga Kependidikan', 'description' => 'Layanan peningkatan kompetensi pendidik dan tenaga kependidikan'],
-            ['code' => 'BEASISWA', 'name' => 'Layanan Beasiswa', 'description' => 'Layanan beasiswa bagi pendidik dan tenaga kependidikan'],
-            ['code' => 'PENDANAAN-SARPRAS', 'name' => 'Layanan Pendanaan Sarpras', 'description' => 'Layanan pendanaan sarana dan prasarana'],
-            ['code' => 'PAK', 'name' => 'Layanan Penilaian Angka Kredit (PAK)', 'description' => 'Layanan penilaian angka kredit (PAK)'],
+            ['code' => 'UJI-KOMPETENSI', 'queue_prefix' => 'K', 'name' => 'Layanan Uji Kompetensi', 'description' => 'Layanan uji kompetensi pendidik dan tenaga kependidikan'],
+            ['code' => 'SERTIFIKASI-DOSEN', 'queue_prefix' => 'SD', 'name' => 'Layanan Sertifikasi Pendidik untuk Dosen', 'description' => 'Layanan sertifikasi pendidik untuk dosen'],
+            ['code' => 'LKD-BKD', 'queue_prefix' => 'LK', 'name' => 'Layanan Laporan Kinerja Dosen Beban Kinerja Dosen (LKD/BKD)', 'description' => 'Layanan laporan kinerja dosen dan beban kinerja dosen (LKD/BKD)'],
+            ['code' => 'MANAJEMEN-PTK', 'queue_prefix' => 'M', 'name' => 'Layanan Manajemen Pendidik dan Tenaga Kependidikan dan Perubahan Data Dosen', 'description' => 'Layanan manajemen pendidik dan tenaga kependidikan serta perubahan data dosen'],
+            ['code' => 'PENINGKATAN-KOMPETENSI', 'queue_prefix' => 'PK', 'name' => 'Layanan Peningkatan Kompetensi Pendidik dan Tenaga Kependidikan', 'description' => 'Layanan peningkatan kompetensi pendidik dan tenaga kependidikan'],
+            ['code' => 'BEASISWA', 'queue_prefix' => 'B', 'name' => 'Layanan Beasiswa', 'description' => 'Layanan beasiswa bagi pendidik dan tenaga kependidikan'],
+            ['code' => 'PENDANAAN-SARPRAS', 'queue_prefix' => 'PS', 'name' => 'Layanan Pendanaan Sarpras', 'description' => 'Layanan pendanaan sarana dan prasarana'],
+            ['code' => 'PAK', 'queue_prefix' => 'P', 'name' => 'Layanan Penilaian Angka Kredit (PAK)', 'description' => 'Layanan penilaian angka kredit (PAK)'],
         ];
 
         foreach ($services as $service) {
-            Service::firstOrCreate(
+            Service::updateOrCreate(
                 ['code' => $service['code']],
                 [
                     'name' => $service['name'],
+                    'queue_prefix' => $service['queue_prefix'],
                     'description' => $service['description'],
                     'is_active' => true,
                 ],

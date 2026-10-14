@@ -133,7 +133,8 @@ test('staff role can be changed to registered visitor', function () {
         'role' => 'Registered Visitor',
     ])->assertRedirect();
 
-    expect($user->fresh()->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue();
+    expect($user->fresh()->hasRole(RoleName::REGISTERED_VISITOR->value))->toBeTrue()
+        ->and($user->fresh()->hasRole(RoleName::STAFF->value))->toBeFalse();
 });
 
 test('operational user can be assigned leadership secretary role by authorized administrator', function () {

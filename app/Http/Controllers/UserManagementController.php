@@ -270,7 +270,33 @@ class UserManagementController extends Controller
         }
 
         try {
-            $user->syncRoles([$role]);
+            DB::transaction(function () use ($user, $role) {
+                $hasAdmin = $user->hasRole(RoleName::ADMINISTRATOR->value);
+                $newRoles = $hasAdmin ? [RoleName::ADMINISTRATOR->value, $role] : [$role];
+                $user->syncRoles($newRoles);
+
+                // If role is Staff, provision or link Staff profile if absent
+                if ($role === RoleName::STAFF->value) {
+                    $staff = Staff::where('user_id', $user->id)
+                        ->orWhere('email', $user->email)
+                        ->first();
+
+                    if (! $staff) {
+                        Staff::create([
+                            'user_id' => $user->id,
+                            'name' => trim($user->name),
+                            'email' => trim($user->email),
+                            'is_active' => true,
+                        ]);
+                    } elseif ($staff->user_id === null) {
+                        $staff->update([
+                            'user_id' => $user->id,
+                            'name' => trim($user->name),
+                            'email' => trim($user->email),
+                        ]);
+                    }
+                }
+            });
         } catch (RoleDoesNotExist $e) {
             throw ValidationException::withMessages([
                 'role' => "Peran '{$role}' belum terdaftar pada sistem. Hubungi administrator untuk menjalankan sinkronisasi peran.",

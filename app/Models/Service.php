@@ -45,6 +45,7 @@ class Service extends Model
     protected $fillable = [
         'code',
         'name',
+        'queue_prefix',
         'description',
         'is_active',
         'workflow_type',
@@ -131,8 +132,15 @@ class Service extends Model
 
     public function isLeadershipCorrespondence(): bool
     {
-        return $this->workflow_type === ServiceWorkflowType::LeadershipCorrespondence
-            || strcasecmp($this->code, 'KORESPONDENSI-PIMPINAN') === 0
-            || strcasecmp($this->code, 'leadership-correspondence') === 0;
+        $attributes = $this->getAttributes();
+        if (array_key_exists('workflow_type', $attributes) && $this->workflow_type === ServiceWorkflowType::LeadershipCorrespondence) {
+            return true;
+        }
+
+        if (array_key_exists('code', $attributes) && (strcasecmp($this->code, 'KORESPONDENSI-PIMPINAN') === 0 || strcasecmp($this->code, 'leadership-correspondence') === 0)) {
+            return true;
+        }
+
+        return false;
     }
 }

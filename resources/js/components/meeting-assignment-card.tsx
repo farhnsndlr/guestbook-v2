@@ -12,6 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -80,12 +81,17 @@ export function MeetingAssignmentCard({
     >({});
     const [teamId, setTeamId] = useState(assignment.team_id ?? '');
     const [staffId, setStaffId] = useState(assignment.staff_id ?? '');
+    const [staffSearch, setStaffSearch] = useState('');
     const [reason, setReason] = useState('');
     const [unassignReason, setUnassignReason] = useState('');
     const [processing, setProcessing] = useState(false);
     const team = options.find((option) => option.id === teamId);
     const hasAssignment = Boolean(assignment.team_id || assignment.staff_id);
     const reassigning = requiresAssignmentReason(assignment, teamId, staffId);
+
+    const filteredStaff = (team?.staff ?? []).filter((s) =>
+        s.name.toLowerCase().includes(staffSearch.toLowerCase().trim()),
+    );
 
     const openAssignment = async () => {
         if (!canAssign || processing) {
@@ -94,6 +100,7 @@ export function MeetingAssignmentCard({
 
         setTeamId(assignment.team_id ?? '');
         setStaffId(assignment.staff_id ?? '');
+        setStaffSearch('');
         setReason('');
         setErrors({});
         setOpen(true);
@@ -343,6 +350,7 @@ export function MeetingAssignmentCard({
                                     onValueChange={(value) => {
                                         setTeamId(value);
                                         setStaffId('');
+                                        setStaffSearch('');
                                     }}
                                 >
                                     <SelectTrigger
@@ -369,8 +377,22 @@ export function MeetingAssignmentCard({
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="assignment-staff">
-                                    Pegawai
+                                    Pegawai (PIC)
                                 </Label>
+                                {team && team.staff.length > 5 && (
+                                    <Input
+                                        type="search"
+                                        placeholder="Cari nama pegawai / PIC..."
+                                        value={staffSearch}
+                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                                            setStaffSearch(e.target.value)
+                                        }
+                                        className="h-9 text-xs mb-1.5"
+                                        disabled={
+                                            !canAssign || processing || !teamId
+                                        }
+                                    />
+                                )}
                                 <Select
                                     value={staffId}
                                     onValueChange={setStaffId}
@@ -382,17 +404,27 @@ export function MeetingAssignmentCard({
                                         id="assignment-staff"
                                         className="w-full"
                                     >
-                                        <SelectValue placeholder="Pilih pegawai" />
+                                        <SelectValue placeholder="Pilih pegawai (PIC)" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {team?.staff.map((staff) => (
-                                            <SelectItem
-                                                key={staff.id}
-                                                value={staff.id}
-                                            >
-                                                {staff.name}
-                                            </SelectItem>
-                                        ))}
+                                        {team?.staff && team.staff.length === 0 ? (
+                                            <div className="p-3 text-center text-xs text-muted-foreground">
+                                                Tidak ada pegawai tersedia untuk penugasan layanan ini.
+                                            </div>
+                                        ) : filteredStaff.length > 0 ? (
+                                            filteredStaff.map((staff) => (
+                                                <SelectItem
+                                                    key={staff.id}
+                                                    value={staff.id}
+                                                >
+                                                    {staff.name}
+                                                </SelectItem>
+                                            ))
+                                        ) : (
+                                            <div className="p-2 text-center text-xs text-muted-foreground">
+                                                Pegawai tidak ditemukan
+                                            </div>
+                                        )}
                                     </SelectContent>
                                 </Select>
                                 <InputError

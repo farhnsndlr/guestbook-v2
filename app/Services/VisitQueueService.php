@@ -19,7 +19,8 @@ class VisitQueueService
         return DB::transaction(function () use ($attributes, $arrivalTime): Visit {
             $arrivedAt = CarbonImmutable::instance($arrivalTime ?? now())->setTimezone('Asia/Jakarta');
             $team = $this->resolveTeam($attributes['team_id'] ?? null, $attributes['service_id'] ?? null);
-            $queue = $this->next($arrivedAt, 'walk_in', $team);
+            $service = ! empty($attributes['service_id']) ? Service::find($attributes['service_id']) : null;
+            $queue = $this->next($arrivedAt, 'walk_in', $team, $service);
 
             return Visit::create([
                 ...$attributes,
@@ -45,7 +46,8 @@ class VisitQueueService
 
             $arrivedAt = CarbonImmutable::instance($arrivalTime ?? now())->setTimezone('Asia/Jakarta');
             $team = $this->resolveTeam($lockedVisit->team_id, $lockedVisit->service_id);
-            $queue = $this->next($arrivedAt, 'walk_in', $team);
+            $service = $lockedVisit->service_id ? Service::find($lockedVisit->service_id) : null;
+            $queue = $this->next($arrivedAt, 'walk_in', $team, $service);
 
             $lockedVisit->update([
                 'arrived_at' => $arrivedAt->utc(),
@@ -67,6 +69,7 @@ class VisitQueueService
 
             $arrivedAt = CarbonImmutable::instance($arrivalTime ?? now())->setTimezone('Asia/Jakarta');
             $team = $this->resolveTeam($appointment->team_id, $appointment->service_id);
+            $service = $appointment->service_id ? Service::find($appointment->service_id) : null;
 
             if (! empty($appointment->ticket_number)) {
                 $ticketNumber = $appointment->ticket_number;
@@ -79,7 +82,7 @@ class VisitQueueService
                     'ticket_number' => $ticketNumber,
                 ];
             } else {
-                $queue = $this->next($arrivedAt, 'appointment', $team);
+                $queue = $this->next($arrivedAt, 'appointment', $team, $service);
                 $appointment->update([
                     'ticket_number' => $queue['ticket_number'],
                     'team_id' => $appointment->team_id ?? $team->id,
@@ -113,8 +116,9 @@ class VisitQueueService
             }
 
             $team = $this->resolveTeam($locked->team_id, $locked->service_id);
+            $service = $locked->service_id ? Service::find($locked->service_id) : null;
             $date = CarbonImmutable::instance($locked->scheduled_at ?? now())->setTimezone('Asia/Jakarta');
-            $queue = $this->next($date, 'appointment', $team);
+            $queue = $this->next($date, 'appointment', $team, $service);
 
             $locked->update([
                 'ticket_number' => $queue['ticket_number'],
@@ -128,7 +132,7 @@ class VisitQueueService
     /**
      * @return array{queue_date: string, queue_type: string, queue_number: int, ticket_number: string}
      */
-    public function next(CarbonImmutable $time, string $type, Team $team): array
+    public function next(CarbonImmutable $time, string $type, Team $team, ?Service $service = null): array
     {
         $teamCode = strtoupper(trim((string) $team->code));
         if ($teamCode === '') {
@@ -163,9 +167,14 @@ class VisitQueueService
             ->where('team_code', $teamCode)
             ->update(['last_number' => $number]);
 
-        $prefix = $type === 'appointment' ? 'B' : 'A';
+        $channelPrefix = $type === 'appointment' ? 'A' : 'W';
         $padded = str_pad((string) $number, 2, '0', STR_PAD_LEFT);
-        $ticketNumber = "{$prefix}-{$teamCode}-{$padded}";
+
+        $servicePrefix = $service?->queue_prefix ? strtoupper(trim((string) $service->queue_prefix)) : null;
+
+        $ticketNumber = $servicePrefix !== null && $servicePrefix !== ''
+            ? "{$channelPrefix}{$servicePrefix}-{$padded}"
+            : ($type === 'appointment' ? "B-{$teamCode}-{$padded}" : "A-{$teamCode}-{$padded}");
 
         return [
             'queue_date' => $date,
@@ -186,16 +195,29 @@ class VisitQueueService
 
         if ($serviceId) {
             $service = Service::with('activeTeams')->find($serviceId);
-            $team = $service?->activeTeams()->orderBy('name')->first();
-            if ($team) {
-                return $team;
+
+            if ($service) {
+                // Leadership Workflow Guard: must resolve to SEKPRI team
+                if ($service->isLeadershipCorrespondence()) {
+                    $sekpriTeam = $service->activeTeams()->where('code', 'SEKPRI')->first()
+                        ?? Team::where('code', 'SEKPRI')->where('is_active', true)->first();
+
+                    if ($sekpriTeam) {
+                        return $sekpriTeam;
+                    }
+
+                    throw new \LogicException('Layanan Korespondensi Pimpinan wajib terhubung dengan Unit Kerja Sekretariat Pimpinan (SEKPRI).');
+                }
+
+                $team = $service->activeTeams()->orderBy('name')->first();
+                if ($team) {
+                    return $team;
+                }
+
+                throw new \LogicException("Layanan [{$service->name}] belum memiliki penugasan Unit Kerja/Tim Kerja aktif.");
             }
         }
 
-        return Team::query()->active()->orderBy('name')->first()
-            ?? Team::firstOrCreate(
-                ['code' => 'UMUM'],
-                ['name' => 'Tim Layanan Umum', 'is_active' => true]
-            );
+        throw new \LogicException('Penentuan antrean memerlukan Unit Kerja (Team) atau Layanan (Service) yang valid.');
     }
 }

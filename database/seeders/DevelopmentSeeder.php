@@ -4,10 +4,12 @@ namespace Database\Seeders;
 
 use App\Enums\RoleName;
 use App\Models\Staff;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\Visitor;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DevelopmentSeeder extends Seeder
 {
@@ -80,6 +82,23 @@ class DevelopmentSeeder extends Seeder
 
             if ($staff->user_id === null) {
                 $staff->update(['user_id' => $user->id]);
+            }
+
+            // Ensure Leadership Secretary (pegawai7) has role and is linked to Team SEKPRI
+            if ($index === 6 && ! $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+                $user->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+            }
+
+            if ($user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+                $sekpriTeam = Team::where('code', 'SEKPRI')->first();
+                if ($sekpriTeam && ! $staff->teams()->whereKey($sekpriTeam->id)->exists()) {
+                    $staff->teams()->attach($sekpriTeam->id, [
+                        'id' => (string) Str::uuid(),
+                        'is_active' => true,
+                        'is_leader' => false,
+                        'joined_at' => now(),
+                    ]);
+                }
             }
         }
 

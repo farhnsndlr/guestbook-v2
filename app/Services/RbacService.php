@@ -39,6 +39,7 @@ class RbacService
                 PermissionName::VISITOR_SERVICE_MANAGE,
                 PermissionName::VISITS_ASSIGN,
                 PermissionName::APPOINTMENTS_ASSIGN,
+                PermissionName::APPOINTMENTS_ASSIGNMENT_MANAGE,
                 PermissionName::ASSIGNMENT_HISTORY_VIEW,
                 PermissionName::VISITS_LETTER_UPLOAD,
                 PermissionName::APPOINTMENTS_VIEW,

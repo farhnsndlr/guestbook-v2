@@ -21,7 +21,7 @@ class StaffService
      */
     public function list(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Staff::query()->with(['position:id,name', 'services:id,name,code']);
+        $query = Staff::query()->with(['position:id,name', 'services:id,name,code', 'user:id,name,email']);
 
         if (! empty($filters['search'])) {
             $query->search($filters['search']);

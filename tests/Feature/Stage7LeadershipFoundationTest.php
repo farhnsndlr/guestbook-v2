@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\LeadershipCorrespondenceService;
+use App\Services\LeadershipServiceAvailabilityService;
 use Database\Seeders\LeadershipServiceSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -64,6 +65,10 @@ test('stage seven correspondence stores exact workflow type for visits and appoi
 
 test('stage seven public service appears in both forms and creates corresponding records', function () {
     $service = Service::where('code', 'KORESPONDENSI-PIMPINAN')->sole();
+
+    $availabilityService = app(LeadershipServiceAvailabilityService::class);
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR);
+    $availabilityService->open($admin, now('Asia/Jakarta')->toDateString());
 
     presentServiceTeam($service);
     $this->get(route('guestbook.create'))->assertOk()->assertInertia(fn ($page) => $page

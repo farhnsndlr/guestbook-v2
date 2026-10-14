@@ -62,9 +62,12 @@ class GoogleCalendarOutboxService
             'calendar_duration_minutes' => $appointment->calendar_duration_minutes,
         ];
 
-        // Idempotency key covers operation + appointment id + scheduled timestamp
+        // Idempotency key covers operation + appointment id + scheduled timestamp + staff + attendee signature
         $version = $appointment->scheduled_at?->timestamp ?? 0;
-        $idempotencyKey = "upsert:{$appointment->id}:{$version}";
+        $staffSignature = (string) ($appointment->staff_id ?? 'nostaff');
+        $attendeeEmails = collect($allowlistPayload['attendees'])->pluck('email')->sort()->values()->implode(',');
+        $attendeeHash = substr(md5($attendeeEmails), 0, 8);
+        $idempotencyKey = "upsert:{$appointment->id}:{$version}:{$staffSignature}:{$attendeeHash}";
 
         // Mark previous pending/failed upsert items as superseded first
         GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)

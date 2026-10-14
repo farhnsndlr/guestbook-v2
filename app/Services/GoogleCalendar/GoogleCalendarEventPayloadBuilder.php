@@ -38,6 +38,32 @@ class GoogleCalendarEventPayloadBuilder
             "Detail janji temu (perlu masuk akun): {$detailUrl}",
         ];
 
+        // Dynamic attendees: visitor + assigned meeting staff/PIC (deduplicated, case-insensitive)
+        $attendees = [];
+        $registeredEmails = [];
+
+        $cleanVisitorEmail = filter_var(trim($attendeeEmail), FILTER_VALIDATE_EMAIL);
+        if ($cleanVisitorEmail !== false) {
+            $lower = strtolower($cleanVisitorEmail);
+            $attendees[] = ['email' => $cleanVisitorEmail];
+            $registeredEmails[$lower] = true;
+        }
+
+        $staff = $appointment->relationLoaded('staff')
+            ? $appointment->staff
+            : $appointment->staff()->with('user:id,email')->first();
+
+        if ($staff) {
+            $staffEmail = $staff->resolveEmail();
+            if ($staffEmail !== null) {
+                $lowerStaff = strtolower($staffEmail);
+                if (! isset($registeredEmails[$lowerStaff])) {
+                    $attendees[] = ['email' => $staffEmail];
+                    $registeredEmails[$lowerStaff] = true;
+                }
+            }
+        }
+
         $payload = [
             'summary' => 'Janji Temu — '.($serviceName ?: 'Layanan'),
             'description' => implode("\n\n", $descriptionLines),
@@ -50,11 +76,7 @@ class GoogleCalendarEventPayloadBuilder
                 'dateTime' => $appointment->calendar_ends_at->toIso8601String(),
                 'timeZone' => $timezone,
             ],
-            'attendees' => [
-                [
-                    'email' => $attendeeEmail,
-                ],
-            ],
+            'attendees' => $attendees,
             'visibility' => 'private',
             'guestsCanInviteOthers' => false,
             'guestsCanModify' => false,

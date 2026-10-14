@@ -52,6 +52,7 @@ enum PermissionName: string
     case VISITOR_SERVICE_CHECK_IN = 'visitor-service.check-in';
     case VISITS_ASSIGN = 'visits.assign';
     case APPOINTMENTS_ASSIGN = 'appointments.assign';
+    case APPOINTMENTS_ASSIGNMENT_MANAGE = 'appointments.assignment.manage';
     case ASSIGNMENT_HISTORY_VIEW = 'assignment-history.view';
     case VISITS_LETTER_UPLOAD = 'visits.letter.upload';
 
@@ -106,7 +107,7 @@ enum PermissionName: string
             self::VISITORS_VIEW, self::VISITORS_CREATE, self::VISITORS_EDIT, self::VISITORS_DELETE => 'Visitor Management',
             self::APPOINTMENTS_VIEW, self::APPOINTMENTS_CREATE, self::APPOINTMENTS_REVIEW, self::APPOINTMENTS_RESCHEDULE, self::APPOINTMENTS_CANCEL, self::APPOINTMENTS_LETTER_UPLOAD => 'Appointment Management',
             self::VERIFICATION_VIEW, self::VERIFICATION_VERIFY => 'Verification',
-            self::VISITOR_SERVICE_MANAGE, self::VISITOR_SERVICE_CHECK_IN, self::VISITS_ASSIGN, self::APPOINTMENTS_ASSIGN, self::ASSIGNMENT_HISTORY_VIEW, self::VISITS_LETTER_UPLOAD => 'Visitor Service',
+            self::VISITOR_SERVICE_MANAGE, self::VISITOR_SERVICE_CHECK_IN, self::VISITS_ASSIGN, self::APPOINTMENTS_ASSIGN, self::APPOINTMENTS_ASSIGNMENT_MANAGE, self::ASSIGNMENT_HISTORY_VIEW, self::VISITS_LETTER_UPLOAD => 'Visitor Service',
             self::FEEDBACK_VIEW, self::FEEDBACK_CREATE, self::FEEDBACK_DELETE => 'Feedback',
             self::DASHBOARD_VIEW => 'Dashboard',
             self::MONITORING_VIEW => 'Monitoring',

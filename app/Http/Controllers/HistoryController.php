@@ -35,7 +35,7 @@ class HistoryController extends Controller
             'summary' => $this->history->summary($user, $filters),
             'filters' => $filters,
             'services' => Service::active()->orderBy('name')->get(['id', 'name']),
-            ...($isVisitor ? [] : ['staff' => $isStaff ? [] : Staff::active()->orderBy('name')->get(['id', 'name'])]),
+            'staff' => $isVisitor || $isStaff ? [] : Staff::active()->orderBy('name')->get(['id', 'name']),
             'staffContext' => $isStaff ? $user->staff?->only(['id', 'name']) : null,
             'layout_variant' => $isVisitor ? 'visitor' : ($isStaff ? 'staff' : ($user->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
         ]);

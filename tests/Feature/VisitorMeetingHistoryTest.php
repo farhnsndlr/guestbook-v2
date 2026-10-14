@@ -4,11 +4,15 @@ use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\HistoryClaim;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use App\Services\VisitorHistoryLinkService;
+use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => app(RbacService::class)->syncRolesAndPermissions());
 
@@ -105,7 +109,83 @@ test('visitor history combines records and removes appointment duplicated by vis
 
     $this->actingAs($user)->get(route('history.index'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->where('history.total', 3)->where('layout_variant', 'visitor'));
+        ->assertInertia(fn ($page) => $page
+            ->component('history/index')
+            ->where('history.total', 3)
+            ->where('layout_variant', 'visitor')
+            ->where('staff', [])
+            ->has('services')
+        );
+});
+
+test('registered visitor opening history page receives empty staff array prop without crash', function () {
+    [$user, $visitor] = visitorAccount();
+
+    $this->actingAs($user)->get(route('history.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('history/index')
+            ->where('layout_variant', 'visitor')
+            ->where('staff', [])
+            ->has('services')
+            ->where('staffContext', null)
+        );
+});
+
+test('registered visitor creating appointment redirects to history page with empty staff array prop', function () {
+    [$user, $visitor] = visitorAccount();
+    $service = Service::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $staff->services()->attach($service->id);
+
+    $response = $this->actingAs($user)->post(route('appointments.store'), [
+        'service_id' => $service->id,
+        'scheduled_at' => now()->next(Carbon::TUESDAY)->setTime(10, 0)->format('Y-m-d\TH:i'),
+        'purpose' => 'Konsultasi Perizinan',
+        'letter' => UploadedFile::fake()->create('surat-tugas.pdf', 512, 'application/pdf'),
+    ]);
+
+    $response->assertRedirect(route('appointments.index'));
+
+    $redirected = $this->actingAs($user)->get(route('appointments.index'));
+    $redirected->assertRedirect(route('history.index', ['type' => 'appointment']));
+
+    $this->actingAs($user)->get(route('history.index', ['type' => 'appointment']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('history/index')
+            ->where('layout_variant', 'visitor')
+            ->where('staff', [])
+            ->has('services')
+        );
+});
+
+test('admin history index retains active staff list', function () {
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
+    $activeStaff = Staff::factory()->create(['is_active' => true]);
+
+    $this->actingAs($admin)->get(route('history.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('history/index')
+            ->where('layout_variant', 'admin')
+            ->has('staff')
+            ->where('staff.0.id', $activeStaff->id)
+        );
+});
+
+test('staff portal history index receives empty staff array and valid staff context', function () {
+    $user = User::factory()->create()->assignRole(RoleName::STAFF->value);
+    $staff = Staff::factory()->create(['user_id' => $user->id, 'is_active' => true]);
+
+    $this->actingAs($user)->get(route('history.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('history/index')
+            ->where('layout_variant', 'staff')
+            ->where('staff', [])
+            ->where('staffContext.id', $staff->id)
+        );
 });
 
 test('changing account email does not move stable visitor ownership', function () {

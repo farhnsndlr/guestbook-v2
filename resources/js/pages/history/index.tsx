@@ -102,15 +102,17 @@ const dateTime = (value: string) => {
 
 function HistoryAdvancedFilters({
     form,
-    services,
-    staff,
+    services = [],
+    staff = [],
     staffContext,
+    layout_variant,
     update,
 }: {
     form: FilterForm;
-    services: Option[];
-    staff: Option[];
+    services?: Option[];
+    staff?: Option[];
     staffContext: Option | null;
+    layout_variant: 'admin' | 'front_office' | 'staff' | 'visitor';
     update: (key: keyof FilterForm, value: string) => void;
 }) {
     return (
@@ -137,7 +139,7 @@ function HistoryAdvancedFilters({
                     ),
                 ]}
             />
-            {!staffContext && (
+            {layout_variant !== 'visitor' && !staffContext && (
                 <FilterSelect
                     value={form.staff_id}
                     onChange={(value) => update('staff_id', value)}
@@ -201,8 +203,8 @@ export default function HistoryIndex({
     history,
     summary,
     filters,
-    services,
-    staff,
+    services = [],
+    staff = [],
     staffContext,
     layout_variant,
 }: Props) {
@@ -375,6 +377,7 @@ export default function HistoryIndex({
                                     services={services}
                                     staff={staff}
                                     staffContext={staffContext}
+                                    layout_variant={layout_variant}
                                     update={update}
                                 />
                                 {form.period === 'custom' &&
@@ -445,7 +448,7 @@ export default function HistoryIndex({
                                     ]}
                                 />
                             </div>
-                            {!staffContext && (
+                            {layout_variant !== 'visitor' && !staffContext && (
                                 <div className="xl:col-span-3">
                                     <FilterSelect
                                         value={form.staff_id}

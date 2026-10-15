@@ -38,6 +38,26 @@ class StaffController extends Controller
         $staff->through(function (Staff $member): array {
             $resolvedEmail = $member->resolveEmail();
 
+            $teams = $member->activeTeams->map(fn ($team) => [
+                'code' => $team->code,
+                'name' => $team->name,
+                'services' => $team->activeServices->map(fn ($srv) => [
+                    'code' => $srv->code,
+                    'name' => $srv->name,
+                ])->values()->all(),
+            ])->values()->all();
+
+            $activeTeams = $member->activeTeams->map(fn ($team) => [
+                'id' => $team->id,
+                'code' => $team->code,
+                'name' => $team->name,
+                'services' => $team->activeServices->map(fn ($srv) => [
+                    'id' => $srv->id,
+                    'code' => $srv->code,
+                    'name' => $srv->name,
+                ])->values()->all(),
+            ])->values()->all();
+
             return [
                 'id' => $member->id,
                 'name' => $member->name,
@@ -57,16 +77,8 @@ class StaffController extends Controller
                 'has_user' => (bool) $member->user_id,
                 'resolved_email' => $resolvedEmail,
                 'calendar_ready' => (bool) $resolvedEmail,
-                'active_teams' => $member->activeTeams->map(fn ($team) => [
-                    'id' => $team->id,
-                    'code' => $team->code,
-                    'name' => $team->name,
-                    'services' => $team->activeServices->map(fn ($srv) => [
-                        'id' => $srv->id,
-                        'code' => $srv->code,
-                        'name' => $srv->name,
-                    ])->values()->all(),
-                ])->values()->all(),
+                'teams' => $teams,
+                'active_teams' => $activeTeams,
                 'created_at' => $member->created_at?->toISOString(),
             ];
         });
@@ -106,6 +118,7 @@ class StaffController extends Controller
 
         return Inertia::render('staff/create', [
             'positions' => Position::active()->orderBy('name')->get(['id', 'name']),
+            'teams' => Team::active()->with(['activeServices:id,code,name'])->orderBy('name')->get(['id', 'code', 'name']),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }
@@ -129,10 +142,31 @@ class StaffController extends Controller
     {
         $this->authorize('view', $staff);
 
-        $staff->load(['position', 'user', 'services']);
+        $staff->load([
+            'position',
+            'user',
+            'services',
+            'activeTeams:id,code,name',
+            'activeTeams.activeServices:id,code,name',
+        ]);
+
+        $teams = $staff->activeTeams->map(fn ($team) => [
+            'id' => $team->id,
+            'code' => $team->code,
+            'name' => $team->name,
+            'services' => $team->activeServices->map(fn ($srv) => [
+                'id' => $srv->id,
+                'code' => $srv->code,
+                'name' => $srv->name,
+            ])->values()->all(),
+        ])->values()->all();
 
         return Inertia::render('staff/show', [
-            'staff' => $staff,
+            'staff' => array_merge($staff->toArray(), [
+                'teams' => $teams,
+                'active_teams' => $teams,
+            ]),
+            'availableTeams' => Team::active()->with(['activeServices:id,code,name'])->orderBy('name')->get(['id', 'code', 'name']),
             'availableServices' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
             'can' => [
                 'update' => $request->user()?->can('update', $staff) ?? false,
@@ -148,11 +182,30 @@ class StaffController extends Controller
     {
         $this->authorize('update', $staff);
 
-        $staff->load(['services', 'position']);
+        $staff->load([
+            'position',
+            'activeTeams:id,code,name',
+            'activeTeams.activeServices:id,code,name',
+        ]);
+
+        $teams = $staff->activeTeams->map(fn ($team) => [
+            'id' => $team->id,
+            'code' => $team->code,
+            'name' => $team->name,
+            'services' => $team->activeServices->map(fn ($srv) => [
+                'id' => $srv->id,
+                'code' => $srv->code,
+                'name' => $srv->name,
+            ])->values()->all(),
+        ])->values()->all();
 
         return Inertia::render('staff/edit', [
-            'staff' => $staff,
+            'staff' => array_merge($staff->toArray(), [
+                'teams' => $teams,
+                'active_teams' => $teams,
+            ]),
             'positions' => Position::active()->orderBy('name')->get(['id', 'name']),
+            'teams' => Team::active()->with(['activeServices:id,code,name'])->orderBy('name')->get(['id', 'code', 'name']),
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }
@@ -244,5 +297,20 @@ class StaffController extends Controller
         return redirect()
             ->back()
             ->with('success', "Unit kerja untuk {$staff->name} berhasil disimpan.");
+    }
+
+    /**
+     * Remove team membership from a staff member.
+     */
+    public function removeTeam(Request $request, Staff $staff, Team $team): RedirectResponse
+    {
+        $this->authorize('update', $staff);
+
+        $teamManagement = app(TeamManagementService::class);
+        $teamManagement->deactivateMember($team, $staff);
+
+        return redirect()
+            ->back()
+            ->with('success', "Unit kerja {$team->name} berhasil dinonaktifkan dari pegawai.");
     }
 }

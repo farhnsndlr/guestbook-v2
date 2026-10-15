@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -17,12 +18,21 @@ import { Spinner } from '@/components/ui/spinner';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type { Position, Service } from '@/types';
 
+type AvailableTeam = {
+    id: string;
+    code: string;
+    name: string;
+    active_services?: Array<{ id: string; code: string; name: string }>;
+    services?: Array<{ id: string; code: string; name: string }>;
+};
+
 type Props = {
     positions: Position[];
+    teams?: AvailableTeam[];
     services?: Service[];
 };
 
-export default function StaffCreate({ positions = [], services = [] }: Props) {
+export default function StaffCreate({ positions = [], teams = [] }: Props) {
     const { data, setData, post, processing, errors, setError, clearErrors } =
         useForm({
             position_id: '',
@@ -30,19 +40,42 @@ export default function StaffCreate({ positions = [], services = [] }: Props) {
             email: '',
             phone: '',
             is_active: true,
-            services: [] as string[],
+            team_ids: [] as string[],
         });
 
-    const handleServiceToggle = (serviceId: string, checked: boolean) => {
+    const handleTeamToggle = (teamId: string, checked: boolean) => {
         if (checked) {
-            setData('services', [...data.services, serviceId]);
+            setData('team_ids', [...data.team_ids, teamId]);
         } else {
             setData(
-                'services',
-                data.services.filter((id) => id !== serviceId),
+                'team_ids',
+                data.team_ids.filter((id) => id !== teamId),
             );
         }
     };
+
+    const selectedTeams = teams.filter((t) => data.team_ids.includes(t.id));
+    const derivedServices = new Map<string, { code: string; name: string; teamNames: string[] }>();
+
+    selectedTeams.forEach((team) => {
+        const srvs = team.active_services ?? team.services ?? [];
+        srvs.forEach((srv) => {
+            const existing = derivedServices.get(srv.code);
+
+            if (existing) {
+                if (!existing.teamNames.includes(team.name)) {
+                    existing.teamNames.push(team.name);
+                }
+            } else {
+                derivedServices.set(srv.code, {
+                    code: srv.code,
+                    name: srv.name,
+                    teamNames: [team.name],
+                });
+            }
+        });
+    });
+    const derivedServicesList = Array.from(derivedServices.values());
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -188,47 +221,122 @@ export default function StaffCreate({ positions = [], services = [] }: Props) {
                                 </p>
                             </div>
 
-                            {services.length > 0 && (
-                                <div className="space-y-3 pt-2">
-                                    <div>
-                                        <Label className="text-xs font-semibold">
-                                            Layanan Khusus (Opsional)
-                                        </Label>
-                                        <p className="text-xs text-muted-foreground mt-0.5">
-                                            Penugasan utama layanan direkomendasikan melalui Unit Kerja (Tim).
+                            {/* Section: Unit Kerja Pegawai */}
+                            <div className="space-y-3 pt-2">
+                                <div>
+                                    <Label className="text-xs font-semibold text-foreground">
+                                        Unit Kerja Pegawai (Opsional)
+                                    </Label>
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                        Pilih unit kerja (tim kerja) yang menaungi pegawai. Layanan yang ditangani otomatis mengikuti unit kerja yang dipilih.
+                                    </p>
+                                </div>
+
+                                {teams.length > 0 ? (
+                                    <div className="max-h-60 overflow-y-auto rounded-xl border bg-white/40 p-3 space-y-2.5">
+                                        {teams.map((team) => {
+                                            const isSelected = data.team_ids.includes(team.id);
+                                            const teamServices = team.active_services ?? team.services ?? [];
+
+                                            return (
+                                                <div
+                                                    key={team.id}
+                                                    className={`flex items-start space-x-3 rounded-lg border p-3 transition-colors ${
+                                                        isSelected
+                                                            ? 'border-primary/40 bg-primary/5'
+                                                            : 'border-border/60 bg-white/60 hover:bg-white/80'
+                                                    }`}
+                                                >
+                                                    <Checkbox
+                                                        id={`team-${team.id}`}
+                                                        checked={isSelected}
+                                                        onCheckedChange={(checked) =>
+                                                            handleTeamToggle(team.id, Boolean(checked))
+                                                        }
+                                                        disabled={processing}
+                                                        className="mt-0.5"
+                                                    />
+                                                    <div className="flex-1 text-xs">
+                                                        <Label
+                                                            htmlFor={`team-${team.id}`}
+                                                            className="font-semibold text-foreground cursor-pointer flex items-center justify-between"
+                                                        >
+                                                            <span>
+                                                                [{team.code}] {team.name}
+                                                            </span>
+                                                            <span className="font-normal text-[11px] text-muted-foreground">
+                                                                {teamServices.length} layanan terikat
+                                                            </span>
+                                                        </Label>
+                                                        {teamServices.length > 0 && (
+                                                            <div className="flex flex-wrap gap-1 mt-2">
+                                                                {teamServices.map((srv) => (
+                                                                    <span
+                                                                        key={srv.code}
+                                                                        className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                                                                    >
+                                                                        {srv.name}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground p-3 border rounded-xl bg-white/30">
+                                        Tidak ada unit kerja aktif yang tersedia.
+                                    </p>
+                                )}
+                                <InputError message={errors.team_ids} className="mt-1" />
+                            </div>
+
+                            {/* Section: Layanan yang Dikelola (Read-Only) */}
+                            <div className="space-y-3 pt-2">
+                                <div>
+                                    <Label className="text-xs font-semibold text-foreground">
+                                        Layanan yang Dikelola (Read-Only)
+                                    </Label>
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                        Daftar layanan yang otomatis ditangani pegawai berdasarkan keanggotaan unit kerja (Service → Team → Staff).
+                                    </p>
+                                </div>
+
+                                {derivedServicesList.length > 0 ? (
+                                    <div className="rounded-xl border bg-white/60 p-3 space-y-2">
+                                        <div className="flex items-center justify-between text-xs text-muted-foreground pb-1 border-b">
+                                            <span>Total Layanan: {derivedServicesList.length}</span>
+                                            <span>Unit Kerja Terpilih: {selectedTeams.length}</span>
+                                        </div>
+                                        <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                                            {derivedServicesList.map((srv) => (
+                                                <div
+                                                    key={srv.code}
+                                                    className="flex items-center justify-between p-2 rounded-lg bg-white border text-xs"
+                                                >
+                                                    <div>
+                                                        <span className="font-medium text-foreground">{srv.name}</span>
+                                                        <span className="text-[10px] text-muted-foreground block font-mono">
+                                                            {srv.code} • Unit: {srv.teamNames.join(', ')}
+                                                        </span>
+                                                    </div>
+                                                    <Badge variant="outline" className="text-[10px] text-emerald-700 border-emerald-300 bg-emerald-50">
+                                                        Otomatis Terikat
+                                                    </Badge>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-4 text-center">
+                                        <p className="text-xs text-amber-800">
+                                            Pilih minimal satu unit kerja di atas untuk menghubungkan layanan yang dikelola pegawai.
                                         </p>
                                     </div>
-
-                                    <div className="max-h-48 overflow-y-auto rounded-xl border bg-white/40 p-3 space-y-2">
-                                        {services.map((service) => (
-                                            <div
-                                                key={service.id}
-                                                className="flex items-center space-x-2 text-xs"
-                                            >
-                                                <Checkbox
-                                                    id={`srv-${service.id}`}
-                                                    checked={data.services.includes(service.id)}
-                                                    onCheckedChange={(checked) =>
-                                                        handleServiceToggle(service.id, Boolean(checked))
-                                                    }
-                                                    disabled={processing}
-                                                />
-                                                <Label
-                                                    htmlFor={`srv-${service.id}`}
-                                                    className="font-normal cursor-pointer flex-1"
-                                                >
-                                                    <span className="font-medium text-foreground">
-                                                        {service.name}
-                                                    </span>{' '}
-                                                    <span className="text-muted-foreground">
-                                                        ({service.code})
-                                                    </span>
-                                                </Label>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </div>
 
                         <div className="flex items-center gap-3 pt-4 border-t">

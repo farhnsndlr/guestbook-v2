@@ -174,6 +174,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('services', [StaffController::class, 'assignService'])->name('services.assign');
         Route::delete('services/{service}', [StaffController::class, 'removeService'])->name('services.remove');
         Route::post('teams', [StaffController::class, 'assignTeams'])->name('teams.assign');
+        Route::delete('teams/{team}', [StaffController::class, 'removeTeam'])->name('teams.remove');
     });
 });
 

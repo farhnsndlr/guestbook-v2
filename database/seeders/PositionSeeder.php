@@ -24,6 +24,7 @@ class PositionSeeder extends Seeder
             ['name' => 'Ketua Tim Kerja Pembinaan Kualifikasi Pendidik dan Tenaga Kependidikan', 'description' => 'Ketua Tim Kerja Pembinaan Kualifikasi Pendidik dan Tenaga Kependidikan'],
             ['name' => 'Ketua Tim Kerja PHLN dan Inisiasi K3 dan Laboratorium', 'description' => 'Ketua Tim Kerja PHLN dan Inisiasi K3 dan Laboratorium'],
             ['name' => 'Ketua Tim Kerja SBSN dan KDP', 'description' => 'Ketua Tim Kerja SBSN dan KDP'],
+            ['name' => 'Sekretaris Pimpinan', 'description' => 'Sekretaris Pimpinan'],
         ];
 
         foreach ($positions as $position) {

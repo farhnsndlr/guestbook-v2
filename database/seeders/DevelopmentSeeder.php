@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Enums\RoleName;
+use App\Models\Position;
 use App\Models\Staff;
 use App\Models\Team;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visitor;
 use Illuminate\Database\Seeder;
@@ -80,24 +82,82 @@ class DevelopmentSeeder extends Seeder
                 }
             }
 
-            if ($staff->user_id === null) {
+            if ($staff->user_id === null && ! Staff::where('user_id', $user->id)->exists()) {
                 $staff->update(['user_id' => $user->id]);
             }
 
             // Ensure Leadership Secretary (pegawai7) has role and is linked to Team SEKPRI
-            if ($index === 6 && ! $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+            if (($index === 6 || $email === 'pegawai7@ditdaya.kemdiktisaintek.go.id') && ! $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
                 $user->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
             }
 
             if ($user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+                $sekpriPosition = Position::where('name', 'Sekretaris Pimpinan')->first();
+                if ($sekpriPosition && $staff->position_id !== $sekpriPosition->id) {
+                    $staff->update(['position_id' => $sekpriPosition->id]);
+                }
+
                 $sekpriTeam = Team::where('code', 'SEKPRI')->first();
-                if ($sekpriTeam && ! $staff->teams()->whereKey($sekpriTeam->id)->exists()) {
-                    $staff->teams()->attach($sekpriTeam->id, [
-                        'id' => (string) Str::uuid(),
-                        'is_active' => true,
-                        'is_leader' => false,
-                        'joined_at' => now(),
-                    ]);
+                if ($sekpriTeam) {
+                    $membership = TeamMembership::where('team_id', $sekpriTeam->id)
+                        ->where('staff_id', $staff->id)
+                        ->first();
+
+                    if (! $membership) {
+                        TeamMembership::create([
+                            'id' => (string) Str::uuid(),
+                            'team_id' => $sekpriTeam->id,
+                            'staff_id' => $staff->id,
+                            'is_active' => true,
+                            'is_leader' => false,
+                            'joined_at' => now(),
+                        ]);
+                    } elseif (! $membership->is_active) {
+                        $membership->update([
+                            'is_active' => true,
+                            'left_at' => null,
+                        ]);
+                    }
+                }
+            }
+        }
+
+        // Explicit fallback: Ensure any staff associated with LEADERSHIP_SECRETARY user has position & SEKPRI membership
+        $sekpriPosition = Position::where('name', 'Sekretaris Pimpinan')->first();
+        $sekpriTeam = Team::where('code', 'SEKPRI')->first();
+        $leadershipUsers = User::role(RoleName::LEADERSHIP_SECRETARY->value)->get();
+        foreach ($leadershipUsers as $lUser) {
+            $lStaff = Staff::where('user_id', $lUser->id)
+                ->orWhere('email', $lUser->email)
+                ->first();
+
+            if ($lStaff) {
+                if ($lStaff->user_id === null) {
+                    $lStaff->update(['user_id' => $lUser->id]);
+                }
+                if ($sekpriPosition && $lStaff->position_id !== $sekpriPosition->id) {
+                    $lStaff->update(['position_id' => $sekpriPosition->id]);
+                }
+                if ($sekpriTeam) {
+                    $membership = TeamMembership::where('team_id', $sekpriTeam->id)
+                        ->where('staff_id', $lStaff->id)
+                        ->first();
+
+                    if (! $membership) {
+                        TeamMembership::create([
+                            'id' => (string) Str::uuid(),
+                            'team_id' => $sekpriTeam->id,
+                            'staff_id' => $lStaff->id,
+                            'is_active' => true,
+                            'is_leader' => false,
+                            'joined_at' => now(),
+                        ]);
+                    } elseif (! $membership->is_active) {
+                        $membership->update([
+                            'is_active' => true,
+                            'left_at' => null,
+                        ]);
+                    }
                 }
             }
         }

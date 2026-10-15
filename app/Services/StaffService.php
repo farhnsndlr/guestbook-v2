@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Staff;
+use App\Models\TeamMembership;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -25,10 +26,8 @@ class StaffService
             'position:id,name',
             'services:id,name,code',
             'user:id,name,email',
-            'activeTeams' => function ($q) {
-                $q->select('teams.id', 'teams.code', 'teams.name')
-                    ->with(['activeServices:services.id,services.code,services.name']);
-            },
+            'activeTeams:id,code,name',
+            'activeTeams.activeServices:id,code,name',
         ]);
 
         if (! empty($filters['search'])) {
@@ -69,6 +68,7 @@ class StaffService
      *     email: string,
      *     phone?: string|null,
      *     is_active?: bool,
+     *     team_ids?: array<int, string>,
      *     services?: array<int, string>,
      * }  $data
      */
@@ -82,6 +82,17 @@ class StaffService
                 'phone' => isset($data['phone']) ? trim($data['phone']) : null,
                 'is_active' => $data['is_active'] ?? true,
             ]);
+
+            if (! empty($data['team_ids'])) {
+                foreach ($data['team_ids'] as $teamId) {
+                    TeamMembership::create([
+                        'team_id' => $teamId,
+                        'staff_id' => $staff->id,
+                        'is_active' => true,
+                        'joined_at' => now(),
+                    ]);
+                }
+            }
 
             if (! empty($data['services'])) {
                 $staff->services()->sync($data['services']);
@@ -100,6 +111,7 @@ class StaffService
      *     email?: string,
      *     phone?: string|null,
      *     is_active?: bool,
+     *     team_ids?: array<int, string>,
      *     services?: array<int, string>,
      * }  $data
      */
@@ -123,6 +135,40 @@ class StaffService
                     'name' => $staff->name,
                     'email' => $staff->email,
                 ]);
+            }
+
+            if (array_key_exists('team_ids', $data)) {
+                $teamIds = $data['team_ids'] ?? [];
+
+                $staff->teamMemberships()
+                    ->where('is_active', true)
+                    ->whereNotIn('team_id', $teamIds)
+                    ->update([
+                        'is_active' => false,
+                        'is_leader' => false,
+                        'left_at' => now(),
+                    ]);
+
+                foreach ($teamIds as $teamId) {
+                    $membership = TeamMembership::where('staff_id', $staff->id)
+                        ->where('team_id', $teamId)
+                        ->first();
+
+                    if ($membership) {
+                        $membership->update([
+                            'is_active' => true,
+                            'left_at' => null,
+                            'joined_at' => $membership->joined_at ?? now(),
+                        ]);
+                    } else {
+                        TeamMembership::create([
+                            'team_id' => $teamId,
+                            'staff_id' => $staff->id,
+                            'is_active' => true,
+                            'joined_at' => now(),
+                        ]);
+                    }
+                }
             }
 
             if (array_key_exists('services', $data)) {

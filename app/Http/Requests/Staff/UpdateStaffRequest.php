@@ -56,6 +56,14 @@ class UpdateStaffRequest extends FormRequest
             'is_active' => [
                 'boolean',
             ],
+            'team_ids' => [
+                'nullable',
+                'array',
+            ],
+            'team_ids.*' => [
+                'string',
+                'exists:teams,id',
+            ],
             'services' => [
                 'nullable',
                 'array',

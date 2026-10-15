@@ -1,13 +1,13 @@
 import type { Position, Service } from '@/types';
 
 export type StaffTeamService = {
-    id: string;
+    id?: string;
     code: string;
     name: string;
 };
 
 export type StaffActiveTeam = {
-    id: string;
+    id?: string;
     code: string;
     name: string;
     services?: StaffTeamService[];
@@ -33,6 +33,7 @@ export type Staff = {
     has_user?: boolean;
     resolved_email?: string | null;
     calendar_ready?: boolean;
+    teams?: StaffActiveTeam[];
     active_teams?: StaffActiveTeam[];
     created_at?: string;
     updated_at?: string;

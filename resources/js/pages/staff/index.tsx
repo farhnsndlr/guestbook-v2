@@ -295,13 +295,14 @@ export default function StaffIndex({
                         {staff.data.map((member) => {
                             const isOAuthConnected = Boolean(member.user);
                             const isCalendarReady = Boolean(member.calendar_ready);
-                            const hasTeams = Boolean(member.active_teams && member.active_teams.length > 0);
+                            const memberTeams = member.teams ?? member.active_teams ?? [];
+                            const hasTeams = Boolean(memberTeams.length > 0);
 
                             // Collect distinct service names handled by staff via active teams
                             const distinctServices = new Map<string, string>();
-                            member.active_teams?.forEach((t) => {
+                            memberTeams.forEach((t) => {
                                 t.services?.forEach((s) => {
-                                    distinctServices.set(s.id, s.name);
+                                    distinctServices.set(s.code || s.id || s.name, s.name);
                                 });
                             });
                             const servicesList = Array.from(distinctServices.values());
@@ -378,9 +379,9 @@ export default function StaffIndex({
                                             </span>
                                             {hasTeams ? (
                                                 <div className="flex flex-wrap gap-1 mt-1">
-                                                    {member.active_teams?.map((t) => (
+                                                    {memberTeams.map((t, idx) => (
                                                         <span
-                                                            key={t.id}
+                                                            key={t.code || t.id || idx}
                                                             className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
                                                         >
                                                             [{t.code}] {t.name}
@@ -576,81 +577,89 @@ export default function StaffIndex({
                             </div>
 
                             {/* Unit Kerja (Teams) List */}
-                            <div className="space-y-2">
-                                <span className="text-xs font-semibold text-foreground">
-                                    Unit Kerja ({activeDetailStaff.active_teams?.length ?? 0})
-                                </span>
-                                {activeDetailStaff.active_teams && activeDetailStaff.active_teams.length > 0 ? (
-                                    <div className="space-y-1.5">
-                                        {activeDetailStaff.active_teams.map((team) => (
-                                            <div
-                                                key={team.id}
-                                                className="rounded-lg border bg-white/50 p-2.5 text-xs flex items-center justify-between"
-                                            >
-                                                <div>
-                                                    <p className="font-semibold text-foreground">
-                                                        [{team.code}] {team.name}
-                                                    </p>
-                                                    <p className="text-[11px] text-muted-foreground">
-                                                        {team.services?.length ?? 0} layanan terikat
+                            {(() => {
+                                const detailTeams = activeDetailStaff.teams ?? activeDetailStaff.active_teams ?? [];
+
+                                return (
+                                    <>
+                                        <div className="space-y-2">
+                                            <span className="text-xs font-semibold text-foreground">
+                                                Unit Kerja ({detailTeams.length})
+                                            </span>
+                                            {detailTeams.length > 0 ? (
+                                                <div className="space-y-1.5">
+                                                    {detailTeams.map((team, idx) => (
+                                                        <div
+                                                            key={team.code || team.id || idx}
+                                                            className="rounded-lg border bg-white/50 p-2.5 text-xs flex items-center justify-between"
+                                                        >
+                                                            <div>
+                                                                <p className="font-semibold text-foreground">
+                                                                    [{team.code}] {team.name}
+                                                                </p>
+                                                                <p className="text-[11px] text-muted-foreground">
+                                                                    {team.services?.length ?? 0} layanan terikat
+                                                                </p>
+                                                            </div>
+                                                            <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
+                                                                Anggota Aktif
+                                                            </Badge>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-3 text-center">
+                                                    <p className="text-xs text-amber-800">
+                                                        Pegawai belum terdaftar di unit kerja mana pun.
                                                     </p>
                                                 </div>
-                                                <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
-                                                    Anggota Aktif
-                                                </Badge>
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-3 text-center">
-                                        <p className="text-xs text-amber-800">
-                                            Pegawai belum terdaftar di unit kerja mana pun.
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Layanan Ditangani List */}
-                            <div className="space-y-2">
-                                <span className="text-xs font-semibold text-foreground">
-                                    Layanan Ditangani (via Unit Kerja)
-                                </span>
-                                {(() => {
-                                    const allServices = new Map<string, { code: string; name: string }>();
-                                    activeDetailStaff.active_teams?.forEach((t) => {
-                                        t.services?.forEach((s) => {
-                                            allServices.set(s.id, { code: s.code, name: s.name });
-                                        });
-                                    });
-                                    const list = Array.from(allServices.values());
-
-                                    if (list.length === 0) {
-                                        return (
-                                            <p className="text-xs text-muted-foreground bg-white/30 p-2.5 rounded-lg border">
-                                                Tidak ada layanan yang dapat ditangani saat ini.
-                                            </p>
-                                        );
-                                    }
-
-                                    return (
-                                        <div className="max-h-40 overflow-y-auto rounded-xl border bg-white/50 p-2 space-y-1">
-                                            {list.map((srv, idx) => (
-                                                <div
-                                                    key={idx}
-                                                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-muted/30"
-                                                >
-                                                    <span className="font-medium text-foreground">
-                                                        ✓ {srv.name}
-                                                    </span>
-                                                    <span className="font-mono text-[10px] text-muted-foreground">
-                                                        {srv.code}
-                                                    </span>
-                                                </div>
-                                            ))}
+                                            )}
                                         </div>
-                                    );
-                                })()}
-                            </div>
+
+                                        {/* Layanan Ditangani List */}
+                                        <div className="space-y-2">
+                                            <span className="text-xs font-semibold text-foreground">
+                                                Layanan Ditangani (via Unit Kerja)
+                                            </span>
+                                            {(() => {
+                                                const allServices = new Map<string, { code: string; name: string }>();
+                                                detailTeams.forEach((t) => {
+                                                    t.services?.forEach((s) => {
+                                                        allServices.set(s.code || s.id || s.name, { code: s.code, name: s.name });
+                                                    });
+                                                });
+                                                const list = Array.from(allServices.values());
+
+                                                if (list.length === 0) {
+                                                    return (
+                                                        <p className="text-xs text-muted-foreground bg-white/30 p-2.5 rounded-lg border">
+                                                            Tidak ada layanan yang dapat ditangani saat ini.
+                                                        </p>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <div className="max-h-40 overflow-y-auto rounded-xl border bg-white/50 p-2 space-y-1">
+                                                        {list.map((srv, idx) => (
+                                                            <div
+                                                                key={idx}
+                                                                className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-muted/30"
+                                                            >
+                                                                <span className="font-medium text-foreground">
+                                                                    ✓ {srv.name}
+                                                                </span>
+                                                                <span className="font-mono text-[10px] text-muted-foreground">
+                                                                    {srv.code}
+                                                                </span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                );
+                                            })()}
+                                        </div>
+                                    </>
+                                );
+                            })()}
                         </div>
                     )}
 

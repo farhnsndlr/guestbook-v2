@@ -10,7 +10,9 @@ use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
 use App\Models\User;
 use App\Models\Visit;
+use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
 use Illuminate\Notifications\Notification as LaravelNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -44,7 +46,7 @@ class LeadershipCorrespondenceService
         return $correspondence;
     }
 
-    public function verify(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
+    public function verify(LeadershipCorrespondence $correspondence, User $actor, ?string $directorEmail = null): LeadershipCorrespondence
     {
         [$from, $to] = match ($correspondence->status) {
             LeadershipCorrespondenceStatus::Submitted => [LeadershipCorrespondenceStatus::Submitted, LeadershipCorrespondenceStatus::UnderSecretaryReview],
@@ -54,12 +56,22 @@ class LeadershipCorrespondenceService
             default => throw ValidationException::withMessages(['status' => 'Invalid leadership correspondence transition.']),
         };
 
-        return $this->transition($correspondence, $actor, 'verify', [$from], $to, 'verified');
+        $data = [];
+        if ($directorEmail !== null) {
+            $data['director_email'] = $directorEmail;
+        }
+
+        return $this->transition($correspondence, $actor, 'verify', [$from], $to, 'verified', $data);
     }
 
-    public function approve(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
+    public function approve(LeadershipCorrespondence $correspondence, User $actor, ?string $directorEmail = null): LeadershipCorrespondence
     {
-        return $this->transition($correspondence, $actor, 'approve', [LeadershipCorrespondenceStatus::Verified], LeadershipCorrespondenceStatus::Approved, 'approved');
+        $data = [];
+        if ($directorEmail !== null) {
+            $data['director_email'] = $directorEmail;
+        }
+
+        return $this->transition($correspondence, $actor, 'approve', [LeadershipCorrespondenceStatus::Verified], LeadershipCorrespondenceStatus::Approved, 'approved', $data);
     }
 
     public function reject(LeadershipCorrespondence $correspondence, User $actor, string $reason): LeadershipCorrespondence
@@ -72,9 +84,14 @@ class LeadershipCorrespondenceService
         return $this->transition($correspondence, $actor, 'requestRevision', [LeadershipCorrespondenceStatus::UnderSecretaryReview, LeadershipCorrespondenceStatus::UnderReview], LeadershipCorrespondenceStatus::NeedsRevision, 'revision_requested', ['reason' => $reason, 'public_notes' => $publicNotes], true);
     }
 
-    public function forwardToLeadership(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
+    public function forwardToLeadership(LeadershipCorrespondence $correspondence, User $actor, ?string $directorEmail = null): LeadershipCorrespondence
     {
-        return $this->transition($correspondence, $actor, 'forwardToLeadership', [LeadershipCorrespondenceStatus::Approved], LeadershipCorrespondenceStatus::ForwardedToLeadership, 'forwarded');
+        $data = [];
+        if ($directorEmail !== null) {
+            $data['director_email'] = $directorEmail;
+        }
+
+        return $this->transition($correspondence, $actor, 'forwardToLeadership', [LeadershipCorrespondenceStatus::Approved], LeadershipCorrespondenceStatus::ForwardedToLeadership, 'forwarded', $data);
     }
 
     public function recordResponse(LeadershipCorrespondence $correspondence, User $actor, ?string $publicResponse, ?string $internalResponse): LeadershipCorrespondence
@@ -88,6 +105,76 @@ class LeadershipCorrespondenceService
     public function complete(LeadershipCorrespondence $correspondence, User $actor): LeadershipCorrespondence
     {
         return $this->transition($correspondence, $actor, 'complete', [LeadershipCorrespondenceStatus::Responded], LeadershipCorrespondenceStatus::Completed, 'completed');
+    }
+
+    public function updateDirectorEmail(LeadershipCorrespondence $correspondence, User $actor, ?string $directorEmail): LeadershipCorrespondence
+    {
+        Gate::forUser($actor)->authorize('updateDirectorEmail', $correspondence);
+
+        $normalized = filled($directorEmail) ? trim(strtolower($directorEmail)) : null;
+        if ($normalized !== null && filter_var($normalized, FILTER_VALIDATE_EMAIL) === false) {
+            throw ValidationException::withMessages(['director_email' => 'Format email Direktur tidak valid.']);
+        }
+
+        return DB::transaction(function () use ($correspondence, $actor, $normalized): LeadershipCorrespondence {
+            $locked = LeadershipCorrespondence::query()->lockForUpdate()->findOrFail($correspondence->id);
+
+            if ($locked->director_email === $normalized) {
+                return $locked;
+            }
+
+            $locked->update(['director_email' => $normalized]);
+            $locked->logs()->create([
+                'event' => 'director_email_updated',
+                'from_status' => $locked->status->value,
+                'to_status' => $locked->status->value,
+                'actor_id' => $actor->id,
+                'reason' => $normalized ? "Email Direktur diatur ke {$normalized}" : 'Email Direktur dihapus',
+            ]);
+
+            $this->syncCalendarForCorrespondence($locked);
+
+            return $locked->fresh();
+        });
+    }
+
+    public function syncCalendarForCorrespondence(LeadershipCorrespondence $correspondence): void
+    {
+        $appointment = $correspondence->relationLoaded('appointment')
+            ? $correspondence->appointment
+            : $correspondence->appointment()->with(['service', 'visitor.user'])->first();
+
+        if (! $appointment) {
+            return;
+        }
+
+        // Only sync if appointment is Approved
+        if ($appointment->status !== 'Approved') {
+            return;
+        }
+
+        $outboxService = app(GoogleCalendarOutboxService::class);
+
+        if ($appointment->isCalendarEligible()) {
+            if ($appointment->calendar_snapshotted_at === null) {
+                $duration = $appointment->service?->default_duration_minutes ?? 60;
+                $resolvedVisitorEmail = $appointment->visitor?->contact_email;
+                $attendeeEmail = filter_var($resolvedVisitorEmail, FILTER_VALIDATE_EMAIL) !== false ? $resolvedVisitorEmail : null;
+                $scheduledAt = Carbon::parse($appointment->getRawOriginal('scheduled_at'), 'UTC');
+
+                $appointment->update([
+                    'calendar_duration_minutes' => $duration,
+                    'calendar_ends_at' => $scheduledAt->copy()->addMinutes($duration),
+                    'calendar_location' => filled(config('google-calendar.location')) ? trim((string) config('google-calendar.location')) : null,
+                    'calendar_attendee_email' => $attendeeEmail,
+                    'calendar_snapshotted_at' => now(),
+                ]);
+            }
+
+            $outboxService->queueUpsert($appointment->fresh(['service', 'visitor.user', 'staff.user', 'leadershipCorrespondence']));
+        } else {
+            $outboxService->queueCancel($appointment);
+        }
     }
 
     public function cancelFor(Appointment $appointment): void
@@ -114,7 +201,7 @@ class LeadershipCorrespondenceService
             }
 
             $previous = $locked->status;
-            $locked->update([
+            $attributes = [
                 'status' => $to,
                 'decision_reason' => $data['reason'] ?? null,
                 'public_notes' => $data['public_notes'] ?? $locked->public_notes,
@@ -122,7 +209,17 @@ class LeadershipCorrespondenceService
                 'internal_response' => $data['internal_response'] ?? $locked->internal_response,
                 'decided_by' => $actor->id,
                 'decided_at' => now(),
-            ]);
+            ];
+
+            if (array_key_exists('director_email', $data)) {
+                $normalized = filled($data['director_email']) ? trim(strtolower((string) $data['director_email'])) : null;
+                if ($normalized !== null && filter_var($normalized, FILTER_VALIDATE_EMAIL) === false) {
+                    throw ValidationException::withMessages(['director_email' => 'Format email Direktur tidak valid.']);
+                }
+                $attributes['director_email'] = $normalized;
+            }
+
+            $locked->update($attributes);
             $locked->logs()->create([
                 'event' => $event,
                 'from_status' => $previous->value,
@@ -133,6 +230,8 @@ class LeadershipCorrespondenceService
                 'public_response' => $data['public_response'] ?? null,
                 'internal_response' => $data['internal_response'] ?? null,
             ]);
+
+            $this->syncCalendarForCorrespondence($locked);
 
             return $locked->fresh();
         });

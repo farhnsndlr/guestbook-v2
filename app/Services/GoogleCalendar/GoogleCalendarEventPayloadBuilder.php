@@ -2,6 +2,7 @@
 
 namespace App\Services\GoogleCalendar;
 
+use App\Enums\ServiceWorkflowType;
 use App\Models\Appointment;
 use InvalidArgumentException;
 
@@ -49,17 +50,32 @@ class GoogleCalendarEventPayloadBuilder
             $registeredEmails[$lower] = true;
         }
 
-        $staff = $appointment->relationLoaded('staff')
-            ? $appointment->staff
-            : $appointment->staff()->with('user:id,email')->first();
+        $isLeadership = $appointment->relationLoaded('service')
+            ? $appointment->service?->isLeadershipCorrespondence()
+            : ($appointment->service()->value('workflow_type') === ServiceWorkflowType::LeadershipCorrespondence->value);
 
-        if ($staff) {
-            $staffEmail = $staff->resolveEmail();
-            if ($staffEmail !== null) {
-                $lowerStaff = strtolower($staffEmail);
-                if (! isset($registeredEmails[$lowerStaff])) {
-                    $attendees[] = ['email' => $staffEmail];
-                    $registeredEmails[$lowerStaff] = true;
+        if ($isLeadership) {
+            $directorEmail = $appointment->resolveDirectorEmail();
+            if ($directorEmail !== null) {
+                $lowerDirector = strtolower($directorEmail);
+                if (! isset($registeredEmails[$lowerDirector])) {
+                    $attendees[] = ['email' => $directorEmail];
+                    $registeredEmails[$lowerDirector] = true;
+                }
+            }
+        } else {
+            $staff = $appointment->relationLoaded('staff')
+                ? $appointment->staff
+                : $appointment->staff()->with('user:id,email')->first();
+
+            if ($staff) {
+                $staffEmail = $staff->resolveEmail();
+                if ($staffEmail !== null) {
+                    $lowerStaff = strtolower($staffEmail);
+                    if (! isset($registeredEmails[$lowerStaff])) {
+                        $attendees[] = ['email' => $staffEmail];
+                        $registeredEmails[$lowerStaff] = true;
+                    }
                 }
             }
         }

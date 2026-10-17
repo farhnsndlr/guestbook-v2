@@ -144,14 +144,36 @@ class Appointment extends Model
         ];
     }
 
+    public function resolveDirectorEmail(): ?string
+    {
+        $correspondence = $this->relationLoaded('leadershipCorrespondence')
+            ? $this->leadershipCorrespondence
+            : $this->leadershipCorrespondence()->first();
+
+        $email = $correspondence?->director_email;
+
+        if (blank($email)) {
+            return null;
+        }
+
+        $filtered = filter_var(trim(strtolower((string) $email)), FILTER_VALIDATE_EMAIL);
+
+        return $filtered !== false ? (string) $filtered : null;
+    }
+
     public function isCalendarEligible(): bool
     {
         $workflowType = $this->relationLoaded('service')
             ? $this->service?->workflow_type
             : $this->service()->value('workflow_type');
 
-        return ServiceWorkflowType::tryFrom($workflowType instanceof ServiceWorkflowType ? $workflowType->value : (string) $workflowType)
-            !== ServiceWorkflowType::LeadershipCorrespondence;
+        $type = ServiceWorkflowType::tryFrom($workflowType instanceof ServiceWorkflowType ? $workflowType->value : (string) $workflowType);
+
+        if ($type === ServiceWorkflowType::LeadershipCorrespondence) {
+            return $this->resolveDirectorEmail() !== null;
+        }
+
+        return true;
     }
 
     public function isCalendarReady(): bool

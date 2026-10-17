@@ -16,7 +16,13 @@ class LeadershipCorrespondence extends Model
     /** @use HasFactory<LeadershipCorrespondenceFactory> */
     use HasFactory, HasUuids;
 
-    protected $fillable = ['visit_id', 'appointment_id', 'status', 'decision_reason', 'public_notes', 'response', 'public_response', 'internal_response', 'decided_by', 'submitted_at', 'decided_at'];
+    protected $fillable = ['visit_id', 'appointment_id', 'status', 'decision_reason', 'public_notes', 'response', 'public_response', 'internal_response', 'director_email', 'decided_by', 'submitted_at', 'decided_at'];
+
+    public function setDirectorEmailAttribute(?string $value): void
+    {
+        $trimmed = filled($value) ? trim(strtolower($value)) : null;
+        $this->attributes['director_email'] = filled($trimmed) ? $trimmed : null;
+    }
 
     protected function casts(): array
     {

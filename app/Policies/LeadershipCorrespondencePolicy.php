@@ -29,6 +29,12 @@ class LeadershipCorrespondencePolicy
         return $this->secretaryCan($user, PermissionName::LeadershipCorrespondenceApprove);
     }
 
+    public function updateDirectorEmail(User $user): bool
+    {
+        return $this->secretaryCan($user, PermissionName::LeadershipCorrespondenceVerify)
+            || $this->secretaryCan($user, PermissionName::LeadershipCorrespondenceApprove);
+    }
+
     public function reject(User $user): bool
     {
         return $this->secretaryCan($user, PermissionName::LeadershipCorrespondenceReject);

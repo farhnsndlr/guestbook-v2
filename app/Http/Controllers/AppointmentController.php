@@ -284,6 +284,8 @@ class AppointmentController extends Controller
 
             if ($canViewCorrespondence) {
                 $appointment->loadMissing(['leadershipCorrespondence.logs.actor']);
+            } else {
+                $appointment->unsetRelation('leadershipCorrespondence');
             }
 
             $appointment->setAttribute('schedule_changed', $appointment->hasChangedSchedule());

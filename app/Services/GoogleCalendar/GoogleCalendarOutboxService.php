@@ -62,19 +62,27 @@ class GoogleCalendarOutboxService
             'calendar_duration_minutes' => $appointment->calendar_duration_minutes,
         ];
 
-        // Idempotency key covers operation + appointment id + scheduled timestamp + staff + attendee signature
+        // Idempotency key covers operation + appointment id + scheduled timestamp + staff + attendee signature + assignment revision + director revision
         $version = $appointment->scheduled_at?->timestamp ?? 0;
         $staffSignature = (string) ($appointment->staff_id ?? 'nostaff');
         $attendeeEmails = collect($allowlistPayload['attendees'])->pluck('email')->sort()->values()->implode(',');
         $attendeeHash = substr(md5($attendeeEmails), 0, 8);
-        $idempotencyKey = "upsert:{$appointment->id}:{$version}:{$staffSignature}:{$attendeeHash}";
+        $assignmentVersion = (int) ($appointment->assignmentHistories()->max('id') ?? $appointment->assigned_at?->timestamp ?? 0);
+        $correspondence = $appointment->relationLoaded('leadershipCorrespondence')
+            ? $appointment->leadershipCorrespondence
+            : $appointment->leadershipCorrespondence()->first();
+        $directorVersion = (int) ($correspondence?->logs()->max('id') ?? $correspondence?->updated_at?->timestamp ?? 0);
+        $idempotencyKey = "upsert:{$appointment->id}:{$version}:{$staffSignature}:{$attendeeHash}:{$assignmentVersion}:{$directorVersion}";
 
-        // Mark previous pending/failed upsert items as superseded first
+        // Mark previous pending/failed/processing upsert items as superseded first
         GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)
-            ->whereIn('status', [GoogleCalendarOutboxStatus::Pending, GoogleCalendarOutboxStatus::Failed])
+            ->whereIn('status', [GoogleCalendarOutboxStatus::Pending, GoogleCalendarOutboxStatus::Failed, GoogleCalendarOutboxStatus::Processing])
             ->where('operation', GoogleCalendarOutboxOperation::Upsert)
             ->where('idempotency_key', '!=', $idempotencyKey)
-            ->update(['status' => GoogleCalendarOutboxStatus::Superseded]);
+            ->update([
+                'status' => GoogleCalendarOutboxStatus::Superseded,
+                'claim_token' => null,
+            ]);
 
         return GoogleCalendarOutboxItem::firstOrCreate(
             ['idempotency_key' => $idempotencyKey],

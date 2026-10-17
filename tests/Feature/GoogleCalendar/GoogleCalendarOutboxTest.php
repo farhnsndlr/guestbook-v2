@@ -18,8 +18,21 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+function attachOutboxTestLetter(Appointment $appointment): void
+{
+    $path = "letters/{$appointment->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'pdf content');
+    $appointment->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 1024,
+    ]);
+}
 
 beforeEach(function () {
+    Storage::fake('assignment-letters');
     Config::set('google-calendar.enabled', true);
     Config::set('google-calendar.calendar_id', 'primary');
     Config::set('google-calendar.location', 'Ruang Tamu Utama');
@@ -77,6 +90,7 @@ test('approving appointment creates mapping and upsert outbox item atomically', 
         'scheduled_at' => Carbon::now()->addDays(2)->setHour(10)->setMinute(0),
     ]);
 
+    attachOutboxTestLetter($appointment);
     $this->workflow->approve($appointment);
 
     $mapping = AppointmentGoogleCalendarMapping::where('appointment_id', $appointment->id)->first();
@@ -101,6 +115,7 @@ test('transaction rollback leaves no outbox items or mappings', function () {
 
     try {
         DB::transaction(function () use ($appointment) {
+            attachOutboxTestLetter($appointment);
             $this->workflow->approve($appointment);
             throw new Exception('Simulated transaction failure');
         });
@@ -122,6 +137,7 @@ test('cancelling appointment creates cancel outbox item and supersedes previous 
         'scheduled_at' => Carbon::now()->addDays(2)->setHour(10)->setMinute(0),
     ]);
 
+    attachOutboxTestLetter($appointment);
     $this->workflow->approve($appointment);
     $initialUpsert = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)
         ->where('operation', GoogleCalendarOutboxOperation::Upsert)
@@ -149,6 +165,7 @@ test('duplicate upsert invocation is idempotent and produces no duplicate outbox
         'scheduled_at' => Carbon::now()->addDays(2)->setHour(10)->setMinute(0),
     ]);
 
+    attachOutboxTestLetter($appointment);
     $this->workflow->approve($appointment);
     expect(GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)->count())->toBe(1);
 
@@ -167,6 +184,7 @@ test('outbox payload adheres strictly to allowlist and leaks no sensitive data',
         'scheduled_at' => Carbon::now()->addDays(2)->setHour(10)->setMinute(0),
     ]);
 
+    attachOutboxTestLetter($appointment);
     $this->workflow->approve($appointment);
 
     $outbox = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)->first();
@@ -222,13 +240,16 @@ test('idempotency key remains stable when scheduled_at is parsed across equivale
         'scheduled_at' => Carbon::parse('2026-11-01 10:00:00', 'Asia/Jakarta')->setTimezone('UTC'),
     ]);
 
+    attachOutboxTestLetter($appointment);
     $this->workflow->approve($appointment);
 
+    $initialItem = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)->first();
     $reloaded = Appointment::find($appointment->id);
     $item = $this->outboxService->queueUpsert($reloaded);
 
     expect(GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)->count())->toBe(1)
-        ->and($item->idempotency_key)->toBe("upsert:{$appointment->id}:{$appointment->fresh()->scheduled_at->timestamp}");
+        ->and($item->idempotency_key)->toBe($initialItem->idempotency_key)
+        ->and($item->id)->toBe($initialItem->id);
 });
 
 test('reschedule on pending appointment updates schedule and approval creates new upsert and supersedes old', function () {
@@ -241,6 +262,7 @@ test('reschedule on pending appointment updates schedule and approval creates ne
     ]);
 
     // Reschedule while Pending
+    attachOutboxTestLetter($appointment);
     $this->workflow->reschedule($appointment->fresh(), '2026-11-03 14:00:00');
     expect($appointment->fresh()->status)->toBe('Pending');
 
@@ -262,6 +284,7 @@ test('cancel preserves deterministic event id in payload matching original upser
         'scheduled_at' => Carbon::now()->addDays(2)->setHour(10)->setMinute(0),
     ]);
 
+    attachOutboxTestLetter($appointment);
     $this->workflow->approve($appointment);
     $upsert = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)
         ->where('operation', GoogleCalendarOutboxOperation::Upsert)

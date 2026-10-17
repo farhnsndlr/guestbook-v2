@@ -57,6 +57,7 @@ export type LeadershipCorrespondence = {
     public_notes?: string | null;
     public_response?: string | null;
     internal_response?: string | null;
+    director_email?: string | null;
     visit?: CorrespondenceSubject | null;
     appointment?: CorrespondenceSubject | null;
     logs?: Array<{

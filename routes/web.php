@@ -134,8 +134,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('forward', [LeadershipCorrespondenceController::class, 'forwardToLeadership'])->name('forward');
             Route::patch('response', [LeadershipCorrespondenceController::class, 'recordResponse'])->name('response');
             Route::patch('complete', [LeadershipCorrespondenceController::class, 'complete'])->name('complete');
+            Route::patch('director-email', [LeadershipCorrespondenceController::class, 'updateDirectorEmail'])->name('director-email');
         });
     }
+
+    Route::patch('leadership-correspondences/{leadershipCorrespondence}/director-email', [LeadershipCorrespondenceController::class, 'updateDirectorEmail'])->name('leadership-correspondences.director-email');
 
     Route::prefix('visits/{visit}')->name('visits.')->group(function () {
         Route::get('assignment-options', [MeetingAssignmentController::class, 'visitOptions'])->name('assignment-options');

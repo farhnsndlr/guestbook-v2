@@ -221,6 +221,8 @@ class VisitController extends Controller
 
         if (! $isVisitorPortal && $canViewCorrespondence) {
             $visit->loadMissing(['leadershipCorrespondence.logs.actor']);
+        } else {
+            $visit->unsetRelation('leadershipCorrespondence');
         }
 
         $feedbackSubmitted = $visit->feedback()->exists();

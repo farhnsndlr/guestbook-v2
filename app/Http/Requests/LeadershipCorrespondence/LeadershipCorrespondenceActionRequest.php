@@ -30,6 +30,9 @@ class LeadershipCorrespondenceActionRequest extends FormRequest
                 'public_response' => ['nullable', 'string', 'max:10000', 'required_without:internal_response'],
                 'internal_response' => ['nullable', 'string', 'max:10000', 'required_without:public_response'],
             ],
+            'verify', 'approve', 'forwardToLeadership', 'updateDirectorEmail' => [
+                'director_email' => ['sometimes', 'nullable', 'string', 'email:rfc,filter', 'max:255'],
+            ],
             default => [],
         };
     }

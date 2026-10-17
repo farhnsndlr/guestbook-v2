@@ -175,14 +175,14 @@ class LeadershipCorrespondenceController extends Controller
 
     public function verify(LeadershipCorrespondenceActionRequest $request, string $subject, LeadershipCorrespondence $leadershipCorrespondence): RedirectResponse
     {
-        $this->service->verify($leadershipCorrespondence, $request->user());
+        $this->service->verify($leadershipCorrespondence, $request->user(), $request->validated('director_email'));
 
         return back()->with('success', 'Status korespondensi pimpinan diperbarui.');
     }
 
     public function approve(LeadershipCorrespondenceActionRequest $request, string $subject, LeadershipCorrespondence $leadershipCorrespondence): RedirectResponse
     {
-        $this->service->approve($leadershipCorrespondence, $request->user());
+        $this->service->approve($leadershipCorrespondence, $request->user(), $request->validated('director_email'));
 
         return back()->with('success', 'Status korespondensi pimpinan diperbarui.');
     }
@@ -203,7 +203,7 @@ class LeadershipCorrespondenceController extends Controller
 
     public function forwardToLeadership(LeadershipCorrespondenceActionRequest $request, string $subject, LeadershipCorrespondence $leadershipCorrespondence): RedirectResponse
     {
-        $this->service->forwardToLeadership($leadershipCorrespondence, $request->user());
+        $this->service->forwardToLeadership($leadershipCorrespondence, $request->user(), $request->validated('director_email'));
 
         return back()->with('success', 'Status korespondensi pimpinan diperbarui.');
     }
@@ -225,6 +225,14 @@ class LeadershipCorrespondenceController extends Controller
         $this->service->complete($leadershipCorrespondence, $request->user());
 
         return back()->with('success', 'Status korespondensi pimpinan diperbarui.');
+    }
+
+    public function updateDirectorEmail(LeadershipCorrespondenceActionRequest $request, ?string $subject = null, ?LeadershipCorrespondence $leadershipCorrespondence = null): RedirectResponse
+    {
+        $correspondence = $leadershipCorrespondence ?? $request->route('leadershipCorrespondence');
+        $this->service->updateDirectorEmail($correspondence, $request->user(), $request->validated('director_email'));
+
+        return back()->with('success', 'Email Direktur tujuan berhasil diperbarui.');
     }
 
     /** @param array<string, mixed> $filters */

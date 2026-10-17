@@ -110,6 +110,7 @@ test('payload builder strictly follows allowlist and denies sensitive fields', f
         ->for($visitor)
         ->for($staff)
         ->create([
+            'ticket_number' => 'B-TI-01',
             'scheduled_at' => '2026-10-15 10:00:00',
             'calendar_duration_minutes' => 45,
             'calendar_ends_at' => '2026-10-15 10:45:00',
@@ -133,15 +134,21 @@ test('payload builder strictly follows allowlist and denies sensitive fields', f
         ->and($payload['start']['timeZone'])->toBe('Asia/Jakarta')
         ->and($payload['end']['dateTime'])->toBe($appointment->calendar_ends_at->toIso8601String())
         ->and($payload['end']['timeZone'])->toBe('Asia/Jakarta')
-        ->and($payload['attendees'])->toBe([['email' => 'snapshot-email@example.com']])
+        ->and($payload['attendees'])->toBe([
+            ['email' => 'snapshot-email@example.com'],
+            ['email' => $staff->resolveEmail()],
+        ])
         ->and($payload['visibility'])->toBe('private')
         ->and($payload['guestsCanInviteOthers'])->toBeFalse()
         ->and($payload['guestsCanModify'])->toBeFalse()
         ->and($payload['guestsCanSeeOtherGuests'])->toBeFalse();
 
-    // Verify description contains meeting code and safe URL
-    expect($payload['description'])->toContain("Kode Pertemuan: {$appointment->id}")
+    expect($payload['description'])->toStartWith('Nomor Tiket: B-TI-01')
+        ->not->toContain('Kode Pertemuan:')
         ->and($payload['description'])->toContain(route('appointments.show', $appointment->id));
+
+    $appointment->ticket_number = null;
+    expect($builder->build($appointment)['description'])->toStartWith('Nomor Tiket: Belum tersedia');
 
     // Verify strict absence of sensitive fields
     $rawPayloadString = json_encode($payload);

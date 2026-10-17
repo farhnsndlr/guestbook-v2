@@ -31,6 +31,20 @@
                                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                                     <tr>
                                         <td align="center">
+                                            @php
+                                                $configuredUrl = config('app.asset_url') ?: config('app.url');
+                                                $isPublicHttps = is_string($configuredUrl)
+                                                    && str_starts_with($configuredUrl, 'https://')
+                                                    && ! str_contains($configuredUrl, 'localhost')
+                                                    && ! str_contains($configuredUrl, '127.0.0.1');
+
+                                                $logoBaseUrl = $isPublicHttps
+                                                    ? rtrim($configuredUrl, '/')
+                                                    : 'https://testgbook.duckdns.org';
+
+                                                $logoUrl = $logoBaseUrl . '/logo-kemdiktisaintek.png';
+                                            @endphp
+                                            <img src="{{ $logoUrl }}" alt="Logo Tut Wuri Handayani" width="72" height="72" style="display: block; width: 72px; height: 72px; margin: 0 auto 16px auto;">
                                             <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 4px;">
                                                 Kementerian Pendidikan Tinggi, Sains, dan Teknologi
                                             </div>

@@ -34,7 +34,7 @@ class GoogleCalendarEventPayloadBuilder
         $detailUrl = route('appointments.show', $appointment->id);
 
         $descriptionLines = [
-            "Kode Pertemuan: {$appointment->id}",
+            'Nomor Tiket: '.(filled($appointment->ticket_number) ? $appointment->ticket_number : 'Belum tersedia'),
             'Harap hadir tepat waktu sesuai jadwal yang telah disepakati.',
             "Detail janji temu (perlu masuk akun): {$detailUrl}",
         ];

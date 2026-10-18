@@ -14,7 +14,6 @@ import {
     ListOrdered,
     Mail,
     Settings,
-    ShieldCheck,
     UserCog,
     Users,
     X,
@@ -159,7 +158,7 @@ export default function AdminDashboardLayout({
             '/teams',
             '/positions',
             '/services',
-            '/service-ownership',
+            '/service-staff-mapping',
             '/service-hours',
         ].some((path) => url === path || url.startsWith(`${path}/`)),
     );
@@ -235,16 +234,7 @@ export default function AdminDashboardLayout({
                             {
                                 href: '/service-staff-mapping',
                                 icon: Users,
-                                label: 'Mapping Pegawai–Layanan',
-                            },
-                        ]
-                      : []),
-                  ...(auth.can?.manageServiceOwnership
-                      ? [
-                            {
-                                href: '/service-ownership',
-                                icon: ShieldCheck,
-                                label: 'Penanggung Jawab Layanan',
+                                label: 'Petugas per Layanan',
                             },
                         ]
                       : []),

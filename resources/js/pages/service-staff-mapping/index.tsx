@@ -90,9 +90,9 @@ export default function ServiceStaffMapping({
 
     return (
         <AdminDashboardLayout>
-            <Head title="Mapping Pegawai–Layanan" />
+            <Head title="Petugas per Layanan" />
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold">Mapping Pegawai–Layanan</h1>
+                <h1 className="text-2xl font-bold">Petugas per Layanan</h1>
                 <p className="text-sm text-muted-foreground">
                     Mapping menentukan kelayakan pegawai. PIC tiket tetap
                     dipilih secara manual.

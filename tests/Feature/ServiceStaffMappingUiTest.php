@@ -30,6 +30,7 @@ test('authorized users can see filtered mapping and mutate through existing endp
     $this->actingAs($user)->get(route('service-staff-mapping.index', ['service_id' => $this->service->id, 'search' => 'Mapping UI', 'team_id' => $this->team->id]))
         ->assertOk()->assertInertia(fn (Assert $page) => $page->component('service-staff-mapping/index')
         ->where('auth.can.manageServiceStaffMapping', true)
+        ->where('auth.can.manageServiceOwnership', $role === RoleName::ADMINISTRATOR->value)
         ->has('staff.data', 1)->where('staff.data.0.id', $this->staff->id)
         ->where('staff.data.0.mapped', false)->where('staff.data.0.unavailable_reason', null)
         ->where('staff.data.0.teams.0.id', $this->team->id));
@@ -43,6 +44,18 @@ test('unprivileged roles and guests cannot access mapping page', function (strin
     $user = User::factory()->create()->assignRole($role);
     $this->actingAs($user)->get(route('service-staff-mapping.index'))->assertForbidden();
 })->with([RoleName::STAFF->value, RoleName::REGISTERED_VISITOR->value, RoleName::LEADERSHIP_SECRETARY->value]);
+
+test('mapping navigation uses petugas per layanan without exposing ownership menu', function (): void {
+    $layout = file_get_contents(resource_path('js/layouts/admin/admin-dashboard-layout.tsx'));
+    $page = file_get_contents(resource_path('js/pages/service-staff-mapping/index.tsx'));
+
+    expect($layout)
+        ->toContain("label: 'Petugas per Layanan'", 'auth.can?.manageServiceStaffMapping', "label: 'Tim Kerja'", "label: 'Layanan'")
+        ->not->toContain('Penanggung Jawab Layanan', "'/service-ownership'", 'auth.can?.manageServiceOwnership', 'Mapping Pegawai–Layanan');
+    expect($page)
+        ->toContain('<Head title="Petugas per Layanan" />', '>Petugas per Layanan</h1>')
+        ->not->toContain('Mapping Pegawai–Layanan');
+});
 
 test('guest mapping page redirects to login', function (): void {
     $this->get(route('service-staff-mapping.index'))->assertRedirect(route('login'));

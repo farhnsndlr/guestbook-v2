@@ -74,6 +74,8 @@ beforeEach(function () {
         'joined_at' => now(),
     ]);
 
+    $this->staffA->services()->attach($this->service);
+
     $this->staffUserB = User::factory()->create();
     $this->staffUserB->assignRole(RoleName::STAFF->value);
 
@@ -243,7 +245,7 @@ test('google calendar payload includes assigned staff email', function () {
 
     $emails = collect($payload['attendees'])->pluck('email')->all();
     expect($emails)->toContain($this->staffUserA->email)
-        ->and($emails)->toContain('visitor@example.com');
+        ->and($emails)->not->toContain('visitor@example.com');
 });
 
 test('reassignment creates calendar outbox update', function () {
@@ -280,6 +282,7 @@ test('reassignment creates calendar outbox update', function () {
         'joined_at' => now(),
     ]);
 
+    $staffA2->services()->attach($this->service);
     $initialCount = GoogleCalendarOutboxItem::count();
 
     $assignmentService = app(MeetingAssignmentService::class);

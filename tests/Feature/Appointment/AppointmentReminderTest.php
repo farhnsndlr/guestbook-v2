@@ -284,11 +284,12 @@ test('G. Duplicate scheduler execution: running reminder command multiple times 
     Mail::assertSent(NotificationMail::class, 2);
 });
 
-test('H. Missing staff account: staff.user_id = null skips staff safely and sends visitor reminder', function () {
+test('H1. Staff without linked user account but with valid staff email receives staff reminder email', function () {
     Mail::fake();
 
     $unlinkedStaff = Staff::factory()->create([
         'name' => 'Unlinked Staff',
+        'email' => 'unlinked.staff@ditdaya.test',
         'user_id' => null,
         'is_active' => true,
     ]);
@@ -309,7 +310,47 @@ test('H. Missing staff account: staff.user_id = null skips staff safely and send
     $this->artisan('appointments:send-reminders')
         ->assertSuccessful();
 
-    // Exactly 1 email to visitor
+    // Total sent: 1 visitor + 1 staff
+    Mail::assertSent(NotificationMail::class, 2);
+    Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) use ($visitorUser) {
+        return $mail->hasTo($visitorUser->email);
+    });
+    Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) use ($unlinkedStaff) {
+        return $mail->hasTo($unlinkedStaff->email);
+    });
+
+    $appointment->refresh();
+    expect($appointment->visitor_reminder_sent_at)->not->toBeNull()
+        ->and($appointment->staff_reminder_sent_at)->not->toBeNull();
+});
+
+test('H2. Missing staff account and invalid email: skips staff safely and sends visitor reminder', function () {
+    Mail::fake();
+
+    $unlinkedStaff = Staff::factory()->create([
+        'name' => 'Unlinked Staff',
+        'email' => 'invalid-email',
+        'user_id' => null,
+        'is_active' => true,
+    ]);
+
+    [$visitorUser, $visitor] = createTestVisitor('Visitor', 'visitor@ditdaya.test');
+    $service = Service::factory()->create();
+
+    $targetDate = Carbon::today()->addDay()->setTime(10, 0);
+
+    $appointment = Appointment::factory()->create([
+        'staff_id' => $unlinkedStaff->id,
+        'visitor_id' => $visitor->id,
+        'service_id' => $service->id,
+        'scheduled_at' => $targetDate,
+        'status' => AppointmentStatus::APPROVED->value,
+    ]);
+
+    $this->artisan('appointments:send-reminders')
+        ->assertSuccessful();
+
+    // Exactly 1 email to visitor, staff skipped
     Mail::assertSent(NotificationMail::class, 1);
     Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) use ($visitorUser) {
         return $mail->hasTo($visitorUser->email);

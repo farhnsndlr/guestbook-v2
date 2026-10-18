@@ -5,11 +5,13 @@ use App\Models\Feedback;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -38,7 +40,20 @@ test('demo seeder creates valid idempotent business data', function () {
         ->and(Appointment::whereHas('staff', fn ($query) => $query->where('is_active', false))->count())->toBe(0)
         ->and(Visit::whereHas('staff', fn ($query) => $query->where('is_active', false))->count())->toBe(0);
 
+    $mappingCount = DB::table('staff_service')->count();
+    $membershipCount = TeamMembership::count();
+    foreach (Staff::where('email', 'like', 'demo.%@guestbook.test')->whereHas('services')->with('services')->get() as $staff) {
+        expect($staff->resolveEmail())->not->toBeNull();
+        $team = $staff->activeTeams()->sole();
+        foreach ($staff->services as $service) {
+            expect($service->is_active)->toBeTrue()
+                ->and($team->activeServices()->whereKey($service->id)->exists())->toBeTrue();
+        }
+    }
+
     $this->seed(DemoDataSeeder::class);
+    expect(DB::table('staff_service')->count())->toBe($mappingCount)
+        ->and(TeamMembership::count())->toBe($membershipCount);
 
     expect([
         User::where('email', 'like', '%@guestbook.test')->orWhere('email', 'like', '%@example.test')->count(),

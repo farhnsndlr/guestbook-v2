@@ -258,8 +258,6 @@ class VisitController extends Controller
                 ...$visit->only(['id', 'visit_status', 'visit_source', 'queue_number', 'queue_date', 'arrived_at', 'started_at', 'completed_at', 'notes', 'meeting_result', 'follow_up', 'follow_up_status', 'result_recorded_at', 'created_at', 'updated_at']),
                 'visitor' => $visit->visitor?->only(['id', 'name', 'phone', 'institution_name', 'address', 'contact_email']),
                 'service' => $visit->service?->only(['id', 'code', 'name']),
-                'team' => $visit->team?->only(['id', 'code', 'name']),
-                'staff' => $visit->staff?->only(['id', 'name']),
                 'assignment_letter' => $visit->assignmentLetter?->only(['id', 'file_name', 'file_size', 'created_at']),
                 'leadership_correspondence' => $visit->leadershipCorrespondence?->only([
                     'status', 'public_notes', 'public_response', 'submitted_at', 'decided_at',

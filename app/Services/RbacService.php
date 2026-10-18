@@ -27,6 +27,7 @@ class RbacService
             )),
 
             RoleName::FRONT_OFFICE->value => [
+                PermissionName::SERVICES_STAFF_MAP,
                 PermissionName::LeadershipCorrespondenceManage,
                 PermissionName::TeamAttendancesView,
                 PermissionName::TeamAttendancesManage,

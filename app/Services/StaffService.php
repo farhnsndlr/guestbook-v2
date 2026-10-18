@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Staff;
-use App\Models\TeamMembership;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -84,18 +83,11 @@ class StaffService
             ]);
 
             if (! empty($data['team_ids'])) {
-                foreach ($data['team_ids'] as $teamId) {
-                    TeamMembership::create([
-                        'team_id' => $teamId,
-                        'staff_id' => $staff->id,
-                        'is_active' => true,
-                        'joined_at' => now(),
-                    ]);
-                }
+                app(TeamManagementService::class)->syncStaffTeams($staff, $data['team_ids']);
             }
 
             if (! empty($data['services'])) {
-                $staff->services()->sync($data['services']);
+                app(StaffAssignmentService::class)->sync($staff, $data['services']);
             }
 
             return $staff;
@@ -138,41 +130,11 @@ class StaffService
             }
 
             if (array_key_exists('team_ids', $data)) {
-                $teamIds = $data['team_ids'] ?? [];
-
-                $staff->teamMemberships()
-                    ->where('is_active', true)
-                    ->whereNotIn('team_id', $teamIds)
-                    ->update([
-                        'is_active' => false,
-                        'is_leader' => false,
-                        'left_at' => now(),
-                    ]);
-
-                foreach ($teamIds as $teamId) {
-                    $membership = TeamMembership::where('staff_id', $staff->id)
-                        ->where('team_id', $teamId)
-                        ->first();
-
-                    if ($membership) {
-                        $membership->update([
-                            'is_active' => true,
-                            'left_at' => null,
-                            'joined_at' => $membership->joined_at ?? now(),
-                        ]);
-                    } else {
-                        TeamMembership::create([
-                            'team_id' => $teamId,
-                            'staff_id' => $staff->id,
-                            'is_active' => true,
-                            'joined_at' => now(),
-                        ]);
-                    }
-                }
+                app(TeamManagementService::class)->syncStaffTeams($staff, $data['team_ids'] ?? []);
             }
 
             if (array_key_exists('services', $data)) {
-                $staff->services()->sync($data['services'] ?? []);
+                app(StaffAssignmentService::class)->sync($staff, $data['services'] ?? []);
             }
 
             return $staff->fresh();

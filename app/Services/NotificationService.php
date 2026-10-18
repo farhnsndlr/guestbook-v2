@@ -16,9 +16,8 @@ use Illuminate\Support\Facades\Mail;
  * Creates database notifications (Laravel's database channel) for internal
  * staff and front office accounts, plus an email copy of each notification for staff.
  *
- * Notifications are only meaningful for Staff whose account is linked to a
- * Staff profile; unlinked staff (no user account) are skipped rather than
- * failing the create flow. The email leg must never break the creation flow:
+ * In-app notifications require a linked account; email uses Staff::resolveEmail().
+ * The email leg must never break the creation flow:
  * an SMTP failure is logged and the stored DB notification is still returned.
  */
 class NotificationService
@@ -61,23 +60,36 @@ class NotificationService
         ?array $details = null,
     ): ?DatabaseNotification {
         $user = $staff->user;
-        if (! $user) {
-            return null;
+        $effectiveEmail = $staff->resolveEmail();
+
+        $databaseNotification = null;
+        if ($user) {
+            $notification = $this->createDatabaseNotification($type, $title, $message, $url);
+            $user->notify($notification);
+
+            $databaseNotification = $user
+                ->notifications()
+                ->where('type', $type)
+                ->latest('id')
+                ->first();
         }
 
-        $notification = $this->createDatabaseNotification($type, $title, $message, $url);
-        $user->notify($notification);
+        if (filled($effectiveEmail) && filter_var($effectiveEmail, FILTER_VALIDATE_EMAIL) !== false) {
+            $this->dispatchEmailToAddress(
+                $effectiveEmail,
+                $user?->id,
+                $type,
+                $title,
+                $message,
+                $url,
+                $buttonText,
+                $details,
+            );
+        } else {
+            Log::info('staff notification email skipped', ['type' => $type, 'staff_id' => $staff->id, 'reason' => 'invalid_effective_email']);
+        }
 
-        // Mail delivery must never break the creation flow or roll back an
-        // already-committed record. Only the SMTP leg is guarded; a sandbox
-        // outage is logged and the stored notification is still returned.
-        $this->dispatchEmail($user, $type, $title, $message, $url, $buttonText, $details);
-
-        return $user
-            ->notifications()
-            ->where('type', $type)
-            ->latest('id')
-            ->first();
+        return $databaseNotification;
     }
 
     /**
@@ -201,6 +213,33 @@ class NotificationService
         ?string $buttonText = 'Buka di Aplikasi',
         ?array $details = null,
     ): void {
+        $this->dispatchEmailToAddress(
+            $user->email,
+            $user->id,
+            $type,
+            $title,
+            $message,
+            $url,
+            $buttonText,
+            $details,
+        );
+    }
+
+    /**
+     * Send email directly to an effective address.
+     *
+     * @param  array<string, string>|null  $details
+     */
+    protected function dispatchEmailToAddress(
+        string $email,
+        ?int $userId,
+        string $type,
+        string $title,
+        string $message,
+        string $url,
+        ?string $buttonText = 'Buka di Aplikasi',
+        ?array $details = null,
+    ): void {
         try {
             $mail = new NotificationMail(
                 title: $title,
@@ -209,15 +248,15 @@ class NotificationService
                 buttonText: $buttonText,
                 details: $details,
             );
-            $mail->to($user->email);
+            $mail->to($email);
             $mail->subject($title);
 
             Mail::send($mail);
         } catch (\Throwable $e) {
             Log::warning('mail notification failed', [
                 'type' => $type,
-                'user_id' => $user->id,
-                'error' => $e->getMessage(),
+                'user_id' => $userId,
+                'exception' => $e::class,
             ]);
         }
     }

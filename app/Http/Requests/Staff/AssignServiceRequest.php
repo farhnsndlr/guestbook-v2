@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Enums\PermissionName;
 use App\Models\Staff;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -16,7 +17,7 @@ class AssignServiceRequest extends FormRequest
         /** @var Staff|null $staff */
         $staff = $this->route('staff');
 
-        return $staff !== null && ($this->user()?->can('update', $staff) ?? false);
+        return $staff !== null && ($this->user()?->can(PermissionName::SERVICES_STAFF_MAP->value) ?? false);
     }
 
     /**

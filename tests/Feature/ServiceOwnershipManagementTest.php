@@ -90,7 +90,7 @@ test('admin dapat membuka halaman ownership', function () {
     );
 });
 
-test('front office mendapat 403 saat mengakses service ownership', function () {
+test('front office dan staff ditolak mengakses tata kelola ownership', function () {
     $this->actingAs($this->frontOffice)->get(route('service-ownership.index'))->assertForbidden();
     $this->actingAs($this->staffUser)->get(route('service-ownership.index'))->assertForbidden();
 });

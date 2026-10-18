@@ -5,8 +5,8 @@ namespace Database\Seeders;
 use App\Models\Position;
 use App\Models\Staff;
 use App\Models\Team;
+use App\Services\TeamManagementService;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class StaffSeeder extends Seeder
 {
@@ -49,14 +49,11 @@ class StaffSeeder extends Seeder
 
             $team = Team::where('code', $staff['team_code'])->first();
             if ($team) {
-                $record->teams()->syncWithoutDetaching([
-                    $team->id => [
-                        'id' => (string) Str::uuid(),
-                        'is_active' => true,
-                        'is_leader' => str_starts_with($staff['position'], 'Ketua Tim'),
-                        'joined_at' => now(),
-                    ],
-                ]);
+                $management = app(TeamManagementService::class);
+                $management->addMember($team, $record);
+                if (str_starts_with($staff['position'], 'Ketua Tim')) {
+                    $management->setLeader($team, $record);
+                }
             }
         }
     }

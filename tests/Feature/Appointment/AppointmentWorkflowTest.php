@@ -5,10 +5,14 @@ use App\Mail\NotificationMail;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\AppointmentWorkflowService;
+use App\Services\MeetingAssignmentService;
 use App\Services\RbacService;
+use App\Services\StaffAssignmentService;
+use App\Services\TeamManagementService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -25,15 +29,24 @@ function workflowSetup(): array
 {
     $visitor = Visitor::factory()->create();
     $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service, ['id' => (string) Str::uuid(), 'is_active' => true]);
+
     $staff = Staff::factory()->create(['is_active' => true]);
-    $staff->services()->attach($service->id);
+    app(TeamManagementService::class)->addMember($team, $staff);
+    app(StaffAssignmentService::class)->assign($staff, $service->id);
 
     $appointment = Appointment::factory()->create([
         'visitor_id' => $visitor->id,
-        'staff_id' => $staff->id,
+        'staff_id' => null,
+        'team_id' => null,
         'service_id' => $service->id,
         'status' => 'Pending',
     ]);
+
+    $actor = User::factory()->create()->assignRole(RoleName::FRONT_OFFICE->value);
+    app(MeetingAssignmentService::class)->assign($appointment, $team, $staff, $actor);
+    $appointment->refresh();
 
     Storage::disk('assignment-letters')->put("appointment-letters/{$appointment->id}.pdf", 'pdf-content');
     $appointment->assignmentLetter()->create([

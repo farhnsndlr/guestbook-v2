@@ -13,9 +13,12 @@ use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
+use App\Services\StaffAssignmentService;
+use App\Services\TeamManagementService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -118,6 +121,10 @@ class DemoDataSeeder extends Seeder
     {
         $staffRecords = [];
         $activeServices = array_slice($services, 0, 10);
+        $team = Team::firstOrCreate(['code' => 'DEMO-TEAM'], ['name' => 'Tim Layanan Demo', 'is_active' => true]);
+        foreach ($activeServices as $service) {
+            app(TeamManagementService::class)->mapService($team, $service);
+        }
 
         for ($index = 1; $index <= 42; $index++) {
             $email = sprintf('demo.pegawai%02d@guestbook.test', $index);
@@ -156,7 +163,8 @@ class DemoDataSeeder extends Seeder
                     $serviceIndexes[] = 1;
                 }
 
-                $staff->services()->syncWithoutDetaching(array_map(
+                app(TeamManagementService::class)->addMember($team, $staff);
+                app(StaffAssignmentService::class)->sync($staff, array_map(
                     fn (int $serviceIndex): string => $activeServices[$serviceIndex]->id,
                     array_unique($serviceIndexes),
                 ));
@@ -167,7 +175,7 @@ class DemoDataSeeder extends Seeder
 
         foreach ($activeServices as $index => $service) {
             if (! $service->staff()->where('staff.is_active', true)->exists()) {
-                $staffRecords[$index]->services()->syncWithoutDetaching([$service->id]);
+                app(StaffAssignmentService::class)->assign($staffRecords[$index], $service->id);
             }
         }
 

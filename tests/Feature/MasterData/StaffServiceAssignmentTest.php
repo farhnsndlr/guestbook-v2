@@ -5,6 +5,7 @@ use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use App\Services\RbacService;
+use App\Services\TeamManagementService;
 
 beforeEach(function () {
     $rbacService = app(RbacService::class);
@@ -41,6 +42,8 @@ test('administrator can assign a service to a staff member', function () {
     $admin = createAdmin();
     $staff = createStaffWithRelations();
     $service = Service::factory()->create(['is_active' => true]);
+    $team = presentServiceTeam($service);
+    app(TeamManagementService::class)->addMember($team, $staff);
 
     $response = $this->actingAs($admin)->post(route('staff.services.assign', $staff), [
         'service_id' => $service->id,
@@ -117,11 +120,31 @@ test('cannot assign inactive service', function () {
     expect($staff->fresh()->services)->toHaveCount(0);
 });
 
-test('non-admin users cannot assign services', function () {
+test('front office can assign and remove service for eligible staff', function () {
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+    $staff = createStaffWithRelations();
+    $service = Service::factory()->create(['is_active' => true]);
+    $team = presentServiceTeam($service);
+    app(TeamManagementService::class)->addMember($team, $staff);
+
+    $this->actingAs($fo)->post(route('staff.services.assign', $staff), [
+        'service_id' => $service->id,
+    ])->assertRedirect()->assertSessionHas('success');
+
+    expect($staff->fresh()->services)->toHaveCount(1);
+
+    $this->actingAs($fo)->delete(route('staff.services.remove', [$staff, $service]))
+        ->assertRedirect()->assertSessionHas('success');
+
+    expect($staff->fresh()->services)->toHaveCount(0);
+});
+
+test('unauthorized users (staff, visitor) cannot assign services', function () {
     $staff = createStaffWithRelations();
     $service = Service::factory()->create(['is_active' => true]);
 
-    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::REGISTERED_VISITOR];
+    $roles = [RoleName::STAFF, RoleName::REGISTERED_VISITOR];
 
     foreach ($roles as $role) {
         $user = User::factory()->create();
@@ -133,12 +156,12 @@ test('non-admin users cannot assign services', function () {
     }
 });
 
-test('non-admin users cannot remove services', function () {
+test('unauthorized users (staff, visitor) cannot remove services', function () {
     $staff = createStaffWithRelations();
     $service = Service::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
 
-    $roles = [RoleName::FRONT_OFFICE, RoleName::STAFF, RoleName::REGISTERED_VISITOR];
+    $roles = [RoleName::STAFF, RoleName::REGISTERED_VISITOR];
 
     foreach ($roles as $role) {
         $user = User::factory()->create();

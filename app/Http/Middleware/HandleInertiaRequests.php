@@ -68,6 +68,7 @@ class HandleInertiaRequests extends Middleware
                     'manageTeams' => $this->canManageTeams($user),
                     'manageServices' => $this->canManageServices($user),
                     'manageServiceOwnership' => $this->canManageServiceOwnership($user),
+                    'manageServiceStaffMapping' => $this->canManageServiceStaffMapping($user),
                     'manageServiceHours' => $this->canManageServiceHours($user),
                     'viewMonitoring' => $this->canViewMonitoring($user),
                     'viewAssignedVisitors' => $this->canViewAssignedVisitors($user),
@@ -182,6 +183,23 @@ class HandleInertiaRequests extends Middleware
         try {
             return $user->hasRole(RoleName::ADMINISTRATOR->value)
                 || $user->can(PermissionName::SERVICES_OWNERSHIP_MANAGE->value);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether the authenticated user may map staff to services (Administrator & Front Office).
+     */
+    private function canManageServiceStaffMapping(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            return $user->hasRole(RoleName::ADMINISTRATOR->value)
+                || $user->can(PermissionName::SERVICES_STAFF_MAP->value);
         } catch (\Throwable) {
             return false;
         }

@@ -10,6 +10,7 @@ use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\Visit;
+use App\Services\AssignmentValidationService;
 use App\Services\MeetingAssignmentService;
 use App\Services\ServiceAvailabilityService;
 use Illuminate\Http\JsonResponse;
@@ -58,10 +59,14 @@ class MeetingAssignmentController extends Controller
     private function assign(AssignMeetingRequest $request, Visit|Appointment $meeting): RedirectResponse
     {
         try {
+            $staff = Staff::findOrFail($request->validated('staff_id'));
+            $service = Service::findOrFail($meeting->service_id);
+            $team = app(AssignmentValidationService::class)->eligibleTeam($service, $staff);
+
             $this->assignments->assign(
                 $meeting,
-                Team::findOrFail($request->validated('team_id')),
-                Staff::findOrFail($request->validated('staff_id')),
+                $team,
+                $staff,
                 $request->user(),
                 $request->validated('reason'),
             );
@@ -93,8 +98,9 @@ class MeetingAssignmentController extends Controller
             ->when($isLeadership, fn ($query) => $query->where('code', 'SEKPRI'))
             ->when(! $isLeadership && $visit !== null, fn ($query) => $query->whereKey($availability->getAvailableTeams($availability->visitOperationalDate($visit), $serviceId)->modelKeys()))
             ->whereHas('activeServices', fn ($query) => $query->whereKey($serviceId))
-            ->with(['activeStaff' => function ($query) use ($isLeadership) {
-                $query->orderBy('name')->select('staff.id', 'staff.name', 'staff.user_id')
+            ->with(['activeStaff' => function ($query) use ($isLeadership, $serviceId) {
+                $query->whereHas('services', fn ($services) => $services->whereKey($serviceId))
+                    ->with('user:id,email')->orderBy('name')->select('staff.id', 'staff.name', 'staff.user_id', 'staff.email', 'staff.is_active', 'staff.deleted_at')
                     ->when($isLeadership, function ($sq) {
                         $sq->whereHas('user', fn ($uq) => $uq->role(RoleName::LEADERSHIP_SECRETARY->value));
                     });
@@ -105,7 +111,13 @@ class MeetingAssignmentController extends Controller
                 'id' => $team->id,
                 'code' => $team->code,
                 'name' => $team->name,
-                'staff' => $team->activeStaff->map->only(['id', 'name'])->all(),
+                'staff' => $team->activeStaff->filter(function (Staff $staff) use ($service): bool {
+                    try {
+                        return $service !== null && app(AssignmentValidationService::class)->eligibleTeam($service, $staff) !== null;
+                    } catch (\InvalidArgumentException) {
+                        return false;
+                    }
+                })->map->only(['id', 'name'])->values()->all(),
             ])->all();
 
         $ownerTeam = count($teams) === 1 ? [

@@ -131,8 +131,7 @@ class AppointmentReminderService
                     } catch (\Throwable $e) {
                         Log::warning('Appointment visitor reminder mail failed', [
                             'appointment_id' => $lockedAppointment->id,
-                            'recipient_email' => $visitorEmail,
-                            'error' => $e->getMessage(),
+                            'exception' => $e::class,
                         ]);
                         $stats['failed']++;
                     }
@@ -141,8 +140,8 @@ class AppointmentReminderService
 
             // 2. Process Staff Recipient
             if ($lockedAppointment->staff_reminder_sent_at === null) {
-                $staffUser = $lockedAppointment->staff?->user;
-                $staffEmail = $staffUser?->email;
+                $staff = $lockedAppointment->staff;
+                $staffEmail = $staff?->resolveEmail();
 
                 if (empty($staffEmail)) {
                     $lockedAppointment->update(['staff_reminder_sent_at' => now()]);
@@ -181,8 +180,7 @@ class AppointmentReminderService
                         Log::warning('Appointment staff reminder mail failed', [
                             'appointment_id' => $lockedAppointment->id,
                             'staff_id' => $lockedAppointment->staff_id,
-                            'recipient_email' => $staffEmail,
-                            'error' => $e->getMessage(),
+                            'exception' => $e::class,
                         ]);
                         $stats['failed']++;
                     }

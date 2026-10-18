@@ -15,8 +15,12 @@ use App\Services\AppointmentWorkflowService;
 use App\Services\MeetingAssignmentService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
@@ -24,6 +28,9 @@ use Spatie\Permission\Models\Role;
 beforeEach(function () {
     $this->seed();
     Notification::fake();
+    Mail::fake();
+    Http::preventStrayRequests();
+    config(['inertia.ssr.enabled' => false]);
 });
 
 function assignmentUser(RoleName $role = RoleName::ADMINISTRATOR): User
@@ -40,6 +47,9 @@ function eligibleTeam(Service $service, Staff ...$staff): Team
     $team->services()->attach($service, ['id' => Str::uuid(), 'is_active' => true]);
     foreach ($staff as $member) {
         $team->staff()->attach($member, ['id' => Str::uuid(), 'is_active' => true, 'joined_at' => now()]);
+        if (! $member->services()->whereKey($service->id)->exists()) {
+            $member->services()->attach($service->id);
+        }
     }
 
     TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
@@ -178,9 +188,29 @@ test('legacy disposition cannot mutate new assignment', function () {
     $appointment = Appointment::factory()->create(['service_id' => $service, 'staff_id' => null, 'status' => 'Pending']);
     app(MeetingAssignmentService::class)->assign($appointment, $team, $staff, assignmentUser());
     expect(fn () => app(AppointmentWorkflowService::class)->dispose($appointment->fresh(), $target, 'Bypass', $actor))
-        ->toThrow(ValidationException::class);
+        ->toThrow(AuthorizationException::class);
     expect($appointment->fresh()->staff_id)->toBe($staff->id)->and(AssignmentHistory::count())->toBe(1);
+    $this->actingAs($actor)->post(route('appointments.dispose', $appointment), ['target_staff_id' => $target->id])->assertForbidden();
 });
+
+test('legacy disposition is forbidden for every role without side effects', function (string $role) {
+    $actor = assignmentUser(RoleName::from($role));
+    $staff = Staff::factory()->create(['user_id' => $actor->id]);
+    $target = Staff::factory()->create();
+    $service = Service::factory()->create();
+    eligibleTeam($service, $staff, $target);
+    $appointment = Appointment::factory()->create(['service_id' => $service, 'staff_id' => $staff, 'status' => 'Pending']);
+    $before = $appointment->fresh()->getAttributes();
+
+    $this->actingAs($actor)->post(route('appointments.dispose', $appointment), ['target_staff_id' => $target->id])->assertForbidden();
+    expect(fn () => app(AppointmentWorkflowService::class)->dispose($appointment, $target, 'Bypass', $actor))
+        ->toThrow(AuthorizationException::class);
+    expect($appointment->fresh()->getAttributes())->toBe($before)
+        ->and($appointment->logs()->count())->toBe(0)
+        ->and(AssignmentHistory::count())->toBe(0);
+    Notification::assertNothingSent();
+    Mail::assertNothingSent();
+})->with(RoleName::values());
 
 test('assignment domain failures return validation errors', function () {
     $service = Service::factory()->create();
@@ -203,7 +233,7 @@ test('internal detail capabilities use team eligibility and mutable status', fun
     $actor = assignmentUser();
     app(MeetingAssignmentService::class)->assign($appointment, $team, $staff, $actor);
     app(MeetingAssignmentService::class)->unassign($appointment->fresh(), $actor, 'Perubahan jadwal');
-    $this->actingAs($actor)->get(route('appointments.show', $appointment))->assertInertia(fn ($page) => $page
+    $this->actingAs($actor)->get(route('appointments.show', $appointment))->assertOk()->assertInertia(fn ($page) => $page
         ->where('can.assign', true)
         ->has('assignmentHistories', 2)
         ->where('assignmentHistories.0.action', 'unassigned')
@@ -222,7 +252,7 @@ test('visitor visit detail excludes internal assignment and relations', function
     $actor = assignmentUser(RoleName::REGISTERED_VISITOR);
     $visitor = Visitor::factory()->create(['user_id' => $actor->id]);
     $visit = Visit::factory()->create(['visitor_id' => $visitor]);
-    $this->actingAs($actor)->get(route('visits.show', $visit))->assertInertia(fn ($page) => $page
+    $this->actingAs($actor)->get(route('visits.show', $visit))->assertOk()->assertInertia(fn ($page) => $page
         ->missing('visit.staff')->missing('visit.staff_id')->missing('visit.team')->missing('visit.team_id')
         ->missing('visit.assigned_by')->missing('visit.assigned_at')->missing('visit.appointment')->missing('visit.logs')
         ->where('assignment', null)->where('milestones', []));
@@ -254,7 +284,7 @@ test('assignment migration rolls back and reapplies with staff foreign keys inta
     expect(Schema::hasTable('assignment_histories'))->toBeTrue();
 });
 
-test('visit assignment uses active team mapping and membership without staff service', function () {
+test('visit assignment uses active team mapping and membership with staff service', function () {
     $service = Service::factory()->create();
     $staff = Staff::factory()->create(['is_active' => true]);
     $team = eligibleTeam($service, $staff);
@@ -284,10 +314,10 @@ test('assignment options return eligible teams then active member staff', functi
     $this->actingAs(assignmentUser(RoleName::FRONT_OFFICE))
         ->getJson(route('visits.assignment-options', $visit))
         ->assertOk()
-        ->assertJsonPath('0.id', $team->id)
-        ->assertJsonPath('0.code', $team->code)
-        ->assertJsonPath('0.name', $team->name)
-        ->assertJsonPath('0.staff.0.id', $eligible->id)
+        ->assertJsonPath('teams.0.id', $team->id)
+        ->assertJsonPath('teams.0.code', $team->code)
+        ->assertJsonPath('teams.0.name', $team->name)
+        ->assertJsonPath('teams.0.staff.0.id', $eligible->id)
         ->assertJsonMissing(['id' => $inactive->id]);
 });
 
@@ -325,10 +355,14 @@ test('workflow guards reject partial new assignments but accept legacy staff-onl
     $service = Service::factory()->create();
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service);
+    eligibleTeam($service, $staff);
     $visit = Visit::factory()->create(['service_id' => $service, 'staff_id' => null, 'visit_status' => 'Created']);
     $appointment = Appointment::factory()->create(['service_id' => $service, 'staff_id' => $staff, 'team_id' => null, 'status' => 'Pending']);
 
     expect(fn () => app(VisitWorkflowService::class)->verify($visit))->toThrow(InvalidArgumentException::class, 'wajib ditetapkan');
+    Storage::fake('assignment-letters');
+    Storage::disk('assignment-letters')->put('legacy.pdf', 'test');
+    $appointment->assignmentLetter()->create(['file_path' => 'legacy.pdf', 'file_name' => 'legacy.pdf', 'file_size' => 4]);
     app(AppointmentWorkflowService::class)->approve($appointment);
     expect($appointment->fresh()->status)->toBe('Approved');
 });
@@ -374,7 +408,12 @@ test('stale eligibility is rejected atomically for both meeting types', function
     };
 
     expect(fn () => app(MeetingAssignmentService::class)->assign($meeting, $team, $staff, $actor))
-        ->toThrow(InvalidArgumentException::class, 'tidak memenuhi');
+        ->toThrow(InvalidArgumentException::class, match ($change) {
+            'team inactive', 'team deleted', 'membership inactive', 'membership removed' => 'tepat satu tim aktif',
+            'staff inactive', 'staff deleted' => 'bukan merupakan anggota aktif',
+            'service inactive' => 'tidak aktif',
+            'mapping inactive', 'mapping removed' => 'tidak memiliki wewenang',
+        });
     expect($meeting->fresh())->staff_id->toBeNull()->team_id->toBeNull()->assigned_at->toBeNull();
     expect(AssignmentHistory::count())->toBe(0);
     Notification::assertNothingSent();
@@ -399,6 +438,9 @@ test('history cannot be updated or deleted through model', function (string $ope
 test('legacy visit without staff service mapping retains full workflow', function () {
     $staff = Staff::factory()->create(['is_active' => false]);
     $visit = Visit::factory()->create(['staff_id' => $staff, 'team_id' => null, 'assigned_at' => null, 'visit_status' => 'Created']);
+    Storage::fake('assignment-letters');
+    Storage::disk('assignment-letters')->put('legacy.pdf', 'test');
+    $visit->assignmentLetter()->create(['file_path' => 'legacy.pdf', 'file_name' => 'legacy.pdf', 'file_size' => 4]);
     $workflow = app(VisitWorkflowService::class);
     $workflow->verify($visit);
     $workflow->startService($visit->fresh());
@@ -417,7 +459,7 @@ test('new team assignment never falls back to legacy visit validation', function
     $team->staff()->updateExistingPivot($staff->id, ['is_active' => false]);
 
     expect(fn () => $assignments->guardCompleteAssignment($meeting->fresh()))
-        ->toThrow(InvalidArgumentException::class, 'tidak memenuhi');
+        ->toThrow(InvalidArgumentException::class, 'bukan merupakan anggota aktif');
 })->with(['visit' => [Visit::class], 'appointment' => [Appointment::class]]);
 
 test('assignment rejects started meetings and leaves history unchanged', function (string $model) {
@@ -458,12 +500,26 @@ test('partial team assignment cannot pass workflow guard', function (string $mod
     $team = eligibleTeam($service, $staff);
     $meeting = $model::factory()->create([
         'service_id' => $service, 'staff_id' => $staff, 'team_id' => $team, 'assigned_at' => now(),
+        'assigned_by' => assignmentUser()->id,
         $missing => null,
     ]);
 
     expect(fn () => app(MeetingAssignmentService::class)->guardCompleteAssignment($meeting))
         ->toThrow(InvalidArgumentException::class, 'wajib ditetapkan');
 })->with(['visit' => [Visit::class], 'appointment' => [Appointment::class]])->with(['team_id', 'staff_id', 'assigned_at']);
+
+test('legacy team snapshot without assignment metadata retains existing validation', function (string $model) {
+    $service = Service::factory()->create();
+    $staff = Staff::factory()->create();
+    $team = eligibleTeam($service, $staff);
+    $meeting = $model::factory()->create([
+        'service_id' => $service, 'staff_id' => $staff, 'team_id' => $team,
+        'assigned_at' => null, 'assigned_by' => null,
+    ]);
+    app(MeetingAssignmentService::class)->guardCompleteAssignment($meeting);
+    expect($meeting->fresh()->assigned_at)->toBeNull()
+        ->and($meeting->fresh()->assigned_by)->toBeNull();
+})->with([[Visit::class], [Appointment::class]]);
 
 test('meeting assignment lookup columns have explicit indexes', function (string $table) {
     $indexes = collect(Schema::getIndexes($table));
@@ -480,7 +536,7 @@ test('inactive mapping or membership is never eligible and staff role cannot man
     $visit = Visit::factory()->create(['service_id' => $service, 'staff_id' => null]);
 
     expect(fn () => app(MeetingAssignmentService::class)->assign($visit, $team, $staff, assignmentUser()))
-        ->toThrow(InvalidArgumentException::class, 'tidak memenuhi');
+        ->toThrow(InvalidArgumentException::class, 'tidak memiliki wewenang');
 
     $this->actingAs(assignmentUser(RoleName::STAFF))->getJson(route('visits.assignment-options', $visit))->assertForbidden();
 });

@@ -37,6 +37,9 @@ function createEligibleTeamWithStaff(Service $service, Staff ...$staff): Team
     $team->services()->attach($service, ['id' => Str::uuid(), 'is_active' => true]);
     foreach ($staff as $member) {
         $team->staff()->attach($member, ['id' => Str::uuid(), 'is_active' => true, 'joined_at' => now()]);
+        if (! $member->services()->whereKey($service->id)->exists()) {
+            $member->services()->attach($service->id);
+        }
     }
 
     TeamAttendance::factory()->create([
@@ -78,7 +81,7 @@ test('assignment notifications contain full details for visit and appointment', 
         $mail->build();
         $details = $mail->viewData['details'] ?? null;
         expect($details)->not->toBeNull();
-        expect($details['Referensi'])->toBe('A-05');
+        expect($details['Referensi'])->toBe("A-{$team->code}-05");
         expect($details['Pengunjung'])->toBe('Budi Santoso');
         expect($details['Layanan'])->toBe('Layanan Verifikasi Ijazah');
         expect($details['Tim Kerja'])->toBe($team->name);

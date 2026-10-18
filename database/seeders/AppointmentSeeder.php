@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Appointment;
 use App\Models\Service;
-use App\Models\Staff;
 use App\Models\Visitor;
+use App\Services\StaffAssignmentService;
 use Illuminate\Database\Seeder;
 
 class AppointmentSeeder extends Seeder
@@ -13,24 +13,29 @@ class AppointmentSeeder extends Seeder
     /**
      * Run the database seeds.
      *
-     * Creates a demo appointment using the seeded Farhan visitor, the first
-     * seeded staff member, and the first Ditdaya service. All references are
-     * resolved dynamically from the seeded data.
+     * Creates a demo appointment using the seeded Farhan visitor, a qualified staff member,
+     * and their authorized service. All references are resolved dynamically from seeded data.
      */
     public function run(): void
     {
         $visitor = Visitor::where('email', 'pengunjung@ditdaya.kemdiktisaintek.go.id')->first();
-        $staff = Staff::orderBy('email')->first();
-        $service = Service::orderBy('code')->first();
+        $service = Service::query()->where('is_active', true)
+            ->whereHas('activeTeams.activeStaff', fn ($query) => $query->where('staff.is_active', true))
+            ->orderBy('code')
+            ->first();
 
-        if (! $visitor || ! $staff || ! $service) {
+        if (! $visitor || ! $service) {
             return;
         }
 
-        // Ensure staff has the service assigned
-        if (! $staff->services()->where('service_id', $service->id)->exists()) {
-            $staff->services()->attach($service->id);
+        $team = $service->activeTeams()->whereHas('activeStaff')->orderBy('teams.id')->first();
+        $staff = $team?->activeStaff()->orderBy('email')->first();
+
+        if (! $staff) {
+            return;
         }
+
+        app(StaffAssignmentService::class)->assign($staff, $service->id);
 
         Appointment::firstOrCreate(
             [

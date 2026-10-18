@@ -26,6 +26,7 @@ class MeetingAssignmentService
     public function assign(Visit|Appointment $meeting, Team $team, Staff $staff, User $actor, ?string $reason = null): void
     {
         DB::transaction(function () use ($meeting, $team, $staff, $actor, $reason) {
+            $team = $this->assignmentValidation->eligibleTeam(Service::findOrFail($meeting->service_id), $staff);
             if ($meeting instanceof Visit) {
                 $meeting = $this->lockVisit($meeting, [$team->id]);
             } else {
@@ -35,7 +36,10 @@ class MeetingAssignmentService
             $this->guardMutable($meeting);
             $team = Team::withTrashed()->findOrFail($team->id);
             $staff = Staff::withTrashed()->lockForUpdate()->findOrFail($staff->id);
-            $this->guardEligible($meeting, $team, $staff);
+            $eligibleTeam = $this->assignmentValidation->eligibleTeam(Service::findOrFail($meeting->service_id), $staff);
+            if ($eligibleTeam->id !== $team->id) {
+                throw new \InvalidArgumentException('Tim aktif pegawai berubah. Muat ulang tiket.');
+            }
             if ($meeting instanceof Visit && ! $this->availability->isTeamAvailableForVisit($team, $meeting)) {
                 throw new \InvalidArgumentException('Tim tidak tersedia pada tanggal kunjungan.');
             }

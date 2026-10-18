@@ -10,13 +10,15 @@ use Illuminate\Validation\ValidationException;
 
 beforeEach(fn () => $this->service = app(TeamManagementService::class));
 
-test('staff can actively belong to multiple teams', function () {
+test('moving staff keeps only the destination membership active', function () {
     $staff = Staff::factory()->create();
     $teams = Team::factory()->count(2)->create();
 
     $teams->each(fn (Team $team) => $this->service->addMember($team, $staff));
 
-    expect($staff->activeTeams()->count())->toBe(2);
+    expect($staff->activeTeams()->sole()->id)->toBe($teams[1]->id)
+        ->and($staff->teamMemberships()->count())->toBe(2)
+        ->and($staff->teamMemberships()->where('team_id', $teams[0]->id)->sole()->left_at)->not->toBeNull();
 });
 
 test('membership is unique and reuses inactive record', function () {
@@ -51,9 +53,14 @@ test('leader must be active member and replacement is atomic', function () {
         ->and($team->memberships()->where('is_leader', true)->count())->toBe(1);
 });
 
-test('non-member cannot become leader', function () {
-    $this->service->setLeader(Team::factory()->create(), Staff::factory()->create());
-})->throws(ValidationException::class);
+test('setting leader automatically adds active membership', function () {
+    $team = Team::factory()->create();
+    $staff = Staff::factory()->create();
+    $this->service->setLeader($team, $staff);
+
+    expect($staff->activeTeams()->sole()->id)->toBe($team->id)
+        ->and($team->leader()->sole()->id)->toBe($staff->id);
+});
 
 test('team and service have many-to-many active mappings with reactivation', function () {
     $team = Team::factory()->create();

@@ -266,7 +266,10 @@ class LeadershipCorrespondenceService
         try {
             Notification::send(User::permission('leadership-correspondence.view')->role(RoleName::LEADERSHIP_SECRETARY->value)->get(), $this->notification($type, $title, route('leadership-correspondences.show', $correspondence)));
         } catch (\Throwable $exception) {
-            Log::warning('leadership correspondence notification failed', ['id' => $correspondence->id, 'error' => $exception->getMessage()]);
+            Log::warning('leadership correspondence notification failed', [
+                'id' => $correspondence->id,
+                'exception' => $exception::class,
+            ]);
         }
     }
 
@@ -287,7 +290,10 @@ class LeadershipCorrespondenceService
                 ));
             }
         } catch (\Throwable $exception) {
-            Log::warning('leadership correspondence owner notification failed', ['id' => $correspondence->id, 'error' => $exception->getMessage()]);
+            Log::warning('leadership correspondence owner notification failed', [
+                'id' => $correspondence->id,
+                'exception' => $exception::class,
+            ]);
         }
     }
 

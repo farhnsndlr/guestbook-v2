@@ -20,6 +20,7 @@ use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceHourController;
 use App\Http\Controllers\ServiceMonitoringController;
 use App\Http\Controllers\ServiceOwnershipController;
+use App\Http\Controllers\ServiceStaffMappingController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StaffVisitorController;
 use App\Http\Controllers\TeamAttendanceController;
@@ -90,6 +91,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('teams', TeamController::class);
     Route::resource('positions', PositionController::class);
     Route::resource('services', ServiceController::class);
+    Route::get('service-staff-mapping', [ServiceStaffMappingController::class, 'index'])->name('service-staff-mapping.index');
     Route::get('service-ownership', [ServiceOwnershipController::class, 'index'])->name('service-ownership.index');
     Route::put('service-ownership/{service}', [ServiceOwnershipController::class, 'update'])->name('service-ownership.update');
     Route::apiResource('institutions', InstitutionController::class)->only(['index', 'store']);

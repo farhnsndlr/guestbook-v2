@@ -6,12 +6,11 @@ use App\Enums\RoleName;
 use App\Models\Position;
 use App\Models\Staff;
 use App\Models\Team;
-use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Services\TeamManagementService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class DevelopmentSeeder extends Seeder
 {
@@ -99,25 +98,7 @@ class DevelopmentSeeder extends Seeder
 
                 $sekpriTeam = Team::where('code', 'SEKPRI')->first();
                 if ($sekpriTeam) {
-                    $membership = TeamMembership::where('team_id', $sekpriTeam->id)
-                        ->where('staff_id', $staff->id)
-                        ->first();
-
-                    if (! $membership) {
-                        TeamMembership::create([
-                            'id' => (string) Str::uuid(),
-                            'team_id' => $sekpriTeam->id,
-                            'staff_id' => $staff->id,
-                            'is_active' => true,
-                            'is_leader' => false,
-                            'joined_at' => now(),
-                        ]);
-                    } elseif (! $membership->is_active) {
-                        $membership->update([
-                            'is_active' => true,
-                            'left_at' => null,
-                        ]);
-                    }
+                    app(TeamManagementService::class)->addMember($sekpriTeam, $staff);
                 }
             }
         }
@@ -139,25 +120,7 @@ class DevelopmentSeeder extends Seeder
                     $lStaff->update(['position_id' => $sekpriPosition->id]);
                 }
                 if ($sekpriTeam) {
-                    $membership = TeamMembership::where('team_id', $sekpriTeam->id)
-                        ->where('staff_id', $lStaff->id)
-                        ->first();
-
-                    if (! $membership) {
-                        TeamMembership::create([
-                            'id' => (string) Str::uuid(),
-                            'team_id' => $sekpriTeam->id,
-                            'staff_id' => $lStaff->id,
-                            'is_active' => true,
-                            'is_leader' => false,
-                            'joined_at' => now(),
-                        ]);
-                    } elseif (! $membership->is_active) {
-                        $membership->update([
-                            'is_active' => true,
-                            'left_at' => null,
-                        ]);
-                    }
+                    app(TeamManagementService::class)->addMember($sekpriTeam, $lStaff);
                 }
             }
         }

@@ -11,10 +11,7 @@ class DisposeAppointmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        /** @var Appointment $appointment */
-        $appointment = $this->route('appointment');
-
-        return $this->user()?->can('dispose', $appointment) ?? false;
+        return false;
     }
 
     /** @return array<string, mixed> */

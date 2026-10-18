@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Http\Requests\Staff\AssignServiceRequest;
 use App\Http\Requests\Staff\StoreStaffRequest;
 use App\Http\Requests\Staff\UpdateStaffRequest;
@@ -259,7 +260,7 @@ class StaffController extends Controller
      */
     public function removeService(Request $request, Staff $staff, Service $service): RedirectResponse
     {
-        $this->authorize('update', $staff);
+        $this->authorize(PermissionName::SERVICES_STAFF_MAP->value);
 
         $this->assignmentService->remove($staff, $service->id);
 
@@ -276,15 +277,11 @@ class StaffController extends Controller
         $this->authorize('update', $staff);
 
         $validated = $request->validate([
-            'team_ids' => ['required', 'array', 'min:1'],
+            'team_ids' => ['required', 'array', 'min:1', 'max:1'],
             'team_ids.*' => ['required', 'string', 'exists:teams,id'],
         ]);
 
-        $teamManagement = app(TeamManagementService::class);
-        foreach ($validated['team_ids'] as $teamId) {
-            $team = Team::findOrFail($teamId);
-            $teamManagement->addMember($team, $staff);
-        }
+        app(TeamManagementService::class)->syncStaffTeams($staff, $validated['team_ids']);
 
         if ($request->wantsJson()) {
             return response()->json([

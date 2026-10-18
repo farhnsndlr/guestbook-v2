@@ -102,16 +102,10 @@ class ServiceOwnershipService
             throw new InvalidArgumentException('Satu atau lebih pegawai yang dipilih tidak aktif atau tidak ditemukan.');
         }
 
-        $syncData = [];
-        foreach ($validStaff as $sId) {
-            $syncData[$sId] = [
-                'id' => (string) Str::uuid(),
-                'is_active' => true,
-                'is_leader' => false,
-                'joined_at' => now(),
-            ];
-        }
-
-        $team->staff()->syncWithoutDetaching($syncData);
+        DB::transaction(function () use ($team, $validStaff): void {
+            foreach (Staff::query()->whereKey($validStaff)->orderBy('id')->get() as $staff) {
+                app(TeamManagementService::class)->addMember($team, $staff);
+            }
+        });
     }
 }

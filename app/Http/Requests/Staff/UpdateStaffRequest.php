@@ -59,6 +59,7 @@ class UpdateStaffRequest extends FormRequest
             'team_ids' => [
                 'nullable',
                 'array',
+                'max:1',
             ],
             'team_ids.*' => [
                 'string',

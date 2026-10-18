@@ -17,7 +17,7 @@ class TeamManagementService
     {
         return DB::transaction(function () use ($data): Team {
             $team = Team::create($this->teamAttributes($data));
-            $this->syncMembers($team, $data['staff_ids']);
+            $this->syncMembers($team, array_values(array_unique([...$data['staff_ids'], ...array_filter([$data['leader_staff_id']])])));
             $this->syncServices($team, $data['service_ids']);
             $this->syncLeader($team, $data['leader_staff_id']);
 
@@ -31,7 +31,7 @@ class TeamManagementService
         return DB::transaction(function () use ($team, $data): Team {
             $lockedTeam = Team::query()->lockForUpdate()->findOrFail($team->id);
             $lockedTeam->update($this->teamAttributes($data));
-            $this->syncMembers($lockedTeam, $data['staff_ids']);
+            $this->syncMembers($lockedTeam, array_values(array_unique([...$data['staff_ids'], ...array_filter([$data['leader_staff_id']])])));
             $this->syncServices($lockedTeam, $data['service_ids']);
             $this->syncLeader($lockedTeam, $data['leader_staff_id']);
 
@@ -44,7 +44,15 @@ class TeamManagementService
         $this->ensureActive($team, $staff);
 
         return DB::transaction(function () use ($team, $staff): TeamMembership {
-            Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+            $team = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+            $staff = Staff::query()->whereKey($staff->id)->lockForUpdate()->firstOrFail();
+            $this->ensureActive($team, $staff);
+            $active = TeamMembership::query()->whereBelongsTo($staff)->where('is_active', true)->lockForUpdate()->get();
+            if ($active->count() > 1) {
+                throw ValidationException::withMessages(['staff_ids' => 'Pegawai memiliki beberapa keanggotaan aktif. Rekonsiliasi data diperlukan sebelum perpindahan.']);
+            }
+            TeamMembership::query()->whereBelongsTo($staff)->where('is_active', true)->where('team_id', '!=', $team->id)
+                ->update(['is_active' => false, 'is_leader' => false, 'left_at' => now()]);
             $membership = TeamMembership::query()->whereBelongsTo($team)->whereBelongsTo($staff)->lockForUpdate()->first();
             if ($membership !== null) {
                 $membership->update(['is_active' => true, 'joined_at' => $membership->joined_at ?? now(), 'left_at' => null]);
@@ -60,6 +68,7 @@ class TeamManagementService
     {
         return DB::transaction(function () use ($team, $staff, $replacementLeader): TeamMembership {
             Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+            Staff::query()->whereKey($staff->id)->lockForUpdate()->firstOrFail();
             $membership = TeamMembership::query()->whereBelongsTo($team)->whereBelongsTo($staff)->lockForUpdate()->firstOrFail();
             if ($membership->is_leader && $replacementLeader !== null) {
                 $this->setLeader($team, $replacementLeader);
@@ -74,7 +83,7 @@ class TeamManagementService
     {
         return DB::transaction(function () use ($team, $staff): TeamMembership {
             Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
-            $membership = TeamMembership::query()->whereBelongsTo($team)->whereBelongsTo($staff)->where('is_active', true)->lockForUpdate()->first();
+            $membership = $this->addMember($team, $staff);
             if ($membership === null || ! $staff->is_active || $staff->trashed()) {
                 throw ValidationException::withMessages(['leader_staff_id' => 'Ketua harus merupakan anggota aktif Tim Kerja.']);
             }
@@ -98,19 +107,40 @@ class TeamManagementService
     {
         DB::transaction(function () use ($team, $staffIds): void {
             Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
-            $staff = Staff::query()->whereKey($staffIds)->lockForUpdate()->get();
+            $staff = Staff::query()->whereKey($staffIds)->orderBy('id')->lockForUpdate()->get();
             if ($staff->count() !== count(array_unique($staffIds)) || $staff->contains(fn (Staff $member): bool => ! $member->is_active || $member->trashed())) {
                 throw ValidationException::withMessages(['staff_ids' => 'Semua anggota harus merupakan Pegawai aktif.']);
             }
             $active = TeamMembership::query()->whereBelongsTo($team)->where('is_active', true)->lockForUpdate()->get();
+            $affectedStaffIds = array_unique([...$staffIds, ...$active->pluck('staff_id')->all()]);
+            if (TeamMembership::query()->whereIn('staff_id', $affectedStaffIds)->where('is_active', true)
+                ->select('staff_id')->groupBy('staff_id')->havingRaw('COUNT(*) > 1')->exists()) {
+                throw ValidationException::withMessages(['staff_ids' => 'Pegawai memiliki beberapa keanggotaan aktif. Rekonsiliasi data diperlukan sebelum perubahan.']);
+            }
             foreach ($active->whereNotIn('staff_id', $staffIds) as $membership) {
                 $membership->update(['is_active' => false, 'is_leader' => false, 'left_at' => now()]);
             }
             foreach ($staff as $member) {
-                $membership = TeamMembership::query()->whereBelongsTo($team)->whereBelongsTo($member)->first();
-                $membership?->update(['is_active' => true, 'left_at' => null, 'joined_at' => $membership->joined_at ?? now()])
-                    ?? TeamMembership::create(['team_id' => $team->id, 'staff_id' => $member->id, 'is_active' => true, 'joined_at' => now()]);
+                $this->addMember($team, $member);
             }
+        });
+    }
+
+    /** @param list<string> $teamIds */
+    public function syncStaffTeams(Staff $staff, array $teamIds): void
+    {
+        if (count($teamIds) > 1) {
+            throw ValidationException::withMessages(['team_ids' => 'Pegawai hanya boleh memiliki satu tim aktif.']);
+        }
+
+        DB::transaction(function () use ($staff, $teamIds): void {
+            if ($teamIds !== []) {
+                $this->addMember(Team::query()->findOrFail($teamIds[0]), $staff);
+
+                return;
+            }
+            Staff::query()->whereKey($staff->id)->lockForUpdate()->firstOrFail();
+            $staff->teamMemberships()->where('is_active', true)->update(['is_active' => false, 'is_leader' => false, 'left_at' => now()]);
         });
     }
 

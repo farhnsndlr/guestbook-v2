@@ -20,7 +20,7 @@ class AssignMeetingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'team_id' => ['required', 'uuid', Rule::exists('teams', 'id')->where(fn ($query) => $query->where('is_active', true)->whereNull('deleted_at'))],
+            'team_id' => ['nullable', 'uuid'],
             'staff_id' => ['required', 'uuid', Rule::exists('staff', 'id')->where(fn ($query) => $query->where('is_active', true)->whereNull('deleted_at'))],
             'reason' => [
                 'nullable',
@@ -28,7 +28,7 @@ class AssignMeetingRequest extends FormRequest
                     $meeting = $this->route('visit') ?? $this->route('appointment');
 
                     return $meeting !== null && ($meeting->team_id !== null || $meeting->staff_id !== null)
-                        && ($meeting->team_id !== $this->input('team_id') || $meeting->staff_id !== $this->input('staff_id'));
+                        && $meeting->staff_id !== $this->input('staff_id');
                 }),
                 'string',
                 'max:500',

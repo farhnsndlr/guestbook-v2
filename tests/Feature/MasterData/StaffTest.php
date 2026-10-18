@@ -9,7 +9,9 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use App\Services\StaffService as StaffManagementService;
+use App\Services\TeamManagementService;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -354,8 +356,12 @@ test('administrator can create staff with multiple assigned services', function 
     $service1 = Service::factory()->create(['is_active' => true]);
     $service2 = Service::factory()->create(['is_active' => true]);
 
+    $team = presentServiceTeam($service1);
+    $team->services()->attach($service2, ['id' => (string) Str::uuid(), 'is_active' => true]);
+
     $response = $this->actingAs($admin)->post(route('staff.store'), [
         'position_id' => $position->id,
+        'team_ids' => [$team->id],
         'name' => 'Staff Multi Layanan',
         'email' => 'multi@kemdiktisaintek.go.id',
         'is_active' => true,
@@ -386,6 +392,9 @@ test('administrator can update staff services via edit form', function () {
     $staff->services()->attach([$service1->id]);
 
     expect($staff->fresh()->services)->toHaveCount(1);
+    $team = presentServiceTeam($service2);
+    $team->services()->attach($service3, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    app(TeamManagementService::class)->addMember($team, $staff);
 
     $response = $this->actingAs($admin)->put(route('staff.update', $staff), [
         'position_id' => $position->id,

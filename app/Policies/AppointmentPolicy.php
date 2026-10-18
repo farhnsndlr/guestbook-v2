@@ -166,8 +166,8 @@ class AppointmentPolicy
 
     public function dispose(User $user, Appointment $appointment): bool
     {
-        return $appointment->team_id === null && $appointment->assigned_at === null && $appointment->assigned_by === null
-            && $this->isStaffOwner($user, $appointment);
+        // PIC changes must use the official assignment workflow for every role.
+        return false;
     }
 
     /**

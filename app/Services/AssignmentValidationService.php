@@ -81,13 +81,37 @@ class AssignmentValidationService
     }
 
     /**
+     * Resolve and validate eligibility for a new assignment, not an existing ticket transition.
+     */
+    public function eligibleTeam(Service $service, Staff $staff): Team
+    {
+        $teams = $staff->activeTeams()->get();
+        if ($teams->count() !== 1) {
+            throw new InvalidArgumentException('Pegawai wajib memiliki tepat satu tim aktif.');
+        }
+        $team = $teams->sole();
+        $this->validateAssignment($service, $team, $staff);
+        if ($staff->resolveEmail() === null) {
+            throw new InvalidArgumentException('Email efektif pegawai tidak valid.');
+        }
+        if (! $staff->services()->whereKey($service->id)->exists()) {
+            throw new InvalidArgumentException('Pegawai tidak dipetakan ke layanan tiket.');
+        }
+
+        return $team;
+    }
+
+    /**
      * Validate an existing meeting (Visit or Appointment) assignment.
      *
      * @throws InvalidArgumentException
      */
     public function validateMeetingAssignment(Visit|Appointment $meeting): void
     {
-        // Defensive handling for legacy/unassigned records
+        // Legacy queue/team snapshots may lack both assignment metadata fields.
+        if ($meeting->assigned_by !== null && $meeting->assigned_at === null) {
+            throw new InvalidArgumentException('Waktu penugasan resmi wajib ditetapkan.');
+        }
         if ($meeting->team_id === null || $meeting->staff_id === null) {
             throw new InvalidArgumentException('Tim dan pegawai penanggung jawab wajib ditetapkan.');
         }

@@ -14,6 +14,15 @@ class StoreTeamRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['code' => strtoupper(trim((string) $this->input('code')))]);
+
+        $leaderId = $this->input('leader_staff_id');
+        if (filled($leaderId)) {
+            $staffIds = $this->input('staff_ids', []);
+            if (is_array($staffIds) && ! in_array($leaderId, $staffIds, true)) {
+                $staffIds[] = $leaderId;
+                $this->merge(['staff_ids' => $staffIds]);
+            }
+        }
     }
 
     public function authorize(): bool

@@ -9,6 +9,7 @@ use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
+use App\Services\NotificationService;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
@@ -466,7 +467,7 @@ test('email visit hanya untuk staff yang ditugaskan', function () {
     expect(Visit::sole()->staff_id)->toBeNull();
 });
 
-test('staff tanpa user account tidak menggagalkan pembuatan appointment', function () {
+test('staff tanpa user account tetap menerima email transaksional dan tidak menggagalkan pembuatan appointment', function () {
     Mail::fake();
 
     $fo = User::factory()->create();
@@ -474,6 +475,29 @@ test('staff tanpa user account tidak menggagalkan pembuatan appointment', functi
 
     $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
     // intentionally no user_id link
+
+    $visitor = Visitor::factory()->create();
+
+    $this->actingAs($fo)->post(route('appointments.store'), [
+        'visitor_id' => $visitor->id,
+        'staff_id' => $targetStaff->id,
+        'service_id' => $targetStaff->services->first()->id,
+        'scheduled_at' => now()->next('Wednesday')->setTime(10, 0)->format('Y-m-d\TH:i'),
+        'letter' => assignmentLetter(),
+    ])->assertRedirect();
+
+    Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($targetStaff->email));
+    expect(DatabaseNotification::count())->toBe(0);
+});
+
+test('staff tanpa email efektif valid tidak menerima email dan tidak menggagalkan pembuatan appointment', function () {
+    Mail::fake();
+
+    $fo = User::factory()->create();
+    $fo->assignRole(RoleName::FRONT_OFFICE->value);
+
+    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
+    $targetStaff->update(['email' => 'invalid-email', 'user_id' => null]);
 
     $visitor = Visitor::factory()->create();
 
@@ -597,6 +621,9 @@ test('kunjungan langsung baru membuat notifikasi in-app untuk Front Office', fun
 test('kunjungan langsung publik hanya memberitahu Front Office sebelum assignment', function () {
     Mail::fake();
 
+    // Freeze time during business hours so public guestbook is open
+    $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
+
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
 
@@ -604,15 +631,6 @@ test('kunjungan langsung publik hanya memberitahu Front Office sebelum assignmen
     $service = Service::factory()->create(['is_active' => true]);
     $targetStaff = assignableStaff($service);
     $targetStaff->update(['user_id' => $targetUser->id]);
-
-    // Freeze time during business hours so public guestbook is open
-    $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
-    presentServiceTeam($service);
-    StaffAttendance::factory()->create([
-        'staff_id' => $targetStaff->id,
-        'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(),
-        'status' => StaffAttendanceStatus::Present,
-    ]);
 
     $this->post(route('guestbook.store'), [
         'nama_lengkap' => 'Citra Lestari',
@@ -626,6 +644,7 @@ test('kunjungan langsung publik hanya memberitahu Front Office sebelum assignmen
         'jabatan' => 'Manajer',
         'layanan_id' => $service->id,
         'catatan' => 'Konsultasi perizinan',
+        'surat_tugas' => assignmentLetter(),
     ])->assertRedirect(route('guestbook.create'));
 
     $visit = Visit::latest('id')->first();
@@ -735,4 +754,85 @@ test('link notifikasi kunjungan langsung mengarah ke kunjungan yang benar dan da
         ->assertRedirect(route('visits.show', $visit));
 
     expect($notif->fresh()->read_at)->not->toBeNull();
+});
+
+test('notifyStaff sends email to effective email for staff without linked user account', function () {
+    Mail::fake();
+
+    $staff = Staff::factory()->create([
+        'name' => 'Staf Mandiri',
+        'email' => 'mandiri@ditdaya.test',
+        'user_id' => null,
+        'is_active' => true,
+    ]);
+
+    $service = app(NotificationService::class);
+    $result = $service->notifyStaff(
+        $staff,
+        NotificationService::TYPE_APPOINTMENT_CREATED,
+        'Judul Notifikasi',
+        'Pesan notifikasi.',
+        'http://localhost/appointments/1',
+    );
+
+    // Database notification is skipped because user_id is null
+    expect($result)->toBeNull()
+        ->and(DatabaseNotification::count())->toBe(0);
+
+    // Transactional email IS sent to staff's effective email
+    Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) {
+        return $mail->hasTo('mandiri@ditdaya.test');
+    });
+});
+
+test('notifyStaff prioritizes linked user email over staff email', function () {
+    Mail::fake();
+
+    $user = User::factory()->create(['email' => 'user.effective@ditdaya.test']);
+    $staff = Staff::factory()->create([
+        'name' => 'Staf Terhubung',
+        'email' => 'staff.raw@ditdaya.test',
+        'user_id' => $user->id,
+        'is_active' => true,
+    ]);
+
+    $service = app(NotificationService::class);
+    $result = $service->notifyStaff(
+        $staff,
+        NotificationService::TYPE_APPOINTMENT_CREATED,
+        'Judul Notifikasi',
+        'Pesan notifikasi.',
+        'http://localhost/appointments/1',
+    );
+
+    expect($result)->not->toBeNull()
+        ->and(DatabaseNotification::where('notifiable_id', $user->id)->count())->toBe(1);
+
+    Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) {
+        return $mail->hasTo('user.effective@ditdaya.test');
+    });
+    Mail::assertNotSent(NotificationMail::class, fn ($mail) => $mail->hasTo('staff.raw@ditdaya.test'));
+});
+
+test('notifyStaff skips email safely if effective email is invalid or blank', function () {
+    Mail::fake();
+
+    $staff = Staff::factory()->create([
+        'name' => 'Staf Tanpa Email Valid',
+        'email' => 'invalid-email-address',
+        'user_id' => null,
+        'is_active' => true,
+    ]);
+
+    $service = app(NotificationService::class);
+    $result = $service->notifyStaff(
+        $staff,
+        NotificationService::TYPE_APPOINTMENT_CREATED,
+        'Judul Notifikasi',
+        'Pesan notifikasi.',
+        'http://localhost/appointments/1',
+    );
+
+    expect($result)->toBeNull();
+    Mail::assertNothingSent();
 });

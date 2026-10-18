@@ -8,16 +8,29 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\AppointmentWorkflowService;
+use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
 use App\Services\RbacService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
     Mail::fake();
+    Storage::fake('assignment-letters');
+    Appointment::created(function (Appointment $appointment): void {
+        $file = UploadedFile::fake()->create('surat-tugas.pdf', 1, 'application/pdf');
+        $path = $file->store('letters', 'assignment-letters');
+        $appointment->assignmentLetter()->create(['file_path' => $path, 'file_name' => 'surat-tugas.pdf', 'file_size' => $file->getSize()]);
+        $team = presentServiceTeam($appointment->service);
+        if ($appointment->service->workflow_type === ServiceWorkflowType::LeadershipCorrespondence) {
+            $team->update(['code' => 'SEKPRI']);
+        }
+    });
     app(RbacService::class)->syncRolesAndPermissions();
 });
 
@@ -81,7 +94,8 @@ test('approval atomically snapshots local calendar readiness using canonical vis
     expect($appointment->status)->toBe('Approved')
         ->and($appointment->calendar_duration_minutes)->toBe(30)
         ->and($appointment->calendar_ends_at->format('Y-m-d H:i:s'))->toBe('2026-10-10 09:30:00')
-        ->and($appointment->calendar_location)->toBe('Ruang Rapat A')
+        ->and($appointment->calendar_location)->toBe(GoogleCalendarEventPayloadBuilder::DEFAULT_LOCATION)
+        ->and($appointment->calendarSummary()['location'])->toBe($appointment->calendar_location)
         ->and($appointment->getRawOriginal('calendar_attendee_email'))->toBe('visitor@example.com')
         ->and($appointment->calendar_snapshotted_at)->not->toBeNull()
         ->and($appointment->isCalendarReady())->toBeTrue()
@@ -105,7 +119,6 @@ test('approval succeeds but remains locally blocked when snapshot requirements a
         ->and($appointment->fresh()->calendar_snapshotted_at)->not->toBeNull()
         ->and($appointment->fresh()->calendarSummary()['missing_reasons'])->toContain(
             'Durasi rencana janji temu belum tersedia.',
-            'Lokasi kalender belum tersedia.',
             'Email peserta belum tersedia atau tidak valid.',
         );
 });

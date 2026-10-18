@@ -107,7 +107,8 @@ test('appointment approve produces complete calendar snapshot and valid outbox p
         ->and($appointment->calendar_duration_minutes)->toBe(60)
         ->and($appointment->calendar_ends_at)->not->toBeNull()
         ->and($appointment->calendar_ends_at->equalTo($appointment->scheduled_at->copy()->addMinutes(60)))->toBeTrue()
-        ->and($appointment->calendar_location)->toBe('Ruang Pelayanan Ditdaya')
+        ->and($appointment->calendar_location)->toBe(GoogleCalendarEventPayloadBuilder::DEFAULT_LOCATION)
+        ->and($appointment->calendarSummary()['location'])->toBe($appointment->calendar_location)
         ->and($appointment->getRawOriginal('calendar_attendee_email'))->toBe('peserta@example.com')
         ->and($appointment->isCalendarReady())->toBeTrue();
 
@@ -121,10 +122,11 @@ test('appointment approve produces complete calendar snapshot and valid outbox p
     $payload = $payloadBuilder->build($appointment);
 
     expect($payload)->toHaveKeys(['start', 'end', 'attendees', 'location', 'summary'])
+        ->and($payload['location'])->toBe('Gedung D Lantai 5, Jalan Jenderal Sudirman Pintu Satu, Senayan, Jakarta Pusat 10270')
         ->and($payload['start']['dateTime'])->toBe($appointment->scheduled_at->toIso8601String())
         ->and($payload['end']['dateTime'])->toBe($appointment->calendar_ends_at->toIso8601String());
 
     $attendeeEmails = collect($payload['attendees'])->pluck('email')->all();
-    expect($attendeeEmails)->toContain('peserta@example.com')
-        ->and($attendeeEmails)->toContain('staf.kompetensi@ditdaya.kemdiktisaintek.go.id');
+    expect($attendeeEmails)->toContain('staf.kompetensi@ditdaya.kemdiktisaintek.go.id')
+        ->and($attendeeEmails)->not->toContain('peserta@example.com');
 });

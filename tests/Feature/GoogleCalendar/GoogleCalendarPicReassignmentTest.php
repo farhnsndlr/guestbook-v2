@@ -114,8 +114,9 @@ test('approved appointment staff reassignment triggers new outbox item even when
 
     expect($initialOutbox->status)->toBe(GoogleCalendarOutboxStatus::Pending);
     $initialAttendees = collect($initialOutbox->payload['attendees'])->pluck('email')->all();
-    expect($initialAttendees)->toContain('visitor.reassign@example.com')
+    expect($initialAttendees)->toHaveCount(1)
         ->and($initialAttendees)->toContain('staff.a@ditdaya.kemdiktisaintek.go.id')
+        ->and($initialAttendees)->not->toContain('visitor.reassign@example.com')
         ->and($initialAttendees)->not->toContain('staff.b@ditdaya.kemdiktisaintek.go.id');
 
     // Reassign to Staff B without changing scheduled_at
@@ -136,13 +137,14 @@ test('approved appointment staff reassignment triggers new outbox item even when
         ->and($latestItem->idempotency_key)->not->toBe($supersededItem->idempotency_key);
 
     $latestAttendees = collect($latestItem->payload['attendees'])->pluck('email')->all();
-    expect($latestAttendees)->toContain('visitor.reassign@example.com')
+    expect($latestAttendees)->toHaveCount(1)
         ->and($latestAttendees)->toContain('staff.b@ditdaya.kemdiktisaintek.go.id')
+        ->and($latestAttendees)->not->toContain('visitor.reassign@example.com')
         ->and($latestAttendees)->not->toContain('staff.a@ditdaya.kemdiktisaintek.go.id');
 
-    // Scheduled at and location remain preserved
+    // Scheduled at remains preserved; payload overrides location to GC-6.3 mandate
     expect($latestItem->payload['scheduled_at'])->toBe($supersededItem->payload['scheduled_at'])
-        ->and($latestItem->payload['location'])->toBe('Ruang Rapat Utama');
+        ->and($latestItem->payload['location'])->toBe('Gedung D Lantai 5, Jalan Jenderal Sudirman Pintu Satu, Senayan, Jakarta Pusat 10270');
 });
 
 test('reassignment back to previous pic creates new distinct outbox item and is not trapped by old key', function () {
@@ -182,11 +184,13 @@ test('reassignment back to previous pic creates new distinct outbox item and is 
         ->and($item3->idempotency_key)->not->toBe($item2->idempotency_key);
 
     $attendees3 = collect($item3->payload['attendees'])->pluck('email')->all();
-    expect($attendees3)->toContain('staff.a@ditdaya.kemdiktisaintek.go.id')
+    expect($attendees3)->toHaveCount(1)
+        ->and($attendees3)->toContain('staff.a@ditdaya.kemdiktisaintek.go.id')
+        ->and($attendees3)->not->toContain('visitor.reassign@example.com')
         ->and($attendees3)->not->toContain('staff.b@ditdaya.kemdiktisaintek.go.id');
 });
 
-test('unassigning staff on approved appointment creates outbox item with only visitor attendee', function () {
+test('unassigning staff on approved appointment creates outbox item with no attendees', function () {
     $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create([
         'status' => 'Pending',
         'staff_id' => $this->staffA->id,
@@ -211,8 +215,8 @@ test('unassigning staff on approved appointment creates outbox item with only vi
     expect($firstItem->fresh()->status)->toBe(GoogleCalendarOutboxStatus::Superseded);
 
     $attendees = collect($unassignedItem->payload['attendees'])->pluck('email')->all();
-    expect($attendees)->toHaveCount(1)
-        ->and($attendees)->toContain('visitor.reassign@example.com')
+    expect($attendees)->toHaveCount(0)
+        ->and($attendees)->not->toContain('visitor.reassign@example.com')
         ->and($attendees)->not->toContain('staff.a@ditdaya.kemdiktisaintek.go.id')
         ->and($attendees)->not->toContain('staff.b@ditdaya.kemdiktisaintek.go.id');
 });
@@ -270,7 +274,8 @@ test('worker processes reassignment upsert by patching existing event without cr
         ->with($eventId, Mockery::on(function ($payload) {
             $emails = collect($payload['attendees'])->pluck('email')->all();
 
-            return in_array('staff.a@ditdaya.kemdiktisaintek.go.id', $emails, true);
+            return in_array('staff.a@ditdaya.kemdiktisaintek.go.id', $emails, true)
+                && ! in_array('visitor.reassign@example.com', $emails, true);
         }))
         ->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'status' => 'confirmed']));
@@ -299,6 +304,7 @@ test('worker processes reassignment upsert by patching existing event without cr
             $emails = collect($payload['attendees'])->pluck('email')->all();
 
             return in_array('staff.b@ditdaya.kemdiktisaintek.go.id', $emails, true)
+                && ! in_array('visitor.reassign@example.com', $emails, true)
                 && ! in_array('staff.a@ditdaya.kemdiktisaintek.go.id', $emails, true);
         }), '"etag-123"')
         ->once()

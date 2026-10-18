@@ -16,11 +16,19 @@ use App\Services\GoogleCalendar\GoogleCalendarGateway;
 use App\Services\GoogleCalendar\GoogleCalendarGatewayResult;
 use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
 use App\Services\GoogleCalendar\GoogleCalendarOutboxWorker;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
+    Storage::fake('assignment-letters');
+    Appointment::created(function (Appointment $appointment): void {
+        $file = UploadedFile::fake()->create('surat-tugas.pdf', 1, 'application/pdf');
+        $path = $file->store('letters', 'assignment-letters');
+        $appointment->assignmentLetter()->create(['file_path' => $path, 'file_name' => 'surat-tugas.pdf', 'file_size' => $file->getSize()]);
+    });
     Config::set('google-calendar.enabled', true);
     Config::set('google-calendar.calendar_id', 'primary');
     Config::set('google-calendar.location', 'Ruang Rapat Utama');

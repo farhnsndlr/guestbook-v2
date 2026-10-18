@@ -10,6 +10,7 @@ use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
 use App\Models\User;
 use App\Models\Visit;
+use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
 use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
 use Illuminate\Notifications\Notification as LaravelNotification;
 use Illuminate\Support\Carbon;
@@ -165,7 +166,7 @@ class LeadershipCorrespondenceService
                 $appointment->update([
                     'calendar_duration_minutes' => $duration,
                     'calendar_ends_at' => $scheduledAt->copy()->addMinutes($duration),
-                    'calendar_location' => filled(config('google-calendar.location')) ? trim((string) config('google-calendar.location')) : null,
+                    'calendar_location' => GoogleCalendarEventPayloadBuilder::DEFAULT_LOCATION,
                     'calendar_attendee_email' => $attendeeEmail,
                     'calendar_snapshotted_at' => now(),
                 ]);

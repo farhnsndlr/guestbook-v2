@@ -8,6 +8,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentLog;
 use App\Models\Staff;
 use App\Models\User;
+use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
 use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
@@ -252,7 +253,7 @@ class AppointmentWorkflowService
                 'status' => 'Approved',
                 'calendar_duration_minutes' => $duration,
                 'calendar_ends_at' => $duration !== null ? $scheduledAt->copy()->addMinutes($duration) : null,
-                'calendar_location' => $eligible && filled(config('google-calendar.location')) ? trim((string) config('google-calendar.location')) : null,
+                'calendar_location' => $eligible ? GoogleCalendarEventPayloadBuilder::DEFAULT_LOCATION : null,
                 'calendar_attendee_email' => $attendeeEmail,
                 'calendar_snapshotted_at' => $eligible ? now() : null,
             ]);

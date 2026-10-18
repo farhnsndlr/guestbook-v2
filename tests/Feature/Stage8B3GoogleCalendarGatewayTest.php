@@ -129,15 +129,15 @@ test('payload builder strictly follows allowlist and denies sensitive fields', f
 
     expect($payload['id'])->toBe('eventid12345')
         ->and($payload['summary'])->toBe('Janji Temu — Konsultasi Perizinan')
-        ->and($payload['location'])->toBe('Gedung A Lantai 2')
+        ->and($payload['location'])->toBe('Gedung D Lantai 5, Jalan Jenderal Sudirman Pintu Satu, Senayan, Jakarta Pusat 10270')
         ->and($payload['start']['dateTime'])->toBe($appointment->scheduled_at->toIso8601String())
         ->and($payload['start']['timeZone'])->toBe('Asia/Jakarta')
         ->and($payload['end']['dateTime'])->toBe($appointment->calendar_ends_at->toIso8601String())
         ->and($payload['end']['timeZone'])->toBe('Asia/Jakarta')
         ->and($payload['attendees'])->toBe([
-            ['email' => 'snapshot-email@example.com'],
             ['email' => $staff->resolveEmail()],
         ])
+        ->and($payload['attendees'])->not->toContain(['email' => 'snapshot-email@example.com'])
         ->and($payload['visibility'])->toBe('private')
         ->and($payload['guestsCanInviteOthers'])->toBeFalse()
         ->and($payload['guestsCanModify'])->toBeFalse()
@@ -149,6 +149,10 @@ test('payload builder strictly follows allowlist and denies sensitive fields', f
 
     $appointment->ticket_number = null;
     expect($builder->build($appointment)['description'])->toStartWith('Nomor Tiket: Belum tersedia');
+
+    $source = file_get_contents(app_path('Services/GoogleCalendar/GoogleCalendarEventPayloadBuilder.php'));
+    expect($source)->toContain('GC-6.3 temporarily disables visitor invitations by operator decision')
+        ->toMatch('/\/\/\s+\$attendees\[\] = \[\'email\' => \$cleanVisitorEmail\];/');
 
     // Verify strict absence of sensitive fields
     $rawPayloadString = json_encode($payload);

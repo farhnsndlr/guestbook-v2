@@ -181,7 +181,7 @@ test('invalid director email is rejected with 422', function () {
     expect($correspondence->fresh()->director_email)->toBeNull();
 });
 
-test('approved leadership appointment with director email creates outbox item with visitor and director attendees', function () {
+test('approved leadership appointment creates outbox with only director attendee and mandated location', function () {
     $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create([
         'status' => 'Pending',
         'staff_id' => $this->staffSekpri->id,
@@ -200,20 +200,20 @@ test('approved leadership appointment with director email creates outbox item wi
 
     $appointment->refresh();
     expect($appointment->isCalendarReady())->toBeTrue()
-        ->and($appointment->calendar_snapshotted_at)->not->toBeNull()
-        ->and($appointment->calendar_location)->toBe('Ruang Rapat Pimpinan');
+        ->and($appointment->calendar_snapshotted_at)->not->toBeNull();
 
     $outbox = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)
         ->where('operation', GoogleCalendarOutboxOperation::Upsert)
         ->sole();
 
-    expect($outbox->status)->toBe(GoogleCalendarOutboxStatus::Pending);
+    expect($outbox->status)->toBe(GoogleCalendarOutboxStatus::Pending)
+        ->and($outbox->payload['location'])->toBe('Gedung D Lantai 5, Jalan Jenderal Sudirman Pintu Satu, Senayan, Jakarta Pusat 10270');
 
     $attendees = collect($outbox->payload['attendees'])->pluck('email')->all();
-    expect($attendees)->toHaveCount(2)
-        ->and($attendees)->toContain('tamu.direktur@example.com')
+    expect($attendees)->toHaveCount(1)
         ->and($attendees)->toContain('direktur.sumberdaya@kemdiktisaintek.go.id')
-        // Sekpri/staff MUST NOT be attendee
+        // Visitor and Sekpri/staff MUST NOT be attendee (GC-6.3)
+        ->and($attendees)->not->toContain('tamu.direktur@example.com')
         ->and($attendees)->not->toContain('sekpri.calendar@ditdaya.kemdiktisaintek.go.id');
 
     // Confidentiality verification: no sensitive correspondence details in payload
@@ -253,7 +253,7 @@ test('updating director email after approval supersedes old outbox item and patc
             $emails = collect($payload['attendees'])->pluck('email')->all();
 
             return in_array('direktur1@kemdiktisaintek.go.id', $emails, true)
-                && in_array('tamu.direktur@example.com', $emails, true)
+                && ! in_array('tamu.direktur@example.com', $emails, true)
                 && ! in_array('sekpri.calendar@ditdaya.kemdiktisaintek.go.id', $emails, true);
         }))
         ->once()
@@ -283,8 +283,9 @@ test('updating director email after approval supersedes old outbox item and patc
         ->and($items[1]->status)->toBe(GoogleCalendarOutboxStatus::Pending);
 
     $newAttendees = collect($items[1]->payload['attendees'])->pluck('email')->all();
-    expect($newAttendees)->toContain('direktur2@kemdiktisaintek.go.id')
-        ->and($newAttendees)->toContain('tamu.direktur@example.com')
+    expect($newAttendees)->toHaveCount(1)
+        ->and($newAttendees)->toContain('direktur2@kemdiktisaintek.go.id')
+        ->and($newAttendees)->not->toContain('tamu.direktur@example.com')
         ->and($newAttendees)->not->toContain('direktur1@kemdiktisaintek.go.id');
 
     // Second worker run: existing event is patched, NOT duplicated
@@ -298,6 +299,7 @@ test('updating director email after approval supersedes old outbox item and patc
             $emails = collect($payload['attendees'])->pluck('email')->all();
 
             return in_array('direktur2@kemdiktisaintek.go.id', $emails, true)
+                && ! in_array('tamu.direktur@example.com', $emails, true)
                 && ! in_array('direktur1@kemdiktisaintek.go.id', $emails, true);
         }), '"etag-rev1"')
         ->once()

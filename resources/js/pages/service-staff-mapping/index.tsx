@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { Users } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -99,15 +100,28 @@ export default function ServiceStaffMapping({
     return (
         <AdminDashboardLayout>
             <Head title="Petugas per Layanan" />
-            <div className="min-w-0 space-y-6 p-4 [overflow-wrap:anywhere] sm:p-6 lg:p-8">
-                <h1 className="text-2xl font-bold">Petugas per Layanan</h1>
-                <p className="text-sm text-muted-foreground">
-                    Mapping menentukan kelayakan pegawai. PIC tiket tetap
-                    dipilih secara manual.
-                </p>
+            <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
+                {/* Header */}
+                <header className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <div className="flex items-center gap-3">
+                        <div className="neo-raised rounded-xl p-3 text-primary">
+                            <Users className="size-6" />
+                        </div>
+                        <div>
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                Petugas per Layanan
+                            </h1>
+                            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                Mapping menentukan kelayakan pegawai. PIC tiket
+                                tetap dipilih secara manual.
+                            </p>
+                        </div>
+                    </div>
+                </header>
+
                 <form
                     onSubmit={filter}
-                    className="grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4 [&>div]:min-w-0"
+                    className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 xl:grid-cols-4 [&>div]:min-w-0"
                 >
                     <div>
                         <Label htmlFor="mapping-service">Layanan aktif</Label>

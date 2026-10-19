@@ -46,6 +46,10 @@ runInNewContext(
                 return { default: ({ children }) => children };
             }
 
+            if (name === 'lucide-react') {
+                return { Users: () => null };
+            }
+
             if (name === '@/components/ui/button') {
                 return { Button: 'button' };
             }
@@ -102,7 +106,8 @@ test('mapping uses responsive fields and bounded keyboard-accessible table scrol
     assert.match(html, /sm:grid-cols-2/);
     assert.match(html, /xl:grid-cols-4/);
     assert.doesNotMatch(html, /md:grid-cols-4/);
-    assert.match(html, /\[overflow-wrap:anywhere\]/);
+    assert.match(html, /max-w-7xl/);
+    assert.match(html, /neo-subtle rounded-2xl/);
     assert.match(html, /max-w-full overflow-x-auto/);
     assert.match(
         html,

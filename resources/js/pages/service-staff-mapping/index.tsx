@@ -55,7 +55,10 @@ export default function ServiceStaffMapping({
     }
 
     function toggle(member: Member) {
-        if (!selectedServiceId || busy) return;
+        if (!selectedServiceId || busy) {
+            return;
+        }
+
         setError('');
         const options = {
             preserveScroll: true,
@@ -66,32 +69,37 @@ export default function ServiceStaffMapping({
             onSuccess: (page: { props: Record<string, unknown> }) => {
                 const flash = page.props.flash as
                     { error?: string } | undefined;
-                if (flash?.error) setError(flash.error);
-                else
+
+                if (flash?.error) {
+                    setError(flash.error);
+                } else {
                     toast.success(
                         member.mapped
                             ? 'Mapping dihapus.'
                             : 'Mapping ditambahkan.',
                     );
+                }
             },
         };
-        if (member.mapped)
+
+        if (member.mapped) {
             router.delete(
                 `/staff/${member.id}/services/${selectedServiceId}`,
                 options,
             );
-        else
+        } else {
             router.post(
                 `/staff/${member.id}/services`,
                 { service_id: selectedServiceId },
                 options,
             );
+        }
     }
 
     return (
         <AdminDashboardLayout>
             <Head title="Petugas per Layanan" />
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6 p-4 [overflow-wrap:anywhere] sm:p-6 lg:p-8">
                 <h1 className="text-2xl font-bold">Petugas per Layanan</h1>
                 <p className="text-sm text-muted-foreground">
                     Mapping menentukan kelayakan pegawai. PIC tiket tetap
@@ -99,13 +107,13 @@ export default function ServiceStaffMapping({
                 </p>
                 <form
                     onSubmit={filter}
-                    className="grid gap-4 rounded-xl border p-4 md:grid-cols-4"
+                    className="grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4 [&>div]:min-w-0"
                 >
                     <div>
                         <Label htmlFor="mapping-service">Layanan aktif</Label>
                         <select
                             id="mapping-service"
-                            className="mt-2 w-full rounded-md border bg-background p-2"
+                            className="mt-2 min-h-11 w-full min-w-0 rounded-md border bg-background p-2 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:text-sm"
                             value={serviceId}
                             onChange={(e) => setServiceId(e.target.value)}
                         >
@@ -125,7 +133,7 @@ export default function ServiceStaffMapping({
                         <Label htmlFor="mapping-search">Nama atau email</Label>
                         <Input
                             id="mapping-search"
-                            className="mt-2"
+                            className="mt-2 min-h-11"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
@@ -134,7 +142,7 @@ export default function ServiceStaffMapping({
                         <Label htmlFor="mapping-team">Tim aktif</Label>
                         <select
                             id="mapping-team"
-                            className="mt-2 w-full rounded-md border bg-background p-2"
+                            className="mt-2 min-h-11 w-full min-w-0 rounded-md border bg-background p-2 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:text-sm"
                             value={teamId}
                             onChange={(e) => setTeamId(e.target.value)}
                         >
@@ -147,7 +155,7 @@ export default function ServiceStaffMapping({
                         </select>
                     </div>
                     <Button
-                        className="self-end"
+                        className="min-h-11 w-full self-end"
                         disabled={loading || busy !== null}
                     >
                         {loading ? 'Memuat…' : 'Tampilkan'}
@@ -158,26 +166,49 @@ export default function ServiceStaffMapping({
                         {error}
                     </p>
                 )}
-                <h2 className="text-lg font-semibold">
+                <h2
+                    id="mapping-results-heading"
+                    className="text-lg font-semibold"
+                >
                     {services.find(
                         (service) => service.id === selectedServiceId,
                     )?.name ?? 'Tidak ada layanan aktif'}
                 </h2>
+                <p
+                    id="mapping-scroll-hint"
+                    className="text-sm text-muted-foreground xl:hidden"
+                >
+                    Geser tabel ke samping untuk melihat semua kolom dan aksi.
+                </p>
                 <div
-                    className="overflow-x-auto rounded-xl border"
+                    className="max-w-full overflow-x-auto rounded-xl border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    role="region"
+                    aria-labelledby="mapping-results-heading"
+                    aria-describedby="mapping-scroll-hint"
+                    tabIndex={0}
                     aria-busy={busy !== null || loading}
                 >
-                    <table className="w-full text-left text-sm">
+                    <table className="w-full min-w-224 table-fixed text-left text-sm [&_td]:align-top">
                         <caption className="sr-only">
                             Pegawai dan mapping untuk layanan terpilih
                         </caption>
                         <thead>
                             <tr className="border-b">
-                                <th className="p-4">Pegawai</th>
-                                <th className="p-4">Email efektif / akun</th>
-                                <th className="p-4">Tim aktif</th>
-                                <th className="p-4">Status</th>
-                                <th className="p-4">Aksi</th>
+                                <th scope="col" className="p-4">
+                                    Pegawai
+                                </th>
+                                <th scope="col" className="p-4">
+                                    Email efektif / akun
+                                </th>
+                                <th scope="col" className="p-4">
+                                    Tim aktif
+                                </th>
+                                <th scope="col" className="p-4">
+                                    Status
+                                </th>
+                                <th scope="col" className="w-44 p-4">
+                                    Aksi
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -209,6 +240,7 @@ export default function ServiceStaffMapping({
                                     </td>
                                     <td className="p-4">
                                         <Button
+                                            className="min-h-11 w-full"
                                             variant={
                                                 member.mapped
                                                     ? 'outline'
@@ -254,7 +286,7 @@ export default function ServiceStaffMapping({
                                 href={link.url}
                                 preserveScroll
                                 aria-current={link.active ? 'page' : undefined}
-                                className="rounded border px-3 py-2"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 dangerouslySetInnerHTML={{ __html: link.label }}
                             />
                         ) : (

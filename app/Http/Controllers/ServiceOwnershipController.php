@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateServiceOwnershipRequest;
 use App\Models\Service;
-use App\Models\Staff;
 use App\Models\Team;
 use App\Services\ServiceOwnershipService;
 use Illuminate\Http\RedirectResponse;
@@ -46,8 +45,8 @@ class ServiceOwnershipController extends Controller
         // Transform collection to expose primary owner_team, staff_count, and staff list
         $services->getCollection()->transform(function (Service $service) {
             $teams = $service->activeTeams;
-            $ownerTeam = $teams->first();
-            $supportingTeams = $teams->slice(1)->values();
+            $ownerTeam = $teams->firstWhere('id', $service->owner_team_id);
+            $supportingTeams = $teams->values();
 
             return [
                 'id' => $service->id,
@@ -72,7 +71,6 @@ class ServiceOwnershipController extends Controller
         });
 
         $availableTeams = Team::query()->active()->orderBy('name')->get(['id', 'code', 'name']);
-        $availableStaff = Staff::query()->active()->orderBy('name')->get(['id', 'name', 'email']);
 
         return Inertia::render('service-ownership/index', [
             'services' => $services,
@@ -80,7 +78,7 @@ class ServiceOwnershipController extends Controller
                 'search' => $search ?? '',
             ],
             'availableTeams' => $availableTeams,
-            'availableStaff' => $availableStaff,
+            'availableStaff' => [],
         ]);
     }
 
@@ -90,10 +88,9 @@ class ServiceOwnershipController extends Controller
     public function update(UpdateServiceOwnershipRequest $request, Service $service): RedirectResponse
     {
         $team = Team::findOrFail($request->validated('team_id'));
-        $staffIds = $request->validated('staff_ids') ?? [];
 
         try {
-            $this->ownershipService->assignOwnerTeam($service, $team, $request->user(), $staffIds);
+            $this->ownershipService->assignOwnerTeam($service, $team, $request->user());
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages([
                 'team_id' => $e->getMessage(),

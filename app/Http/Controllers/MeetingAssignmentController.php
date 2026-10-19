@@ -120,11 +120,8 @@ class MeetingAssignmentController extends Controller
                 })->map->only(['id', 'name'])->values()->all(),
             ])->all();
 
-        $ownerTeam = count($teams) === 1 ? [
-            'id' => $teams[0]['id'],
-            'code' => $teams[0]['code'],
-            'name' => $teams[0]['name'],
-        ] : null;
+        $owner = $service?->activeTeams()->whereKey($service->owner_team_id)->first();
+        $ownerTeam = $owner ? $owner->only(['id', 'code', 'name']) : null;
 
         return [
             'service' => $service ? [

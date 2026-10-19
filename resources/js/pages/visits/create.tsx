@@ -125,9 +125,14 @@ export default function VisitCreate({
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     };
 
-    const selectedVisitor = availableVisitors.find((v) => v.id === data.visitor_id);
+    const selectedVisitor = availableVisitors.find(
+        (v) => v.id === data.visitor_id,
+    );
 
-    const fetchAvailableStaff = (targetDate: string, targetServiceId: string) => {
+    const fetchAvailableStaff = (
+        targetDate: string,
+        targetServiceId: string,
+    ) => {
         if (!targetServiceId) {
             return;
         }
@@ -159,7 +164,11 @@ export default function VisitCreate({
 
     const handleServiceChange = (selectedServiceId: string) => {
         setStaffError(null);
-        setData((current) => ({ ...current, service_id: selectedServiceId, staff_id: '' }));
+        setData((current) => ({
+            ...current,
+            service_id: selectedServiceId,
+            staff_id: '',
+        }));
 
         if (selectedServiceId && data.visit_date) {
             fetchAvailableStaff(data.visit_date, selectedServiceId);
@@ -170,12 +179,19 @@ export default function VisitCreate({
         e.preventDefault();
 
         if (data.visit_source === 'Walk-in' && isBreakTime) {
-            toast.error(breakMessage || 'Layanan sedang istirahat pada pukul 12.00–13.00 WIB.');
+            toast.error(
+                breakMessage ||
+                    'Layanan sedang istirahat pada pukul 12.00–13.00 WIB.',
+            );
 
             return;
         }
 
-        if (data.service_id && !data.staff_id) {
+        if (
+            data.visit_source !== 'Walk-in' &&
+            data.service_id &&
+            !data.staff_id
+        ) {
             const message =
                 availableStaff.length === 0
                     ? 'Tidak ada pegawai tersedia untuk layanan dan tanggal ini. Pilih layanan atau tanggal lain.'
@@ -203,7 +219,8 @@ export default function VisitCreate({
 
         post('/visits', {
             preserveState: true,
-            onSuccess: () => toast.success('Kunjungan langsung berhasil dibuat.'),
+            onSuccess: () =>
+                toast.success('Kunjungan langsung berhasil dibuat.'),
             onError: (submissionErrors) =>
                 toast.error(
                     submissionErrors.letter ??
@@ -238,7 +255,8 @@ export default function VisitCreate({
                                 Tambah Kunjungan Langsung
                             </h1>
                             <p className="mt-0.5 text-sm text-muted-foreground">
-                                Buat data kunjungan langsung baru untuk pengunjung.
+                                Buat data kunjungan langsung baru untuk
+                                pengunjung.
                             </p>
                         </div>
                     </div>
@@ -250,10 +268,12 @@ export default function VisitCreate({
                         <Info className="mt-0.5 h-5 w-5 shrink-0" />
                         <div>
                             <p className="text-sm font-semibold">
-                                {breakMessage || 'Layanan sedang istirahat pada pukul 12.00–13.00 WIB.'}
+                                {breakMessage ||
+                                    'Layanan sedang istirahat pada pukul 12.00–13.00 WIB.'}
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                                Pembuatan kunjungan langsung dibatasi selama jam istirahat.
+                                Pembuatan kunjungan langsung dibatasi selama jam
+                                istirahat.
                             </p>
                         </div>
                     </div>
@@ -327,7 +347,10 @@ export default function VisitCreate({
                         </h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label htmlFor="visit_date" className={labelClass}>
+                                <Label
+                                    htmlFor="visit_date"
+                                    className={labelClass}
+                                >
                                     Tanggal Kunjungan{' '}
                                     <span className="text-destructive">*</span>
                                 </Label>
@@ -336,7 +359,9 @@ export default function VisitCreate({
                                     type="date"
                                     value={data.visit_date}
                                     onChange={(event) =>
-                                        handleVisitDateChange(event.target.value)
+                                        handleVisitDateChange(
+                                            event.target.value,
+                                        )
                                     }
                                     className={inputClass}
                                 />
@@ -356,8 +381,8 @@ export default function VisitCreate({
                                         setData('visit_source', v);
 
                                         if (v !== 'Appointment') {
-setData('appointment_id', '');
-}
+                                            setData('appointment_id', '');
+                                        }
                                     }}
                                 >
                                     <SelectTrigger
@@ -437,106 +462,144 @@ setData('appointment_id', '');
                                 <InputError message={errors.service_id} />
                             </div>
 
-                            <div className="space-y-1.5">
-                                <div className="flex items-center gap-1">
-                                    <Label
-                                        htmlFor="staff_id"
-                                        className={labelClass}
-                                    >
-                                        Pegawai Tujuan{' '}
-                                        <span className="text-destructive">*</span>
-                                    </Label>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setIsStaffInfoOpen((open) => !open)
-                                        }
-                                        className="relative z-10 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                        aria-label="Informasi Pegawai Tujuan"
-                                        aria-expanded={isStaffInfoOpen}
-                                        aria-controls="staff-target-info"
-                                    >
-                                        <Info className="size-4" aria-hidden="true" />
-                                    </button>
-                                </div>
-                                {isStaffInfoOpen ? (
-                                    <div
-                                        id="staff-target-info"
-                                        role="note"
-                                        className="relative z-20 rounded-xl border border-border bg-card p-3 pr-12 text-sm text-muted-foreground shadow-sm"
-                                    >
-                                        Pilih pegawai yang hadir, tersedia, dan melayani layanan pada tanggal kunjungan. Daftar diperbarui setelah layanan atau tanggal berubah.
+                            {data.visit_source !== 'Walk-in' && (
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center gap-1">
+                                        <Label
+                                            htmlFor="staff_id"
+                                            className={labelClass}
+                                        >
+                                            Pegawai Tujuan{' '}
+                                            <span className="text-destructive">
+                                                *
+                                            </span>
+                                        </Label>
                                         <button
                                             type="button"
-                                            onClick={() => setIsStaffInfoOpen(false)}
-                                            className="absolute top-0 right-0 flex size-11 touch-manipulation items-center justify-center rounded-full hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                            aria-label="Tutup informasi Pegawai Tujuan"
+                                            onClick={() =>
+                                                setIsStaffInfoOpen(
+                                                    (open) => !open,
+                                                )
+                                            }
+                                            className="relative z-10 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            aria-label="Informasi Pegawai Tujuan"
+                                            aria-expanded={isStaffInfoOpen}
+                                            aria-controls="staff-target-info"
                                         >
-                                            <X className="size-4" aria-hidden="true" />
+                                            <Info
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
                                         </button>
                                     </div>
-                                ) : null}
-                                <Select
-                                    value={data.staff_id}
-                                    onValueChange={(val) => {
-                                        setStaffError(null);
-                                        setData('staff_id', val);
-                                    }}
-                                    disabled={
-                                        !data.service_id ||
-                                        staffLoading ||
-                                        availableStaff.length === 0
-                                    }
-                                >
-                                    <SelectTrigger
-                                        id="staff_id"
-                                        className={inputClass}
+                                    {isStaffInfoOpen ? (
+                                        <div
+                                            id="staff-target-info"
+                                            role="note"
+                                            className="relative z-20 rounded-xl border border-border bg-card p-3 pr-12 text-sm text-muted-foreground shadow-sm"
+                                        >
+                                            PIC dipilih melalui penugasan
+                                            setelah registrasi walk-in. Presensi
+                                            individu tidak diwajibkan; tim
+                                            pengampu harus tersedia pada tanggal
+                                            kunjungan.
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setIsStaffInfoOpen(false)
+                                                }
+                                                className="absolute top-0 right-0 flex size-11 touch-manipulation items-center justify-center rounded-full hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                aria-label="Tutup informasi Pegawai Tujuan"
+                                            >
+                                                <X
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        </div>
+                                    ) : null}
+                                    <Select
+                                        value={data.staff_id}
+                                        onValueChange={(val) => {
+                                            setStaffError(null);
+                                            setData('staff_id', val);
+                                        }}
+                                        disabled={
+                                            !data.service_id ||
+                                            staffLoading ||
+                                            availableStaff.length === 0
+                                        }
                                     >
-                                        <SelectValue
-                                            placeholder={
-                                                staffLoading
-                                                    ? 'Memuat pegawai yang tersedia...'
-                                                    : !data.service_id
-                                                      ? 'Pilih layanan terlebih dahulu.'
-                                                      : availableStaff.length === 0
-                                                        ? 'Tidak ada pegawai yang hadir dan tersedia untuk layanan ini pada tanggal tersebut.'
-                                                        : 'Pilih pegawai hadir...'
-                                            }
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {staffLoading ? (
-                                            <div className="flex items-center justify-center gap-2 px-2 py-4 text-sm text-muted-foreground">
-                                                <Spinner className="size-4" />
-                                                Memuat pegawai yang tersedia...
-                                            </div>
-                                        ) : !data.service_id ? (
-                                            <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                                                Pilih layanan terlebih dahulu.
-                                            </div>
-                                        ) : availableStaff.length === 0 ? (
-                                            <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                                                Tidak ada pegawai yang hadir dan tersedia untuk layanan ini pada tanggal tersebut.
-                                            </div>
-                                        ) : (
-                                            availableStaff.map((s) => (
-                                                <SelectItem
-                                                    key={s.id}
-                                                    value={s.id}
-                                                >
-                                                    {s.name}
-                                                </SelectItem>
-                                            ))
-                                        )}
-                                    </SelectContent>
-                                </Select>
-                                <InputError message={errors.staff_id ?? staffError ?? undefined} />
-                                {!staffLoading && data.service_id && availableStaff.length === 0 ? (
-                                    <p className="text-sm font-medium text-destructive">
-                                        Tidak ada pegawai tersedia untuk layanan dan tanggal ini. Pilih layanan atau tanggal lain.
-                                    </p>
-                                ) : null}
-                            </div>
+                                        <SelectTrigger
+                                            id="staff_id"
+                                            className={inputClass}
+                                        >
+                                            <SelectValue
+                                                placeholder={
+                                                    staffLoading
+                                                        ? 'Memuat pegawai yang tersedia...'
+                                                        : !data.service_id
+                                                          ? 'Pilih layanan terlebih dahulu.'
+                                                          : availableStaff.length ===
+                                                              0
+                                                            ? 'Tidak ada PIC eligible dari tim pengampu yang tersedia.'
+                                                            : 'Pilih pegawai eligible...'
+                                                }
+                                            />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {staffLoading ? (
+                                                <div className="flex items-center justify-center gap-2 px-2 py-4 text-sm text-muted-foreground">
+                                                    <Spinner className="size-4" />
+                                                    Memuat pegawai yang
+                                                    tersedia...
+                                                </div>
+                                            ) : !data.service_id ? (
+                                                <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                                    Pilih layanan terlebih
+                                                    dahulu.
+                                                </div>
+                                            ) : availableStaff.length === 0 ? (
+                                                <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                                    Tidak ada PIC eligible dari
+                                                    tim pengampu yang tersedia.
+                                                </div>
+                                            ) : (
+                                                availableStaff.map((s) => (
+                                                    <SelectItem
+                                                        key={s.id}
+                                                        value={s.id}
+                                                    >
+                                                        {s.name}
+                                                    </SelectItem>
+                                                ))
+                                            )}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={
+                                            errors.staff_id ??
+                                            staffError ??
+                                            undefined
+                                        }
+                                    />
+                                    {!staffLoading &&
+                                    data.service_id &&
+                                    availableStaff.length === 0 ? (
+                                        <p className="text-sm font-medium text-destructive">
+                                            Tidak ada pegawai tersedia untuk
+                                            layanan dan tanggal ini. Pilih
+                                            layanan atau tanggal lain.
+                                        </p>
+                                    ) : null}
+                                </div>
+                            )}
+                            {data.visit_source === 'Walk-in' && (
+                                <p className="text-sm text-muted-foreground">
+                                    PIC ditetapkan melalui penugasan oleh
+                                    operator setelah registrasi.
+                                </p>
+                            )}
 
                             <div className="space-y-1.5">
                                 <Label
@@ -729,7 +792,10 @@ setData('appointment_id', '');
                         </Link>
                         <Button
                             type="submit"
-                            disabled={processing || (data.visit_source === 'Walk-in' && isBreakTime)}
+                            disabled={
+                                processing ||
+                                (data.visit_source === 'Walk-in' && isBreakTime)
+                            }
                             className="neo-raised active:neo-recessed h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {processing ? (
@@ -740,8 +806,8 @@ setData('appointment_id', '');
                             {processing
                                 ? 'Menyimpan...'
                                 : data.visit_source === 'Walk-in' && isBreakTime
-                                ? 'Jam Istirahat'
-                                : 'Tambah Kunjungan Langsung'}
+                                  ? 'Jam Istirahat'
+                                  : 'Tambah Kunjungan Langsung'}
                         </Button>
                     </section>
                 </form>

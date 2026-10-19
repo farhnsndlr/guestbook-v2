@@ -27,6 +27,7 @@ class ServiceMonitoringRequest extends FormRequest
             'team_id' => in_array($this->input('team_id'), ['unassigned', 'legacy'], true)
                 ? ['nullable', Rule::in(['unassigned', 'legacy'])]
                 : ['nullable', 'uuid', Rule::exists('teams', 'id')->where('is_active', true)->whereNull('deleted_at')],
+            'issued_team_id' => ['nullable', 'uuid', Rule::exists('teams', 'id')],
             'activity_type' => ['nullable', Rule::in(['visit', 'appointment'])],
             'status' => ['nullable', 'string', Rule::in(array_unique([...array_column(VisitStatus::cases(), 'value'), ...array_column(AppointmentStatus::cases(), 'value')]))],
             'search' => ['nullable', 'string', 'max:100'],

@@ -17,6 +17,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PublicGuestbookService
 {
@@ -61,13 +62,31 @@ class PublicGuestbookService
         $this->breakService->assertNotBreakTime($now);
 
         $token = null;
-        $visit = DB::transaction(function () use ($data, $letter, $currentTime, $user, &$token) {
+        $registrationKey = $data['registration_key'] ?? null;
+        if ($registrationKey === null) {
+            throw ValidationException::withMessages(['registration_key' => 'Referensi pengiriman wajib diisi.']);
+        }
+        $fingerprintData = $data;
+        unset($fingerprintData['registration_key'], $fingerprintData['surat_tugas']);
+        ksort($fingerprintData);
+        $fingerprint = hash('sha256', json_encode($fingerprintData, JSON_THROW_ON_ERROR).($letter ? hash_file('sha256', $letter->getRealPath()) : '').'|'.($user?->id ?? 'guest'));
+        $visit = DB::transaction(function () use ($data, $letter, $currentTime, $user, &$token, $registrationKey, $fingerprint) {
+            $key = hash('sha256', $registrationKey);
+            DB::table('registration_submission_locks')->insertOrIgnore(['key' => $key]);
+            DB::table('registration_submission_locks')->where('key', $key)->lockForUpdate()->first();
+            $existing = Visit::withTrashed()->where('registration_key', $key)->first();
+            if ($existing !== null) {
+                if (! hash_equals($existing->registration_fingerprint, $fingerprint)) {
+                    throw ValidationException::withMessages(['registration_key' => 'Referensi pengiriman sudah dipakai untuk data berbeda.']);
+                }
+
+                return $existing;
+            }
             $service = Service::query()->findOrFail($data['layanan_id']);
             $this->availability->lockTeams($service->teams()->pluck('teams.id')->all());
             if (! $this->availability->getAvailableServices($currentTime)->contains('id', $service->id)) {
                 throw new \InvalidArgumentException('Layanan kunjungan langsung saat ini tidak tersedia.');
             }
-
             $email = $this->visitorIdentityService->normalizeEmail($data['email']);
             $visitor = $user?->hasVerifiedEmail() ? $user->visitor : null;
 
@@ -110,6 +129,8 @@ class PublicGuestbookService
             // Create walk-in visit
             $visit = $this->visitQueueService->create([
                 'visitor_id' => $visitor->id,
+                'registration_key' => $key,
+                'registration_fingerprint' => $fingerprint,
                 'appointment_id' => null,
                 'staff_id' => null,
                 'service_id' => $data['layanan_id'],
@@ -144,7 +165,7 @@ class PublicGuestbookService
             }
 
             return $visit;
-        });
+        }, 3);
 
         if ($token !== null) {
             Mail::to($visit->visitor->email)->send(new VisitOwnershipConfirmationMail(

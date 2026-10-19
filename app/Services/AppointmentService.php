@@ -127,6 +127,7 @@ class AppointmentService
                 'purpose' => isset($data['purpose']) ? trim($data['purpose']) : null,
                 'description' => isset($data['description']) ? trim($data['description']) : null,
                 'status' => 'Pending',
+                'ticket_lifecycle_version' => 1,
             ]);
         });
     }

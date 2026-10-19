@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\Visit;
+use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
 
 class AssignmentValidationService
@@ -99,6 +100,22 @@ class AssignmentValidationService
         }
 
         return $team;
+    }
+
+    /** @return Collection<int, Staff> */
+    public function candidates(Service $service, ?string $visitDate = null): Collection
+    {
+        return Staff::query()->active()->whereHas('services', fn ($query) => $query->whereKey($service->id))
+            ->with(['user:id,email', 'activeTeams'])->orderBy('name')->get()
+            ->filter(function (Staff $staff) use ($service, $visitDate): bool {
+                try {
+                    $team = $this->eligibleTeam($service, $staff);
+
+                    return $visitDate === null || app(ServiceAvailabilityService::class)->isAvailableForService($team, $service->id, $visitDate);
+                } catch (InvalidArgumentException) {
+                    return false;
+                }
+            })->values();
     }
 
     /**

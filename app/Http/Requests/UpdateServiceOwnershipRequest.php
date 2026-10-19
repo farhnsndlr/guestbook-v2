@@ -20,11 +20,7 @@ class UpdateServiceOwnershipRequest extends FormRequest
                 'uuid',
                 Rule::exists('teams', 'id')->where(fn ($query) => $query->where('is_active', true)->whereNull('deleted_at')),
             ],
-            'staff_ids' => ['nullable', 'array'],
-            'staff_ids.*' => [
-                'uuid',
-                Rule::exists('staff', 'id')->where(fn ($query) => $query->where('is_active', true)->whereNull('deleted_at')),
-            ],
+            'staff_ids' => ['prohibited'],
         ];
     }
 

@@ -13,11 +13,18 @@ use App\Services\AssignmentValidationService;
 use App\Services\RbacService;
 use App\Services\ServiceOwnershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    Http::preventStrayRequests();
+    Http::fake();
+    Mail::fake();
+    Notification::fake();
     app(RbacService::class)->syncRolesAndPermissions();
 
     $this->admin = User::factory()->create();
@@ -62,6 +69,7 @@ beforeEach(function () {
         'is_active' => true,
     ]);
     $this->service->teams()->attach($this->teamOld->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    $this->service->teams()->attach($this->teamNew->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
 });
 
 test('changing service owner team does not alter historical appointment and visit records', function () {
@@ -81,7 +89,7 @@ test('changing service owner team does not alter historical appointment and visi
 
     // 2. Perform service ownership change via ServiceOwnershipService to teamNew
     $ownershipService = app(ServiceOwnershipService::class);
-    $ownershipService->assignOwnerTeam($this->service, $this->teamNew, $this->admin, [$this->staffNew->id]);
+    $ownershipService->assignOwnerTeam($this->service, $this->teamNew, $this->admin);
 
     // 3. Assert historical appointments & visits preserved snapshot
     $appointment->refresh();
@@ -93,14 +101,14 @@ test('changing service owner team does not alter historical appointment and visi
         ->and($visit->staff_id)->toBe($this->staffOld->id);
 });
 
-test('new assignment strictly uses updated owner team and rejects old team staff', function () {
+test('owner changes preserve assignment eligibility of all active handlers', function () {
     $ownershipService = app(ServiceOwnershipService::class);
-    $ownershipService->assignOwnerTeam($this->service, $this->teamNew, $this->admin, [$this->staffNew->id]);
+    $ownershipService->assignOwnerTeam($this->service, $this->teamNew, $this->admin);
 
     $validationService = app(AssignmentValidationService::class);
 
     // Old team can no longer be assigned
-    expect($validationService->canAssign($this->service, $this->teamOld, $this->staffOld))->toBeFalse();
+    expect($validationService->canAssign($this->service, $this->teamOld, $this->staffOld))->toBeTrue();
 
     // New team is now valid for assignment
     expect($validationService->canAssign($this->service, $this->teamNew, $this->staffNew))->toBeTrue();
@@ -123,6 +131,7 @@ test('leadership correspondence service owner cannot be altered away from SEKPRI
 
     $leadershipService->teams()->syncWithoutDetaching([$teamSekpri->id => ['id' => (string) Str::uuid(), 'is_active' => true]]);
 
+    $leadershipService->teams()->syncWithoutDetaching([$this->teamNew->id => ['id' => (string) Str::uuid(), 'is_active' => true]]);
     $ownershipService = app(ServiceOwnershipService::class);
 
     expect(fn () => $ownershipService->assignOwnerTeam($leadershipService, $this->teamNew, $this->admin))

@@ -133,7 +133,7 @@ class DashboardService
         $visits = $this->applyVisitOperationalDateScope(
             $this->visitQuery($user)->whereNull('appointment_id'),
             $activeDate,
-        )->whereNotNull('queue_number');
+        );
         $appointments = $this->applyDateScope($this->appointmentQuery($user), 'scheduled_at', $activeDate);
 
         $visitItems = (clone $visits)

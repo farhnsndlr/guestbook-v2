@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentGoogleCalendarMapping;
 use App\Models\GoogleCalendarOutboxItem;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class GoogleCalendarOutboxService
 {
@@ -20,6 +21,15 @@ class GoogleCalendarOutboxService
      * Record an upsert (create or update) operation in the outbox.
      */
     public function queueUpsert(Appointment $appointment): ?GoogleCalendarOutboxItem
+    {
+        return DB::transaction(function () use ($appointment): ?GoogleCalendarOutboxItem {
+            $locked = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
+
+            return $this->recordUpsert($locked);
+        }, 3);
+    }
+
+    private function recordUpsert(Appointment $appointment): ?GoogleCalendarOutboxItem
     {
         if (! $appointment->isCalendarEligible() || ! $appointment->isCalendarReady()) {
             return null;
@@ -62,17 +72,18 @@ class GoogleCalendarOutboxService
             'calendar_duration_minutes' => $appointment->calendar_duration_minutes,
         ];
 
-        // Idempotency key covers operation + appointment id + scheduled timestamp + staff + attendee signature + assignment revision + director revision
-        $version = $appointment->scheduled_at?->timestamp ?? 0;
-        $staffSignature = (string) ($appointment->staff_id ?? 'nostaff');
-        $attendeeEmails = collect($allowlistPayload['attendees'])->pluck('email')->sort()->values()->implode(',');
-        $attendeeHash = substr(md5($attendeeEmails), 0, 8);
-        $assignmentVersion = (int) ($appointment->assignmentHistories()->max('id') ?? $appointment->assigned_at?->timestamp ?? 0);
-        $correspondence = $appointment->relationLoaded('leadershipCorrespondence')
-            ? $appointment->leadershipCorrespondence
-            : $appointment->leadershipCorrespondence()->first();
-        $directorVersion = (int) ($correspondence?->logs()->max('id') ?? $correspondence?->updated_at?->timestamp ?? 0);
-        $idempotencyKey = "upsert:{$appointment->id}:{$version}:{$staffSignature}:{$attendeeHash}:{$assignmentVersion}:{$directorVersion}";
+        $fingerprint = hash('sha256', json_encode([
+            'payload' => $allowlistPayload,
+            'staff_id' => $appointment->staff_id,
+            'assignment_count' => $appointment->assignmentHistories()->count(),
+        ], JSON_THROW_ON_ERROR));
+        if ($mapping->payload_fingerprint !== $fingerprint) {
+            $mapping->forceFill([
+                'payload_fingerprint' => $fingerprint,
+                'payload_revision' => $mapping->payload_revision + 1,
+            ])->save();
+        }
+        $idempotencyKey = "upsert:v2:{$appointment->id}:{$mapping->payload_revision}:{$fingerprint}";
 
         // Mark previous pending/failed/processing upsert items as superseded first
         GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)

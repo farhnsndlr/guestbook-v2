@@ -10,11 +10,19 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    Http::preventStrayRequests();
+    Http::fake();
+    Mail::fake();
+    Notification::fake();
+    $this->withHeader('Idempotency-Key', (string) Str::uuid());
     $rbacService = app(RbacService::class);
     $rbacService->syncRolesAndPermissions();
     Storage::fake('assignment-letters');
@@ -79,7 +87,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
 
     $response->assertRedirect(route('guestbook.create'));
     $response->assertSessionHas('success');
-    $response->assertSessionHas('guestbookVisit', fn (array $queue) => $queue['queue_number'] === 1
+    $response->assertSessionHas('guestbookVisit', fn (array $queue) => $queue['queue_number'] === null && $queue['ticket_number'] === null && isset($queue['registration_reference'])
         && $queue['service_name'] === $service->name
         && ! array_key_exists('staff_name', $queue));
 
@@ -115,7 +123,7 @@ test('guest can submit public walk-in guestbook form and create visitor and visi
     expect($visit->staff)->toBeNull();
     expect($visit->service->id)->toBe($service->id);
     expect($visit->appointment_id)->toBeNull();
-    expect($visit->queue_number)->toBe(1);
+    expect($visit->queue_number)->toBeNull();
 });
 
 test('guest can submit public walk-in guestbook without purpose', function () {

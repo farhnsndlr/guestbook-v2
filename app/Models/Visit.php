@@ -67,6 +67,12 @@ class Visit extends Model
         'team_id',
         'assigned_by',
         'assigned_at',
+        'ticket_lifecycle_version',
+        'registration_key',
+        'registration_fingerprint',
+        'ticket_issuance_id',
+        'issued_team_id',
+        'ticket_issued_at',
         'visit_source',
         'visit_status',
         'queue_date',
@@ -96,10 +102,20 @@ class Visit extends Model
             }
         });
         static::created(fn (Visit $visit) => app(LeadershipCorrespondenceService::class)->createFor($visit));
+        static::updating(function (self $visit): void {
+            if ($visit->getRawOriginal('ticket_issuance_id') !== null
+                && $visit->isDirty(['ticket_number', 'ticket_issuance_id', 'issued_team_id', 'ticket_issued_at', 'queue_date', 'queue_number', 'service_id'])) {
+                throw new \LogicException('Issued ticket snapshot is immutable.');
+            }
+        });
     }
 
     public function queueLabel(): string
     {
+        if ($this->ticket_number === null && $this->queue_number === null) {
+            return 'Registrasi '.strtoupper(substr($this->id, 0, 8));
+        }
+
         if (! empty($this->ticket_number)) {
             return $this->ticket_number;
         }
@@ -136,6 +152,7 @@ class Visit extends Model
             'completed_at' => 'datetime',
             'result_recorded_at' => 'datetime',
             'assigned_at' => 'datetime',
+            'ticket_issued_at' => 'datetime',
         ];
     }
 

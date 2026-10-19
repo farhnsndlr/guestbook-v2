@@ -8,6 +8,7 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Visit;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -31,8 +32,16 @@ class QueueController extends Controller
             ->leftJoin('services', 'services.id', '=', 'visits.service_id')
             ->leftJoin('staff', 'staff.id', '=', 'visits.staff_id')
             ->whereNull('visits.deleted_at')
-            ->whereNotNull('visits.queue_number')
-            ->whereDate('visits.queue_date', $date)
+            ->whereNull('visits.appointment_id')
+            ->where(function ($query) use ($date): void {
+                $query->whereDate('visits.queue_date', $date)
+                    ->orWhere(function ($pending) use ($date): void {
+                        $pending->whereNull('visits.ticket_number')->whereBetween('visits.arrived_at', [
+                            CarbonImmutable::parse($date, 'Asia/Jakarta')->startOfDay()->utc(),
+                            CarbonImmutable::parse($date, 'Asia/Jakarta')->endOfDay()->utc(),
+                        ]);
+                    });
+            })
             ->selectRaw("visits.id, 'visit' as record_type, visits.queue_type, visits.queue_number, visits.ticket_number, visitors.name as visitor_name, services.name as service_name, staff.name as staff_name, visits.arrived_at as operational_at, visits.visit_status as status, visits.staff_id");
 
         $appointments = DB::table('appointments')

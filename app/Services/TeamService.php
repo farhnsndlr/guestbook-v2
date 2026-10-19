@@ -39,7 +39,11 @@ class TeamService
 
     public function delete(Team $team): bool
     {
-        return DB::transaction(fn (): bool => (bool) $team->delete());
+        return DB::transaction(function () use ($team): bool {
+            $team = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+
+            return (bool) $team->delete();
+        });
     }
 
     public function restore(Team $team): bool

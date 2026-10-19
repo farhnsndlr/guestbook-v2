@@ -32,6 +32,7 @@ class ServiceMonitoringService
             'end_date' => $filters['end_date'] ?? $today->toDateString(),
             'service_id' => $filters['service_id'] ?? null,
             'team_id' => $filters['team_id'] ?? null,
+            ...(! empty($filters['issued_team_id']) ? ['issued_team_id' => $filters['issued_team_id']] : []),
             'activity_type' => $filters['activity_type'] ?? null,
             'status' => $filters['status'] ?? null,
             'search' => $filters['search'] ?? '',
@@ -190,7 +191,11 @@ class ServiceMonitoringService
         $appointments = (clone $appointmentQuery)->count();
         $activeServices = $visits->pluck('service_id')->concat($appointmentQuery->pluck('service_id'))->unique()->count();
 
+        $lifecycle = $this->performanceForExport($filters);
+
         return [
+            ...collect(['registrations', 'official_tickets', 'waiting_pic', 'waiting_service', 'in_service', 'finished', 'cancelled'])
+                ->mapWithKeys(fn (string $metric): array => [$metric => $lifecycle->sum($metric)])->all(),
             'total_activity' => $directVisits + $appointments,
             'direct_visits' => $directVisits,
             'appointments' => $appointments,
@@ -331,12 +336,14 @@ class ServiceMonitoringService
         $filters['service_id'] = $service->id;
         $feedback = $this->feedbackSummary($filters);
         $activities = $this->paginatedActivityDetails($filters);
-        $teams = $this->performanceForExport($filters)->first()['teams'] ?? [];
+        $performance = $this->performanceForExport($filters)->first() ?? [];
+        $teams = $performance['teams'] ?? [];
         $daily = collect(Carbon::parse($filters['start_date'], self::TIMEZONE)->toPeriod(Carbon::parse($filters['end_date'], self::TIMEZONE)))->mapWithKeys(fn (Carbon $date) => [$date->toDateString() => ['date' => $date->toDateString(), 'direct_visits' => 0, 'appointments' => 0, 'total' => 0]]);
         $this->addTrend($daily, $this->activityQuery(Visit::query(), $filters), 'arrived_at', 'direct_visits');
         $this->addTrend($daily, $this->activityQuery(Appointment::query(), $filters), 'scheduled_at', 'appointments');
 
         return [
+            ...collect($performance)->only(['registrations', 'official_tickets', 'waiting_pic', 'waiting_service', 'in_service', 'finished', 'cancelled'])->all(),
             'id' => $service->id,
             'name' => $service->name,
             'code' => $service->code,
@@ -367,7 +374,18 @@ class ServiceMonitoringService
                     ->select(['service_id', 'team_id'])->selectRaw('CASE WHEN staff_id IS NULL THEN 1 ELSE 0 END AS is_unassigned')->distinct()->with('team:id,name'),
             ])
             ->withCount([
+                'visits as registrations_count' => fn (Builder $query) => $this->activityQuery($query, $filters),
+                'visits as official_tickets_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->whereNotNull('ticket_number'),
+                'visits as waiting_pic_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->whereNull('staff_id')->whereIn('visit_status', ['Created', 'Verified', 'Waiting', 'Checked-in']),
+                'visits as waiting_service_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->whereNotNull('staff_id')->whereIn('visit_status', ['Created', 'Verified', 'Waiting', 'Checked-in']),
+                'visits as in_service_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->where('visit_status', 'In Service'),
+                'visits as finished_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->where('visit_status', 'Completed'),
+                'visits as cancelled_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->where('visit_status', 'Cancelled'),
                 'visits as direct_visits_count' => fn (Builder $query) => $this->activityQuery($query, $filters),
+                'appointments as official_appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->whereNotNull('ticket_number'),
+                'appointments as waiting_pic_appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->whereNull('staff_id')->whereIn('status', ['Pending', 'Approved', 'Rescheduled']),
+                'appointments as waiting_service_appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->whereNotNull('staff_id')->whereIn('status', ['Pending', 'Approved', 'Rescheduled']),
+                'appointments as in_service_appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->where('status', 'In Progress'),
                 'appointments as appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters),
                 'visits as completed_visits_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->where('visit_status', VisitStatus::COMPLETED->value),
                 'appointments as completed_appointments_count' => fn (Builder $query) => $this->activityQuery($query, $filters)->where('status', AppointmentStatus::COMPLETED->value),
@@ -415,6 +433,9 @@ class ServiceMonitoringService
         }
         if (! empty($filters['status'])) {
             $query->where($isVisit ? 'visit_status' : 'status', $filters['status']);
+        }
+        if (! empty($filters['issued_team_id'])) {
+            $query->where('issued_team_id', $filters['issued_team_id']);
         }
         match ($filters['team_id'] ?? null) {
             null => null,
@@ -492,7 +513,20 @@ class ServiceMonitoringService
         $rating = $service->rating_average === null ? null : round((float) $service->rating_average, 2);
         $evaluation = $activity === 0 && $feedbackCount === 0 ? 'no_data' : ($feedbackCount === 0 ? 'insufficient_data' : ($rating < 3 ? 'attention' : 'good'));
 
+        $metrics = [];
+        foreach (['registrations', 'official_tickets', 'waiting_pic', 'waiting_service', 'in_service', 'finished', 'cancelled'] as $metric) {
+            $metrics[$metric] = (int) ($service->getAttribute($metric.'_count') ?? 0);
+        }
+
+        $metrics['official_tickets'] += (int) $service->official_appointments_count;
+        $metrics['waiting_pic'] += (int) $service->waiting_pic_appointments_count;
+        $metrics['waiting_service'] += (int) $service->waiting_service_appointments_count;
+        $metrics['in_service'] += (int) $service->in_service_appointments_count;
+        $metrics['finished'] += (int) $service->completed_appointments_count;
+        $metrics['cancelled'] += (int) $service->cancelled_appointments_count;
+
         return [
+            ...$metrics,
             'id' => $service->id, 'code' => $service->code, 'name' => $service->name,
             'direct_visits' => $service->direct_visits_count, 'appointments' => $service->appointments_count,
             'total_activity' => $activity, 'completed' => $service->completed_visits_count + $service->completed_appointments_count,

@@ -25,9 +25,17 @@ class StorePublicGuestbookRequest extends FormRequest
      *
      * @return array<string, array<int, ValidationRule|array<mixed>|string>>
      */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('registration_key') && $this->header('Idempotency-Key') !== null) {
+            $this->merge(['registration_key' => $this->header('Idempotency-Key')]);
+        }
+    }
+
     public function rules(): array
     {
         return [
+            'registration_key' => ['required', 'uuid'],
             // Visitor fields
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'jenis_kelamin' => ['required', 'string', 'in:L,P'],

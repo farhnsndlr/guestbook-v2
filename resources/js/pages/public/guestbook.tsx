@@ -34,11 +34,13 @@ type CurrentServiceSchedule = {
 };
 
 type GuestbookVisit = {
-    queue_number: number;
-    queue_type: string;
-    queue_date: string;
+    registration_reference: string;
+    registration_status: string;
+    queue_number: number | null;
+    queue_type: string | null;
+    queue_date: string | null;
     service_name: string;
-    ticket_number?: string;
+    ticket_number?: string | null;
 };
 
 type Props = {
@@ -135,6 +137,7 @@ export default function GuestbookCreate({
 
     const { data, setData, post, processing, errors, reset, clearErrors } =
         useForm<{
+            registration_key: string;
             nama_lengkap: string;
             jenis_kelamin: string;
             alamat: string;
@@ -148,6 +151,7 @@ export default function GuestbookCreate({
             catatan: string;
             surat_tugas: File | null;
         }>({
+            registration_key: crypto.randomUUID(),
             nama_lengkap: '',
             jenis_kelamin: '',
             alamat: '',
@@ -313,9 +317,9 @@ export default function GuestbookCreate({
         if (scheduleStatus.isClosed || isBreak) {
             toast.error(
                 isBreak
-                    ? (breakMessage || 'Layanan sedang istirahat.')
-                    : (scheduleStatus.reason ||
-                    'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.'),
+                    ? breakMessage || 'Layanan sedang istirahat.'
+                    : scheduleStatus.reason ||
+                          'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.',
             );
 
             return;
@@ -335,9 +339,9 @@ export default function GuestbookCreate({
             setIsConfirmOpen(false);
             toast.error(
                 isBreak
-                    ? (breakMessage || 'Layanan sedang istirahat.')
-                    : (scheduleStatus.reason ||
-                    'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.'),
+                    ? breakMessage || 'Layanan sedang istirahat.'
+                    : scheduleStatus.reason ||
+                          'Layanan pendaftaran kunjungan langsung saat ini sedang ditutup.',
             );
 
             return;
@@ -361,6 +365,7 @@ export default function GuestbookCreate({
                 setIsConfirmOpen(false);
                 setClientErrors({});
                 reset();
+                setData('registration_key', crypto.randomUUID());
 
                 if (fileInputRef.current) {
                     fileInputRef.current.value = '';
@@ -409,14 +414,16 @@ export default function GuestbookCreate({
                             terdaftar.
                         </p>
 
-                        <div className="my-5" aria-label="Nomor tiket layanan Anda">
+                        <div
+                            className="my-5"
+                            aria-label="Nomor tiket layanan Anda"
+                        >
                             <p className="text-xs font-bold tracking-[0.18em] text-muted-foreground">
                                 NOMOR TIKET LAYANAN ANDA
                             </p>
                             <p className="mt-1 text-5xl font-extrabold tracking-tight text-primary sm:text-6xl">
-                                {successfulVisit.ticket_number
-                                    ? successfulVisit.ticket_number
-                                    : `${successfulVisit.queue_type === 'appointment' ? 'B' : 'A'}-${String(successfulVisit.queue_number).padStart(2, '0')}`}
+                                {successfulVisit.ticket_number ??
+                                    'Menunggu penetapan PIC'}
                             </p>
                         </div>
 
@@ -427,6 +434,11 @@ export default function GuestbookCreate({
                                 </dt>
                                 <dd className="mt-1 text-sm font-bold break-words text-foreground">
                                     {successfulVisit.service_name}
+                                    <span className="block text-sm">
+                                        Registrasi tercatat, menunggu penetapan
+                                        PIC. Referensi:{' '}
+                                        {successfulVisit.registration_reference}
+                                    </span>
                                 </dd>
                             </div>
                         </dl>
@@ -583,10 +595,12 @@ export default function GuestbookCreate({
                                     </span>
                                     <div className="flex-1">
                                         <p className="text-[14px] font-bold text-orange-950">
-                                            {breakMessage || 'Layanan sedang istirahat.'}
+                                            {breakMessage ||
+                                                'Layanan sedang istirahat.'}
                                         </p>
                                         <p className="mt-1 text-xs leading-relaxed text-orange-800">
-                                            Form pendaftaran akan kembali aktif setelah jam istirahat berakhir.
+                                            Form pendaftaran akan kembali aktif
+                                            setelah jam istirahat berakhir.
                                         </p>
                                     </div>
                                 </div>

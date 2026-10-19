@@ -11,15 +11,23 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use App\Services\TeamManagementService;
 use App\Services\VisitQueueService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    Http::preventStrayRequests();
+    Http::fake();
+    Mail::fake();
+    Notification::fake();
     app(RbacService::class)->syncRolesAndPermissions();
 
     $this->admin = User::factory()->create();
@@ -56,6 +64,9 @@ beforeEach(function () {
             'is_active' => true,
         ],
     ]);
+
+    app(TeamManagementService::class)->mapService($this->teamB, $this->service);
+    $this->service->forceFill(['owner_team_id' => $this->teamA->id])->save();
 
     $this->staffA = Staff::factory()->create([
         'name' => 'Staf A',
@@ -95,17 +106,17 @@ test('front office dan staff ditolak mengakses tata kelola ownership', function 
     $this->actingAs($this->staffUser)->get(route('service-ownership.index'))->assertForbidden();
 });
 
-test('service dapat dihubungkan ke team baru', function () {
+test('owner can change between existing handlers', function () {
     $response = $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
         'team_id' => $this->teamB->id,
-        'staff_ids' => [$this->staffB->id],
     ]);
 
     $response->assertSessionHasNoErrors();
     $response->assertRedirect();
 
     $this->service->refresh();
-    expect($this->service->activeTeams()->first()->id)->toBe($this->teamB->id);
+    expect($this->service->owner_team_id)->toBe($this->teamB->id)
+        ->and($this->service->activeTeams()->count())->toBe(2);
 });
 
 test('service update tanpa team ditolak 422', function () {
@@ -122,7 +133,7 @@ test('staff luar team tidak valid saat update ownership', function () {
         'staff_ids' => [(string) Str::uuid()], // random non-existent staff
     ]);
 
-    $response->assertSessionHasErrors('staff_ids.0');
+    $response->assertSessionHasErrors('staff_ids');
 });
 
 test('leadership service tidak dapat dipindah tanpa override permission', function () {
@@ -167,8 +178,7 @@ test('update ownership mencatat audit log', function () {
 
     $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
         'team_id' => $this->teamB->id,
-        'staff_ids' => [$this->staffB->id],
-    ]);
+    ])->assertSessionHasNoErrors();
 });
 
 test('appointment existing tidak berubah setelah ownership berubah', function () {
@@ -186,7 +196,6 @@ test('appointment existing tidak berubah setelah ownership berubah', function ()
     // Admin pindahkan ownership ke teamB
     $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
         'team_id' => $this->teamB->id,
-        'staff_ids' => [$this->staffB->id],
     ]);
 
     // Janji temu lama tetap merujuk ke teamA dan staffA
@@ -196,13 +205,12 @@ test('appointment existing tidak berubah setelah ownership berubah', function ()
         ->and($existingAppointment->ticket_number)->toBe('ALK-01');
 });
 
-test('appointment dan visit baru menggunakan owner terbaru', function () {
+test('ownership change preserves handlers without changing queue routing', function () {
     $visitor = Visitor::factory()->create();
 
     // Admin ubah ownership dari teamA ke teamB
     $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
         'team_id' => $this->teamB->id,
-        'staff_ids' => [$this->staffB->id],
     ]);
 
     $queueService = app(VisitQueueService::class);
@@ -215,5 +223,6 @@ test('appointment dan visit baru menggunakan owner terbaru', function () {
         'visit_status' => 'Created',
     ]);
 
-    expect($visit->team_id)->toBe($this->teamB->id);
+    expect($this->service->fresh()->owner_team_id)->toBe($this->teamB->id);
+    expect($visit->team_id)->toBe($this->teamA->id);
 });

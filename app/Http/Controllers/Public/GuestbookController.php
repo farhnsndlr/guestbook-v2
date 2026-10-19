@@ -71,23 +71,25 @@ class GuestbookController extends Controller
                     : null,
             );
 
-            $this->notificationService->notifyNewWalkInVisit($visit);
+            if ($visit->wasRecentlyCreated) {
+                $this->notificationService->notifyNewWalkInVisit($visit);
+            }
         } catch (\InvalidArgumentException|\OverflowException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
-
-        abort_if($visit->queue_number === null || $visit->queue_date === null, 500, 'Nomor antrean kunjungan tidak tersedia.');
 
         $visit->loadMissing('service:id,name');
 
         return redirect()->route('guestbook.create')->with([
             'success' => 'Kunjungan langsung berhasil dicatat.',
             'guestbookVisit' => [
+                'registration_reference' => $visit->id,
+                'registration_status' => $visit->ticket_number === null ? 'waiting_pic' : 'ticket_issued',
                 'queue_number' => $visit->queue_number,
                 'queue_type' => $visit->queue_type,
-                'queue_date' => $visit->queue_date->toDateString(),
+                'queue_date' => $visit->queue_date?->toDateString(),
                 'service_name' => $visit->service->name,
-                'ticket_number' => $visit->queueLabel(),
+                'ticket_number' => $visit->ticket_number,
             ],
         ]);
     }

@@ -89,6 +89,12 @@ class Appointment extends Model
         'team_id',
         'assigned_by',
         'assigned_at',
+        'ticket_lifecycle_version',
+        'ticket_issuance_id',
+        'issued_team_id',
+        'ticket_issued_at',
+        'queue_date',
+        'queue_number',
         'scheduled_at',
         'calendar_duration_minutes',
         'calendar_ends_at',
@@ -120,11 +126,6 @@ class Appointment extends Model
      *
      * @return array<string, string>
      */
-    protected static function booted(): void
-    {
-        static::created(fn (Appointment $appointment) => app(LeadershipCorrespondenceService::class)->createFor($appointment));
-    }
-
     protected function casts(): array
     {
         return [
@@ -141,6 +142,8 @@ class Appointment extends Model
             'feedback_email_sent_at' => 'datetime',
             'result_recorded_at' => 'datetime',
             'assigned_at' => 'datetime',
+            'queue_date' => 'date',
+            'ticket_issued_at' => 'datetime',
         ];
     }
 
@@ -344,6 +347,17 @@ class Appointment extends Model
     public function assignedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_by');
+    }
+
+    protected static function booted(): void
+    {
+        static::created(fn (Appointment $appointment) => app(LeadershipCorrespondenceService::class)->createFor($appointment));
+        static::updating(function (self $appointment): void {
+            if ($appointment->getRawOriginal('ticket_issuance_id') !== null
+                && $appointment->isDirty(['ticket_number', 'ticket_issuance_id', 'issued_team_id', 'ticket_issued_at', 'queue_date', 'queue_number', 'service_id'])) {
+                throw new \LogicException('Issued ticket snapshot is immutable.');
+            }
+        });
     }
 
     public function assignmentHistories(): MorphMany

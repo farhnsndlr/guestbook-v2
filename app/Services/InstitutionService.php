@@ -115,7 +115,7 @@ class InstitutionService
                     'suggestion' => null,
                 ];
             } catch (UniqueConstraintViolationException) {
-                $existing = Institution::where('normalized_name', $normalized)->firstOrFail();
+                $existing = Institution::where('normalized_name', $normalized)->lockForUpdate()->firstOrFail();
 
                 return [
                     'institution' => $existing,

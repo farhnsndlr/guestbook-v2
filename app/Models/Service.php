@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -76,6 +77,11 @@ class Service extends Model
         return $this->belongsToMany(Staff::class, 'staff_service', 'service_id', 'staff_id')
             ->using(StaffService::class)
             ->withTimestamps();
+    }
+
+    public function ownerTeam(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'owner_team_id');
     }
 
     /** @return BelongsToMany<Team> */

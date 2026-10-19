@@ -38,6 +38,13 @@ import type {
 } from '@/types/service-monitoring';
 
 type ServiceRow = {
+    registrations: number;
+    official_tickets: number;
+    waiting_pic: number;
+    waiting_service: number;
+    in_service: number;
+    finished: number;
+    cancelled: number;
     id: string;
     name: string;
     teams: string[];
@@ -723,6 +730,48 @@ function DetailData({
                                     </td>
                                     <td className="px-4 py-3 font-medium break-words">
                                         {service.name}
+                                        <dl className="mt-2 space-y-1 text-xs font-normal text-muted-foreground">
+                                            {(
+                                                [
+                                                    [
+                                                        'Registrasi',
+                                                        service.registrations,
+                                                    ],
+                                                    [
+                                                        'Tiket resmi',
+                                                        service.official_tickets,
+                                                    ],
+                                                    [
+                                                        'Menunggu PIC',
+                                                        service.waiting_pic,
+                                                    ],
+                                                    [
+                                                        'Menunggu layanan',
+                                                        service.waiting_service,
+                                                    ],
+                                                    [
+                                                        'Sedang dilayani',
+                                                        service.in_service,
+                                                    ],
+                                                    [
+                                                        'Selesai',
+                                                        service.finished,
+                                                    ],
+                                                    [
+                                                        'Batal',
+                                                        service.cancelled,
+                                                    ],
+                                                ] as const
+                                            ).map(([label, count]) => (
+                                                <div
+                                                    key={label}
+                                                    className="flex justify-between gap-2"
+                                                >
+                                                    <dt>{label}</dt>
+                                                    <dd>{count}</dd>
+                                                </div>
+                                            ))}
+                                        </dl>
                                     </td>
                                     <td className="px-4 py-3 break-words whitespace-normal">
                                         {service.teams.join(', ') || '—'}

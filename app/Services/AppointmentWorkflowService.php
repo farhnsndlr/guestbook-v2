@@ -198,7 +198,7 @@ class AppointmentWorkflowService
                 'calendar_attendee_email' => $attendeeEmail,
                 'calendar_snapshotted_at' => $eligible ? now() : null,
             ]);
-            if (empty($appointment->ticket_number)) {
+            if (empty($appointment->ticket_number) && $appointment->ticket_lifecycle_version !== null) {
                 $this->visitQueueService->issueTicketForAppointment($appointment);
             }
 

@@ -56,10 +56,10 @@ class ServiceMonitoringExport implements Export, WithMultipleSheets
     /** @return array<int, array<int, int|float|string|null>> */
     private function activityRows(): array
     {
-        $rows = [['No.', 'Nama Layanan', 'Total Kunjungan Langsung', 'Total Janji Temu', 'Total Aktivitas', 'Tim']];
+        $rows = [['No.', 'Nama Layanan', 'Total Kunjungan Langsung', 'Total Janji Temu', 'Total Aktivitas', 'Tim', 'Registrasi', 'Tiket resmi', 'Menunggu PIC', 'Menunggu layanan', 'Sedang dilayani', 'Selesai', 'Batal']];
 
         foreach ($this->services->sortByDesc('total_activity')->values() as $index => $service) {
-            $rows[] = [$index + 1, $service['name'], $service['direct_visits'], $service['appointments'], $service['total_activity'], implode(', ', $service['teams'] ?? [])];
+            $rows[] = [$index + 1, $service['name'], $service['direct_visits'], $service['appointments'], $service['total_activity'], implode(', ', $service['teams'] ?? []), $service['registrations'] ?? 0, $service['official_tickets'] ?? 0, $service['waiting_pic'] ?? 0, $service['waiting_service'] ?? 0, $service['in_service'] ?? 0, $service['finished'] ?? 0, $service['cancelled'] ?? 0];
         }
 
         return $rows;

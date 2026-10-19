@@ -141,7 +141,7 @@ test('stage six aggregates count records not mappings or linked visits and prese
         ->where('summary.total_activity', 5)->where('summary.direct_visits', 3)->where('summary.appointments', 2)
         ->where('summary.feedback_count', 3)->where('summary.average_rating', 3)
         ->where('summary.rating_distribution', ['1' => 1, '2' => 0, '3' => 1, '4' => 0, '5' => 1])
-        ->where('summary.active_services', 2)->where('services.total', 2));
+        ->where('summary.active_services', 2)->where('services.total', Service::count()));
     $props = $response->viewData('page')['props'];
     $services = collect($props['services']['data'])->keyBy('id');
     expect($services[$fixture['service']->id]['teams'])->toEqualCanonicalizing([$fixture['team']->name, 'Legacy', 'Belum ditugaskan'])
@@ -239,9 +239,12 @@ test('stage six accepts every activity status and excludes cancelled and rejecte
 
 test('stage six sort filters preserve team scoped aggregates', function (string $sort, string $first) {
     $fixture = stageSixMonitoringFixture();
+    $expected = in_array($sort, ['activity_asc', 'name_asc'], true)
+        ? Service::query()->where('code', 'KORESPONDENSI-PIMPINAN')->value('id')
+        : $fixture[$first]->id;
     $this->actingAs($this->admin)->get(route('service-monitoring.index', [...$this->period, 'sort' => $sort]))
         ->assertInertia(fn (Assert $page) => $page->where('filters.sort', $sort)
-            ->where('services.data.0.id', $fixture[$first]->id)->where('summary.total_activity', 5)
+            ->where('services.data.0.id', $expected)->where('summary.total_activity', 5)
             ->where('summary.feedback_count', 3));
 })->with([
     ['activity_desc', 'service'], ['activity_asc', 'other'], ['rating_desc', 'service'],
@@ -312,7 +315,7 @@ test('stage six workbook has team headers null ratings legacy labels no duplicat
         $detail = $book->getSheetByName('Detail Aktivitas');
         expect($activity->getCell('F1')->getValue())->toBe('Tim')->and($rating->getCell('E1')->getValue())->toBe('Tim')
             ->and($detail->rangeToArray('M1:O1')[0])->toBe(['Tim', 'Status Penugasan', 'Rating'])
-            ->and($activity->getHighestDataRow())->toBe(3)->and($detail->getHighestDataRow())->toBe(6);
+            ->and($activity->getHighestDataRow())->toBe(Service::count() + 1)->and($detail->getHighestDataRow())->toBe(6);
         $rows = collect(array_slice($detail->toArray(null, false, false), 1));
         expect($rows->where(13, 'legacy'))->toHaveCount(1)->and($rows->where(13, 'unassigned'))->toHaveCount(1)
             ->and($rows->where(1, 'Janji Temu'))->toHaveCount(2)

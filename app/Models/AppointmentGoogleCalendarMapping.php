@@ -26,6 +26,7 @@ class AppointmentGoogleCalendarMapping extends Model
     {
         return [
             'sync_status' => GoogleCalendarSyncStatus::class,
+            'payload_revision' => 'integer',
             'last_synced_at' => 'datetime',
         ];
     }

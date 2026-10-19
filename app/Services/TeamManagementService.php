@@ -155,7 +155,14 @@ class TeamManagementService
 
     public function deactivateService(Team $team, Service $service): void
     {
-        DB::table('team_service')->where(['team_id' => $team->id, 'service_id' => $service->id])->update(['is_active' => false, 'updated_at' => now()]);
+        DB::transaction(function () use ($team, $service): void {
+            Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+            $service = Service::query()->whereKey($service->id)->lockForUpdate()->firstOrFail();
+            if ($service->owner_team_id === $team->id) {
+                throw ValidationException::withMessages(['service_ids' => 'Ganti owner sebelum menonaktifkan pengampu owner.']);
+            }
+            DB::table('team_service')->where(['team_id' => $team->id, 'service_id' => $service->id])->update(['is_active' => false, 'updated_at' => now()]);
+        });
     }
 
     /** @param list<string> $serviceIds */
@@ -166,6 +173,9 @@ class TeamManagementService
             $services = Service::query()->whereKey($serviceIds)->lockForUpdate()->get();
             if ($services->count() !== count(array_unique($serviceIds)) || $services->contains(fn (Service $service): bool => ! $service->is_active || $service->trashed())) {
                 throw ValidationException::withMessages(['service_ids' => 'Semua layanan harus aktif.']);
+            }
+            if (Service::query()->where('owner_team_id', $team->id)->whereNotIn('id', $serviceIds)->exists()) {
+                throw ValidationException::withMessages(['service_ids' => 'Ganti owner sebelum menghapus pengampu owner.']);
             }
             DB::table('team_service')->where('team_id', $team->id)->where('is_active', true)->whereNotIn('service_id', $serviceIds)->update(['is_active' => false, 'updated_at' => now()]);
             foreach ($services as $service) {

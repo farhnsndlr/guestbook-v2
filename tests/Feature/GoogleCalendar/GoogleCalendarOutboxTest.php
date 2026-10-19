@@ -18,6 +18,9 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 function attachOutboxTestLetter(Appointment $appointment): void
@@ -32,6 +35,10 @@ function attachOutboxTestLetter(Appointment $appointment): void
 }
 
 beforeEach(function () {
+    Http::preventStrayRequests();
+    Http::fake();
+    Mail::fake();
+    Notification::fake();
     Storage::fake('assignment-letters');
     Config::set('google-calendar.enabled', true);
     Config::set('google-calendar.calendar_id', 'primary');
@@ -173,6 +180,22 @@ test('duplicate upsert invocation is idempotent and produces no duplicate outbox
     $item = $this->outboxService->queueUpsert($appointment->fresh(['service', 'visitor.user']));
     expect($item)->not->toBeNull()
         ->and(GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)->count())->toBe(1);
+});
+
+test('ticket description changes increment payload revision without changing event identity', function () {
+    $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create([
+        'status' => 'Pending', 'staff_id' => $this->staff->id, 'team_id' => $this->team->id,
+        'assigned_at' => now(), 'scheduled_at' => Carbon::now()->addDays(2)->setHour(10)->setMinute(0),
+    ]);
+    attachOutboxTestLetter($appointment);
+    $this->workflow->approve($appointment);
+    $first = $this->outboxService->queueUpsert($appointment->fresh());
+    $appointment->refresh()->update(['ticket_number' => 'AT-98']);
+    $second = $this->outboxService->queueUpsert($appointment->fresh());
+    expect($second->idempotency_key)->not->toBe($first->idempotency_key)
+        ->and($second->payload['event_id'])->toBe($first->payload['event_id'])
+        ->and($second->payload['description'])->toContain('AT-98');
+    expect($this->outboxService->queueUpsert($appointment->fresh())->id)->toBe($second->id);
 });
 
 test('outbox payload adheres strictly to allowlist and leaks no sensitive data', function () {

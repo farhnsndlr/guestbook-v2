@@ -14,6 +14,7 @@ use App\Models\Visit;
 use App\Models\VisitLog;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
+use App\Services\AssignmentValidationService;
 use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
@@ -114,7 +115,7 @@ class VisitController extends Controller
         $serviceId = ! empty($validated['service_id']) ? $validated['service_id'] : null;
 
         $availableStaff = $serviceId
-            ? $this->staffAttendanceService->getAvailableStaff($visitDate, $serviceId)
+            ? app(AssignmentValidationService::class)->candidates(Service::findOrFail($serviceId), $visitDate)->map->only(['id', 'name'])
             : collect();
 
         return Inertia::render('visits/create', [

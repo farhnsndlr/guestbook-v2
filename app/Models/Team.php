@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property string $id
@@ -59,6 +60,25 @@ class Team extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $team): void {
+            if ($team->isDirty('is_active') && ! $team->is_active) {
+                $team->guardOwnership();
+            }
+        });
+        static::deleting(fn (self $team) => $team->guardOwnership());
+    }
+
+    private function guardOwnership(): void
+    {
+        if (Service::query()->where('owner_team_id', $this->id)->exists()) {
+            throw ValidationException::withMessages([
+                'team_id' => 'Ganti owner layanan sebelum menonaktifkan atau menghapus tim.',
+            ]);
+        }
     }
 
     /** @return HasMany<TeamAttendance, $this> */

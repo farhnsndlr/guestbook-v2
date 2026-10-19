@@ -10,6 +10,7 @@ use App\Models\VisitOwnershipConfirmation;
 use App\Services\PublicGuestbookService;
 use App\Services\RbacService;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -30,7 +31,7 @@ function guestbookData(string $email): array
     $service = Service::factory()->create();
     presentServiceTeam($service);
 
-    return ['nama_lengkap' => 'Nama Sembarangan', 'jenis_kelamin' => 'L', 'alamat' => 'Alamat Sembarangan', 'jenis_identitas' => 'KTP', 'nomor_identitas' => fake()->unique()->numerify('################'), 'telepon' => '08123456789', 'email' => $email, 'instansi' => 'Instansi', 'jabatan' => 'Tamu', 'layanan_id' => $service->id, 'pegawai_id' => null, 'catatan' => null];
+    return ['registration_key' => (string) Str::uuid(), 'nama_lengkap' => 'Nama Sembarangan', 'jenis_kelamin' => 'L', 'alamat' => 'Alamat Sembarangan', 'jenis_identitas' => 'KTP', 'nomor_identitas' => fake()->unique()->numerify('################'), 'telepon' => '08123456789', 'email' => $email, 'instansi' => 'Instansi', 'jabatan' => 'Tamu', 'layanan_id' => $service->id, 'pegawai_id' => null, 'catatan' => null];
 }
 
 test('authenticated visit uses session visitor and appears in history in every status', function () {

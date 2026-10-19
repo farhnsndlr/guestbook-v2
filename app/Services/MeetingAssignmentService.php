@@ -25,7 +25,9 @@ class MeetingAssignmentService
 
     public function assign(Visit|Appointment $meeting, Team $team, Staff $staff, User $actor, ?string $reason = null): void
     {
-        DB::transaction(function () use ($meeting, $team, $staff, $actor, $reason) {
+        $expectedStaffId = $meeting->staff_id;
+        $expectedAssignedAt = $meeting->assigned_at?->format('Y-m-d H:i:s.u');
+        DB::transaction(function () use ($meeting, $team, $staff, $actor, $reason, $expectedStaffId, $expectedAssignedAt) {
             $team = $this->assignmentValidation->eligibleTeam(Service::findOrFail($meeting->service_id), $staff);
             if ($meeting instanceof Visit) {
                 $meeting = $this->lockVisit($meeting, [$team->id]);
@@ -48,6 +50,9 @@ class MeetingAssignmentService
             if ($meeting->team_id === $team->id && $meeting->staff_id === $staff->id) {
                 return;
             }
+            if ($meeting->staff_id !== $expectedStaffId || $meeting->assigned_at?->format('Y-m-d H:i:s.u') !== $expectedAssignedAt) {
+                throw ValidationException::withMessages(['staff_id' => 'Penugasan berubah. Muat ulang sebelum menugaskan ulang.']);
+            }
             if ($isReassignment && blank($reason)) {
                 throw new \InvalidArgumentException('Alasan wajib diisi untuk penugasan ulang.');
             }
@@ -69,8 +74,8 @@ class MeetingAssignmentService
                 'assigned_at' => now(),
             ]);
 
-            if ($meeting instanceof Appointment && empty($meeting->ticket_number)) {
-                app(VisitQueueService::class)->issueTicketForAppointment($meeting);
+            if ($meeting->ticket_number === null && $meeting->ticket_lifecycle_version !== null) {
+                app(ServiceTicketIssuer::class)->issue($meeting);
             }
 
             if ($meeting instanceof Appointment && $meeting->status === 'Approved' && $meeting->isCalendarEligible()) {

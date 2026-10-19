@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Service\StoreServiceRequest;
 use App\Http\Requests\Service\UpdateServiceRequest;
 use App\Models\Service;
-use App\Models\Team;
 use App\Services\ServiceManagementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +28,7 @@ class ServiceController extends Controller
         $services = $this->serviceManagementService->list($filters, 10);
 
         $services->through(function (Service $service): array {
-            $ownerTeam = $service->activeTeams->first();
+            $ownerTeam = $service->activeTeams->firstWhere('id', $service->owner_team_id);
 
             return [
                 'id' => $service->id,
@@ -59,8 +58,8 @@ class ServiceController extends Controller
         $summary = [
             'total_services' => Service::count(),
             'active_services' => Service::where('is_active', true)->count(),
-            'services_with_owner' => Service::whereHas('activeTeams')->count(),
-            'total_owner_teams' => Team::whereHas('activeServices')->count(),
+            'services_with_owner' => Service::whereHas('ownerTeam')->count(),
+            'total_owner_teams' => Service::whereNotNull('owner_team_id')->distinct()->count('owner_team_id'),
         ];
 
         return Inertia::render('services/index', [

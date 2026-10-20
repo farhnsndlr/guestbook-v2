@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RoleName;
+use App\Enums\ServiceWorkflowType;
 use App\Models\Appointment;
 use App\Models\GoogleCalendarOutboxItem;
 use App\Models\Service;
@@ -11,6 +12,7 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
+use App\Services\LeadershipServiceAvailabilityService;
 use App\Services\MeetingAssignmentService;
 use App\Services\RbacService;
 use App\Services\StaffAssignmentService;
@@ -357,4 +359,188 @@ test('unmapping staff from master service does not block existing active ticket 
 
     $visit->refresh();
     expect($visit->visit_status)->toBe('In Service');
+});
+
+test('assignment succeeds when owner or leader is unavailable but active handler team member exists', function (): void {
+    $this->service->forceFill(['owner_team_id' => $this->teamB->id])->save();
+
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamA->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $visit = Visit::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => null,
+        'staff_id' => null,
+        'ticket_number' => 'UTAMA-01',
+    ]);
+
+    $optionsResponse = $this->actingAs($this->frontOffice)->getJson(route('visits.assignment-options', $visit));
+    $optionsResponse->assertOk();
+    $data = $optionsResponse->json();
+
+    expect($data['default_staff_id'])->toBeNull()
+        ->and(collect($data['candidates'])->pluck('id')->all())->toContain($this->staffA->id);
+
+    $response = $this->actingAs($this->frontOffice)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $this->staffA->id,
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $visit->refresh();
+    expect($visit->staff_id)->toBe($this->staffA->id)
+        ->and($visit->team_id)->toBe($this->teamA->id)
+        ->and($visit->ticket_number)->toBe('UTAMA-01');
+});
+
+test('inactive or soft deleted staff are not offered as candidates', function (): void {
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamA->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $inactiveStaff = Staff::factory()->create([
+        'email' => 'inactive@example.test',
+        'is_active' => true,
+    ]);
+    app(TeamManagementService::class)->addMember($this->teamA, $inactiveStaff);
+    $inactiveStaff->update(['is_active' => false]);
+
+    $deletedStaff = Staff::factory()->create([
+        'email' => 'deleted@example.test',
+        'is_active' => true,
+    ]);
+    app(TeamManagementService::class)->addMember($this->teamA, $deletedStaff);
+    $deletedStaff->delete();
+
+    $visit = Visit::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => null,
+        'staff_id' => null,
+    ]);
+
+    $response = $this->actingAs($this->frontOffice)->getJson(route('visits.assignment-options', $visit));
+    $response->assertOk();
+    $data = $response->json();
+
+    $candidateIds = collect($data['candidates'])->pluck('id')->all();
+    expect($candidateIds)->not->toContain($inactiveStaff->id)
+        ->and($candidateIds)->not->toContain($deletedStaff->id)
+        ->and($candidateIds)->toContain($this->staffA->id);
+});
+
+test('unauthorized roles are strictly forbidden from assigning pic', function (): void {
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamA->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $visit = Visit::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => null,
+        'staff_id' => null,
+    ]);
+
+    $visitorUser = User::factory()->create()->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $staffUser = $this->staffUserA;
+
+    $this->actingAs($visitorUser)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $this->staffA->id,
+    ])->assertForbidden();
+
+    $this->actingAs($staffUser)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $this->staffA->id,
+    ])->assertForbidden();
+
+    $this->actingAs($this->admin)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $this->staffA->id,
+    ])->assertSessionHasNoErrors();
+
+    expect($visit->fresh()->staff_id)->toBe($this->staffA->id);
+});
+
+test('leadership correspondence strictly enforces sekpri team and role', function (): void {
+    $sekpri = Team::firstOrCreate(
+        ['code' => 'SEKPRI'],
+        ['name' => 'Sekretariat Pimpinan', 'is_active' => true]
+    );
+
+    $leadershipService = Service::updateOrCreate(
+        ['code' => 'KORESPONDENSI-PIMPINAN'],
+        [
+            'name' => 'Korespondensi Pimpinan',
+            'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
+            'is_active' => true,
+        ]
+    );
+    $leadershipService->teams()->syncWithoutDetaching([
+        $sekpri->id => ['id' => (string) Str::uuid(), 'is_active' => true],
+    ]);
+
+    TeamAttendance::factory()->create([
+        'team_id' => $sekpri->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    app(LeadershipServiceAvailabilityService::class)->open($this->admin, now('Asia/Jakarta')->toDateString());
+
+    $visit = Visit::factory()->create([
+        'service_id' => $leadershipService->id,
+        'team_id' => null,
+        'staff_id' => null,
+    ]);
+
+    $this->actingAs($this->frontOffice)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $this->staffA->id,
+    ])->assertSessionHasErrors('staff_id');
+
+    $secUser = User::factory()->create()->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+    $secStaff = Staff::factory()->create([
+        'user_id' => $secUser->id,
+        'email' => $secUser->email,
+        'name' => 'Sekretaris Valid',
+        'is_active' => true,
+    ]);
+    app(TeamManagementService::class)->addMember($sekpri, $secStaff);
+
+    $this->actingAs($this->frontOffice)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $secStaff->id,
+    ])->assertSessionHasNoErrors();
+
+    $visit->refresh();
+    expect($visit->staff_id)->toBe($secStaff->id)
+        ->and($visit->team_id)->toBe($sekpri->id);
+});
+
+test('assignment preserves ticket number and appends history without altering previous logs', function (): void {
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamA->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $visit = Visit::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => null,
+        'staff_id' => null,
+        'ticket_number' => 'UTAMA-42',
+    ]);
+
+    $this->actingAs($this->frontOffice)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $this->staffA->id,
+    ])->assertSessionHasNoErrors();
+
+    $visit->refresh();
+    expect($visit->ticket_number)->toBe('UTAMA-42')
+        ->and($visit->assignmentHistories()->count())->toBe(1);
+
+    $firstHistory = $visit->assignmentHistories()->first();
+    expect($firstHistory->action)->toBe('assigned')
+        ->and($firstHistory->new_staff_id)->toBe($this->staffA->id)
+        ->and($firstHistory->assigned_by)->toBe($this->frontOffice->id);
 });

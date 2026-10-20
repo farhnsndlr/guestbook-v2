@@ -10,6 +10,7 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
+use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     app(RbacService::class)->syncRolesAndPermissions();
@@ -343,4 +344,70 @@ test('role-less authenticated user cannot access the global dashboard', function
     $user = User::factory()->create(); // no role
 
     $this->actingAs($user)->get(route('dashboard'))->assertForbidden();
+});
+
+test('onboarding profile page provides institutions prop and supports search and creation for registered visitor', function () {
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::REGISTERED_VISITOR->value);
+    $visitor = Visitor::factory()->create([
+        'user_id' => $user->id,
+        'email' => $user->email,
+        'gender' => null,
+        'identification_type' => null,
+        'identification_number' => null,
+        'institution_name' => null,
+        'address' => null,
+    ]);
+
+    // 1. Onboarding edit page provides institutions prop
+    $response = $this->actingAs($user)->get(route('profile.edit'));
+    $response->assertOk();
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('settings/profile-visitor')
+        ->has('institutions')
+    );
+
+    // 2. Search institutions via same guestbook endpoint
+    $searchResponse = $this->actingAs($user)->getJson(route('guestbook.institutions.index', ['q' => 'Universitas']));
+    $searchResponse->assertOk();
+    expect($searchResponse->json())->toBeArray();
+
+    // 3. Create new institution via same guestbook endpoint
+    $createInstResponse = $this->actingAs($user)->postJson(route('guestbook.institutions.store'), [
+        'name' => 'Institut Teknologi Onboarding',
+    ]);
+    $createInstResponse->assertCreated();
+    expect($createInstResponse->json('name'))->toBe('Institut Teknologi Onboarding');
+
+    // 4. Update profile with newly added institution
+    $updateResponse = $this->actingAs($user)->patch(route('profile.visitor.update'), [
+        'email' => $user->email,
+        'gender' => 'L',
+        'phone' => '081234567890',
+        'identification_type' => 'NIK',
+        'identification_number' => '3273011234560002',
+        'institution_name' => 'Institut Teknologi Onboarding',
+        'address' => 'Jl. Kampus No. 1',
+    ]);
+    $updateResponse->assertRedirect(route('profile.edit'));
+
+    $visitor->refresh();
+    $user->refresh();
+    expect($visitor->isProfileComplete())->toBeTrue();
+    expect($visitor->institution_name)->toBe('Institut Teknologi Onboarding');
+
+    // 5. Subsequent dashboard access is permitted without redirect
+    $this->actingAs($user)->get(route('dashboard'))->assertOk();
+});
+
+test('public guestbook instansi search and store remain identical and functional', function () {
+    $searchResponse = $this->getJson(route('guestbook.institutions.index', ['q' => 'Kementerian']));
+    $searchResponse->assertOk();
+    expect($searchResponse->json())->toBeArray();
+
+    $storeResponse = $this->postJson(route('guestbook.institutions.store'), [
+        'name' => 'Kementerian Pendidikan Walk-In',
+    ]);
+    $storeResponse->assertCreated();
+    expect($storeResponse->json('name'))->toBe('Kementerian Pendidikan Walk-In');
 });

@@ -49,6 +49,14 @@ type AssignmentHistory = {
     new_staff: { id: string; name: string } | null;
 };
 
+type Candidate = {
+    id: string;
+    name: string;
+    team_id?: string;
+    team_name?: string;
+    team_code?: string;
+};
+
 type Option = {
     id: string;
     code: string;
@@ -62,6 +70,7 @@ type AssignmentOptionsResponse = {
     owner_team?: { id: string; code: string; name: string } | null;
     teams: Option[];
     default_staff_id?: string | null;
+    candidates?: Candidate[];
 };
 type Props = {
     assignment: Assignment;
@@ -81,6 +90,7 @@ export function MeetingAssignmentCard({
     const [open, setOpen] = useState(false);
     const [unassignOpen, setUnassignOpen] = useState(false);
     const [options, setOptions] = useState<Option[]>([]);
+    const [candidates, setCandidates] = useState<Candidate[]>([]);
     const [serviceInfo, setServiceInfo] = useState<{ name: string } | null>(
         null,
     );
@@ -106,7 +116,17 @@ export function MeetingAssignmentCard({
     const hasAssignment = Boolean(assignment.team_id || assignment.staff_id);
     const reassigning = requiresAssignmentReason(assignment, teamId, staffId);
 
-    const filteredStaff = (team?.staff ?? []).filter((s) =>
+    const availableCandidates = team
+        ? (team.staff ?? []).map((s) => ({
+              id: s.id,
+              name: s.name,
+              team_id: team.id,
+              team_name: team.name,
+              team_code: team.code,
+          }))
+        : candidates;
+
+    const filteredStaff = availableCandidates.filter((s) =>
         s.name.toLowerCase().includes(staffSearch.toLowerCase().trim()),
     );
 
@@ -143,7 +163,25 @@ export function MeetingAssignmentCard({
                 ? rawData
                 : ((rawData as AssignmentOptionsResponse).teams ?? []);
 
+            const parsedCandidates: Candidate[] = Array.isArray(rawData)
+                ? []
+                : ((rawData as AssignmentOptionsResponse).candidates ?? []);
+
+            const derivedCandidates: Candidate[] =
+                parsedCandidates.length > 0
+                    ? parsedCandidates
+                    : parsedTeams.flatMap((t) =>
+                          (t.staff ?? []).map((s) => ({
+                              id: s.id,
+                              name: s.name,
+                              team_id: t.id,
+                              team_name: t.name,
+                              team_code: t.code,
+                          })),
+                      );
+
             setOptions(parsedTeams);
+            setCandidates(derivedCandidates);
 
             if (!Array.isArray(rawData)) {
                 const structured = rawData as AssignmentOptionsResponse;
@@ -181,10 +219,14 @@ export function MeetingAssignmentCard({
     const assign = (event: React.FormEvent) => {
         event.preventDefault();
 
+        const targetTeamId =
+            teamId ||
+            candidates.find((c) => c.id === staffId)?.team_id ||
+            '';
+
         if (
             !canAssign ||
             processing ||
-            !teamId ||
             !staffId ||
             (reassigning && !reason.trim())
         ) {
@@ -195,7 +237,7 @@ export function MeetingAssignmentCard({
         setErrors({});
         router.put(
             assignmentUrl,
-            { team_id: teamId, staff_id: staffId, reason: reason || null },
+            { team_id: targetTeamId || null, staff_id: staffId, reason: reason || null },
             {
                 preserveScroll: true,
                 onSuccess: () => {
@@ -458,35 +500,52 @@ export function MeetingAssignmentCard({
                                     />
                                 </div>
                             ) : (
-                                (ownerTeamInfo || options[0]) && (
+                                (options[0] || ownerTeamInfo) && (
                                     <div className="space-y-1">
                                         <Label className="text-xs text-muted-foreground">
                                             Unit Penanggung Jawab
                                         </Label>
                                         <div className="rounded-md border bg-muted/20 px-3 py-2 text-xs font-medium">
-                                            {(ownerTeamInfo ?? options[0]).code}{' '}
+                                            {(options[0] ?? ownerTeamInfo!).code}{' '}
                                             ·{' '}
-                                            {(ownerTeamInfo ?? options[0]).name}
+                                            {(options[0] ?? ownerTeamInfo!).name}
+                                            {!options[0] && ownerTeamInfo
+                                                ? ' (Tidak tersedia)'
+                                                : ''}
                                         </div>
                                     </div>
                                 )
                             )}
 
                             <div className="space-y-2">
-                                {!defaultStaffId && (
-                                    <p
-                                        role="status"
-                                        className="text-sm text-amber-700"
+                                {candidates.length === 0 ? (
+                                    <div
+                                        role="alert"
+                                        className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive space-y-1"
                                     >
-                                        Owner atau ketua tim eligible belum
-                                        tersedia. Pilih PIC yang sah secara
-                                        manual.
-                                    </p>
+                                        <p className="font-semibold">
+                                            Tidak ada pegawai (PIC) eligible yang tersedia untuk layanan ini.
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            Langkah perbaikan: pastikan unit kerja pengampu telah mencatat kehadiran pada tanggal kunjungan atau perbarui keanggotaan unit kerja pengampu layanan.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    !defaultStaffId && (
+                                        <p
+                                            role="status"
+                                            className="text-sm text-amber-700"
+                                        >
+                                            Owner atau ketua tim eligible belum
+                                            tersedia. Pilih PIC yang sah secara
+                                            manual.
+                                        </p>
+                                    )
                                 )}
                                 <Label htmlFor="assignment-staff">
                                     Petugas (PIC)
                                 </Label>
-                                {team && team.staff.length > 5 && (
+                                {availableCandidates.length > 5 && (
                                     <Input
                                         type="search"
                                         placeholder="Cari nama pegawai / PIC..."
@@ -496,15 +555,28 @@ export function MeetingAssignmentCard({
                                         ) => setStaffSearch(e.target.value)}
                                         className="mb-1.5 h-9 text-xs"
                                         disabled={
-                                            !canAssign || processing || !teamId
+                                            !canAssign ||
+                                            processing ||
+                                            availableCandidates.length === 0
                                         }
                                     />
                                 )}
                                 <Select
                                     value={staffId}
-                                    onValueChange={setStaffId}
+                                    onValueChange={(val) => {
+                                        setStaffId(val);
+                                        const chosen = candidates.find(
+                                            (c) => c.id === val,
+                                        );
+
+                                        if (chosen?.team_id && !teamId) {
+                                            setTeamId(chosen.team_id);
+                                        }
+                                    }}
                                     disabled={
-                                        !canAssign || processing || !teamId
+                                        !canAssign ||
+                                        processing ||
+                                        availableCandidates.length === 0
                                     }
                                 >
                                     <SelectTrigger
@@ -514,8 +586,7 @@ export function MeetingAssignmentCard({
                                         <SelectValue placeholder="Pilih pegawai (PIC)" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {team?.staff &&
-                                        team.staff.length === 0 ? (
+                                        {availableCandidates.length === 0 ? (
                                             <div className="p-3 text-center text-xs text-muted-foreground">
                                                 Tidak ada pegawai tersedia untuk
                                                 penugasan layanan ini.
@@ -529,7 +600,9 @@ export function MeetingAssignmentCard({
                                                     {staff.name}
                                                     {staff.id === defaultStaffId
                                                         ? ' (Ketua Tim Owner)'
-                                                        : ''}
+                                                        : !teamId && staff.team_code
+                                                          ? ` (${staff.team_code})`
+                                                          : ''}
                                                 </SelectItem>
                                             ))
                                         ) : (

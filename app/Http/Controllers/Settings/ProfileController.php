@@ -8,6 +8,7 @@ use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Http\Requests\Settings\UpdateVisitorProfileRequest;
 use App\Models\Visitor;
+use App\Services\InstitutionService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class ProfileController extends Controller
                 'mustVerifyEmail' => $user instanceof MustVerifyEmail,
                 'status' => $request->session()->get('status'),
                 'visitorProfile' => $user->visitor,
+                'institutions' => app(InstitutionService::class)->search(null, 50)->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->values(),
             ]);
         }
 

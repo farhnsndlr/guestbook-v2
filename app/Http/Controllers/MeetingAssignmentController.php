@@ -121,10 +121,23 @@ class MeetingAssignmentController extends Controller
             ])->all();
 
         $owner = $service?->activeTeams()->whereKey($service->owner_team_id)->first();
+        if (! $owner && $isLeadership) {
+            $owner = $service?->activeTeams()->where('code', 'SEKPRI')->first();
+        }
         $ownerTeam = $owner ? $owner->only(['id', 'code', 'name']) : null;
-        $ownerOptions = collect($teams)->firstWhere('id', $owner?->id);
-        $leaderId = $ownerOptions['leader_id'] ?? null;
-        $defaultStaffId = collect($ownerOptions['staff'] ?? [])->contains('id', $leaderId) ? $leaderId : null;
+        $ownerOptions = is_array($teams) ? collect($teams)->firstWhere('id', $owner?->id) : null;
+        $leaderId = is_array($ownerOptions) ? ($ownerOptions['leader_id'] ?? null) : null;
+        $defaultStaffId = is_array($ownerOptions) && collect($ownerOptions['staff'] ?? [])->contains('id', $leaderId) ? $leaderId : null;
+
+        $candidates = collect($teams)->flatMap(function (array $team): array {
+            return collect($team['staff'])->map(fn (array $staff) => [
+                'id' => $staff['id'],
+                'name' => $staff['name'],
+                'team_id' => $team['id'],
+                'team_name' => $team['name'],
+                'team_code' => $team['code'],
+            ])->all();
+        })->unique('id')->values()->all();
 
         return [
             'service' => $service ? [
@@ -135,6 +148,7 @@ class MeetingAssignmentController extends Controller
             'owner_team' => $ownerTeam,
             'default_staff_id' => $defaultStaffId,
             'teams' => $teams,
+            'candidates' => $candidates,
         ];
     }
 }

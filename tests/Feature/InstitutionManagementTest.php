@@ -14,6 +14,7 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\InstitutionService;
 use App\Services\RbacService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -266,6 +267,7 @@ test('11. valid guestbook submission stores visit and registers institution', fu
     setupGuestbookDuty($service);
 
     $response = $this->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Budi Santoso',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Thamrin No. 10, Jakarta Pusat',
@@ -277,6 +279,7 @@ test('11. valid guestbook submission stores visit and registers institution', fu
         'jabatan' => 'Manajer Operasional',
         'layanan_id' => $service->id,
         'catatan' => 'Konsultasi proyek perumahan',
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));

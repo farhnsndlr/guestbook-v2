@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import DeleteUser from '@/components/delete-user';
+import { InstitutionCombobox } from '@/components/institution-combobox';
+import type { InstitutionItem } from '@/components/institution-combobox';
 import {
     Dialog,
     DialogContent,
@@ -32,6 +34,7 @@ type Props = {
     mustVerifyEmail: boolean;
     status?: string;
     visitorProfile?: Visitor | null;
+    institutions?: InstitutionItem[];
 };
 
 const emptySelectValue = '__empty__';
@@ -52,6 +55,7 @@ export default function VisitorProfile({
     mustVerifyEmail,
     status,
     visitorProfile,
+    institutions = [],
 }: Props) {
     const { auth, flash } = usePage<{
         auth: Auth;
@@ -737,20 +741,25 @@ export default function VisitorProfile({
                                             *
                                         </span>
                                     </label>
-                                    <input
+                                    <InstitutionCombobox
                                         id="institution_name"
-                                        type="text"
-                                        placeholder="Nama instansi / institusi"
+                                        name="institution_name"
                                         value={
                                             profileForm.data.institution_name
                                         }
-                                        onChange={(e) =>
+                                        onChange={(val) => {
                                             profileForm.setData(
                                                 'institution_name',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className={inputClass(
+                                                val,
+                                            );
+                                            profileForm.clearErrors(
+                                                'institution_name',
+                                            );
+                                        }}
+                                        initialInstitutions={institutions}
+                                        placeholder="Pilih atau cari nama instansi..."
+                                        disabled={profileForm.processing}
+                                        hasError={Boolean(
                                             profileForm.errors.institution_name,
                                         )}
                                     />

@@ -144,7 +144,7 @@ test('reassignment notifies both previous and new staff with reason and disposit
     Mail::fake();
 
     // Reassignment
-    app(MeetingAssignmentService::class)->assign($visit, $team, $newStaff, $actor, 'Beban kerja penuh dialihkan ke rekan');
+    app(MeetingAssignmentService::class)->assign($visit->fresh(), $team, $newStaff, $actor, 'Beban kerja penuh dialihkan ke rekan');
 
     // Previous staff receives unassigned notification
     $prevDbNotif = $prevUser->notifications()->where('type', NotificationService::TYPE_MEETING_UNASSIGNED)->first();

@@ -437,13 +437,13 @@ test('leadership service resolves SEKPRI team for queue numbers', function () {
         'is_active' => true,
     ]);
 
-    $service = Service::factory()->create([
+    $service = Service::query()->where('queue_prefix', 'S')->first() ?? Service::factory()->create([
         'code' => 'KORESPONDENSI-TEST',
         'queue_prefix' => 'S',
         'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
         'is_active' => true,
     ]);
-    $service->teams()->attach($sekpri->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    $service->teams()->syncWithoutDetaching([$sekpri->id => ['id' => (string) Str::uuid(), 'is_active' => true]]);
 
     $visitor = Visitor::factory()->create();
     $queueService = app(VisitQueueService::class);

@@ -9,13 +9,17 @@ use App\Models\Visitor;
 use App\Models\VisitOwnershipConfirmation;
 use App\Services\PublicGuestbookService;
 use App\Services\RbacService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-10-20 10:00:00', 'Asia/Jakarta'));
     app(RbacService::class)->syncRolesAndPermissions();
     ServiceHour::query()->updateOrCreate(['day_of_week' => now('Asia/Jakarta')->dayOfWeekIso], ['is_active' => true, 'open_time' => '00:00', 'close_time' => '23:59']);
 });
+
+afterEach(fn () => $this->travelBack());
 
 function ownershipVisitorAccount(string $email): array
 {

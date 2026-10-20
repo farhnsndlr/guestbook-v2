@@ -13,7 +13,9 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
 use App\Services\RbacService;
+use App\Services\TeamManagementService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -26,9 +28,12 @@ function visitLetter(): UploadedFile
 }
 
 beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-10-20 10:00:00', 'Asia/Jakarta'));
     $rbacService = app(RbacService::class);
     $rbacService->syncRolesAndPermissions();
 });
+
+afterEach(fn () => $this->travelBack());
 
 function visitSetup(): array
 {
@@ -44,6 +49,7 @@ function visitSetup(): array
 
     $team = Team::factory()->create();
     $team->services()->attach($service, ['id' => Str::uuid(), 'is_active' => true]);
+    app(TeamManagementService::class)->addMember($team, $staff);
     TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
 
     return [$visitor, $staff, $service];

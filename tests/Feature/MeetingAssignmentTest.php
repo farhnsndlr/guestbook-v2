@@ -488,8 +488,13 @@ test('assignment is idempotent and stale meeting instances retain accurate histo
     $assignments->assign($visit, $team, $first, $actor);
     expect(AssignmentHistory::count())->toBe(1);
     expect($visit->fresh()->assigned_at->equalTo($assignedAt))->toBeTrue();
-    expect(fn () => $assignments->assign($visit, $team, $second, $actor))->toThrow(InvalidArgumentException::class, 'Alasan');
-    $assignments->assign($visit, $team, $second, $actor, 'Replacement');
+    expect(fn () => $assignments->assign($visit, $team, $second, $actor, 'Replacement'))
+        ->toThrow(ValidationException::class, 'Penugasan berubah');
+    expect($visit->fresh()->staff_id)->toBe($first->id)
+        ->and(AssignmentHistory::count())->toBe(1);
+    expect(fn () => $assignments->assign($visit->fresh(), $team, $second, $actor))
+        ->toThrow(InvalidArgumentException::class, 'Alasan');
+    $assignments->assign($visit->fresh(), $team, $second, $actor, 'Replacement');
     expect(AssignmentHistory::where('action', 'reassigned')->sole())
         ->previous_staff_id->toBe($first->id)->new_staff_id->toBe($second->id);
 });

@@ -30,7 +30,7 @@ function isolationStaffUser(Staff $profile): User
 function isolationSetup(): array
 {
     $visitor = Visitor::factory()->create();
-    $service = Service::factory()->create(['is_active' => true]);
+    $service = Service::factory()->create(['is_active' => true, 'code' => 'ISOLATION', 'queue_prefix' => 'SI']);
 
     $staffA = Staff::factory()->create(['is_active' => true]);
     $staffB = Staff::factory()->create(['is_active' => true]);

@@ -2,6 +2,7 @@
 
 use App\Enums\RoleName;
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
@@ -67,8 +68,17 @@ test('appointment visit appears once and uses stable queue number', function () 
 
 test('pagination preserves every scoped queue record and statistics use full dataset', function () {
     $staff = Staff::factory()->create();
+    $service = Service::factory()->create(['code' => 'QUEUE-PAGINATION', 'queue_prefix' => 'QP']);
     foreach (range(1, 15) as $number) {
-        queueIndexVisit($staff, $number, $number > 10 ? 'Completed' : 'Waiting');
+        Visit::factory()->create([
+            'service_id' => $service->id,
+            'staff_id' => $staff->id,
+            'queue_date' => '2026-09-05',
+            'queue_type' => 'walk_in',
+            'queue_number' => $number,
+            'visit_status' => $number > 10 ? 'Completed' : 'Waiting',
+            'arrived_at' => Carbon::parse('2026-09-05 08:00', config('app.timezone'))->utc(),
+        ]);
     }
 
     $response = $this->actingAs(queueIndexAdmin())->get(route('queues.index', ['date' => '2026-09-05', 'page' => 2]));

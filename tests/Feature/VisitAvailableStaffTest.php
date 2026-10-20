@@ -9,11 +9,13 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-10-20 10:00:00', 'Asia/Jakarta'));
     app(RbacService::class)->syncRolesAndPermissions();
     $this->admin = User::factory()->create();
     $this->admin->assignRole(RoleName::ADMINISTRATOR->value);
@@ -22,6 +24,8 @@ beforeEach(function () {
     $this->team->services()->attach($this->service, ['id' => Str::uuid(), 'is_active' => true]);
     TeamAttendance::factory()->create(['team_id' => $this->team, 'attendance_date' => '2026-09-09', 'status' => 'present']);
 });
+
+afterEach(fn () => $this->travelBack());
 
 test('visit form filters present teams by selected date and service using latest name', function () {
     $this->team->update(['name' => 'Nama Terbaru']);

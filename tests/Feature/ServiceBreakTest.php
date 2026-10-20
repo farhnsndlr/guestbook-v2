@@ -13,6 +13,7 @@ use App\Models\Visitor;
 use App\Rules\NotDuringBreakTime;
 use App\Services\RbacService;
 use App\Services\ServiceBreakService;
+use App\Services\TeamManagementService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -148,7 +149,7 @@ test('internal walk-in visit rejected during break time', function () {
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
     $visitor = Visitor::factory()->create();
-    $service = Service::factory()->create(['is_active' => true]);
+    $service = Service::factory()->create(['code' => 'BREAK-WALKIN', 'queue_prefix' => 'BW', 'is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
@@ -179,7 +180,8 @@ test('internal appointment-based visit allowed during break time', function () {
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
-    presentServiceTeam($service);
+    $team = presentServiceTeam($service);
+    app(TeamManagementService::class)->addMember($team, $staff);
 
     $appointment = Appointment::factory()->create([
         'visitor_id' => $visitor->id,
@@ -238,6 +240,8 @@ test('appointment store allowed when scheduled outside break time', function () 
     $staff->services()->attach($service->id);
 
     Storage::fake('assignment-letters');
+    $team = presentServiceTeam($service);
+    app(TeamManagementService::class)->addMember($team, $staff);
     $normalDate = now()->next(Carbon::TUESDAY)->setTime(10, 0)->format('Y-m-d\TH:i');
 
     $response = $this->actingAs($admin)->post(route('appointments.store'), [
@@ -557,6 +561,8 @@ test('appointment create rejects 12:00, 12:30, 12:59 and allows 11:00, 13:00', f
     $staff->services()->attach($service->id);
 
     Storage::fake('assignment-letters');
+    $team = presentServiceTeam($service);
+    app(TeamManagementService::class)->addMember($team, $staff);
     [$hour, $minute] = explode(':', $time);
     $scheduleDate = now()->next(Carbon::TUESDAY)->setTime((int) $hour, (int) $minute)->format('Y-m-d\TH:i');
 

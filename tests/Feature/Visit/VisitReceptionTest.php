@@ -19,7 +19,7 @@ beforeEach(function () {
 function foVisitSetup(string $status = 'Created'): array
 {
     $visitor = Visitor::factory()->create();
-    $service = Service::factory()->create(['is_active' => true]);
+    $service = Service::factory()->create(['is_active' => true, 'code' => 'RECEPTION', 'queue_prefix' => 'VR']);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
 
@@ -119,7 +119,7 @@ test('staff visit page exposes workflow capabilities without administrative mana
 
 test('staff cannot run reception on another staff visit', function () {
     $visitor = Visitor::factory()->create();
-    $service = Service::factory()->create(['is_active' => true]);
+    $service = Service::factory()->create(['is_active' => true, 'code' => 'RECEPTION-OTHER', 'queue_prefix' => 'VO']);
     $staffA = Staff::factory()->create(['is_active' => true]);
     $staffB = Staff::factory()->create(['is_active' => true]);
     $staffA->services()->attach($service->id);

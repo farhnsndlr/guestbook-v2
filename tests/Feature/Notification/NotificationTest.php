@@ -11,17 +11,22 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\NotificationService;
 use App\Services\RbacService;
+use App\Services\TeamManagementService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-10-20 10:00:00', 'Asia/Jakarta'));
     $rbacService = app(RbacService::class);
     $rbacService->syncRolesAndPermissions();
 });
+
+afterEach(fn () => $this->travelBack());
 
 function staffAccount(string $name): User
 {
@@ -40,8 +45,9 @@ function assignmentLetter(): UploadedFile
 
 function assignableStaff(Service $service): Staff
 {
-    presentServiceTeam($service);
+    $team = presentServiceTeam($service);
     $staff = Staff::factory()->create(['is_active' => true]);
+    app(TeamManagementService::class)->addMember($team, $staff);
     $staff->services()->attach($service->id);
     StaffAttendance::factory()->create(['staff_id' => $staff->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
@@ -423,7 +429,7 @@ test('email appointment hanya untuk staff yang ditugaskan, bukan staff lain', fu
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
 
     $targetUser = staffAccount('Staff A');
-    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true]));
+    $targetStaff = assignableStaff(Service::factory()->create(['is_active' => true, 'code' => 'NOTIFY-APPOINTMENT', 'queue_prefix' => 'NA']));
     $targetStaff->update(['user_id' => $targetUser->id]);
 
     $otherUser = staffAccount('Staff B');

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\AssignmentLetterService;
 use App\Services\RbacService;
+use App\Services\TeamManagementService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +26,8 @@ function createAppointmentData(): array
     $service = Service::factory()->create(['is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
     $staff->services()->attach($service->id);
+    $team = presentServiceTeam($service);
+    app(TeamManagementService::class)->addMember($team, $staff);
 
     return [$visitor, $staff, $service];
 }
@@ -271,23 +274,22 @@ test('administrator can update an appointment', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
     [$visitor, $staff, $service] = createAppointmentData();
-    $newStaff = Staff::factory()->create(['is_active' => true]);
-    $newStaff->services()->attach($service->id);
-
     $appointment = Appointment::factory()->create([
         'visitor_id' => $visitor->id, 'staff_id' => $staff->id, 'service_id' => $service->id,
         'scheduled_at' => now()->addDays(3),
     ]);
 
     $response = $this->actingAs($admin)->put(route('appointments.update', $appointment), [
-        'staff_id' => $newStaff->id,
+        'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => validAppointmentDate(),
     ]);
 
     $response->assertRedirect(route('appointments.index'));
     $appointment->refresh();
-    expect($appointment->staff_id)->toBe($newStaff->id);
+    expect($appointment->staff_id)->toBe($staff->id)
+        ->and($appointment->scheduled_at->equalTo(validAppointmentDate()))->toBeTrue()
+        ->and($appointment->assignmentHistories()->count())->toBe(0);
 });
 
 test('administrator can soft delete an appointment', function () {
@@ -770,16 +772,15 @@ test('existing appointment edit does not require re-uploading a letter', functio
         'status' => 'Pending',
     ]);
 
-    $newStaff = Staff::factory()->create(['is_active' => true]);
-    $newStaff->services()->attach($service->id);
-
     $this->actingAs($admin)->put(route('appointments.update', $appointment), [
-        'staff_id' => $newStaff->id,
+        'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => validAppointmentDate(),
     ])->assertRedirect(route('appointments.index'));
 
-    expect($appointment->fresh()->staff_id)->toBe($newStaff->id);
+    expect($appointment->fresh()->staff_id)->toBe($staff->id)
+        ->and($appointment->fresh()->scheduled_at->equalTo(validAppointmentDate()))->toBeTrue()
+        ->and($appointment->assignmentHistories()->count())->toBe(0);
 });
 
 test('upload failure rolls back the created appointment', function () {

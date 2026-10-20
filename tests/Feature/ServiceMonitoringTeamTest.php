@@ -39,8 +39,8 @@ afterEach(fn () => $this->travelBack());
 /** @return array{service: Service, other: Service, team: Team, inactive: Team, staff: Staff, visit: Visit, appointment: Appointment, linked: Visit, unassigned: Visit, legacy: Appointment, historical: Visit} */
 function stageSixMonitoringFixture(): array
 {
-    $service = Service::factory()->create(['name' => 'Monitoring Target', 'code' => 'MON-S6']);
-    $other = Service::factory()->create(['name' => 'Other Service', 'is_active' => false]);
+    $service = Service::factory()->create(['name' => 'Monitoring Target', 'code' => 'MON-S6', 'queue_prefix' => 'M6']);
+    $other = Service::factory()->create(['name' => 'Other Service', 'code' => 'MON-OTHER', 'queue_prefix' => 'MO', 'is_active' => false]);
     $team = Team::factory()->create(['code' => 'TIM-MONITORING-RAHASIA-STAGE-6', 'name' => 'Tim Monitoring Rahasia '.Str::uuid(), 'is_active' => true]);
     $inactive = Team::factory()->create(['is_active' => false]);
     $staff = Staff::factory()->create();

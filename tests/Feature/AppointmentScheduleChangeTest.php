@@ -10,6 +10,7 @@ use App\Models\Visitor;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\RbacService;
+use App\Services\TeamManagementService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -24,7 +25,8 @@ function scheduleFixture(): array
     $staff = Staff::factory()->create(['user_id' => $staffUser->id]);
     $service = Service::factory()->create();
     $team = Team::factory()->create(['is_active' => true]);
-    $team->services()->attach($service->id, ['id' => (string) Str::ulid()]);
+    $team->services()->attach($service->id, ['id' => (string) Str::ulid(), 'is_active' => true]);
+    app(TeamManagementService::class)->addMember($team, $staff);
     $staff->services()->attach($service);
     $visitorUser = User::factory()->create();
     $visitorUser->assignRole(RoleName::REGISTERED_VISITOR->value);

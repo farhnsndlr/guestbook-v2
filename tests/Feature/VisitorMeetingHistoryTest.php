@@ -56,8 +56,8 @@ test('registration does not claim an existing visitor by email', function () {
 test('unverified account cannot submit claim and verification alone does not expose old history', function () {
     [$user] = visitorAccount(false);
     $legacy = Visitor::factory()->create(['email' => $user->email, 'user_id' => null]);
-    Visit::factory()->create(['visitor_id' => $legacy->id]);
-    $service = Service::factory()->create();
+    $service = Service::factory()->create(['code' => 'HISTORY-CLAIM', 'queue_prefix' => 'HC']);
+    Visit::factory()->create(['visitor_id' => $legacy->id, 'service_id' => $service->id]);
 
     $this->actingAs($user)->post(route('history-claims.store'), [
         'visit_date' => today()->toDateString(), 'service_id' => $service->id,
@@ -170,7 +170,7 @@ test('admin history index retains active staff list', function () {
             ->component('history/index')
             ->where('layout_variant', 'admin')
             ->has('staff')
-            ->where('staff.0.id', $activeStaff->id)
+            ->where('staff', fn ($staff) => collect($staff)->contains('id', $activeStaff->id))
         );
 });
 

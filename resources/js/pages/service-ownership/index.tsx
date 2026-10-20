@@ -98,6 +98,11 @@ export default function ServiceOwnershipIndex({
     const [selectedService, setSelectedService] =
         useState<ServiceOwnershipItem | null>(null);
     const [selectedTeamId, setSelectedTeamId] = useState('');
+    const [selectedHandlerTeamIds, setSelectedHandlerTeamIds] = useState<
+        string[]
+    >([]);
+    const [teamSearch, setTeamSearch] = useState('');
+    const [formError, setFormError] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
 
     const handleSearch = (e: React.FormEvent) => {
@@ -116,34 +121,69 @@ export default function ServiceOwnershipIndex({
     const openManageModal = (service: ServiceOwnershipItem) => {
         setSelectedService(service);
         setSelectedTeamId(service.owner_team?.id || '');
+        setSelectedHandlerTeamIds(service.supporting_teams.map((t) => t.id));
+        setTeamSearch('');
+        setFormError(null);
         setManageModalOpen(true);
+    };
+
+    const toggleHandlerTeam = (teamId: string) => {
+        setSelectedHandlerTeamIds((prev) => {
+            const next = prev.includes(teamId)
+                ? prev.filter((id) => id !== teamId)
+                : [...prev, teamId];
+
+            if (!next.includes(selectedTeamId)) {
+                setSelectedTeamId(next[0] || '');
+            }
+
+            return next;
+        });
     };
 
     const handleUpdate = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!selectedService || !selectedTeamId) {
+        if (
+            !selectedService ||
+            !selectedTeamId ||
+            selectedHandlerTeamIds.length === 0
+        ) {
+            return;
+        }
+
+        if (!selectedHandlerTeamIds.includes(selectedTeamId)) {
+            toast.error(
+                'Unit kerja penanggung jawab (owner) wajib termasuk dalam tim pengampu layanan.',
+            );
+
             return;
         }
 
         setProcessing(true);
+        setFormError(null);
+
         router.put(
             `/service-ownership/${selectedService.id}`,
             {
                 team_id: selectedTeamId,
+                handler_team_ids: selectedHandlerTeamIds,
             },
             {
                 preserveScroll: true,
                 onSuccess: () => {
                     setManageModalOpen(false);
                     toast.success(
-                        'Penanggung jawab layanan berhasil diperbarui.',
+                        'Penanggung jawab & tim pengampu layanan berhasil diperbarui.',
                     );
                 },
                 onError: (errors) => {
                     const message =
+                        errors.handler_team_ids ||
+                        errors.team_id ||
                         Object.values(errors)[0] ||
                         'Gagal memperbarui penanggung jawab.';
+                    setFormError(message);
                     toast.error(message);
                 },
                 onFinish: () => {
@@ -153,6 +193,12 @@ export default function ServiceOwnershipIndex({
         );
     };
 
+    const filteredAvailableTeams = availableTeams.filter(
+        (t) =>
+            t.name.toLowerCase().includes(teamSearch.toLowerCase().trim()) ||
+            t.code.toLowerCase().includes(teamSearch.toLowerCase().trim()),
+    );
+
     return (
         <AdminDashboardLayout>
             <Head title="Penanggung Jawab Layanan" />
@@ -161,7 +207,7 @@ export default function ServiceOwnershipIndex({
                 {/* Header */}
                 <header className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 items-start gap-3 sm:items-center">
                             <Button
                                 variant="outline"
                                 size="icon"
@@ -175,14 +221,13 @@ export default function ServiceOwnershipIndex({
                                     </span>
                                 </Link>
                             </Button>
-                            <div>
-                                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                            <div className="min-w-0 flex-1">
+                                <h1 className="text-xl font-bold tracking-tight break-words text-foreground sm:text-2xl">
                                     Penanggung Jawab Layanan
                                 </h1>
-                                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                <p className="mt-0.5 text-xs break-words text-muted-foreground sm:text-sm">
                                     Tetapkan unit kerja penanggung jawab (owner)
-                                    dan ketua tim penanggung jawab awal dari
-                                    pengampu aktif layanan.
+                                    dan tim pengampu aktif layanan.
                                 </p>
                             </div>
                         </div>
@@ -194,7 +239,7 @@ export default function ServiceOwnershipIndex({
                     onSubmit={handleSearch}
                     className="flex flex-col gap-3 rounded-2xl bg-[#f0f2f5] p-4 shadow-[inset_2px_2px_5px_rgb(190_199_210/0.45),inset_-2px_-2px_5px_rgb(255_255_255/0.7)] sm:flex-row sm:items-center"
                 >
-                    <div className="relative flex-1">
+                    <div className="relative min-w-0 flex-1">
                         <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="search"
@@ -204,7 +249,10 @@ export default function ServiceOwnershipIndex({
                             className="h-10 pl-10 text-sm"
                         />
                     </div>
-                    <Button type="submit" className="h-10 px-5">
+                    <Button
+                        type="submit"
+                        className="h-10 w-full shrink-0 px-5 sm:w-auto"
+                    >
                         Cari Layanan
                     </Button>
                 </form>
@@ -215,90 +263,156 @@ export default function ServiceOwnershipIndex({
                         {services.data.map((item) => (
                             <div
                                 key={item.id}
-                                className="flex flex-col justify-between rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] transition-all duration-200"
+                                className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/60 bg-[#f0f2f5] p-4 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] transition-all duration-200 sm:p-5"
                             >
-                                <div className="space-y-3">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div>
-                                            <div className="flex items-center gap-1.5">
+                                <div className="min-w-0 space-y-3">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-1.5">
                                                 {item.is_leadership && (
-                                                    <Shield className="h-4 w-4 text-amber-600" />
+                                                    <Shield className="h-4 w-4 shrink-0 text-amber-600" />
                                                 )}
-                                                <h3 className="font-semibold text-foreground">
+                                                <h3 className="text-sm font-semibold break-words text-foreground sm:text-base">
                                                     {item.name}
                                                 </h3>
                                             </div>
-                                            <p className="font-mono text-xs text-muted-foreground">
+                                            <p className="mt-0.5 font-mono text-xs break-all text-muted-foreground">
                                                 Kode: {item.code}{' '}
                                                 {item.queue_prefix
                                                     ? `· Tiket: [A/W]${item.queue_prefix}-xx`
                                                     : ''}
                                             </p>
                                         </div>
-                                        {item.is_leadership ? (
-                                            <Badge
-                                                variant="outline"
-                                                className="border-amber-300 bg-amber-50 text-[10px] text-amber-800"
-                                            >
-                                                Pimpinan
-                                            </Badge>
-                                        ) : (
-                                            <Badge
-                                                variant="outline"
-                                                className="border-sky-300 bg-sky-50 text-[10px] text-sky-800"
-                                            >
-                                                Umum
-                                            </Badge>
-                                        )}
+                                        <div className="shrink-0">
+                                            {item.is_leadership ? (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="shrink-0 border-amber-300 bg-amber-50 text-[10px] text-amber-800"
+                                                >
+                                                    Pimpinan
+                                                </Badge>
+                                            ) : (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="shrink-0 border-sky-300 bg-sky-50 text-[10px] text-sky-800"
+                                                >
+                                                    Umum
+                                                </Badge>
+                                            )}
+                                        </div>
                                     </div>
 
-                                    <div className="space-y-2 rounded-xl bg-white/40 p-3 text-xs shadow-inner">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-muted-foreground">
+                                    <div className="space-y-2.5 rounded-xl bg-white/40 p-3 text-xs shadow-inner sm:p-3.5">
+                                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                                            <span className="shrink-0 text-muted-foreground">
                                                 Unit Penanggung Jawab:
                                             </span>
                                             {item.owner_team ? (
-                                                <span className="font-medium text-foreground">
+                                                <span className="min-w-0 text-left font-medium break-words text-foreground sm:text-right">
                                                     {item.owner_team.name} (
                                                     {item.owner_team.code})
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 font-semibold text-rose-600">
-                                                    <AlertTriangle className="h-3 w-3" />{' '}
+                                                <span className="inline-flex items-center gap-1 text-left font-semibold text-rose-600 sm:text-right">
+                                                    <AlertTriangle className="h-3 w-3 shrink-0" />{' '}
                                                     Belum diatur
                                                 </span>
                                             )}
                                         </div>
 
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-muted-foreground">
+                                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                                            <span className="shrink-0 text-muted-foreground">
                                                 Penanggung Jawab Awal (Ketua
                                                 Tim):
                                             </span>
                                             {item.owner_team?.leader ? (
-                                                <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                                                    <UserCheck className="size-3 text-emerald-600" />
-                                                    {
-                                                        item.owner_team.leader
-                                                            .name
-                                                    }
+                                                <span className="inline-flex min-w-0 items-center gap-1 text-left font-medium break-words text-foreground sm:text-right">
+                                                    <UserCheck className="size-3 shrink-0 text-emerald-600" />
+                                                    <span className="break-words">
+                                                        {
+                                                            item.owner_team
+                                                                .leader.name
+                                                        }
+                                                    </span>
                                                 </span>
                                             ) : (
-                                                <span className="text-xs text-amber-700 italic">
+                                                <span className="text-left text-xs text-amber-700 italic sm:text-right">
                                                     Belum ada ketua tim
                                                 </span>
                                             )}
                                         </div>
 
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-muted-foreground">
-                                                Jumlah Pegawai:
+                                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                                            <span className="shrink-0 text-muted-foreground">
+                                                Jumlah Pegawai Unit Owner:
                                             </span>
-                                            <span className="font-medium text-foreground">
+                                            <span className="text-left font-medium text-foreground sm:text-right">
                                                 {item.owner_team
                                                     ? `${item.owner_team.staff_count} orang`
                                                     : '0 orang'}
                                             </span>
+                                        </div>
+
+                                        {/* Handler Teams */}
+                                        <div className="space-y-1.5 border-t border-border/40 pt-2">
+                                            <div className="flex items-center justify-between text-[11px]">
+                                                <span className="font-medium text-muted-foreground">
+                                                    Tim Pengampu Layanan (
+                                                    {
+                                                        item.supporting_teams
+                                                            .length
+                                                    }
+                                                    ):
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {item.supporting_teams.length >
+                                                0 ? (
+                                                    item.supporting_teams.map(
+                                                        (t) => {
+                                                            const isOwner =
+                                                                item.owner_team
+                                                                    ?.id ===
+                                                                t.id;
+
+                                                            return (
+                                                                <span
+                                                                    key={t.id}
+                                                                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium break-words shadow-sm ${
+                                                                        isOwner
+                                                                            ? 'border border-primary/30 bg-primary/10 font-semibold text-primary'
+                                                                            : 'border border-border/50 bg-white/70 text-foreground'
+                                                                    }`}
+                                                                    title={
+                                                                        t.leader
+                                                                            ? `Ketua: ${t.leader.name}`
+                                                                            : undefined
+                                                                    }
+                                                                >
+                                                                    <span className="break-words">
+                                                                        {t.name}
+                                                                    </span>
+                                                                    <span className="font-mono text-[10px] text-muted-foreground">
+                                                                        (
+                                                                        {t.code}
+                                                                        )
+                                                                    </span>
+                                                                    {isOwner && (
+                                                                        <span className="py-0.2 rounded bg-primary/20 px-1 text-[9px] font-bold text-primary">
+                                                                            Owner
+                                                                        </span>
+                                                                    )}
+                                                                </span>
+                                                            );
+                                                        },
+                                                    )
+                                                ) : (
+                                                    <span className="text-[11px] text-rose-600 italic">
+                                                        Belum ada tim pengampu
+                                                        aktif
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
 
@@ -315,15 +429,17 @@ export default function ServiceOwnershipIndex({
                                                         .map((st) => (
                                                             <span
                                                                 key={st.id}
-                                                                className="inline-flex items-center gap-1 rounded-md bg-white/70 px-2 py-0.5 text-[11px] font-medium text-foreground shadow-sm"
+                                                                className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md bg-white/70 px-2 py-0.5 text-[11px] font-medium text-foreground shadow-sm"
                                                             >
-                                                                <Check className="h-3 w-3 text-emerald-600" />
-                                                                {st.name}
+                                                                <Check className="h-3 w-3 shrink-0 text-emerald-600" />
+                                                                <span className="break-words">
+                                                                    {st.name}
+                                                                </span>
                                                             </span>
                                                         ))}
                                                     {item.owner_team.staff
                                                         .length > 3 && (
-                                                        <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                                        <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                                                             +
                                                             {item.owner_team
                                                                 .staff.length -
@@ -338,7 +454,7 @@ export default function ServiceOwnershipIndex({
                                     {item.owner_team &&
                                         item.owner_team.staff_count === 0 && (
                                             <p className="flex items-center gap-1 text-[11px] text-amber-700">
-                                                <AlertTriangle className="h-3 w-3" />
+                                                <AlertTriangle className="h-3 w-3 shrink-0" />
                                                 Unit kerja belum memiliki
                                                 pegawai aktif.
                                             </p>
@@ -349,11 +465,13 @@ export default function ServiceOwnershipIndex({
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        className="w-full justify-center shadow-sm"
+                                        className="min-h-9 w-full justify-center shadow-sm"
                                         onClick={() => openManageModal(item)}
                                     >
-                                        <Users className="mr-1.5 h-3.5 w-3.5" />
-                                        Kelola Penanggung Jawab
+                                        <Users className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                                        <span className="text-center break-words">
+                                            Kelola Penanggung Jawab & Pengampu
+                                        </span>
                                     </Button>
                                 </div>
                             </div>
@@ -384,47 +502,161 @@ export default function ServiceOwnershipIndex({
                 )}
             </div>
 
-            {/* Manage Ownership Dialog */}
+            {/* Manage Ownership & Handler Teams Dialog */}
             <Dialog
                 open={manageModalOpen}
                 onOpenChange={(open) => !processing && setManageModalOpen(open)}
             >
-                <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
+                <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto sm:max-w-xl">
                     <DialogHeader>
-                        <DialogTitle>
-                            Kelola Penanggung Jawab Layanan
+                        <DialogTitle className="text-lg font-bold">
+                            Kelola Penanggung Jawab & Tim Pengampu
                         </DialogTitle>
-                        <DialogDescription>
-                            Pilih owner dari pengampu aktif. Perubahan ini tidak
-                            mengubah pengampu atau keanggotaan pegawai.
+                        <DialogDescription className="text-xs text-muted-foreground">
+                            Tentukan tim-tim pengampu yang berwenang menangani
+                            tiket, serta tetapkan unit kerja penanggung jawab
+                            utama (owner).
                         </DialogDescription>
                     </DialogHeader>
 
                     {selectedService && (
                         <form onSubmit={handleUpdate} className="space-y-4">
-                            <div className="space-y-1 rounded-xl border bg-muted/30 p-3 text-xs">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">
+                            <div className="space-y-1.5 rounded-xl border bg-muted/30 p-3 text-xs">
+                                <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
+                                    <span className="shrink-0 text-muted-foreground">
                                         Layanan:
                                     </span>
-                                    <span className="font-semibold text-foreground">
+                                    <span className="text-left font-semibold break-words text-foreground sm:text-right">
                                         {selectedService.name}
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">
+                                <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
+                                    <span className="shrink-0 text-muted-foreground">
                                         Kode Layanan:
                                     </span>
-                                    <span className="font-mono text-foreground">
+                                    <span className="text-left font-mono text-foreground sm:text-right">
                                         {selectedService.code}
                                     </span>
                                 </div>
                             </div>
 
+                            {/* Select Handler Teams (Multi-select) */}
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <Label
+                                        htmlFor="handler-teams-search"
+                                        className="text-xs font-semibold"
+                                    >
+                                        Tim Pengampu Layanan (
+                                        {selectedHandlerTeamIds.length} dipilih)
+                                    </Label>
+                                    <span className="text-[11px] text-muted-foreground">
+                                        Wajib minimal satu tim
+                                    </span>
+                                </div>
+
+                                <Input
+                                    id="handler-teams-search"
+                                    type="search"
+                                    value={teamSearch}
+                                    onChange={(e) =>
+                                        setTeamSearch(e.target.value)
+                                    }
+                                    placeholder="Cari tim pengampu (nama atau kode)..."
+                                    className="h-9 text-xs"
+                                    disabled={processing}
+                                />
+
+                                <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border bg-white/50 p-2">
+                                    {filteredAvailableTeams.length > 0 ? (
+                                        filteredAvailableTeams.map((team) => {
+                                            const isChecked =
+                                                selectedHandlerTeamIds.includes(
+                                                    team.id,
+                                                );
+                                            const isSekpriProtected =
+                                                selectedService.is_leadership &&
+                                                team.code === 'SEKPRI';
+                                            const isCurrentOwner =
+                                                selectedTeamId === team.id;
+
+                                            return (
+                                                <div
+                                                    key={team.id}
+                                                    onClick={() => {
+                                                        if (
+                                                            processing ||
+                                                            (isSekpriProtected &&
+                                                                isChecked)
+                                                        ) {
+                                                            return;
+                                                        }
+
+                                                        toggleHandlerTeam(
+                                                            team.id,
+                                                        );
+                                                    }}
+                                                    className={`flex cursor-pointer items-start justify-between gap-2 rounded-lg p-2 text-xs transition-colors ${
+                                                        isChecked
+                                                            ? 'bg-primary/10 font-medium text-primary'
+                                                            : 'text-foreground hover:bg-muted/60'
+                                                    }`}
+                                                >
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <span className="font-semibold break-words">
+                                                                {team.name}
+                                                            </span>
+                                                            <span className="font-mono text-[10px] text-muted-foreground">
+                                                                ({team.code})
+                                                            </span>
+                                                            {isCurrentOwner && (
+                                                                <span className="rounded bg-primary/20 px-1 py-0.5 text-[9px] font-bold text-primary">
+                                                                    Owner
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="mt-0.5 text-[11px] break-words text-muted-foreground">
+                                                            {team.leader
+                                                                ? `Ketua: ${team.leader.name}`
+                                                                : 'Tanpa Ketua'}
+                                                        </p>
+                                                    </div>
+                                                    <div
+                                                        className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border ${
+                                                            isChecked
+                                                                ? 'border-primary bg-primary text-white'
+                                                                : 'border-muted-foreground/40'
+                                                        }`}
+                                                    >
+                                                        {isChecked && (
+                                                            <Check className="size-3" />
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })
+                                    ) : (
+                                        <p className="p-3 text-center text-xs text-muted-foreground">
+                                            Tidak ada tim kerja sesuai
+                                            pencarian.
+                                        </p>
+                                    )}
+                                </div>
+                                {selectedHandlerTeamIds.length === 0 && (
+                                    <p className="text-[11px] font-medium text-destructive">
+                                        Pilih minimal satu tim pengampu layanan.
+                                    </p>
+                                )}
+                            </div>
+
                             {/* Select Owner Team */}
                             <div className="space-y-2">
-                                <Label htmlFor="owner-team">
-                                    Unit Kerja Penanggung Jawab
+                                <Label
+                                    htmlFor="owner-team"
+                                    className="text-xs font-semibold"
+                                >
+                                    Unit Kerja Penanggung Jawab Utama (Owner)
                                 </Label>
                                 <Select
                                     value={selectedTeamId}
@@ -438,22 +670,22 @@ export default function ServiceOwnershipIndex({
                                 >
                                     <SelectTrigger
                                         id="owner-team"
-                                        className="w-full"
+                                        className="w-full text-xs"
                                     >
                                         <SelectValue placeholder="Pilih unit kerja penanggung jawab" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="max-h-56">
                                         {availableTeams
                                             .filter((team) =>
-                                                selectedService.supporting_teams.some(
-                                                    (handler) =>
-                                                        handler.id === team.id,
+                                                selectedHandlerTeamIds.includes(
+                                                    team.id,
                                                 ),
                                             )
                                             .map((team) => (
                                                 <SelectItem
                                                     key={team.id}
                                                     value={team.id}
+                                                    className="text-xs"
                                                 >
                                                     {team.code} · {team.name}
                                                     {team.leader
@@ -463,6 +695,16 @@ export default function ServiceOwnershipIndex({
                                             ))}
                                     </SelectContent>
                                 </Select>
+                                {selectedHandlerTeamIds.length > 0 &&
+                                    !selectedHandlerTeamIds.includes(
+                                        selectedTeamId,
+                                    ) && (
+                                        <p className="text-[11px] font-medium text-destructive">
+                                            Unit owner wajib dipilih dari salah
+                                            satu tim pengampu yang aktif di
+                                            atas.
+                                        </p>
+                                    )}
                                 {selectedService.is_leadership && (
                                     <p className="text-[11px] text-amber-700">
                                         Unit kerja layanan Korespondensi
@@ -470,6 +712,12 @@ export default function ServiceOwnershipIndex({
                                     </p>
                                 )}
                             </div>
+
+                            {formError && (
+                                <p className="text-xs font-medium text-destructive">
+                                    {formError}
+                                </p>
+                            )}
 
                             <DialogFooter className="gap-2 pt-2 sm:gap-0">
                                 <Button
@@ -482,9 +730,18 @@ export default function ServiceOwnershipIndex({
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={processing || !selectedTeamId}
+                                    disabled={
+                                        processing ||
+                                        !selectedTeamId ||
+                                        selectedHandlerTeamIds.length === 0 ||
+                                        !selectedHandlerTeamIds.includes(
+                                            selectedTeamId,
+                                        )
+                                    }
                                 >
-                                    Simpan Perubahan
+                                    {processing
+                                        ? 'Menyimpan...'
+                                        : 'Simpan Perubahan'}
                                 </Button>
                             </DialogFooter>
                         </form>

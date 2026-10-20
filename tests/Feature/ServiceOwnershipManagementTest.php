@@ -226,3 +226,150 @@ test('ownership change preserves handlers and walk in registration creates unass
     expect($this->service->fresh()->owner_team_id)->toBe($this->teamB->id)
         ->and($visit->team_id)->toBeNull();
 });
+
+test('admin dapat menambah dan menghapus tim pengampu layanan dan tersimpan di database', function () {
+    $teamC = Team::factory()->create([
+        'code' => 'TEAMC',
+        'name' => 'Tim Layanan C',
+        'is_active' => true,
+    ]);
+
+    // Admin tambah teamC ke handler teams bersama teamA dan teamB
+    $response = $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $this->teamA->id,
+        'handler_team_ids' => [$this->teamA->id, $this->teamB->id, $teamC->id],
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $response->assertRedirect();
+
+    $this->service->refresh();
+    expect($this->service->owner_team_id)->toBe($this->teamA->id)
+        ->and($this->service->activeTeams()->count())->toBe(3)
+        ->and($this->service->activeTeams()->pluck('teams.id')->all())->toContain($this->teamA->id, $this->teamB->id, $teamC->id);
+
+    // Data terbaca kembali melalui index
+    $indexResponse = $this->actingAs($this->admin)->get(route('service-ownership.index', ['search' => 'Komputer']));
+    $indexResponse->assertOk();
+    $indexResponse->assertInertia(fn (Assert $page) => $page
+        ->where('services.data.0.owner_team.id', $this->teamA->id)
+        ->has('services.data.0.supporting_teams', 3)
+    );
+
+    // Admin hapus teamB dari handler teams
+    $removeResponse = $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $this->teamA->id,
+        'handler_team_ids' => [$this->teamA->id, $teamC->id],
+    ]);
+
+    $removeResponse->assertSessionHasNoErrors();
+    $this->service->refresh();
+    expect($this->service->activeTeams()->count())->toBe(2)
+        ->and($this->service->activeTeams()->pluck('teams.id')->all())->not->toContain($this->teamB->id)
+        ->and($this->service->activeTeams()->pluck('teams.id')->all())->toContain($this->teamA->id, $teamC->id);
+});
+
+test('admin dapat mengubah owner dan handler teams secara atomik', function () {
+    $teamC = Team::factory()->create([
+        'code' => 'TEAMC',
+        'name' => 'Tim Layanan C',
+        'is_active' => true,
+    ]);
+
+    // Ubah owner ke teamC dan handler ke [teamB, teamC], melepas teamA
+    $response = $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $teamC->id,
+        'handler_team_ids' => [$this->teamB->id, $teamC->id],
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $this->service->refresh();
+    expect($this->service->owner_team_id)->toBe($teamC->id)
+        ->and($this->service->activeTeams()->pluck('teams.id')->all())->toContain($this->teamB->id, $teamC->id)
+        ->and($this->service->activeTeams()->pluck('teams.id')->all())->not->toContain($this->teamA->id);
+});
+
+test('perubahan ditolak jika owner team tidak termasuk dalam handler teams', function () {
+    $response = $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $this->teamA->id,
+        'handler_team_ids' => [$this->teamB->id], // teamA tidak ada di handler_team_ids
+    ]);
+
+    $response->assertSessionHasErrors('handler_team_ids');
+    $this->service->refresh();
+    expect($this->service->owner_team_id)->toBe($this->teamA->id)
+        ->and($this->service->activeTeams()->count())->toBe(2);
+});
+
+test('perubahan ditolak jika handler team tidak aktif atau tidak ditemukan', function () {
+    $inactiveTeam = Team::factory()->create([
+        'code' => 'INACTIVE',
+        'name' => 'Tim Non-Aktif',
+        'is_active' => false,
+    ]);
+
+    $response = $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $this->teamA->id,
+        'handler_team_ids' => [$this->teamA->id, $inactiveTeam->id],
+    ]);
+
+    $response->assertSessionHasErrors('handler_team_ids.1');
+
+    $fakeUuid = (string) Str::uuid();
+    $responseFake = $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $this->teamA->id,
+        'handler_team_ids' => [$this->teamA->id, $fakeUuid],
+    ]);
+
+    $responseFake->assertSessionHasErrors('handler_team_ids.1');
+});
+
+test('user tanpa otorisasi ditolak saat memperbarui handler teams', function () {
+    $this->actingAs($this->frontOffice)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $this->teamB->id,
+        'handler_team_ids' => [$this->teamB->id],
+    ])->assertForbidden();
+
+    $this->actingAs($this->staffUser)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $this->teamB->id,
+        'handler_team_ids' => [$this->teamB->id],
+    ])->assertForbidden();
+});
+
+test('perubahan handler teams tidak mengubah riwayat tiket visit dan appointment maupun PIC existing', function () {
+    $visitor = Visitor::factory()->create();
+
+    $appointment = Appointment::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => $this->teamB->id,
+        'staff_id' => $this->staffB->id,
+        'visitor_id' => $visitor->id,
+        'status' => 'Approved',
+        'ticket_number' => 'ALK-99',
+    ]);
+
+    $visit = Visit::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => $this->teamB->id,
+        'staff_id' => $this->staffB->id,
+        'visitor_id' => $visitor->id,
+    ]);
+
+    // Admin keluarkan teamB dari handler teams, hanya menyisakan teamA
+    $response = $this->actingAs($this->admin)->put(route('service-ownership.update', $this->service), [
+        'team_id' => $this->teamA->id,
+        'handler_team_ids' => [$this->teamA->id],
+    ]);
+
+    $response->assertSessionHasNoErrors();
+
+    // Histori tiket dan penugasan PIC tetap utuh
+    $appointment->refresh();
+    $visit->refresh();
+
+    expect($appointment->team_id)->toBe($this->teamB->id)
+        ->and($appointment->staff_id)->toBe($this->staffB->id)
+        ->and($appointment->ticket_number)->toBe('ALK-99')
+        ->and($visit->team_id)->toBe($this->teamB->id)
+        ->and($visit->staff_id)->toBe($this->staffB->id);
+});

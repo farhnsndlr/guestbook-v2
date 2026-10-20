@@ -343,7 +343,7 @@ test('SCENARIO 7 — SERVICE OWNERSHIP CHANGE', function () {
 
     // 2. Admin moves BEASISWA ownership from KUALIFIKASI to TMPT
     $admin = User::first();
-    app(ServiceOwnershipService::class)->assignOwnerTeam($beasiswa, $tmpt, $admin);
+    app(ServiceOwnershipService::class)->updateOwnership($beasiswa, $tmpt, $admin, [$tmpt->id]);
 
     // Old appointment team is NOT changed
     expect($oldAppointment->fresh()->team_id)->toBe($kualifikasi->id);

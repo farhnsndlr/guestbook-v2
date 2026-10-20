@@ -72,6 +72,7 @@ test('service with owner team displays owner team and staff preview', function (
         'code' => 'SRV-OWNER',
         'queue_prefix' => 'O',
         'name' => 'Layanan Bersama Tim',
+        'owner_team_id' => $team->id,
         'is_active' => true,
     ]);
     $service->teams()->attach($team->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
@@ -120,9 +121,11 @@ test('leadership service preserves SEKPRI owner and leadership flag', function (
             'name' => 'Korespondensi Pimpinan',
             'queue_prefix' => 'S',
             'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
+            'owner_team_id' => $team->id,
             'is_active' => true,
         ]);
 
+    $service->forceFill(['owner_team_id' => $team->id])->save();
     $service->teams()->syncWithoutDetaching([$team->id => ['id' => (string) Str::uuid(), 'is_active' => true]]);
 
     $response = $this->actingAs($admin)->get('/services?search=KORESPONDENSI-PIMPINAN');

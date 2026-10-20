@@ -48,6 +48,7 @@ beforeEach(function () {
     $this->service = Service::factory()->create([
         'name' => 'Layanan Utama',
         'workflow_type' => ServiceWorkflowType::General,
+        'owner_team_id' => $this->teamA->id,
         'is_active' => true,
     ]);
 

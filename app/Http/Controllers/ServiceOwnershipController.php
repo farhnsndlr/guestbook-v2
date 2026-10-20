@@ -93,16 +93,20 @@ class ServiceOwnershipController extends Controller
     }
 
     /**
-     * Update the owner team and team staff for a service.
+     * Update the owner team and handler teams for a service.
      */
     public function update(UpdateServiceOwnershipRequest $request, Service $service): RedirectResponse
     {
-        $team = Team::findOrFail($request->validated('team_id'));
+        $validated = $request->validated();
+        $team = Team::findOrFail($validated['team_id']);
+        $handlerTeamIds = $validated['handler_team_ids'] ?? null;
 
         try {
-            $this->ownershipService->assignOwnerTeam($service, $team, $request->user());
+            $this->ownershipService->updateOwnership($service, $team, $request->user(), $handlerTeamIds);
         } catch (InvalidArgumentException $e) {
+            $field = str_contains($e->getMessage(), 'pengampu') ? 'handler_team_ids' : 'team_id';
             throw ValidationException::withMessages([
+                $field => $e->getMessage(),
                 'team_id' => $e->getMessage(),
             ]);
         }

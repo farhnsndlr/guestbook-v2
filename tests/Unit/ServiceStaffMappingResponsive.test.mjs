@@ -113,7 +113,13 @@ test('mapping uses responsive fields and bounded keyboard-accessible table scrol
         html,
         /role="region"[^>]*aria-labelledby="mapping-results-heading"[^>]*aria-describedby="mapping-scroll-hint"[^>]*tabindex="0"/,
     );
-    assert.match(html, /min-w-224 table-fixed/);
+    assert.match(html, /min-w-\[960px\] table-fixed/);
+    assert.match(html, /<colgroup>/);
+    assert.match(html, /col class="w-\[22%\]"/);
+    assert.match(html, /col class="w-\[26%\]"/);
+    assert.match(html, /col class="w-\[24%\]"/);
+    assert.match(html, /col class="w-\[14%\]"/);
+    assert.match(html, /\[overflow-wrap:anywhere\] break-all/);
     assert.equal((html.match(/scope="col"/g) ?? []).length, 5);
     assert.match(html, /min-h-11 w-full/);
     assert.match(html, /min-h-11 min-w-11/);

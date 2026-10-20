@@ -202,57 +202,95 @@ export default function ServiceStaffMapping({
                     tabIndex={0}
                     aria-busy={busy !== null || loading}
                 >
-                    <table className="w-full min-w-224 table-fixed text-left text-sm [&_td]:align-top">
+                    <table className="w-full min-w-[960px] table-fixed text-left text-sm [&_td]:align-top">
                         <caption className="sr-only">
                             Pegawai dan mapping untuk layanan terpilih
                         </caption>
+                        <colgroup>
+                            <col className="w-[22%]" />
+                            <col className="w-[26%]" />
+                            <col className="w-[24%]" />
+                            <col className="w-[14%]" />
+                            <col className="w-[14%]" />
+                        </colgroup>
                         <thead>
-                            <tr className="border-b">
-                                <th scope="col" className="p-4">
+                            <tr className="border-b bg-muted/40">
+                                <th
+                                    scope="col"
+                                    className="p-4 font-semibold text-foreground"
+                                >
                                     Pegawai
                                 </th>
-                                <th scope="col" className="p-4">
+                                <th
+                                    scope="col"
+                                    className="p-4 font-semibold text-foreground"
+                                >
                                     Email efektif / akun
                                 </th>
-                                <th scope="col" className="p-4">
+                                <th
+                                    scope="col"
+                                    className="p-4 font-semibold text-foreground"
+                                >
                                     Tim aktif
                                 </th>
-                                <th scope="col" className="p-4">
+                                <th
+                                    scope="col"
+                                    className="p-4 font-semibold text-foreground"
+                                >
                                     Status
                                 </th>
-                                <th scope="col" className="w-44 p-4">
+                                <th
+                                    scope="col"
+                                    className="p-4 text-center font-semibold text-foreground"
+                                >
                                     Aksi
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="divide-y divide-border">
                             {staff.data.map((member) => (
-                                <tr key={member.id} className="border-b">
-                                    <td className="p-4">{member.name}</td>
-                                    <td className="p-4">
-                                        {member.email ?? 'Email tidak valid'}
-                                        <p className="text-xs text-muted-foreground">
+                                <tr
+                                    key={member.id}
+                                    className="transition-colors hover:bg-muted/30"
+                                >
+                                    <td className="p-4 font-medium break-words text-foreground">
+                                        {member.name}
+                                    </td>
+                                    <td className="p-4 [overflow-wrap:anywhere] break-all">
+                                        <span className="font-mono text-xs text-foreground">
+                                            {member.email ??
+                                                'Email tidak valid'}
+                                        </span>
+                                        <p className="mt-1 text-xs text-muted-foreground">
                                             {member.has_user
                                                 ? 'Akun terhubung'
                                                 : 'Tanpa akun User'}
                                         </p>
                                     </td>
-                                    <td className="p-4">
+                                    <td className="p-4 text-xs leading-relaxed break-words whitespace-normal text-muted-foreground">
                                         {member.teams
                                             .map((team) => team.name)
                                             .join(', ') || 'Belum memiliki tim'}
                                     </td>
-                                    <td className="p-4">
-                                        {member.mapped
-                                            ? 'Terpetakan'
-                                            : 'Belum dipetakan'}
+                                    <td className="p-4 text-xs break-words whitespace-normal">
+                                        <span
+                                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
+                                                member.mapped
+                                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                                    : 'bg-muted text-muted-foreground'
+                                            }`}
+                                        >
+                                            {member.mapped
+                                                ? 'Terpetakan'
+                                                : 'Belum dipetakan'}
+                                        </span>
                                         {member.unavailable_reason && (
-                                            <p className="text-xs text-muted-foreground">
+                                            <p className="mt-1.5 text-xs break-words text-destructive">
                                                 {member.unavailable_reason}
                                             </p>
                                         )}
                                     </td>
-                                    <td className="p-4">
+                                    <td className="p-4 text-center">
                                         <Button
                                             className="min-h-11 w-full"
                                             variant={

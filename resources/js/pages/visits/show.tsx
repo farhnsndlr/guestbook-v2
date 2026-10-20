@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     Check,
+    Clock,
     Copy,
     Download,
     ExternalLink,
@@ -423,7 +424,8 @@ export default function VisitShow({
                 )}
 
                 {isVisitorPortal &&
-                    visit.queue_type === 'walk_in' &&
+                    (visit.visit_source === 'Walk-in' ||
+                        visit.queue_type === 'walk_in') &&
                     (visit.ticket_number != null ||
                         visit.queue_number != null) && (
                         <section className="neo-subtle rounded-xl border border-emerald-500/30 bg-card p-5 text-center">
@@ -439,6 +441,27 @@ export default function VisitShow({
                                     (visit.team?.code
                                         ? `A-${visit.team.code}-${String(visit.queue_number).padStart(2, '0')}`
                                         : `A-${String(visit.queue_number).padStart(2, '0')}`)}
+                            </p>
+                            <div className="mt-3">
+                                <StatusBadge status={visit.visit_status} />
+                            </div>
+                        </section>
+                    )}
+
+                {isVisitorPortal &&
+                    (visit.visit_source === 'Walk-in' ||
+                        visit.queue_type === 'walk_in') &&
+                    visit.ticket_number == null &&
+                    visit.queue_number == null && (
+                        <section className="neo-subtle rounded-xl border border-amber-500/30 bg-card p-5 text-center">
+                            <p className="flex items-center justify-center gap-2 text-sm font-semibold text-amber-700">
+                                <Clock className="size-5" aria-hidden="true" />
+                                Menunggu Nomor Antrean
+                            </p>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                                Registrasi kunjungan Anda telah tercatat. Nomor
+                                antrean akan diterbitkan oleh petugas
+                                resepsionis.
                             </p>
                             <div className="mt-3">
                                 <StatusBadge status={visit.visit_status} />

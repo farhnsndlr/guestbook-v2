@@ -423,7 +423,7 @@ export default function GuestbookCreate({
                             </p>
                             <p className="mt-1 text-5xl font-extrabold tracking-tight text-primary sm:text-6xl">
                                 {successfulVisit.ticket_number ??
-                                    'Menunggu penetapan PIC'}
+                                    'Menunggu nomor antrean'}
                             </p>
                         </div>
 
@@ -434,10 +434,10 @@ export default function GuestbookCreate({
                                 </dt>
                                 <dd className="mt-1 text-sm font-bold break-words text-foreground">
                                     {successfulVisit.service_name}
-                                    <span className="block text-sm">
-                                        Registrasi tercatat, menunggu penetapan
-                                        PIC. Referensi:{' '}
-                                        {successfulVisit.registration_reference}
+                                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                                        {successfulVisit.ticket_number
+                                            ? 'Nomor tiket telah diterbitkan.'
+                                            : 'Registrasi tercatat, menunggu penerbitan nomor antrean.'}
                                     </span>
                                 </dd>
                             </div>

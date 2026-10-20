@@ -94,9 +94,13 @@ class MeetingAssignmentController extends Controller
         $service = Service::find($serviceId);
         $isLeadership = $service && $service->isLeadershipCorrespondence();
 
+        $operationalDate = $visit !== null
+            ? $availability->visitOperationalDate($visit)
+            : $availability->operationalDate();
+
         $teams = Team::query()->active()
             ->when($isLeadership, fn ($query) => $query->where('code', 'SEKPRI'))
-            ->when(! $isLeadership && $visit !== null, fn ($query) => $query->whereKey($availability->getAvailableTeams($availability->visitOperationalDate($visit), $serviceId)->modelKeys()))
+            ->when(! $isLeadership && $visit !== null, fn ($query) => $query->whereKey($availability->getAvailableTeams($operationalDate, $serviceId)->modelKeys()))
             ->whereHas('activeServices', fn ($query) => $query->whereKey($serviceId))
             ->with(['leader', 'activeStaff' => function ($query) use ($isLeadership) {
                 $query->with('user:id,email')->orderBy('name')->select('staff.id', 'staff.name', 'staff.user_id', 'staff.email', 'staff.is_active', 'staff.deleted_at')
@@ -124,7 +128,17 @@ class MeetingAssignmentController extends Controller
         if (! $owner && $isLeadership) {
             $owner = $service?->activeTeams()->where('code', 'SEKPRI')->first();
         }
-        $ownerTeam = $owner ? $owner->only(['id', 'code', 'name']) : null;
+        $ownerAttendance = $owner?->attendances()
+            ->where('attendance_date', $operationalDate)
+            ->first();
+        $ownerStatus = $ownerAttendance?->status ?? 'unrecorded';
+        $ownerTeam = $owner ? [
+            'id' => $owner->id,
+            'code' => $owner->code,
+            'name' => $owner->name,
+            'status' => $ownerStatus,
+        ] : null;
+
         $ownerOptions = is_array($teams) ? collect($teams)->firstWhere('id', $owner?->id) : null;
         $leaderId = is_array($ownerOptions) ? ($ownerOptions['leader_id'] ?? null) : null;
         $defaultStaffId = is_array($ownerOptions) && collect($ownerOptions['staff'] ?? [])->contains('id', $leaderId) ? $leaderId : null;
@@ -139,6 +153,36 @@ class MeetingAssignmentController extends Controller
             ])->all();
         })->unique('id')->values()->all();
 
+        $teamStatus = 'present';
+        $emptyReason = null;
+
+        if (empty($candidates)) {
+            $handlerTeams = Team::query()->active()
+                ->when($isLeadership, fn ($query) => $query->where('code', 'SEKPRI'))
+                ->whereHas('activeServices', fn ($query) => $query->whereKey($serviceId))
+                ->with(['attendances' => fn ($query) => $query->where('attendance_date', $operationalDate)])
+                ->get();
+
+            if ($handlerTeams->isEmpty()) {
+                $teamStatus = 'no_handler_team';
+                $emptyReason = 'Belum ada unit kerja pengampu aktif yang ditugaskan untuk menangani layanan ini.';
+            } else {
+                $hasPresent = $handlerTeams->contains(fn ($t) => $t->attendances->first()?->status === 'present');
+                $hasAbsent = $handlerTeams->contains(fn ($t) => $t->attendances->first()?->status === 'absent');
+
+                if ($hasPresent) {
+                    $teamStatus = 'no_eligible_staff';
+                    $emptyReason = "Unit kerja pengampu hadir pada tanggal operasional ({$operationalDate}), namun tidak ada pegawai aktif yang memenuhi syarat sebagai penanggung jawab layanan ini.";
+                } elseif ($hasAbsent) {
+                    $teamStatus = 'absent';
+                    $emptyReason = "Unit kerja pengampu tercatat tidak hadir pada tanggal operasional ({$operationalDate}). Layanan tidak dapat ditugaskan saat unit kerja tidak hadir.";
+                } else {
+                    $teamStatus = 'unrecorded';
+                    $emptyReason = "Kehadiran unit kerja pengampu belum dicatat pada tanggal operasional ({$operationalDate}). Catat kehadiran terlebih dahulu pada menu Kehadiran Tim Kerja.";
+                }
+            }
+        }
+
         return [
             'service' => $service ? [
                 'id' => $service->id,
@@ -149,6 +193,9 @@ class MeetingAssignmentController extends Controller
             'default_staff_id' => $defaultStaffId,
             'teams' => $teams,
             'candidates' => $candidates,
+            'operational_date' => $operationalDate,
+            'team_status' => $teamStatus,
+            'empty_reason' => $emptyReason,
         ];
     }
 }

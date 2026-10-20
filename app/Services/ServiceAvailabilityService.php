@@ -20,10 +20,21 @@ class ServiceAvailabilityService
         return CarbonImmutable::parse($date, 'Asia/Jakarta')->setTimezone('Asia/Jakarta')->toDateString();
     }
 
+    public function hasIssuedTicket(Visit $visit): bool
+    {
+        return $visit->ticket_number !== null || $visit->queue_date !== null;
+    }
+
     public function visitOperationalDate(Visit $visit): string
     {
-        return $visit->queue_date?->toDateString()
-            ?? $this->operationalDate($visit->arrived_at ?? $visit->created_at);
+        if ($this->hasIssuedTicket($visit)) {
+            return $visit->queue_date instanceof DateTimeInterface
+                ? $visit->queue_date->toDateString()
+                : $this->operationalDate($visit->queue_date);
+        }
+
+        // Untuk walk-in tanpa nomor yang masih menunggu assignment, gunakan tanggal operasional pemrosesan
+        return $this->operationalDate();
     }
 
     /**

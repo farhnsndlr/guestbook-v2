@@ -26,6 +26,7 @@ test('registration creation never allocates a queue number', function (): void {
 });
 
 test('registration operational date preserves Jakarta midnight without issuing a ticket', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-09-05 17:30:00', 'UTC'));
     $visit = app(VisitQueueService::class)->create(queueVisitAttributes(), CarbonImmutable::parse('2026-09-05 17:30:00', 'UTC'));
     expect(app(ServiceAvailabilityService::class)->visitOperationalDate($visit))->toBe('2026-09-06');
 });

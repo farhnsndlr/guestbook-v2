@@ -15,6 +15,7 @@ use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
 use App\Services\LeadershipServiceAvailabilityService;
 use App\Services\MeetingAssignmentService;
 use App\Services\RbacService;
+use App\Services\ServiceAvailabilityService;
 use App\Services\StaffAssignmentService;
 use App\Services\TeamManagementService;
 use App\Services\VisitWorkflowService;
@@ -543,4 +544,129 @@ test('assignment preserves ticket number and appends history without altering pr
     expect($firstHistory->action)->toBe('assigned')
         ->and($firstHistory->new_staff_id)->toBe($this->staffA->id)
         ->and($firstHistory->assigned_by)->toBe($this->frontOffice->id);
+});
+
+test('walk in created previous day without queue date offers candidates and succeeds assignment when team is present today', function (): void {
+    $yesterday = now('Asia/Jakarta')->subDay();
+    $today = now('Asia/Jakarta')->toDateString();
+
+    // Visit created yesterday without queue_date or ticket_number
+    $visit = Visit::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => null,
+        'staff_id' => null,
+        'queue_date' => null,
+        'ticket_number' => null,
+        'ticket_lifecycle_version' => 1,
+        'arrived_at' => $yesterday->setTime(20, 57, 10)->utc(),
+        'created_at' => $yesterday->setTime(20, 57, 10)->utc(),
+    ]);
+
+    $originalArrivedAt = $visit->arrived_at->toIso8601String();
+    $originalCreatedAt = $visit->created_at->toIso8601String();
+
+    // SARPRAS/teamA is recorded present TODAY, but unrecorded yesterday
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamA->id,
+        'attendance_date' => $today,
+        'status' => 'present',
+    ]);
+
+    DB::table('service_queue_counters')->insert([
+        'queue_date' => $today,
+        'queue_type' => 'walk_in',
+        'service_id' => $this->service->id,
+        'last_number' => 0,
+    ]);
+
+    // 1. Visit options returns candidates based on today operational date
+    $optionsResponse = $this->actingAs($this->frontOffice)->getJson(route('visits.assignment-options', $visit));
+    $optionsResponse->assertOk();
+    $data = $optionsResponse->json();
+
+    expect($data['operational_date'])->toBe($today)
+        ->and($data['team_status'])->toBe('present')
+        ->and(collect($data['candidates'])->pluck('id')->all())->toContain($this->staffA->id);
+
+    // 2. Assignment succeeds without altering historical arrived_at
+    $response = $this->actingAs($this->frontOffice)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $this->staffA->id,
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $visit->refresh();
+
+    expect($visit->staff_id)->toBe($this->staffA->id)
+        ->and($visit->team_id)->toBe($this->teamA->id)
+        ->and($visit->arrived_at->toIso8601String())->toBe($originalArrivedAt)
+        ->and($visit->created_at->toIso8601String())->toBe($originalCreatedAt)
+        ->and($visit->queue_date?->toDateString())->toBe($today)
+        ->and($visit->assignmentHistories()->count())->toBe(1);
+});
+
+test('walk in without queue date is rejected with proper reason when team is absent today', function (): void {
+    $today = now('Asia/Jakarta')->toDateString();
+
+    $visit = Visit::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => null,
+        'staff_id' => null,
+        'queue_date' => null,
+        'ticket_number' => null,
+        'arrived_at' => now('Asia/Jakarta')->subDay()->setTime(20, 0)->utc(),
+    ]);
+
+    // Team marked absent today
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamA->id,
+        'attendance_date' => $today,
+        'status' => 'absent',
+    ]);
+
+    // 1. Visit options returns absent status and specific empty reason
+    $optionsResponse = $this->actingAs($this->frontOffice)->getJson(route('visits.assignment-options', $visit));
+    $optionsResponse->assertOk();
+    $data = $optionsResponse->json();
+
+    expect($data['team_status'])->toBe('absent')
+        ->and($data['empty_reason'])->toContain('tidak hadir')
+        ->and($data['candidates'])->toBeEmpty();
+
+    // 2. Assignment attempt is rejected by backend
+    $response = $this->actingAs($this->frontOffice)->put(route('visits.assignment.update', $visit), [
+        'staff_id' => $this->staffA->id,
+    ]);
+
+    $response->assertSessionHasErrors('staff_id');
+    expect($visit->fresh()->staff_id)->toBeNull();
+});
+
+test('visit with existing queue date preserves its original ticket date and is not altered by today presence', function (): void {
+    $pastDate = '2026-10-01';
+    $today = now('Asia/Jakarta')->toDateString();
+
+    // Numbered visit with established queue_date
+    $visit = Visit::factory()->create([
+        'service_id' => $this->service->id,
+        'team_id' => $this->teamA->id,
+        'staff_id' => $this->staffA->id,
+        'queue_date' => $pastDate,
+        'ticket_number' => 'UTAMA-01',
+    ]);
+
+    // Team present on ticket date
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamA->id,
+        'attendance_date' => $pastDate,
+        'status' => 'present',
+    ]);
+
+    $availability = app(ServiceAvailabilityService::class);
+    expect($availability->visitOperationalDate($visit))->toBe($pastDate)
+        ->and($availability->hasIssuedTicket($visit))->toBeTrue();
+
+    // Options query uses past ticket date
+    $response = $this->actingAs($this->frontOffice)->getJson(route('visits.assignment-options', $visit));
+    $response->assertOk();
+    expect($response->json('operational_date'))->toBe($pastDate);
 });

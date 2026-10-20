@@ -67,10 +67,13 @@ type Option = {
 
 type AssignmentOptionsResponse = {
     service?: { id: string; code?: string; name: string } | null;
-    owner_team?: { id: string; code: string; name: string } | null;
+    owner_team?: { id: string; code: string; name: string; status?: string } | null;
     teams: Option[];
     default_staff_id?: string | null;
     candidates?: Candidate[];
+    operational_date?: string;
+    team_status?: string;
+    empty_reason?: string | null;
 };
 type Props = {
     assignment: Assignment;
@@ -98,7 +101,9 @@ export function MeetingAssignmentCard({
         id: string;
         code: string;
         name: string;
+        status?: string;
     } | null>(null);
+    const [emptyReason, setEmptyReason] = useState<string | null>(null);
     const [defaultStaffId, setDefaultStaffId] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -187,6 +192,7 @@ export function MeetingAssignmentCard({
                 const structured = rawData as AssignmentOptionsResponse;
                 setServiceInfo(structured.service ?? null);
                 setOwnerTeamInfo(structured.owner_team ?? null);
+                setEmptyReason(structured.empty_reason ?? null);
                 setDefaultStaffId(structured.default_staff_id ?? null);
 
                 if (!assignment.staff_id) {
@@ -510,7 +516,11 @@ export function MeetingAssignmentCard({
                                             ·{' '}
                                             {(options[0] ?? ownerTeamInfo!).name}
                                             {!options[0] && ownerTeamInfo
-                                                ? ' (Tidak tersedia)'
+                                                ? ownerTeamInfo.status === 'absent'
+                                                    ? ' (Tidak Hadir)'
+                                                    : ownerTeamInfo.status === 'unrecorded'
+                                                      ? ' (Belum Dicatat)'
+                                                      : ' (Tidak tersedia)'
                                                 : ''}
                                         </div>
                                     </div>
@@ -527,7 +537,8 @@ export function MeetingAssignmentCard({
                                             Tidak ada pegawai (PIC) eligible yang tersedia untuk layanan ini.
                                         </p>
                                         <p className="text-muted-foreground">
-                                            Langkah perbaikan: pastikan unit kerja pengampu telah mencatat kehadiran pada tanggal kunjungan atau perbarui keanggotaan unit kerja pengampu layanan.
+                                            {emptyReason ||
+                                                'Langkah perbaikan: pastikan unit kerja pengampu telah mencatat kehadiran pada tanggal kunjungan atau perbarui keanggotaan unit kerja pengampu layanan.'}
                                         </p>
                                     </div>
                                 ) : (

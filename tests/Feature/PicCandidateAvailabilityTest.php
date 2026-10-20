@@ -36,6 +36,6 @@ test('candidates use team attendance not individual attendance and future bookin
     TeamAttendance::query()->where('team_id', $team->id)->update(['status' => 'absent']);
     expect($validation->candidates($service, now('Asia/Jakarta')->toDateString()))->toBeEmpty()
         ->and($validation->candidates($service)->modelKeys())->toBe([$staff->id]);
-    $staff->services()->detach($service);
+    $team->services()->detach($service);
     expect($validation->candidates($service))->toBeEmpty();
 });

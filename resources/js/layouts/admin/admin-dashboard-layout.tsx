@@ -158,7 +158,7 @@ export default function AdminDashboardLayout({
             '/teams',
             '/positions',
             '/services',
-            '/service-staff-mapping',
+            '/service-ownership',
             '/service-hours',
         ].some((path) => url === path || url.startsWith(`${path}/`)),
     );
@@ -228,15 +228,6 @@ export default function AdminDashboardLayout({
                       : []),
                   ...(auth.can?.manageServices
                       ? [{ href: '/services', icon: Layers, label: 'Layanan' }]
-                      : []),
-                  ...(auth.can?.manageServiceStaffMapping
-                      ? [
-                            {
-                                href: '/service-staff-mapping',
-                                icon: Users,
-                                label: 'Petugas per Layanan',
-                            },
-                        ]
                       : []),
                   ...(auth.can?.manageServiceHours
                       ? [

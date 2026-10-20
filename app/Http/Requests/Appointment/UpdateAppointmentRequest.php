@@ -77,7 +77,7 @@ class UpdateAppointmentRequest extends FormRequest
         return [
             'staff_id' => $this->user()?->hasRole('Registered Visitor')
                 ? ['prohibited']
-                : ['required', 'string', 'exists:staff,id'],
+                : ['sometimes', 'nullable', 'string', 'exists:staff,id'],
             'pegawai_id' => ['prohibited'],
             'team_id' => ['prohibited'],
             'service_id' => [

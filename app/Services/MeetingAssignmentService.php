@@ -160,7 +160,7 @@ class MeetingAssignmentService
         $isNewAssignment = $meeting->staff_id === null || $meeting->team_id !== null || $meeting->assigned_at !== null || $meeting->assigned_by !== null;
         $visitorEdit = $meeting instanceof Appointment && $meeting->status === 'Pending'
             && $actor->hasRole(RoleName::REGISTERED_VISITOR->value);
-        if (! $visitorEdit && $isNewAssignment && array_key_exists('staff_id', $data) && $data['staff_id'] !== $meeting->staff_id) {
+        if (! $visitorEdit && array_key_exists('staff_id', $data) && $data['staff_id'] !== $meeting->staff_id) {
             throw ValidationException::withMessages(['staff_id' => 'Gunakan penugasan untuk mengubah pegawai penanggung jawab.']);
         }
 
@@ -169,6 +169,7 @@ class MeetingAssignmentService
         if ($clearVisitorAssignment || $serviceId !== $meeting->service_id) {
             $candidate = clone $meeting;
             $candidate->service_id = $serviceId;
+            $candidate->unsetRelation('service');
             // ponytail: deprecated legacy fallback checking staff_service directly; using new team membership validation path
             $compatible = $isNewAssignment
                 ? $this->hasCompleteAssignment($candidate)

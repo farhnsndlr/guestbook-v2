@@ -25,6 +25,7 @@ use App\Services\StaffAttendanceService;
 use App\Services\VisitManagementService;
 use App\Services\VisitWorkflowService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -110,18 +111,23 @@ class VisitController extends Controller
         $validated = $request->validate([
             'visit_date' => ['nullable', 'date_format:Y-m-d'],
             'service_id' => ['nullable', 'uuid', 'exists:services,id'],
+            'service' => ['nullable', 'string', 'exists:services,code'],
         ]);
         $visitDate = ! empty($validated['visit_date']) ? $validated['visit_date'] : Carbon::today('Asia/Jakarta')->toDateString();
-        $serviceId = ! empty($validated['service_id']) ? $validated['service_id'] : null;
+        $serviceId = ! empty($validated['service_id'])
+            ? $validated['service_id']
+            : (! empty($validated['service']) ? Service::where('code', $validated['service'])->value('id') : null);
 
-        $availableStaff = $serviceId
-            ? app(AssignmentValidationService::class)->candidates(Service::findOrFail($serviceId), $visitDate)->map->only(['id', 'name'])
-            : collect();
+        $service = $serviceId ? Service::findOrFail($serviceId) : null;
+        $validation = app(AssignmentValidationService::class);
+        $availableStaff = $service ? $validation->candidates($service, $visitDate) : new Collection;
+        $defaultStaff = $service ? $validation->defaultCandidate($service, $availableStaff) : null;
 
         return Inertia::render('visits/create', [
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
             'teams' => $this->availability->getAvailableTeams($visitDate, $serviceId)->map->only(['id', 'code', 'name']),
-            'staff' => $availableStaff,
+            'staff' => $availableStaff->map->only(['id', 'name']),
+            'defaultStaffId' => $defaultStaff?->id,
             'services' => $this->availability->getAvailableServices($visitDate)->map->only(['id', 'code', 'name']),
             'visitDate' => $visitDate,
             'serviceId' => $serviceId,
@@ -303,9 +309,15 @@ class VisitController extends Controller
     {
         $this->authorize('update', $visit);
 
+        $validated = $request->validate(['service_id' => ['sometimes', 'required', 'uuid', 'exists:services,id']]);
+        $service = Service::findOrFail($validated['service_id'] ?? $visit->service_id);
+        $validation = app(AssignmentValidationService::class);
+        $staffCandidates = $validation->candidates($service, $this->availability->visitOperationalDate($visit));
+
         return Inertia::render('visits/edit', [
             'visit' => $visit,
-            'staff' => Staff::active()->with('services')->orderBy('name')->get(),
+            'staff' => $staffCandidates->map->only(['id', 'name']),
+            'defaultStaffId' => $validation->defaultCandidate($service, $staffCandidates)?->id,
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
             'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);

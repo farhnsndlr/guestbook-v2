@@ -21,11 +21,13 @@ use App\Services\AppointmentAvailabilityService;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
 use App\Services\AssignmentLetterService;
+use App\Services\AssignmentValidationService;
 use App\Services\LeadershipCorrespondenceService;
 use App\Services\MeetingAssignmentService;
 use App\Services\MeetingMilestoneService;
 use App\Services\NotificationService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,10 +114,28 @@ class AppointmentController extends Controller
     {
         $this->authorize('create', Appointment::class);
 
+        $validated = $request->validate([
+            'service_id' => ['nullable', 'uuid', 'exists:services,id'],
+            'service' => ['nullable', 'string', 'exists:services,code'],
+        ]);
+        $serviceId = $validated['service_id'] ?? null;
+        if (! $serviceId && $request->has('service')) {
+            $serviceId = Service::where('code', $request->query('service'))->value('id');
+        }
+
+        $services = Service::active()->orderBy('name')->get(['id', 'code', 'name']);
+        $selectedService = $serviceId ? Service::find($serviceId) : null;
+        $validation = app(AssignmentValidationService::class);
+        $staffCandidates = $selectedService
+            ? $validation->candidates($selectedService)
+            : new Collection;
+
         return Inertia::render('appointments/create', [
             'visitors' => Visitor::active()->orderBy('name')->get(['id', 'name', 'phone']),
-            'staff' => Staff::active()->with('services')->orderBy('name')->get(),
-            'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'staff' => $staffCandidates->map->only(['id', 'name', 'email']),
+            'defaultStaffId' => $selectedService ? $validation->defaultCandidate($selectedService, $staffCandidates)?->id : null,
+            'services' => $services,
+            'selectedServiceId' => $selectedService?->id,
             'layout_variant' => $request->user()?->hasRole(RoleName::STAFF->value) ? 'staff' : ($request->user()?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);
     }
@@ -445,9 +465,15 @@ class AppointmentController extends Controller
             ]);
         }
 
+        $validated = $request->validate(['service_id' => ['sometimes', 'required', 'uuid', 'exists:services,id']]);
+        $service = Service::findOrFail($validated['service_id'] ?? $appointment->service_id);
+        $validation = app(AssignmentValidationService::class);
+        $staffCandidates = $validation->candidates($service);
+
         return Inertia::render('appointments/edit', [
             'appointment' => $appointment,
-            'staff' => Staff::active()->with('services')->orderBy('name')->get(),
+            'staff' => $staffCandidates->map->only(['id', 'name', 'email']),
+            'defaultStaffId' => $validation->defaultCandidate($service, $staffCandidates)?->id,
             'services' => Service::active()->orderBy('name')->get(['id', 'code', 'name']),
             'layout_variant' => $user?->hasRole(RoleName::STAFF->value) ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
         ]);

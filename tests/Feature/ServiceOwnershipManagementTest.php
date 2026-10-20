@@ -205,7 +205,7 @@ test('appointment existing tidak berubah setelah ownership berubah', function ()
         ->and($existingAppointment->ticket_number)->toBe('ALK-01');
 });
 
-test('ownership change preserves handlers without changing queue routing', function () {
+test('ownership change preserves handlers and walk in registration creates unassigned visit', function () {
     $visitor = Visitor::factory()->create();
 
     // Admin ubah ownership dari teamA ke teamB
@@ -215,7 +215,7 @@ test('ownership change preserves handlers without changing queue routing', funct
 
     $queueService = app(VisitQueueService::class);
 
-    // Visit baru akan resolve ke teamB
+    // Visit baru dibuat tanpa team awal sampai PIC ditugaskan resmi
     $visit = $queueService->create([
         'visitor_id' => $visitor->id,
         'service_id' => $this->service->id,
@@ -223,6 +223,6 @@ test('ownership change preserves handlers without changing queue routing', funct
         'visit_status' => 'Created',
     ]);
 
-    expect($this->service->fresh()->owner_team_id)->toBe($this->teamB->id);
-    expect($visit->team_id)->toBe($this->teamA->id);
+    expect($this->service->fresh()->owner_team_id)->toBe($this->teamB->id)
+        ->and($visit->team_id)->toBeNull();
 });

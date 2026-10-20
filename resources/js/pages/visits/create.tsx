@@ -32,6 +32,7 @@ type Props = {
     services: Service[];
     visitDate: string;
     serviceId?: string | null;
+    defaultStaffId: string | null;
     layout_variant: 'admin' | 'staff' | 'front_office';
     isBreakTime?: boolean;
     breakMessage?: string;
@@ -43,6 +44,7 @@ export default function VisitCreate({
     services = [],
     visitDate,
     serviceId,
+    defaultStaffId,
     layout_variant,
     isBreakTime,
     breakMessage,
@@ -53,7 +55,7 @@ export default function VisitCreate({
     const { data, setData, post, processing, errors } = useForm({
         visitor_id: '',
         appointment_id: '',
-        staff_id: '',
+        staff_id: defaultStaffId ?? '',
         service_id: serviceId ?? '',
         visit_source: 'Walk-in',
         visit_date: visitDate,
@@ -148,7 +150,19 @@ export default function VisitCreate({
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
-                only: ['staff', 'visitDate'],
+                only: ['staff', 'visitDate', 'defaultStaffId'],
+                onSuccess: (page) =>
+                    setData((current) =>
+                        current.service_id === targetServiceId &&
+                        current.visit_date === targetDate
+                            ? {
+                                  ...current,
+                                  staff_id:
+                                      (page.props.defaultStaffId as
+                                          string | null) ?? '',
+                              }
+                            : current,
+                    ),
                 onFinish: () => setStaffLoading(false),
             },
         );
@@ -570,7 +584,10 @@ export default function VisitCreate({
                                                         key={s.id}
                                                         value={s.id}
                                                     >
-                                                        {s.name}
+                                                        {s.name}{' '}
+                                                        {s.id === defaultStaffId
+                                                            ? '(Penanggung Jawab Awal)'
+                                                            : ''}
                                                     </SelectItem>
                                                 ))
                                             )}
@@ -583,6 +600,16 @@ export default function VisitCreate({
                                             undefined
                                         }
                                     />
+                                    {data.service_id && !defaultStaffId && (
+                                        <p
+                                            role="status"
+                                            className="text-sm text-amber-700"
+                                        >
+                                            Owner atau ketua tim eligible belum
+                                            tersedia. Pilih PIC yang sah secara
+                                            manual.
+                                        </p>
+                                    )}
                                     {!staffLoading &&
                                     data.service_id &&
                                     availableStaff.length === 0 ? (

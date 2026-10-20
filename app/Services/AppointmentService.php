@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -165,6 +166,10 @@ class AppointmentService
             $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
             $serviceId = $data['service_id'] ?? $appointment->service_id;
             $staffId = $this->assignments->staffForUpdate($appointment, $data, $actor);
+            if ($staffId !== null && $this->assignments->canAssign($appointment) && isset($data['scheduled_at'])
+                && ! $appointment->scheduled_at->equalTo($data['scheduled_at'])) {
+                $this->validateStaffAssignment($staffId, $serviceId);
+            }
 
             $appointment->update([
                 'staff_id' => $staffId,
@@ -184,15 +189,10 @@ class AppointmentService
 
     private function validateStaffAssignment(string $staffId, string $serviceId): void
     {
-        $staff = Staff::with('services')->findOrFail($staffId);
+        $staff = Staff::with('activeTeams')->findOrFail($staffId);
+        $service = Service::findOrFail($serviceId);
 
-        if (! $staff->is_active) {
-            throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
-        }
-
-        if (! $staff->services()->where('service_id', $serviceId)->exists()) {
-            throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
-        }
+        app(AssignmentValidationService::class)->eligibleTeam($service, $staff);
     }
 
     /**

@@ -1,10 +1,12 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
+    ArrowLeft,
     Check,
     Layers,
     Search,
     Shield,
+    UserCheck,
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -38,10 +40,17 @@ type ServiceStaff = {
     email: string;
 };
 
+type LeaderStaff = {
+    id: string;
+    name: string;
+    email: string;
+};
+
 type OwnerTeam = {
     id: string;
     code: string;
     name: string;
+    leader?: LeaderStaff | null;
     staff_count: number;
     staff: ServiceStaff[];
 };
@@ -50,6 +59,7 @@ type SupportingTeam = {
     id: string;
     code: string;
     name: string;
+    leader?: LeaderStaff | null;
 };
 
 type ServiceOwnershipItem = {
@@ -67,6 +77,7 @@ type AvailableTeam = {
     id: string;
     code: string;
     name: string;
+    leader?: LeaderStaff | null;
 };
 
 type Props = {
@@ -146,19 +157,37 @@ export default function ServiceOwnershipIndex({
         <AdminDashboardLayout>
             <Head title="Penanggung Jawab Layanan" />
 
-            <div className="space-y-6">
+            <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
                 {/* Header */}
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                            Penanggung Jawab Layanan
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Tetapkan owner dari pengampu aktif layanan. Pengampu
-                            dan anggota dikelola terpisah melalui Tim Kerja.
-                        </p>
+                <header className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3">
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                asChild
+                                className="h-9 w-9 shrink-0 rounded-xl shadow-sm"
+                            >
+                                <Link href="/services">
+                                    <ArrowLeft className="h-4 w-4" />
+                                    <span className="sr-only">
+                                        Kembali ke Layanan
+                                    </span>
+                                </Link>
+                            </Button>
+                            <div>
+                                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                    Penanggung Jawab Layanan
+                                </h1>
+                                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                    Tetapkan unit kerja penanggung jawab (owner)
+                                    dan ketua tim penanggung jawab awal dari
+                                    pengampu aktif layanan.
+                                </p>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                </header>
 
                 {/* Filter and Search Bar */}
                 <form
@@ -237,6 +266,26 @@ export default function ServiceOwnershipIndex({
                                                 <span className="inline-flex items-center gap-1 font-semibold text-rose-600">
                                                     <AlertTriangle className="h-3 w-3" />{' '}
                                                     Belum diatur
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-muted-foreground">
+                                                Penanggung Jawab Awal (Ketua
+                                                Tim):
+                                            </span>
+                                            {item.owner_team?.leader ? (
+                                                <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                                                    <UserCheck className="size-3 text-emerald-600" />
+                                                    {
+                                                        item.owner_team.leader
+                                                            .name
+                                                    }
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs text-amber-700 italic">
+                                                    Belum ada ketua tim
                                                 </span>
                                             )}
                                         </div>
@@ -407,6 +456,9 @@ export default function ServiceOwnershipIndex({
                                                     value={team.id}
                                                 >
                                                     {team.code} · {team.name}
+                                                    {team.leader
+                                                        ? ` (Ketua: ${team.leader.name})`
+                                                        : ' (Tanpa Ketua)'}
                                                 </SelectItem>
                                             ))}
                                     </SelectContent>

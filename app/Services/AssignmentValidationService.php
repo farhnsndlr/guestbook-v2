@@ -95,17 +95,26 @@ class AssignmentValidationService
         if ($staff->resolveEmail() === null) {
             throw new InvalidArgumentException('Email efektif pegawai tidak valid.');
         }
-        if (! $staff->services()->whereKey($service->id)->exists()) {
-            throw new InvalidArgumentException('Pegawai tidak dipetakan ke layanan tiket.');
-        }
 
         return $team;
+    }
+
+    /** @param Collection<int, Staff> $candidates */
+    public function defaultCandidate(Service $service, Collection $candidates): ?Staff
+    {
+        $owner = $service->activeTeams()->whereKey($service->owner_team_id)->first();
+        $leaderId = $owner?->leader()->value('staff.id');
+
+        return $leaderId === null ? null : $candidates->firstWhere('id', $leaderId);
     }
 
     /** @return Collection<int, Staff> */
     public function candidates(Service $service, ?string $visitDate = null): Collection
     {
-        return Staff::query()->active()->whereHas('services', fn ($query) => $query->whereKey($service->id))
+        $handlerTeamIds = $service->activeTeams()->pluck('teams.id')->all();
+
+        return Staff::query()->active()
+            ->whereHas('activeTeams', fn ($query) => $query->whereIn('teams.id', $handlerTeamIds))
             ->with(['user:id,email', 'activeTeams'])->orderBy('name')->get()
             ->filter(function (Staff $staff) use ($service, $visitDate): bool {
                 try {

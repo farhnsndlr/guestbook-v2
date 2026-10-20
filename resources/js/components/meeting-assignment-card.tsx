@@ -54,12 +54,14 @@ type Option = {
     code: string;
     name: string;
     staff: Array<{ id: string; name: string }>;
+    leader_id?: string | null;
 };
 
 type AssignmentOptionsResponse = {
     service?: { id: string; code?: string; name: string } | null;
     owner_team?: { id: string; code: string; name: string } | null;
     teams: Option[];
+    default_staff_id?: string | null;
 };
 type Props = {
     assignment: Assignment;
@@ -79,8 +81,15 @@ export function MeetingAssignmentCard({
     const [open, setOpen] = useState(false);
     const [unassignOpen, setUnassignOpen] = useState(false);
     const [options, setOptions] = useState<Option[]>([]);
-    const [serviceInfo, setServiceInfo] = useState<{ name: string } | null>(null);
-    const [ownerTeamInfo, setOwnerTeamInfo] = useState<{ id: string; code: string; name: string } | null>(null);
+    const [serviceInfo, setServiceInfo] = useState<{ name: string } | null>(
+        null,
+    );
+    const [ownerTeamInfo, setOwnerTeamInfo] = useState<{
+        id: string;
+        code: string;
+        name: string;
+    } | null>(null);
+    const [defaultStaffId, setDefaultStaffId] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -113,7 +122,7 @@ export function MeetingAssignmentCard({
         setErrors({});
         setOpen(true);
 
-        if (options.length > 0 || loading) {
+        if (loading) {
             return;
         }
 
@@ -132,7 +141,7 @@ export function MeetingAssignmentCard({
             const rawData = await response.json();
             const parsedTeams: Option[] = Array.isArray(rawData)
                 ? rawData
-                : (rawData as AssignmentOptionsResponse).teams ?? [];
+                : ((rawData as AssignmentOptionsResponse).teams ?? []);
 
             setOptions(parsedTeams);
 
@@ -140,9 +149,20 @@ export function MeetingAssignmentCard({
                 const structured = rawData as AssignmentOptionsResponse;
                 setServiceInfo(structured.service ?? null);
                 setOwnerTeamInfo(structured.owner_team ?? null);
+                setDefaultStaffId(structured.default_staff_id ?? null);
 
-                if (structured.owner_team && !assignment.team_id) {
-                    setTeamId(structured.owner_team.id);
+                if (!assignment.staff_id) {
+                    setStaffId(structured.default_staff_id ?? '');
+                }
+
+                if (!assignment.team_id) {
+                    const ownerOption = parsedTeams.find(
+                        (option) => option.id === structured.owner_team?.id,
+                    );
+                    setTeamId(
+                        ownerOption?.id ??
+                            (parsedTeams.length === 1 ? parsedTeams[0].id : ''),
+                    );
                 }
             } else if (parsedTeams.length === 1 && !assignment.team_id) {
                 setTeamId(parsedTeams[0].id);
@@ -271,8 +291,11 @@ export function MeetingAssignmentCard({
                         </h3>
                         <ol className="mt-3 space-y-3 border-l border-border pl-4">
                             {assignmentHistories.map((history) => (
-                                <li key={history.id} className="relative text-sm">
-                                    <span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-primary" />
+                                <li
+                                    key={history.id}
+                                    className="relative text-sm"
+                                >
+                                    <span className="absolute top-1.5 -left-[21px] size-2 rounded-full bg-primary" />
                                     <p className="font-medium">
                                         {history.action === 'unassigned'
                                             ? 'Penugasan dilepas'
@@ -287,10 +310,15 @@ export function MeetingAssignmentCard({
                                               ? `${history.previous_team.code} · ${history.previous_team.name}`
                                               : '—'}
                                         {' · '}
-                                        {history.new_staff?.name ?? history.previous_staff?.name ?? '—'}
+                                        {history.new_staff?.name ??
+                                            history.previous_staff?.name ??
+                                            '—'}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        {new Date(history.assigned_at).toLocaleString('id-ID')} WIB
+                                        {new Date(
+                                            history.assigned_at,
+                                        ).toLocaleString('id-ID')}{' '}
+                                        WIB
                                         {' · '}
                                         {history.assigned_by?.name ?? '—'}
                                     </p>
@@ -335,7 +363,8 @@ export function MeetingAssignmentCard({
                     <DialogHeader>
                         <DialogTitle>Penanggung Jawab Pertemuan</DialogTitle>
                         <DialogDescription>
-                            Daftar pegawai berasal dari anggota unit kerja penanggung jawab layanan.
+                            Daftar pegawai berasal dari anggota unit kerja
+                            penanggung jawab layanan.
                         </DialogDescription>
                     </DialogHeader>
                     {loading ? (
@@ -368,16 +397,23 @@ export function MeetingAssignmentCard({
                                     />
                                 ))}
                             {serviceInfo && (
-                                <div className="rounded-lg border bg-muted/40 p-3 text-xs space-y-1">
+                                <div className="space-y-1 rounded-lg border bg-muted/40 p-3 text-xs">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-muted-foreground">Layanan:</span>
-                                        <span className="font-semibold text-foreground">{serviceInfo.name}</span>
+                                        <span className="text-muted-foreground">
+                                            Layanan:
+                                        </span>
+                                        <span className="font-semibold text-foreground">
+                                            {serviceInfo.name}
+                                        </span>
                                     </div>
                                     {(ownerTeamInfo || team) && (
                                         <div className="flex items-center justify-between">
-                                            <span className="text-muted-foreground">Unit Penanggung Jawab:</span>
+                                            <span className="text-muted-foreground">
+                                                Unit Penanggung Jawab:
+                                            </span>
                                             <span className="font-medium text-foreground">
-                                                {ownerTeamInfo?.name ?? team?.name}
+                                                {ownerTeamInfo?.name ??
+                                                    team?.name}
                                             </span>
                                         </div>
                                     )}
@@ -386,7 +422,9 @@ export function MeetingAssignmentCard({
 
                             {options.length > 1 ? (
                                 <div className="space-y-2">
-                                    <Label htmlFor="assignment-team">Unit Penanggung Jawab</Label>
+                                    <Label htmlFor="assignment-team">
+                                        Unit Penanggung Jawab
+                                    </Label>
                                     <Select
                                         disabled={!canAssign || processing}
                                         value={teamId}
@@ -408,7 +446,8 @@ export function MeetingAssignmentCard({
                                                     key={option.id}
                                                     value={option.id}
                                                 >
-                                                    {option.code} · {option.name}
+                                                    {option.code} ·{' '}
+                                                    {option.name}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -425,13 +464,25 @@ export function MeetingAssignmentCard({
                                             Unit Penanggung Jawab
                                         </Label>
                                         <div className="rounded-md border bg-muted/20 px-3 py-2 text-xs font-medium">
-                                            {(ownerTeamInfo ?? options[0]).code} · {(ownerTeamInfo ?? options[0]).name}
+                                            {(ownerTeamInfo ?? options[0]).code}{' '}
+                                            ·{' '}
+                                            {(ownerTeamInfo ?? options[0]).name}
                                         </div>
                                     </div>
                                 )
                             )}
 
                             <div className="space-y-2">
+                                {!defaultStaffId && (
+                                    <p
+                                        role="status"
+                                        className="text-sm text-amber-700"
+                                    >
+                                        Owner atau ketua tim eligible belum
+                                        tersedia. Pilih PIC yang sah secara
+                                        manual.
+                                    </p>
+                                )}
                                 <Label htmlFor="assignment-staff">
                                     Petugas (PIC)
                                 </Label>
@@ -440,10 +491,10 @@ export function MeetingAssignmentCard({
                                         type="search"
                                         placeholder="Cari nama pegawai / PIC..."
                                         value={staffSearch}
-                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                            setStaffSearch(e.target.value)
-                                        }
-                                        className="h-9 text-xs mb-1.5"
+                                        onChange={(
+                                            e: React.ChangeEvent<HTMLInputElement>,
+                                        ) => setStaffSearch(e.target.value)}
+                                        className="mb-1.5 h-9 text-xs"
                                         disabled={
                                             !canAssign || processing || !teamId
                                         }
@@ -463,9 +514,11 @@ export function MeetingAssignmentCard({
                                         <SelectValue placeholder="Pilih pegawai (PIC)" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {team?.staff && team.staff.length === 0 ? (
+                                        {team?.staff &&
+                                        team.staff.length === 0 ? (
                                             <div className="p-3 text-center text-xs text-muted-foreground">
-                                                Tidak ada pegawai tersedia untuk penugasan layanan ini.
+                                                Tidak ada pegawai tersedia untuk
+                                                penugasan layanan ini.
                                             </div>
                                         ) : filteredStaff.length > 0 ? (
                                             filteredStaff.map((staff) => (
@@ -474,6 +527,9 @@ export function MeetingAssignmentCard({
                                                     value={staff.id}
                                                 >
                                                     {staff.name}
+                                                    {staff.id === defaultStaffId
+                                                        ? ' (Ketua Tim Owner)'
+                                                        : ''}
                                                 </SelectItem>
                                             ))
                                         ) : (

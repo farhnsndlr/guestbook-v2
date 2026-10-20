@@ -98,9 +98,8 @@ class MeetingAssignmentController extends Controller
             ->when($isLeadership, fn ($query) => $query->where('code', 'SEKPRI'))
             ->when(! $isLeadership && $visit !== null, fn ($query) => $query->whereKey($availability->getAvailableTeams($availability->visitOperationalDate($visit), $serviceId)->modelKeys()))
             ->whereHas('activeServices', fn ($query) => $query->whereKey($serviceId))
-            ->with(['activeStaff' => function ($query) use ($isLeadership, $serviceId) {
-                $query->whereHas('services', fn ($services) => $services->whereKey($serviceId))
-                    ->with('user:id,email')->orderBy('name')->select('staff.id', 'staff.name', 'staff.user_id', 'staff.email', 'staff.is_active', 'staff.deleted_at')
+            ->with(['leader', 'activeStaff' => function ($query) use ($isLeadership) {
+                $query->with('user:id,email')->orderBy('name')->select('staff.id', 'staff.name', 'staff.user_id', 'staff.email', 'staff.is_active', 'staff.deleted_at')
                     ->when($isLeadership, function ($sq) {
                         $sq->whereHas('user', fn ($uq) => $uq->role(RoleName::LEADERSHIP_SECRETARY->value));
                     });
@@ -111,6 +110,7 @@ class MeetingAssignmentController extends Controller
                 'id' => $team->id,
                 'code' => $team->code,
                 'name' => $team->name,
+                'leader_id' => $team->leader->first()?->id,
                 'staff' => $team->activeStaff->filter(function (Staff $staff) use ($service): bool {
                     try {
                         return $service !== null && app(AssignmentValidationService::class)->eligibleTeam($service, $staff) !== null;
@@ -122,6 +122,9 @@ class MeetingAssignmentController extends Controller
 
         $owner = $service?->activeTeams()->whereKey($service->owner_team_id)->first();
         $ownerTeam = $owner ? $owner->only(['id', 'code', 'name']) : null;
+        $ownerOptions = collect($teams)->firstWhere('id', $owner?->id);
+        $leaderId = $ownerOptions['leader_id'] ?? null;
+        $defaultStaffId = collect($ownerOptions['staff'] ?? [])->contains('id', $leaderId) ? $leaderId : null;
 
         return [
             'service' => $service ? [
@@ -130,6 +133,7 @@ class MeetingAssignmentController extends Controller
                 'name' => $service->name,
             ] : null,
             'owner_team' => $ownerTeam,
+            'default_staff_id' => $defaultStaffId,
             'teams' => $teams,
         ];
     }

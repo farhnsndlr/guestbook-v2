@@ -106,9 +106,9 @@ test('unmapping staff from service does not rewrite historical ticket assignment
 
     Mail::fake(); // Clear sent emails counter
 
-    // 3. Official unmap of staffA from service
-    app(StaffAssignmentService::class)->remove($this->staffA, $this->service->id);
-    expect($this->staffA->services()->whereKey($this->service->id)->exists())->toBeFalse();
+    // 3. Official unmap/deactivation: Staff A is deactivated
+    $this->staffA->update(['is_active' => false]);
+    expect($this->staffA->fresh()->is_active)->toBeFalse();
 
     // 4. Assert historical tickets and assignment histories are completely unchanged
     expect($visit->fresh()->only(array_keys($visitStateBefore)))->toBe($visitStateBefore)

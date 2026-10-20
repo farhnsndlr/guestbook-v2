@@ -86,14 +86,10 @@ class VisitManagementService
             $data['staff_id'] = null;
             $data['appointment_id'] = null;
         } else {
-            // Validate staff-service assignment
-            $staff = Staff::with('services')->findOrFail($data['staff_id']);
-            if (! $staff->is_active) {
-                throw new \InvalidArgumentException('Pegawai yang dipilih tidak aktif.');
-            }
-            if (! $staff->services()->where('service_id', $data['service_id'])->exists()) {
-                throw new \InvalidArgumentException('Pegawai tidak menangani layanan yang dipilih.');
-            }
+            // Validate staff eligibility for service
+            $staff = Staff::with('activeTeams')->findOrFail($data['staff_id']);
+            $service = Service::findOrFail($data['service_id']);
+            app(AssignmentValidationService::class)->eligibleTeam($service, $staff);
 
             // Validate appointment if provided
             if (! empty($data['appointment_id'])) {

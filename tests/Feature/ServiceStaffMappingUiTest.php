@@ -45,16 +45,15 @@ test('unprivileged roles and guests cannot access mapping page', function (strin
     $this->actingAs($user)->get(route('service-staff-mapping.index'))->assertForbidden();
 })->with([RoleName::STAFF->value, RoleName::REGISTERED_VISITOR->value, RoleName::LEADERSHIP_SECRETARY->value]);
 
-test('mapping navigation uses petugas per layanan without exposing ownership menu', function (): void {
+test('service navigation serves as primary entry without exposing separate staff mapping menu', function (): void {
     $layout = file_get_contents(resource_path('js/layouts/admin/admin-dashboard-layout.tsx'));
-    $page = file_get_contents(resource_path('js/pages/service-staff-mapping/index.tsx'));
+    $page = file_get_contents(resource_path('js/pages/services/index.tsx'));
 
     expect($layout)
-        ->toContain("label: 'Petugas per Layanan'", 'auth.can?.manageServiceStaffMapping', "label: 'Tim Kerja'", "label: 'Layanan'")
-        ->not->toContain('Penanggung Jawab Layanan', "'/service-ownership'", 'auth.can?.manageServiceOwnership', 'Mapping Pegawai–Layanan');
+        ->toContain("label: 'Tim Kerja'", "label: 'Layanan'")
+        ->not->toContain("label: 'Petugas per Layanan'", 'auth.can?.manageServiceStaffMapping', 'Mapping Pegawai–Layanan');
     expect($page)
-        ->toContain('<Head title="Petugas per Layanan" />', '>Petugas per Layanan</h1>')
-        ->not->toContain('Mapping Pegawai–Layanan');
+        ->toContain('<Head title="Layanan - Manajemen Layanan Ditdaya" />', 'Layanan', '/service-ownership?search=');
 });
 
 test('guest mapping page redirects to login', function (): void {

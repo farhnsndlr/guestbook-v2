@@ -88,12 +88,18 @@ test('assignment succeeds for eligible pic', function (): void {
         ->and($visit->team_id)->toBe($this->teamA->id);
 });
 
-test('assignment rejected if pic is not mapped to staff_service', function (): void {
-    $staffUnmapped = Staff::factory()->create([
-        'email' => 'unmapped@example.test',
+test('assignment succeeds for active member of handler team without requiring legacy individual mapping', function (): void {
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamA->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $staffTeamMember = Staff::factory()->create([
+        'email' => 'teammember@example.test',
         'is_active' => true,
     ]);
-    app(TeamManagementService::class)->addMember($this->teamA, $staffUnmapped);
+    app(TeamManagementService::class)->addMember($this->teamA, $staffTeamMember);
 
     $visit = Visit::factory()->create([
         'service_id' => $this->service->id,
@@ -102,12 +108,13 @@ test('assignment rejected if pic is not mapped to staff_service', function (): v
     ]);
 
     $response = $this->actingAs($this->frontOffice)->put(route('visits.assignment.update', $visit), [
-        'staff_id' => $staffUnmapped->id,
+        'staff_id' => $staffTeamMember->id,
     ]);
 
-    $response->assertSessionHasErrors('staff_id');
+    $response->assertSessionHasNoErrors();
     $visit->refresh();
-    expect($visit->staff_id)->toBeNull();
+    expect($visit->staff_id)->toBe($staffTeamMember->id)
+        ->and($visit->team_id)->toBe($this->teamA->id);
 });
 
 test('assignment rejected if pic team does not handle service', function (): void {

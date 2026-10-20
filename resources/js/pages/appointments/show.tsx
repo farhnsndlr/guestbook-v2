@@ -84,7 +84,9 @@ type Props = {
         viewVisitor: boolean;
     };
     assignment: Assignment | null;
-    assignmentHistories?: ComponentProps<typeof MeetingAssignmentCard>['assignmentHistories'];
+    assignmentHistories?: ComponentProps<
+        typeof MeetingAssignmentCard
+    >['assignmentHistories'];
     visitorDetailUrl: string | null;
     disposition_staff: Array<{ id: string; name: string }>;
     layout_variant: 'admin' | 'staff' | 'front_office';

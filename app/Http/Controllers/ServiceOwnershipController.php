@@ -34,6 +34,7 @@ class ServiceOwnershipController extends Controller
             ->with([
                 'activeTeams' => function ($query) {
                     $query->orderBy('name')->with([
+                        'leader' => fn ($lq) => $lq->select('staff.id', 'staff.name', 'staff.email'),
                         'activeStaff' => fn ($sq) => $sq->orderBy('name')->select('staff.id', 'staff.name', 'staff.email', 'staff.position_id')->with('position:id,name'),
                     ]);
                 },
@@ -59,6 +60,7 @@ class ServiceOwnershipController extends Controller
                     'id' => $ownerTeam->id,
                     'code' => $ownerTeam->code,
                     'name' => $ownerTeam->name,
+                    'leader' => $ownerTeam->leader->first()?->only(['id', 'name', 'email']),
                     'staff_count' => $ownerTeam->activeStaff->count(),
                     'staff' => $ownerTeam->activeStaff->map->only(['id', 'name', 'email'])->values()->all(),
                 ] : null,
@@ -66,11 +68,19 @@ class ServiceOwnershipController extends Controller
                     'id' => $t->id,
                     'code' => $t->code,
                     'name' => $t->name,
+                    'leader' => $t->leader->first()?->only(['id', 'name', 'email']),
                 ])->values()->all(),
             ];
         });
 
-        $availableTeams = Team::query()->active()->orderBy('name')->get(['id', 'code', 'name']);
+        $availableTeams = Team::query()->active()->with(['leader' => fn ($q) => $q->select('staff.id', 'staff.name', 'staff.email')])
+            ->orderBy('name')->get(['id', 'code', 'name'])
+            ->map(fn (Team $t) => [
+                'id' => $t->id,
+                'code' => $t->code,
+                'name' => $t->name,
+                'leader' => $t->leader->first()?->only(['id', 'name', 'email']),
+            ]);
 
         return Inertia::render('service-ownership/index', [
             'services' => $services,

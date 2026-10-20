@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     CalendarDays,
@@ -8,7 +8,7 @@ import {
     User,
     X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -25,13 +25,14 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import { filterStaffByService } from '@/lib/appointment-status';
 import type { Service, Staff as StaffType, Visitor } from '@/types';
 
 type Props = {
     visitors: Visitor[];
     staff: StaffType[];
     services: Service[];
+    selectedServiceId?: string | null;
+    defaultStaffId: string | null;
     layout_variant: 'admin' | 'staff';
 };
 
@@ -39,11 +40,13 @@ export default function AppointmentCreate({
     visitors,
     staff,
     services,
+    selectedServiceId,
+    defaultStaffId,
 }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         visitor_id: '',
-        staff_id: '',
-        service_id: '',
+        staff_id: defaultStaffId ?? '',
+        service_id: selectedServiceId ?? '',
         scheduled_at: '',
         purpose: '',
         description: '',
@@ -102,10 +105,7 @@ export default function AppointmentCreate({
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     };
 
-    const filteredStaff = useMemo(
-        () => filterStaffByService(staff, data.service_id),
-        [staff, data.service_id],
-    );
+    const availableStaff = staff;
 
     const selectedVisitor = visitors.find((v) => v.id === data.visitor_id);
 
@@ -235,8 +235,36 @@ export default function AppointmentCreate({
                                 <Select
                                     value={data.service_id}
                                     onValueChange={(val) => {
-                                        setData('service_id', val);
-                                        setData('staff_id', '');
+                                        setData((current) => ({
+                                            ...current,
+                                            service_id: val,
+                                            staff_id: '',
+                                        }));
+                                        router.get(
+                                            '/appointments/create',
+                                            { service_id: val },
+                                            {
+                                                preserveState: true,
+                                                preserveScroll: true,
+                                                replace: true,
+                                                onSuccess: (page) =>
+                                                    setData((current) =>
+                                                        current.service_id ===
+                                                        val
+                                                            ? {
+                                                                  ...current,
+                                                                  staff_id:
+                                                                      (page
+                                                                          .props
+                                                                          .defaultStaffId as
+                                                                          | string
+                                                                          | null) ??
+                                                                      '',
+                                                              }
+                                                            : current,
+                                                    ),
+                                            },
+                                        );
                                     }}
                                 >
                                     <SelectTrigger
@@ -288,24 +316,37 @@ export default function AppointmentCreate({
                                             <div className="px-2 py-4 text-center text-sm text-muted-foreground">
                                                 Pilih layanan terlebih dahulu.
                                             </div>
-                                        ) : filteredStaff.length === 0 ? (
+                                        ) : availableStaff.length === 0 ? (
                                             <div className="px-2 py-4 text-center text-sm text-muted-foreground">
                                                 Belum ada pegawai yang tersedia
                                                 untuk layanan ini.
                                             </div>
                                         ) : (
-                                            filteredStaff.map((s) => (
+                                            availableStaff.map((s) => (
                                                 <SelectItem
                                                     key={s.id}
                                                     value={s.id}
                                                 >
-                                                    {s.name}
+                                                    {s.name}{' '}
+                                                    {s.id === defaultStaffId
+                                                        ? '(Penanggung Jawab Awal)'
+                                                        : ''}
                                                 </SelectItem>
                                             ))
                                         )}
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.staff_id} />
+                                {data.service_id && !defaultStaffId && (
+                                    <p
+                                        role="status"
+                                        className="text-sm text-amber-700"
+                                    >
+                                        Owner atau ketua tim eligible belum
+                                        tersedia. Pilih PIC yang sah secara
+                                        manual.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </section>

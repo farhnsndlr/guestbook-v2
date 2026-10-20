@@ -1,6 +1,5 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, ClipboardList, User } from 'lucide-react';
-import { useMemo } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -16,12 +15,12 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
-import { filterStaffByService } from '@/lib/appointment-status';
 import type { Service, Staff as StaffType, Visit } from '@/types';
 
 type Props = {
     visit: Visit;
     staff: StaffType[];
+    defaultStaffId: string | null;
     services: Service[];
     layout_variant: 'admin' | 'staff';
 };
@@ -41,9 +40,10 @@ export default function VisitEdit({
     visit,
     staff,
     services,
+    defaultStaffId,
     layout_variant,
 }: Props) {
-    const { data, setData, put, processing, errors } = useForm({
+    const { data, setData, put, processing, errors, transform } = useForm({
         staff_id: visit.staff_id,
         service_id: visit.service_id,
         institution_name: visit.institution_name || '',
@@ -52,24 +52,40 @@ export default function VisitEdit({
         notes: visit.notes || '',
     });
 
-    const filteredStaff = useMemo(
-        () => filterStaffByService(staff, data.service_id),
-        [staff, data.service_id],
-    );
+    const availableStaff = staff;
 
     const handleServiceChange = (val: string) => {
-        // If the currently selected staff is no longer valid for the new service, clear it
-        const validStaff = filterStaffByService(staff, val);
-
-        if (data.staff_id && !validStaff.some((s) => s.id === data.staff_id)) {
-            setData('staff_id', '');
-        }
-
         setData('service_id', val);
+        router.get(
+            `/visits/${visit.id}/edit`,
+            { service_id: val },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onSuccess: (page) =>
+                    setData((current) =>
+                        current.service_id === val
+                            ? {
+                                  ...current,
+                                  staff_id: (
+                                      page.props.staff as StaffType[]
+                                  ).some(
+                                      (member) =>
+                                          member.id === current.staff_id,
+                                  )
+                                      ? current.staff_id
+                                      : null,
+                              }
+                            : current,
+                    ),
+            },
+        );
     };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        transform((fields) => ({ ...fields, staff_id: undefined }));
         put(`/visits/${visit.id}`, {
             onSuccess: () =>
                 toast.success('Kunjungan langsung berhasil diperbarui.'),
@@ -186,7 +202,7 @@ export default function VisitEdit({
                                     onValueChange={(val) =>
                                         setData('staff_id', val)
                                     }
-                                    disabled={!data.service_id}
+                                    disabled
                                 >
                                     <SelectTrigger
                                         id="staff_id"
@@ -205,24 +221,41 @@ export default function VisitEdit({
                                             <div className="px-2 py-4 text-center text-sm text-muted-foreground">
                                                 Pilih layanan terlebih dahulu.
                                             </div>
-                                        ) : filteredStaff.length === 0 ? (
+                                        ) : availableStaff.length === 0 ? (
                                             <div className="px-2 py-4 text-center text-sm text-muted-foreground">
                                                 Belum ada pegawai yang tersedia
                                                 untuk layanan ini.
                                             </div>
                                         ) : (
-                                            filteredStaff.map((s) => (
+                                            availableStaff.map((s) => (
                                                 <SelectItem
                                                     key={s.id}
                                                     value={s.id}
                                                 >
-                                                    {s.name}
+                                                    {s.name}{' '}
+                                                    {s.id === defaultStaffId
+                                                        ? '(Penanggung Jawab Awal)'
+                                                        : ''}
                                                 </SelectItem>
                                             ))
                                         )}
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.staff_id} />
+                                <p className="text-sm text-muted-foreground">
+                                    Perubahan PIC melalui penugasan resmi pada
+                                    detail kunjungan. Layanan baru dapat melepas
+                                    penugasan yang tidak sesuai.
+                                </p>
+                                {data.service_id && !defaultStaffId && (
+                                    <p
+                                        role="status"
+                                        className="text-sm text-amber-700"
+                                    >
+                                        Owner atau ketua tim eligible belum
+                                        tersedia. Tidak ada PIC otomatis.
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-1.5">

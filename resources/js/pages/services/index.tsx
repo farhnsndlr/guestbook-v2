@@ -13,6 +13,7 @@ import {
     Search,
     Shield,
     Trash2,
+    Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -502,13 +503,29 @@ export default function ServiceIndex({
                                         <Button
                                             variant="outline"
                                             size="sm"
+                                            asChild
                                             className="h-8 flex-1 justify-center text-xs shadow-sm"
+                                        >
+                                            <Link
+                                                href={`/service-ownership?search=${service.code}`}
+                                            >
+                                                <Users className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                                                Penanggung Jawab
+                                            </Link>
+                                        </Button>
+
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-8 px-2.5 text-xs shadow-sm"
                                             onClick={() =>
                                                 openDetailModal(service)
                                             }
                                         >
-                                            <Eye className="mr-1.5 h-3.5 w-3.5" />
-                                            Kelola
+                                            <Eye className="h-3.5 w-3.5" />
+                                            <span className="sr-only">
+                                                Kelola Detail
+                                            </span>
                                         </Button>
 
                                         <Button

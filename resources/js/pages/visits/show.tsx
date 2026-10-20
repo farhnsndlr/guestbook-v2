@@ -424,7 +424,8 @@ export default function VisitShow({
 
                 {isVisitorPortal &&
                     visit.queue_type === 'walk_in' &&
-                    (visit.ticket_number != null || visit.queue_number != null) && (
+                    (visit.ticket_number != null ||
+                        visit.queue_number != null) && (
                         <section className="neo-subtle rounded-xl border border-emerald-500/30 bg-card p-5 text-center">
                             <p className="flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
                                 <Check className="size-5" aria-hidden="true" />

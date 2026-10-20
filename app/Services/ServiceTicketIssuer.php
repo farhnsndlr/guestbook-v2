@@ -6,7 +6,6 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Visit;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -44,7 +43,7 @@ class ServiceTicketIssuer
             throw new LogicException('Official PIC assignment is required before ticket issuance.');
         }
         $date = $source instanceof Appointment
-            ? CarbonImmutable::instance($source->scheduled_at)->setTimezone('Asia/Jakarta')->toDateString()
+            ? app(ServiceAvailabilityService::class)->appointmentOperationalDate($source)
             : app(ServiceAvailabilityService::class)->visitOperationalDate($source);
         $type = $source instanceof Appointment ? 'appointment' : 'walk_in';
         // ponytail: allocator stays disconnected until an explicit cutover reconciles historical namespaces; never infer a baseline from current teams.

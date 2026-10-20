@@ -33,7 +33,9 @@ class MeetingAssignmentController extends Controller
     {
         $this->authorize('assign', $appointment);
 
-        return response()->json($this->options($appointment->service_id));
+        $operationalDate = app(ServiceAvailabilityService::class)->appointmentOperationalDate($appointment);
+
+        return response()->json($this->options($appointment->service_id, null, $operationalDate));
     }
 
     public function assignVisit(AssignMeetingRequest $request, Visit $visit): RedirectResponse
@@ -88,15 +90,15 @@ class MeetingAssignmentController extends Controller
         return back()->with('success', 'Penanggung jawab pertemuan berhasil dilepas.');
     }
 
-    private function options(string $serviceId, ?Visit $visit = null): array
+    private function options(string $serviceId, ?Visit $visit = null, ?string $operationalDate = null): array
     {
         $availability = app(ServiceAvailabilityService::class);
         $service = Service::find($serviceId);
         $isLeadership = $service && $service->isLeadershipCorrespondence();
 
-        $operationalDate = $visit !== null
+        $operationalDate = $operationalDate ?? ($visit !== null
             ? $availability->visitOperationalDate($visit)
-            : $availability->operationalDate();
+            : $availability->operationalDate());
 
         $teams = Team::query()->active()
             ->when($isLeadership, fn ($query) => $query->where('code', 'SEKPRI'))

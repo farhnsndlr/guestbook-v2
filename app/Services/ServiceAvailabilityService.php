@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ServiceWorkflowType;
+use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Team;
 use App\Models\Visit;
@@ -35,6 +36,11 @@ class ServiceAvailabilityService
 
         // Untuk walk-in tanpa nomor yang masih menunggu assignment, gunakan tanggal operasional pemrosesan
         return $this->operationalDate();
+    }
+
+    public function appointmentOperationalDate(Appointment $appointment): string
+    {
+        return $this->operationalDate($appointment->queue_date ?? $appointment->scheduled_at);
     }
 
     /**

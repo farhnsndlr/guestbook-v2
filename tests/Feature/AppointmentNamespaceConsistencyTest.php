@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -116,4 +117,56 @@ test('approved appointment namespace lets assignment issue exactly one number', 
         ->and(DB::table('service_queue_counters')->value('last_number'))->toBe(1);
 
     expect(Str::isUuid($appointment->ticket_issuance_id))->toBeTrue();
+});
+
+test('appointment ticket numbers are scoped to their queue date', function (): void {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    $approval = app(QueueNamespaceApprovalService::class);
+    $approval->approve($this->service, '2026-11-03', 'appointment', 0, $admin);
+    $approval->approve($this->service, '2026-11-04', 'appointment', 0, $admin);
+
+    $assignment = app(MeetingAssignmentService::class);
+    $first = Appointment::factory()->create([
+        'service_id' => $this->service->id, 'staff_id' => null, 'team_id' => null,
+        'ticket_number' => null, 'ticket_lifecycle_version' => 1,
+        'scheduled_at' => CarbonImmutable::parse('2026-11-03 09:00:00', 'Asia/Jakarta'),
+    ]);
+    $second = Appointment::factory()->create([
+        'service_id' => $this->service->id, 'staff_id' => null, 'team_id' => null,
+        'ticket_number' => null, 'ticket_lifecycle_version' => 1,
+        'scheduled_at' => CarbonImmutable::parse('2026-11-04 09:00:00', 'Asia/Jakarta'),
+    ]);
+
+    $assignment->assign($first, $this->team, $this->staff, $this->frontOffice);
+    $assignment->assign($second, $this->team, $this->staff, $this->frontOffice);
+
+    expect($first->fresh()->ticket_number)->toBe('AT-01')
+        ->and($second->fresh()->ticket_number)->toBe('AT-01')
+        ->and(DB::table('service_ticket_issuances')->count())->toBe(2);
+});
+
+test('a legacy appointment on the same date still blocks a colliding number', function (): void {
+    Appointment::factory()->create([
+        'service_id' => $this->service->id,
+        'ticket_number' => 'AT-01',
+        'queue_date' => null,
+        'ticket_lifecycle_version' => null,
+        'scheduled_at' => CarbonImmutable::parse('2026-11-03 08:00:00', 'Asia/Jakarta'),
+    ]);
+
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    app(QueueNamespaceApprovalService::class)->approve($this->service, '2026-11-03', 'appointment', 0, $admin);
+
+    $appointment = Appointment::factory()->create([
+        'service_id' => $this->service->id, 'staff_id' => null, 'team_id' => null,
+        'ticket_number' => null, 'ticket_lifecycle_version' => 1,
+        'scheduled_at' => CarbonImmutable::parse('2026-11-03 09:00:00', 'Asia/Jakarta'),
+    ]);
+
+    expect(fn () => app(MeetingAssignmentService::class)->assign($appointment, $this->team, $this->staff, $this->frontOffice))
+        ->toThrow(ValidationException::class);
+    expect($appointment->fresh()->ticket_number)->toBeNull()
+        ->and(DB::table('service_ticket_issuances')->count())->toBe(0);
 });

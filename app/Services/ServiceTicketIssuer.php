@@ -60,8 +60,14 @@ class ServiceTicketIssuer
             throw new LogicException('A service queue prefix is required.');
         }
         $ticket = ($type === 'walk_in' ? 'W' : 'A').$prefix.'-'.str_pad((string) $number, 2, '0', STR_PAD_LEFT);
+        $appointmentCollision = Appointment::withTrashed()
+            ->where('ticket_number', $ticket)
+            ->where(function ($query) use ($date): void {
+                $query->whereDate('queue_date', $date)
+                    ->orWhere(fn ($query) => $query->whereNull('queue_date')->whereDate('scheduled_at', $date));
+            })->exists();
         if (Visit::withTrashed()->whereDate('queue_date', $date)->where('ticket_number', $ticket)->exists()
-            || Appointment::withTrashed()->where('ticket_number', $ticket)->exists()) {
+            || $appointmentCollision) {
             throw ValidationException::withMessages(['staff_id' => 'Nomor berbenturan dengan histori. Rekonsiliasi administrator diperlukan; nomor tidak diterbitkan.']);
         }
         $id = (string) Str::uuid();

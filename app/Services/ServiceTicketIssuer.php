@@ -13,6 +13,8 @@ use LogicException;
 
 class ServiceTicketIssuer
 {
+    public function __construct(private QueueNamespaceApprovalService $queueNamespaces) {}
+
     /** @return array<string, mixed> */
     public function issue(Visit|Appointment $source): array
     {
@@ -46,10 +48,16 @@ class ServiceTicketIssuer
             ? app(ServiceAvailabilityService::class)->appointmentOperationalDate($source)
             : app(ServiceAvailabilityService::class)->visitOperationalDate($source);
         $type = $source instanceof Appointment ? 'appointment' : 'walk_in';
-        // ponytail: allocator stays disconnected until an explicit cutover reconciles historical namespaces; never infer a baseline from current teams.
-        $counter = DB::table('service_queue_counters')->where(['queue_date' => $date, 'queue_type' => $type, 'service_id' => $service->id])->lockForUpdate()->first();
+        $counterKey = ['queue_date' => $date, 'queue_type' => $type, 'service_id' => $service->id];
+        $counter = DB::table('service_queue_counters')->where($counterKey)->lockForUpdate()->first();
         if ($counter === null) {
-            throw ValidationException::withMessages(['staff_id' => 'Namespace antrean layanan belum disetujui. Minta administrator memverifikasi baseline sebelum menerbitkan nomor.']);
+            // New, proven-empty namespaces are provisioned automatically; historical
+            // or inconsistent ones still require explicit administrator approval.
+            $this->queueNamespaces->provisionIfEmpty($service, $date, $type);
+            $counter = DB::table('service_queue_counters')->where($counterKey)->lockForUpdate()->first();
+            if ($counter === null) {
+                throw new LogicException('Queue namespace provisioning failed.');
+            }
         }
         $number = $counter->last_number + 1;
         if ($number > 99) {
@@ -78,7 +86,7 @@ class ServiceTicketIssuer
             'queue_date' => $date, 'queue_type' => $type, 'queue_number' => $number,
             'ticket_number' => $ticket, 'ticket_issued_at' => $issuedAt,
         ]);
-        DB::table('service_queue_counters')->where(['queue_date' => $date, 'queue_type' => $type, 'service_id' => $service->id])->update(['last_number' => $number]);
+        DB::table('service_queue_counters')->where($counterKey)->update(['last_number' => $number]);
 
         $snapshot = ['ticket_issuance_id' => $id, 'issued_team_id' => $team->id, 'ticket_issued_at' => $issuedAt,
             'queue_date' => $date, 'queue_number' => $number, 'ticket_number' => $ticket];

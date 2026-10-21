@@ -80,13 +80,9 @@ test('registration assignment issuance reassignment and retry preserve one logic
     expect($visit->ticket_number)->toBeNull()->and($visit->queueLabel())->toStartWith('Registrasi ');
     $actor = User::factory()->create();
     $assignment = app(MeetingAssignmentService::class);
-    expect(fn () => $assignment->assign($visit, $first, $a, $actor))->toThrow(ValidationException::class);
-    expect($visit->fresh()->staff_id)->toBeNull()->and($visit->assignmentHistories()->count())->toBe(0);
-    DB::table('service_queue_counters')->insert([
-        'queue_date' => now('Asia/Jakarta')->toDateString(), 'queue_type' => 'walk_in',
-        'service_id' => $service->id, 'last_number' => 0,
-    ]);
+    expect(DB::table('service_queue_counters')->count())->toBe(0);
     $assignment->assign($visit, $first, $a, $actor);
+    expect(DB::table('service_queue_counters')->value('last_number'))->toBe(1);
     $snapshot = $visit->fresh()->only(['ticket_number', 'issued_team_id', 'ticket_issued_at', 'ticket_issuance_id']);
     expect($snapshot['ticket_number'])->toBe('WT-01');
     $assignment->assign($visit->fresh(), $first, $a, $actor);

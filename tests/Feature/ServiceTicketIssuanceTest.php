@@ -49,15 +49,19 @@ function approveTestNamespace(Visit|Appointment $source, int $lastNumber = 0): v
     ]);
 }
 
-test('new allocator refuses implicit cutover and requires an official assignment', function (): void {
+test('empty namespace auto-provisions and issuance still requires an official assignment', function (): void {
     $source = issuanceFixture(Service::factory()->create(['queue_prefix' => 'T']));
-    expect(fn () => DB::transaction(fn () => app(ServiceTicketIssuer::class)->issue($source)))
-        ->toThrow(ValidationException::class);
-    approveTestNamespace($source);
+
     $source->update(['assigned_at' => null]);
     expect(fn () => DB::transaction(fn () => app(ServiceTicketIssuer::class)->issue($source)))
         ->toThrow(LogicException::class, 'assignment');
-    expect(DB::table('service_ticket_issuances')->count())->toBe(0);
+    expect(DB::table('service_queue_counters')->count())->toBe(0)
+        ->and(DB::table('service_ticket_issuances')->count())->toBe(0);
+
+    $source->update(['assigned_at' => now()]);
+    $ticket = DB::transaction(fn () => app(ServiceTicketIssuer::class)->issue($source))['ticket_number'];
+    expect($ticket)->toBe('WT-01')
+        ->and(DB::table('service_queue_counters')->value('last_number'))->toBe(1);
 });
 
 test('service namespace shares numbers across handler teams with immutable issuance snapshots', function (): void {

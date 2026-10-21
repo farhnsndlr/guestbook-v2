@@ -27,6 +27,44 @@ class QueueNamespaceApprovalService
     /** Max supported ordinal, mirrors ServiceTicketIssuer capacity. */
     public const CAPACITY = 99;
 
+    public const UNAPPROVED_MESSAGE = 'Namespace antrean layanan belum disetujui. Minta administrator memverifikasi baseline sebelum menerbitkan nomor.';
+
+    /**
+     * Provision the first counter row for a namespace that is proven empty.
+     *
+     * This is the automatic path for every genuinely new date/service/type
+     * namespace. It never guesses a baseline: a namespace that already carries
+     * issuance or legacy ticket evidence is refused and must be reconciled
+     * explicitly through approve().
+     */
+    public function provisionIfEmpty(Service $service, string $date, string $type): void
+    {
+        if (! in_array($type, self::TYPES, true)) {
+            throw new InvalidArgumentException("Jenis antrean [{$type}] tidak dikenal.");
+        }
+
+        $queueDate = CarbonImmutable::parse($date, 'Asia/Jakarta')->toDateString();
+        $key = ['queue_date' => $queueDate, 'queue_type' => $type, 'service_id' => $service->id];
+
+        if (DB::table('service_queue_counters')->where($key)->exists()) {
+            return;
+        }
+
+        if ($this->hasUnreconciledHistory($service->id, $queueDate, $type)) {
+            throw ValidationException::withMessages(['staff_id' => self::UNAPPROVED_MESSAGE]);
+        }
+
+        DB::table('service_queue_counters')->insertOrIgnore($key + ['last_number' => 0]);
+
+        Log::info('queue_namespace.auto_provisioned', [
+            'service_id' => $service->id,
+            'service_code' => $service->code,
+            'queue_date' => $queueDate,
+            'queue_type' => $type,
+            'baseline' => 0,
+        ]);
+    }
+
     /**
      * @return array{status: string, queue_date: string, queue_type: string, service_id: string, last_number: int}
      */
@@ -87,6 +125,36 @@ class QueueNamespaceApprovalService
 
             return $this->result($status, $service->id, $queueDate, $type, $baseline);
         });
+    }
+
+    /**
+     * Any number already issued in this namespace, including legacy tickets that
+     * carry no queue ordinal. Those cannot be baseline-zeroed automatically.
+     */
+    private function hasUnreconciledHistory(string $serviceId, string $queueDate, string $type): bool
+    {
+        if (DB::table('service_ticket_issuances')
+            ->where(['queue_date' => $queueDate, 'queue_type' => $type, 'service_id' => $serviceId])
+            ->exists()) {
+            return true;
+        }
+
+        if ($type === 'walk_in') {
+            return DB::table('visits')
+                ->whereDate('queue_date', $queueDate)
+                ->where('queue_type', 'walk_in')
+                ->where('service_id', $serviceId)
+                ->whereNotNull('ticket_number')
+                ->exists();
+        }
+
+        return DB::table('appointments')
+            ->where('service_id', $serviceId)
+            ->whereNotNull('ticket_number')
+            ->where(function ($query) use ($queueDate): void {
+                $query->whereDate('queue_date', $queueDate)
+                    ->orWhere(fn ($query) => $query->whereNull('queue_date')->whereDate('scheduled_at', $queueDate));
+            })->exists();
     }
 
     /**

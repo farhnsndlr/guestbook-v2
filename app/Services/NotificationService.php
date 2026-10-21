@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\RoleName;
 use App\Mail\NotificationMail;
+use App\Models\Appointment;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
@@ -157,6 +158,64 @@ class NotificationService
 
         $this->notifyFrontOffice($visit);
         $this->notifyWalkInStaff($visit);
+    }
+
+    /**
+     * Notify every Administrator and Front Office account (in-app and email)
+     * that a new appointment has just been registered. Fired once, right after
+     * the appointment commits, regardless of how far away the schedule is.
+     */
+    public function notifyNewAppointment(Appointment $appointment): void
+    {
+        $appointment->loadMissing(['visitor', 'service']);
+
+        $serviceName = $appointment->service->name;
+        $visitorName = $appointment->visitor->name;
+        $scheduledAt = $appointment->scheduled_at->timezone('Asia/Jakarta');
+        $createdAt = $appointment->created_at?->timezone('Asia/Jakarta');
+
+        $title = 'Janji Temu Baru';
+        $message = "Janji temu baru dari {$visitorName} untuk layanan {$serviceName} pada {$scheduledAt->translatedFormat('d F Y')} pukul {$scheduledAt->format('H:i')} WIB.";
+        $url = route('appointments.show', $appointment);
+        $emailSubject = "{$title} — {$serviceName}";
+
+        $details = [
+            'Pengunjung' => $visitorName,
+            'Layanan' => $serviceName,
+            'Jadwal Pertemuan' => $scheduledAt->translatedFormat('l, d F Y, H:i').' WIB',
+        ];
+
+        if ($createdAt) {
+            $details['Waktu Pendaftaran'] = $createdAt->translatedFormat('l, d F Y, H:i').' WIB';
+        }
+
+        if (filled($appointment->ticket_number)) {
+            $details['Nomor Antrean'] = $appointment->ticket_number;
+        }
+
+        $recipients = User::role([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value])->get();
+
+        foreach ($recipients as $user) {
+            $user->notify($this->createDatabaseNotification(
+                self::TYPE_APPOINTMENT_CREATED,
+                $title,
+                $message,
+                $url,
+            ));
+
+            if (filled($user->email) && filter_var($user->email, FILTER_VALIDATE_EMAIL) !== false) {
+                $this->dispatchEmailToAddress(
+                    $user->email,
+                    $user->id,
+                    self::TYPE_APPOINTMENT_CREATED,
+                    $emailSubject,
+                    $message,
+                    $url,
+                    'Lihat Detail Janji Temu',
+                    $details,
+                );
+            }
+        }
     }
 
     /**

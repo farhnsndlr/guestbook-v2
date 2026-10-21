@@ -157,6 +157,7 @@ class AppointmentController extends Controller
             });
 
             $this->notifyAssignedStaff($appointment);
+            $this->notificationService->notifyNewAppointment($appointment);
         } catch (\InvalidArgumentException $e) {
             return redirect()
                 ->back()

@@ -415,7 +415,7 @@ test('satu event mengirim tepat satu email ke staff yang ditugaskan', function (
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
-    Mail::assertSent(NotificationMail::class, 1);
+    expect(Mail::sent(NotificationMail::class)->filter(fn (NotificationMail $mail): bool => $mail->hasTo($targetUser->email)))->toHaveCount(1);
     Mail::assertSent(NotificationMail::class, function (NotificationMail $mail) use ($targetUser) {
         return $mail->hasTo($targetUser->email)
             && $mail->subject === 'Janji Temu Baru';
@@ -444,7 +444,7 @@ test('email appointment hanya untuk staff yang ditugaskan, bukan staff lain', fu
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
-    Mail::assertSent(NotificationMail::class, 1);
+    expect(Mail::sent(NotificationMail::class)->filter(fn (NotificationMail $mail): bool => $mail->hasTo($targetUser->email)))->toHaveCount(1);
     Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($targetUser->email));
     Mail::assertNotSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($otherUser->email));
 });
@@ -493,7 +493,9 @@ test('staff tanpa user account tetap menerima email transaksional dan tidak meng
     ])->assertRedirect();
 
     Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($targetStaff->email));
-    expect(DatabaseNotification::count())->toBe(0);
+    // A staff profile without a linked user account gets email only; the only
+    // in-app record is the administrator/front-office recipient (this feature).
+    expect(DatabaseNotification::where('notifiable_id', '!=', $fo->id)->count())->toBe(0);
 });
 
 test('staff tanpa email efektif valid tidak menerima email dan tidak menggagalkan pembuatan appointment', function () {
@@ -515,6 +517,8 @@ test('staff tanpa email efektif valid tidak menerima email dan tidak menggagalka
         'letter' => assignmentLetter(),
     ])->assertRedirect();
 
+    // An invalid staff email blocks official assignment, so no appointment is
+    // created and therefore no notification (staff or admin/front office) is sent.
     Mail::assertNothingSent();
     expect(DatabaseNotification::count())->toBe(0);
 });

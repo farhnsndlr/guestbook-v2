@@ -125,6 +125,40 @@ test('different dates may reuse the same ordinal because namespaces are per date
         ->and(DB::table('service_ticket_issuances')->count())->toBe(2);
 });
 
+test('an approved non-zero baseline is preserved and continues the sequence', function (): void {
+    $admin = User::factory()->create();
+    $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    app(QueueNamespaceApprovalService::class)->approve($this->service, '2026-12-07', 'appointment', 5, $admin);
+
+    $appointment = Appointment::factory()->create([
+        'service_id' => $this->service->id,
+        'staff_id' => null,
+        'team_id' => null,
+        'ticket_number' => null,
+        'ticket_lifecycle_version' => 1,
+        'scheduled_at' => CarbonImmutable::parse('2026-12-07 09:00:00', 'Asia/Jakarta'),
+    ]);
+
+    app(MeetingAssignmentService::class)->assign($appointment, $this->team, $this->staff, $this->frontOffice);
+
+    $key = ['queue_date' => '2026-12-07', 'queue_type' => 'appointment', 'service_id' => $this->service->id];
+
+    expect($appointment->fresh()->ticket_number)->toBe('AT-06')
+        ->and(DB::table('service_queue_counters')->where($key)->value('last_number'))->toBe(6);
+});
+
+test('provisioning the same empty namespace twice keeps a single counter row', function (): void {
+    $date = '2026-12-08';
+    $key = ['queue_date' => $date, 'queue_type' => 'walk_in', 'service_id' => $this->service->id];
+    $provision = fn () => DB::transaction(fn () => app(QueueNamespaceApprovalService::class)->provisionIfEmpty($this->service, $date, 'walk_in'));
+
+    $provision();
+    $provision();
+
+    expect(DB::table('service_queue_counters')->where($key)->count())->toBe(1)
+        ->and(DB::table('service_queue_counters')->where($key)->value('last_number'))->toBe(0);
+});
+
 test('retrying issuance in an auto-provisioned namespace does not duplicate', function (): void {
     $appointment = Appointment::factory()->create([
         'service_id' => $this->service->id,

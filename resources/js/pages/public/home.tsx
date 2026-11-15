@@ -67,7 +67,10 @@ export default function Home({
                             />
                         </div>
                         <div>
-                            <h1 className="text-lg leading-6 font-bold tracking-tight text-primary sm:text-2xl sm:leading-8">
+                            <p className="text-xs leading-5 font-medium text-muted-foreground sm:text-sm">
+                                Direktorat Jenderal Pendidikan Tinggi
+                            </p>
+                            <h1 className="mt-1 text-lg leading-6 font-bold tracking-tight text-primary sm:text-2xl sm:leading-8">
                                 Direktorat Sumber Daya
                             </h1>
                             <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">

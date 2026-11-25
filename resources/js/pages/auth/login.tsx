@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import PasswordInput from '@/components/password-input';
@@ -16,6 +16,7 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
+    const { flash } = usePage<{ flash?: { error?: string | null } }>().props;
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         email: '',
         password: '',
@@ -91,6 +92,8 @@ export default function Login({ status, canResetPassword }: Props) {
         return result;
     }, [emailError, errors]);
 
+    const generalError = translatedErrors.general || flash?.error || undefined;
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -106,9 +109,12 @@ export default function Login({ status, canResetPassword }: Props) {
         <>
             <Head title="Masuk" />
 
-            {translatedErrors.general && (
-                <div className="mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600 neo-subtle">
-                    {translatedErrors.general}
+            {generalError && (
+                <div
+                    role="alert"
+                    className="neo-subtle mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600"
+                >
+                    {generalError}
                 </div>
             )}
 

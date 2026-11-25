@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -13,6 +13,7 @@ type Props = {
 };
 
 export default function Register({ passwordRules }: Props) {
+    const { flash } = usePage<{ flash?: { error?: string | null } }>().props;
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         email: '',
@@ -142,6 +143,8 @@ export default function Register({ passwordRules }: Props) {
         allRequirementsMet &&
         data.password_confirmation !== '';
 
+    const generalError = translatedErrors.general || flash?.error || undefined;
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(store().url);
@@ -150,9 +153,12 @@ export default function Register({ passwordRules }: Props) {
     return (
         <>
             <Head title="Daftar Akun" />
-            {translatedErrors.general && (
-                <div className="neo-subtle mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600">
-                    {translatedErrors.general}
+            {generalError && (
+                <div
+                    role="alert"
+                    className="neo-subtle mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-center text-sm font-medium text-red-600"
+                >
+                    {generalError}
                 </div>
             )}
             <form onSubmit={submit} className="flex flex-col gap-5">

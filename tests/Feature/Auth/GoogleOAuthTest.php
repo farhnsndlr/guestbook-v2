@@ -456,3 +456,59 @@ test('session is regenerated upon successful google login', function () {
     $response->assertRedirect(route('dashboard', absolute: false));
     expect(session()->getId())->not->toBe($initialSessionId);
 });
+
+test('non-canonical host on google redirect normalizes to canonical callback origin before initiating oauth', function () {
+    config(['services.google.redirect' => 'http://localhost:8000/auth/google/callback']);
+
+    $response = $this->get('http://127.0.0.1:8000/auth/google');
+
+    $response->assertRedirect('http://localhost:8000/auth/google');
+    expect(session()->has('state'))->toBeFalse();
+});
+
+test('canonical host on google redirect stores oauth state and redirects to google', function () {
+    config(['services.google.redirect' => 'http://localhost:8000/auth/google/callback']);
+
+    $response = $this->get('http://localhost:8000/auth/google');
+
+    $response->assertRedirect();
+    $location = (string) $response->headers->get('Location');
+    expect($location)->toContain('accounts.google.com')
+        ->and($location)->toContain('redirect_uri='.urlencode('http://localhost:8000/auth/google/callback'))
+        ->and(session()->has('state'))->toBeTrue();
+});
+
+test('new google user authenticates on first attempt with active session and normalized email', function () {
+    mockSocialiteUser('google-first-attempt-1', 'First.Attempt@Example.COM', 'First Attempt User');
+
+    $callbackResponse = $this->get(route('auth.google.callback'));
+
+    $this->assertAuthenticated();
+    $callbackResponse->assertRedirect(route('dashboard', absolute: false));
+
+    $user = User::where('email', 'first.attempt@example.com')->first();
+    expect($user)->not->toBeNull();
+
+    $dashboardResponse = $this->get(route('dashboard'));
+    $dashboardResponse->assertRedirect(route('profile.edit'));
+
+    $profileResponse = $this->get(route('profile.edit'));
+    $profileResponse->assertOk();
+});
+
+test('oauth failure shares flash error with login inertia page', function () {
+    $provider = Mockery::mock(AbstractProvider::class);
+    $provider->shouldReceive('user')->andThrow(new Exception('Invalid state'));
+
+    Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+    $callbackResponse = $this->get(route('auth.google.callback'));
+    $callbackResponse->assertRedirect(route('login'));
+
+    $loginResponse = $this->get(route('login'));
+    $loginResponse->assertOk();
+    $loginResponse->assertInertia(fn ($page) => $page
+        ->component('auth/login')
+        ->where('flash.error', 'Autentikasi dengan Google dibatalkan atau gagal. Silakan coba lagi.')
+    );
+});

@@ -23,8 +23,14 @@ class GoogleAuthController extends Controller
     /**
      * Redirect the user to the Google authentication consent screen.
      */
-    public function redirect(): SymfonyResponse
+    public function redirect(Request $request): SymfonyResponse
     {
+        $canonicalOrigin = $this->canonicalCallbackOrigin();
+
+        if ($canonicalOrigin !== null && strtolower($request->getSchemeAndHttpHost()) !== $canonicalOrigin) {
+            return redirect()->away($canonicalOrigin.route('auth.google', absolute: false));
+        }
+
         return Socialite::driver('google')->redirect();
     }
 
@@ -47,10 +53,11 @@ class GoogleAuthController extends Controller
         }
 
         $providerId = $googleUser->getId();
-        $email = $googleUser->getEmail();
+        $rawEmail = $googleUser->getEmail();
+        $email = is_string($rawEmail) ? strtolower(trim($rawEmail)) : '';
         $name = $googleUser->getName();
 
-        if (empty($providerId) || empty($email) || empty($name)) {
+        if (empty($providerId) || $email === '' || empty($name)) {
             return redirect()
                 ->route('login')
                 ->with('error', 'Autentikasi dengan Google dibatalkan atau gagal. Silakan coba lagi.');
@@ -165,5 +172,31 @@ class GoogleAuthController extends Controller
         $path = is_string($intended) ? parse_url($intended, PHP_URL_PATH) : null;
 
         return $path === '/janji-temu';
+    }
+
+    private function canonicalCallbackOrigin(): ?string
+    {
+        $redirectUri = config('services.google.redirect');
+
+        if (! is_string($redirectUri) || $redirectUri === '') {
+            return null;
+        }
+
+        $parts = parse_url($redirectUri);
+
+        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            return null;
+        }
+
+        $scheme = strtolower($parts['scheme']);
+        $host = strtolower($parts['host']);
+        $port = $parts['port'] ?? null;
+
+        $isDefaultPort = ($scheme === 'http' && $port === 80)
+            || ($scheme === 'https' && $port === 443);
+
+        return $port !== null && ! $isDefaultPort
+            ? "{$scheme}://{$host}:{$port}"
+            : "{$scheme}://{$host}";
     }
 }

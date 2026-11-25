@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { InstitutionBrandHeader } from '@/components/institution-brand-header';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -15,30 +16,17 @@ export default function AuthSimpleLayout({
             <div className="neo-bg-shape-3" aria-hidden="true" />
 
             <div className="z-10 flex w-full flex-1 flex-col justify-center">
-                <div className="mx-auto flex w-full max-w-[450px] flex-col items-center gap-6 sm:gap-8">
-                    <div className="flex flex-col items-center gap-3 text-center sm:gap-4">
-                        <Link
-                            href="/"
-                            className="flex w-full flex-col items-center gap-2.5 text-center sm:gap-3"
-                        >
-                            <div className="neo-raised flex h-16 w-16 items-center justify-center rounded-full bg-card p-2 sm:h-20 sm:w-20">
-                                <img
-                                    alt="Logo Kemdiktisaintek"
-                                    className="h-full w-full rounded-full object-contain"
-                                    src="/logo-kemdiktisaintek.webp"
-                                />
-                            </div>
-                            <div>
-                                <h1 className="text-[18px] leading-[24px] font-bold tracking-tight text-primary sm:text-[22px] sm:leading-[30px]">
-                                    Direktorat Sumber Daya
-                                </h1>
-                                <p className="mt-0.5 text-[12px] leading-[16px] font-normal text-muted-foreground sm:text-[14px] sm:leading-[20px]">
-                                    Kementerian Pendidikan Tinggi, Sains, dan
-                                    Teknologi
-                                </p>
-                            </div>
-                        </Link>
-                    </div>
+                <div className="mx-auto flex w-full max-w-[450px] flex-col items-center gap-5 sm:gap-6">
+                    <Link
+                        href="/"
+                        className="block w-full rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <InstitutionBrandHeader
+                            titleAs="h1"
+                            size="md"
+                            logoVariant="raised"
+                        />
+                    </Link>
 
                     <div className="neo-raised w-full rounded-2xl border border-border bg-card p-6 sm:rounded-3xl sm:p-8">
                         <div className="relative mb-6 flex items-start">

@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { InstitutionBrandHeader } from '@/components/institution-brand-header';
 import {
     Dialog,
     DialogContent,
@@ -57,33 +58,17 @@ export default function Home({
 
             <main className="portal-enter relative z-10 mx-auto my-auto flex w-full max-w-[1100px] shrink-0 flex-col">
                 {/* Section 1 & 2: Brand and Header */}
-                <header className="flex w-full flex-col items-center justify-center gap-3 text-center">
-                    <div className="flex w-full flex-col items-center gap-2 text-center">
-                        <div className="flex h-16 w-16 items-center justify-center p-2 sm:h-20 sm:w-20">
-                            <img
-                                alt="Logo Kemdiktisaintek"
-                                className="h-full w-full rounded-full object-contain"
-                                src="/logo-kemdiktisaintek.webp"
-                            />
-                        </div>
-                        <div>
-                            <p className="text-xs leading-5 font-medium text-muted-foreground sm:text-sm">
-                                Direktorat Jenderal Pendidikan Tinggi
-                            </p>
-                            <h1 className="mt-1 text-lg leading-6 font-bold tracking-tight text-primary sm:text-2xl sm:leading-8">
-                                Direktorat Sumber Daya
-                            </h1>
-                            <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
-                                Kementerian Pendidikan Tinggi, Sains, dan
-                                Teknologi
-                            </p>
-                        </div>
-                    </div>
-                    <div className="mx-auto max-w-xl text-center">
-                        <h2 className="text-xl leading-7 font-bold tracking-tight text-foreground sm:text-3xl sm:leading-10">
+                <header className="flex w-full flex-col items-center justify-center gap-4 text-center sm:gap-5">
+                    <InstitutionBrandHeader
+                        titleAs="h1"
+                        size="lg"
+                        logoVariant="plain"
+                    />
+                    <div className="mx-auto flex max-w-xl flex-col items-center gap-1.5 text-center sm:gap-2">
+                        <h2 className="text-xl leading-tight font-bold tracking-tight text-foreground sm:text-3xl sm:leading-tight">
                             Portal Layanan Buku Tamu
                         </h2>
-                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                        <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
                             Portal layanan buku tamu digital untuk Direktorat
                             Sumber Daya, Kementerian Pendidikan Tinggi, Sains,
                             dan Teknologi
@@ -93,7 +78,7 @@ export default function Home({
 
                 <section
                     aria-label="Pilihan layanan"
-                    className="mt-4 grid w-full grid-cols-1 items-stretch gap-4 sm:mt-6 sm:gap-6 md:grid-cols-2 lg:gap-8"
+                    className="mt-5 grid w-full grid-cols-1 items-stretch gap-4 sm:mt-7 sm:gap-6 md:grid-cols-2 lg:gap-8"
                 >
                     <article className="neo-sunken flex min-h-full flex-col items-center justify-between rounded-2xl bg-background p-5 text-center sm:p-7">
                         <div className="flex flex-col items-center">

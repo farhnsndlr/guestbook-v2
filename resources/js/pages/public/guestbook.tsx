@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { CircleCheck } from 'lucide-react';
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { InstitutionBrandHeader } from '@/components/institution-brand-header';
 import { InstitutionCombobox } from '@/components/institution-combobox';
 import type { InstitutionItem } from '@/components/institution-combobox';
 import {
@@ -385,18 +386,12 @@ export default function GuestbookCreate({
             <div className="bg-pattern flex min-h-dvh bg-background px-4 py-5 font-sans text-foreground sm:px-6 sm:py-8">
                 <Head title="Kunjungan Berhasil - Direktorat Sumber Daya" />
                 <main className="mx-auto my-auto flex w-full max-w-[580px] flex-col items-center">
-                    <header className="flex flex-col items-center text-center">
-                        <img
-                            alt="Logo Kemdiktisaintek"
-                            className="size-16 object-contain sm:size-[72px]"
-                            src="/logo-kemdiktisaintek.webp"
+                    <header className="w-full">
+                        <InstitutionBrandHeader
+                            titleAs="p"
+                            size="md"
+                            logoVariant="plain"
                         />
-                        <p className="mt-2 text-lg font-bold tracking-tight text-primary sm:text-xl">
-                            Direktorat Sumber Daya
-                        </p>
-                        <p className="mt-0.5 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                            Kementerian Pendidikan Tinggi, Sains, dan Teknologi
-                        </p>
                     </header>
 
                     <section className="neo-sunken mt-5 w-full rounded-2xl bg-background p-5 text-center sm:mt-6 sm:p-7">
@@ -491,25 +486,13 @@ export default function GuestbookCreate({
             <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-4 px-4 pt-4 sm:gap-6 sm:px-6 sm:pt-6">
                 {/* Top Compact Navbar / Header */}
                 <header className="w-full">
-                    <div className="neo-raised flex h-14 items-center justify-between rounded-xl border border-white/40 bg-[#f8f9ff] px-6 sm:h-16 sm:px-8 md:px-10">
-                        <div className="flex items-center gap-3">
-                            <div className="neo-raised flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f0f2f5] p-1 sm:size-10">
-                                <img
-                                    alt="Logo Kemdiktisaintek"
-                                    className="size-full rounded-full object-contain"
-                                    src="/logo-kemdiktisaintek.webp"
-                                />
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="text-[13px] leading-tight font-bold text-[#00609b] sm:text-[15px]">
-                                    Direktorat Sumber Daya
-                                </span>
-                                <span className="text-[10px] leading-tight text-[#404751] sm:text-[12px]">
-                                    Kementerian Pendidikan Tinggi, Sains, dan
-                                    Teknologi
-                                </span>
-                            </div>
-                        </div>
+                    <div className="neo-raised flex min-h-14 items-center justify-between rounded-xl border border-white/40 bg-[#f8f9ff] px-4 py-2.5 sm:min-h-16 sm:px-8 sm:py-3 md:px-10">
+                        <InstitutionBrandHeader
+                            layout="inline"
+                            size="compact"
+                            logoVariant="raised"
+                            titleAs="span"
+                        />
                     </div>
                 </header>
 

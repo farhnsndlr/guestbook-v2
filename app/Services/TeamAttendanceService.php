@@ -15,7 +15,10 @@ use Illuminate\Validation\ValidationException;
 
 class TeamAttendanceService
 {
-    public function __construct(private readonly ServiceAvailabilityService $availability) {}
+    public function __construct(
+        private readonly ServiceAvailabilityService $availability,
+        private readonly LeadershipServiceAvailabilityService $leadershipAvailability,
+    ) {}
 
     public function recordAttendance(Team $team, string $date, string $status, User $actor, ?string $notes = null): TeamAttendance
     {
@@ -27,30 +30,13 @@ class TeamAttendanceService
         Gate::forUser($actor)->authorize('recordDate', [TeamAttendance::class, $date]);
 
         return DB::transaction(function () use ($team, $date, $status, $actor, $notes): TeamAttendance {
-            $locked = $this->availability->lockTeams([$team->id])->first();
-            if (! $locked || ! $locked->is_active || $locked->trashed()) {
+            $locked = $this->availability->lockTeams([$team->id]);
+            $lockedTeam = $locked->first();
+            if (! $lockedTeam || ! $lockedTeam->is_active || $lockedTeam->trashed()) {
                 throw ValidationException::withMessages(['team_id' => 'Unit kerja harus aktif.']);
             }
 
-            $attendance = TeamAttendance::query()->firstOrCreate([
-                'team_id' => $locked->id,
-                'attendance_date' => $date,
-            ], ['status' => $status, 'notes' => $notes, 'recorded_by' => $actor->id, 'recorded_at' => now()]);
-
-            $payload = [];
-            if ($attendance->status !== $status) {
-                $payload['status'] = $status;
-                $payload['updated_by'] = $actor->id;
-            }
-            if ($attendance->notes !== $notes) {
-                $payload['notes'] = $notes;
-                $payload['updated_by'] = $actor->id;
-            }
-            if (! empty($payload)) {
-                $attendance->update($payload);
-            }
-
-            return $attendance;
+            return $this->upsertAttendanceForTeams($locked, $date, $status, $actor, $notes)->firstOrFail();
         });
     }
 
@@ -75,30 +61,41 @@ class TeamAttendanceService
                 throw ValidationException::withMessages(['team_ids' => 'Semua unit kerja harus aktif.']);
             }
 
-            $results = collect();
-            foreach ($locked as $team) {
-                $attendance = TeamAttendance::query()->firstOrCreate([
-                    'team_id' => $team->id,
-                    'attendance_date' => $date,
-                ], ['status' => $status, 'notes' => $notes, 'recorded_by' => $actor->id, 'recorded_at' => now()]);
-
-                $payload = [];
-                if ($attendance->status !== $status) {
-                    $payload['status'] = $status;
-                    $payload['updated_by'] = $actor->id;
-                }
-                if ($attendance->notes !== $notes) {
-                    $payload['notes'] = $notes;
-                    $payload['updated_by'] = $actor->id;
-                }
-                if (! empty($payload)) {
-                    $attendance->update($payload);
-                }
-                $results->push($attendance);
-            }
-
-            return $results;
+            return $this->upsertAttendanceForTeams($locked, $date, $status, $actor, $notes);
         });
+    }
+
+    /**
+     * @param  Collection<int, Team>  $lockedTeams
+     * @return Collection<int, TeamAttendance>
+     */
+    private function upsertAttendanceForTeams(Collection $lockedTeams, string $date, string $status, User $actor, ?string $notes = null): Collection
+    {
+        $results = collect();
+        foreach ($lockedTeams as $team) {
+            $attendance = TeamAttendance::query()->firstOrCreate([
+                'team_id' => $team->id,
+                'attendance_date' => $date,
+            ], ['status' => $status, 'notes' => $notes, 'recorded_by' => $actor->id, 'recorded_at' => now()]);
+
+            $payload = [];
+            if ($attendance->status !== $status) {
+                $payload['status'] = $status;
+                $payload['updated_by'] = $actor->id;
+            }
+            if ($attendance->notes !== $notes) {
+                $payload['notes'] = $notes;
+                $payload['updated_by'] = $actor->id;
+            }
+            if (! empty($payload)) {
+                $attendance->update($payload);
+            }
+            $results->push($attendance);
+        }
+
+        $this->leadershipAvailability->syncFromTeamAttendance($lockedTeams, $date, $actor);
+
+        return $results;
     }
 
     public function updateAttendanceStatus(TeamAttendance $attendance, string $status, User $actor, ?string $notes = null): TeamAttendance

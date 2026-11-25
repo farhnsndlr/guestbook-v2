@@ -41,6 +41,8 @@ class TeamAttendanceController extends Controller
             'serviceOptions' => Service::query()->active()->orderBy('name')->get(['id', 'name']),
             'canManage' => $request->user()->can('recordDate', [TeamAttendance::class, $filters['date']]),
             'canExport' => $request->user()->can('export', TeamAttendance::class),
+            'supportsBulk' => true,
+            'supportsNotes' => true,
             'layout_variant' => $request->user()->hasRole(RoleName::ADMINISTRATOR->value)
                 ? 'admin'
                 : ($request->user()->hasRole(RoleName::LEADERSHIP_SECRETARY->value) ? 'secretary' : 'front_office'),

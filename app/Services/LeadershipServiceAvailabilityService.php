@@ -7,7 +7,10 @@ use App\Enums\RoleName;
 use App\Enums\ServiceWorkflowType;
 use App\Models\LeadershipServiceAvailability;
 use App\Models\Service;
+use App\Models\Team;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class LeadershipServiceAvailabilityService
@@ -87,6 +90,94 @@ class LeadershipServiceAvailabilityService
     public function deactivate(User $actor, ?string $date = null, ?string $notes = null): LeadershipServiceAvailability
     {
         return $this->close($actor, $date);
+    }
+
+    /**
+     * Synchronize daily Leadership Correspondence service availability when any
+     * of its linked handler teams has attendance recorded or updated.
+     *
+     * @param  Collection<int, Team>  $teams
+     */
+    public function syncFromTeamAttendance(Collection $teams, string $date, User $actor): ?LeadershipServiceAvailability
+    {
+        if ($teams->isEmpty()) {
+            return null;
+        }
+
+        $leadershipServices = Service::query()
+            ->active()
+            ->where(function (Builder $query): void {
+                $query->where('workflow_type', ServiceWorkflowType::LeadershipCorrespondence)
+                    ->orWhereIn('code', ['KORESPONDENSI-PIMPINAN', 'leadership-correspondence']);
+            })
+            ->with('activeTeams:id')
+            ->get(['id', 'code', 'workflow_type', 'owner_team_id', 'is_active']);
+
+        if ($leadershipServices->isEmpty()) {
+            return null;
+        }
+
+        $linkedTeamIds = $leadershipServices
+            ->flatMap(function (Service $service): array {
+                $ids = $service->activeTeams->pluck('id')->all();
+
+                if (is_string($service->owner_team_id) && $service->owner_team_id !== '') {
+                    $ids[] = $service->owner_team_id;
+                }
+
+                return $ids;
+            })
+            ->unique()
+            ->values();
+
+        if ($linkedTeamIds->isEmpty() || $teams->pluck('id')->intersect($linkedTeamIds)->isEmpty()) {
+            return null;
+        }
+
+        $hasPresentHandlerTeam = Team::query()
+            ->active()
+            ->whereIn('id', $linkedTeamIds->all())
+            ->whereHas('attendances', fn (Builder $query) => $query
+                ->where('attendance_date', $date)
+                ->where('status', 'present'))
+            ->exists();
+
+        return DB::transaction(function () use ($actor, $date, $hasPresentHandlerTeam): LeadershipServiceAvailability {
+            $existing = LeadershipServiceAvailability::query()
+                ->whereDate('service_date', $date)
+                ->lockForUpdate()
+                ->first();
+
+            if ($hasPresentHandlerTeam) {
+                if ($existing && $existing->status === 'active') {
+                    return $existing;
+                }
+
+                return LeadershipServiceAvailability::updateOrCreate(
+                    ['service_date' => $date],
+                    [
+                        'status' => 'active',
+                        'opened_by' => $actor->id,
+                        'opened_at' => now(),
+                        'closed_by' => null,
+                        'closed_at' => null,
+                    ]
+                );
+            }
+
+            if ($existing && $existing->status === 'inactive') {
+                return $existing;
+            }
+
+            return LeadershipServiceAvailability::updateOrCreate(
+                ['service_date' => $date],
+                [
+                    'status' => 'inactive',
+                    'closed_by' => $actor->id,
+                    'closed_at' => now(),
+                ]
+            );
+        });
     }
 
     public function ensureMasterService(): Service

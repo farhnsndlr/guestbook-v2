@@ -62,14 +62,19 @@ export default function UserCreate({
             phone: '',
         });
 
-    const isStaff = data.role === 'Staff';
+    const isStaff =
+        data.role === 'Staff' || data.role === 'Sekretaris Pimpinan';
+
+    const defaultSecretaryPositionId =
+        positions.find((p) => p.name === 'Sekretaris Pimpinan')?.id ?? '';
 
     const handleRoleChange = (v: string) => {
         setData((d) => ({
             ...d,
             role: v,
             staff_id: '',
-            position_id: '',
+            position_id:
+                v === 'Sekretaris Pimpinan' ? defaultSecretaryPositionId : '',
             phone: '',
         }));
     };

@@ -122,8 +122,23 @@ class TeamController extends Controller
     private function options(): array
     {
         return [
-            'staff' => Staff::query()->orderBy('name')->get(['id', 'name', 'is_active'])->map->only(['id', 'name', 'is_active']),
-            'services' => Service::query()->orderBy('name')->get(['id', 'name', 'is_active'])->map->only(['id', 'name', 'is_active']),
+            'staff' => Staff::query()
+                ->with(['position:id,name', 'activeTeams:id,code,name'])
+                ->orderBy('name')
+                ->get(['id', 'user_id', 'position_id', 'name', 'email', 'is_active'])
+                ->map(fn (Staff $member): array => [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'email' => $member->email,
+                    'is_active' => (bool) $member->is_active,
+                    'has_user' => $member->user_id !== null,
+                    'position_name' => $member->position?->name,
+                    'active_team_code' => $member->activeTeams->first()?->code,
+                ]),
+            'services' => Service::query()
+                ->orderBy('name')
+                ->get(['id', 'code', 'name', 'is_active'])
+                ->map->only(['id', 'code', 'name', 'is_active']),
         ];
     }
 }

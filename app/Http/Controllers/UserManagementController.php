@@ -10,6 +10,7 @@ use App\Models\Position;
 use App\Models\Staff;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\TeamManagementService;
 use App\Services\UserEnrollmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -222,7 +223,7 @@ class UserManagementController extends Controller
                 'email' => $validated['email'],
                 'password' => $validated['password'] ?? null,
                 'role' => $validated['role'],
-                'staff_id' => $validated['role'] === RoleName::STAFF->value
+                'staff_id' => in_array($validated['role'], [RoleName::STAFF->value, RoleName::LEADERSHIP_SECRETARY->value], true)
                     ? ($validated['staff_id'] ?? null)
                     : null,
                 'profile' => [
@@ -285,15 +286,22 @@ class UserManagementController extends Controller
                 $newRoles = $hasAdmin ? [RoleName::ADMINISTRATOR->value, $role] : [$role];
                 $user->syncRoles($newRoles);
 
-                // If role is Staff, provision or link Staff profile if absent
-                if ($role === RoleName::STAFF->value) {
-                    $staff = Staff::where('user_id', $user->id)
-                        ->orWhere('email', $user->email)
-                        ->first();
+                // Provision/link Staff profile for Staff and Leadership Secretary roles
+                if (in_array($role, [RoleName::STAFF->value, RoleName::LEADERSHIP_SECRETARY->value], true)) {
+                    $normalizedEmail = mb_strtolower(trim($user->email));
+                    $staff = Staff::where('user_id', $user->id)->first()
+                        ?? Staff::whereNull('user_id')
+                            ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
+                            ->first();
+
+                    $defaultSecretaryPositionId = $role === RoleName::LEADERSHIP_SECRETARY->value
+                        ? Position::where('name', 'Sekretaris Pimpinan')->value('id')
+                        : null;
 
                     if (! $staff) {
                         $staff = Staff::create([
                             'user_id' => $user->id,
+                            'position_id' => $defaultSecretaryPositionId,
                             'name' => trim($user->name),
                             'email' => trim($user->email),
                             'is_active' => true,
@@ -303,7 +311,17 @@ class UserManagementController extends Controller
                             'user_id' => $user->id,
                             'name' => trim($user->name),
                             'email' => trim($user->email),
+                            'position_id' => $staff->position_id ?? $defaultSecretaryPositionId,
                         ]);
+                    } elseif ($role === RoleName::LEADERSHIP_SECRETARY->value && $staff->position_id === null && $defaultSecretaryPositionId !== null) {
+                        $staff->update(['position_id' => $defaultSecretaryPositionId]);
+                    }
+
+                    if ($role === RoleName::LEADERSHIP_SECRETARY->value) {
+                        $sekpriTeam = Team::where('code', 'SEKPRI')->first();
+                        if ($sekpriTeam && $sekpriTeam->is_active && $staff->is_active && ! $staff->trashed()) {
+                            app(TeamManagementService::class)->addMember($sekpriTeam, $staff);
+                        }
                     }
 
                     $staffId = $staff->id;

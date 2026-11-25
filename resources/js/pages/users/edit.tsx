@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Building2, UserPen } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -64,10 +65,15 @@ const roleLabels: Record<string, string> = {
 export default function UserEdit({
     user,
     current_role,
+    staffOptions = [],
     positions = [],
     roleOptions,
     layout_variant,
 }: Props) {
+    const [staffInputMode, setStaffInputMode] = useState<'manual' | 'existing'>(
+        'manual',
+    );
+
     const { data, setData, put, processing, errors, setError, clearErrors } =
         useForm({
             name: user.name,
@@ -83,9 +89,23 @@ export default function UserEdit({
             gender: user.visitor?.gender ?? '',
         });
 
-    const isStaff = data.role === 'Staff';
+    const isStaff =
+        data.role === 'Staff' || data.role === 'Sekretaris Pimpinan';
     const isVisitor = data.role === 'Registered Visitor';
     const isAdminTarget = current_role === 'Administrator';
+    const defaultSecretaryPositionId =
+        positions.find((p) => p.name === 'Sekretaris Pimpinan')?.id ?? '';
+
+    const handleRoleChange = (v: string) => {
+        setData((d) => ({
+            ...d,
+            role: v,
+            position_id:
+                v === 'Sekretaris Pimpinan' && !d.position_id
+                    ? defaultSecretaryPositionId
+                    : d.position_id,
+        }));
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -98,7 +118,22 @@ export default function UserEdit({
             return;
         }
 
-        if (isStaff && !data.position_id) {
+        if (
+            isStaff &&
+            !user.staff &&
+            staffInputMode === 'existing' &&
+            !data.staff_id
+        ) {
+            setError('staff_id', 'Pilih profil pegawai yang akan dihubungkan.');
+
+            return;
+        }
+
+        if (
+            isStaff &&
+            (Boolean(user.staff) || staffInputMode === 'manual') &&
+            !data.position_id
+        ) {
             setError('position_id', 'Jabatan wajib dipilih.');
 
             return;
@@ -204,7 +239,7 @@ export default function UserEdit({
                                 </Label>
                                 <Select
                                     value={data.role}
-                                    onValueChange={(v) => setData('role', v)}
+                                    onValueChange={handleRoleChange}
                                     disabled={isAdminTarget}
                                 >
                                     <SelectTrigger
@@ -303,87 +338,167 @@ export default function UserEdit({
 
                     {isStaff && (
                         <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
-                            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-                                <Building2 className="h-4 w-4 text-primary" />
-                                Profil &amp; Tim Pegawai
-                            </h2>
+                            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                    <Building2 className="h-4 w-4 text-primary" />
+                                    Profil &amp; Tim Pegawai
+                                </h2>
 
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-1.5 sm:col-span-2">
+                                {!user.staff && staffOptions.length > 0 && (
+                                    <div className="neo-sunken flex items-center gap-2 rounded-lg bg-muted/40 p-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStaffInputMode('manual');
+                                                setData('staff_id', '');
+                                            }}
+                                            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                                                staffInputMode === 'manual'
+                                                    ? 'bg-card font-semibold text-primary shadow-xs'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                            }`}
+                                        >
+                                            Buat Profil Baru
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setStaffInputMode('existing')
+                                            }
+                                            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                                                staffInputMode === 'existing'
+                                                    ? 'bg-card font-semibold text-primary shadow-xs'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                            }`}
+                                        >
+                                            Pilih Profil Tersedia
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {!user.staff &&
+                            staffInputMode === 'existing' &&
+                            staffOptions.length > 0 ? (
+                                <div className="space-y-1.5">
                                     <Label
-                                        htmlFor="position_id"
+                                        htmlFor="staff_id"
                                         className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                                     >
-                                        Jabatan{' '}
+                                        Pilih Profil Pegawai{' '}
                                         <span className="text-destructive">
                                             *
                                         </span>
                                     </Label>
                                     <Select
-                                        value={data.position_id}
+                                        value={data.staff_id}
                                         onValueChange={(v) => {
-                                            setData('position_id', v);
-                                            clearErrors('position_id');
+                                            setData('staff_id', v);
+                                            clearErrors('staff_id');
                                         }}
                                     >
                                         <SelectTrigger
-                                            id="position_id"
+                                            id="staff_id"
                                             className="h-11 w-full rounded-xl border border-border bg-card text-sm"
                                         >
-                                            <SelectValue placeholder="Pilih jabatan..." />
+                                            <SelectValue placeholder="Pilih profil pegawai..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {positions.map((p) => (
+                                            {staffOptions.map((s) => (
                                                 <SelectItem
-                                                    key={p.id}
-                                                    value={p.id}
+                                                    key={s.id}
+                                                    value={s.id}
                                                 >
-                                                    {p.name}
+                                                    {s.name}
+                                                    {s.position?.name
+                                                        ? ` — ${s.position.name}`
+                                                        : ''}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <InputError message={errors.position_id} />
+                                    <InputError message={errors.staff_id} />
                                 </div>
+                            ) : (
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="space-y-1.5 sm:col-span-2">
+                                        <Label
+                                            htmlFor="position_id"
+                                            className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                                        >
+                                            Jabatan{' '}
+                                            <span className="text-destructive">
+                                                *
+                                            </span>
+                                        </Label>
+                                        <Select
+                                            value={data.position_id}
+                                            onValueChange={(v) => {
+                                                setData('position_id', v);
+                                                clearErrors('position_id');
+                                            }}
+                                        >
+                                            <SelectTrigger
+                                                id="position_id"
+                                                className="h-11 w-full rounded-xl border border-border bg-card text-sm"
+                                            >
+                                                <SelectValue placeholder="Pilih jabatan..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {positions.map((p) => (
+                                                    <SelectItem
+                                                        key={p.id}
+                                                        value={p.id}
+                                                    >
+                                                        {p.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={errors.position_id}
+                                        />
+                                    </div>
 
-                                <div className="space-y-1.5 sm:col-span-2">
-                                    <Label
-                                        htmlFor="phone"
-                                        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-                                    >
-                                        Nomor Telepon{' '}
-                                        <span className="text-xs font-normal text-muted-foreground/70">
-                                            (Opsional)
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="phone"
-                                        type="text"
-                                        inputMode="numeric"
-                                        autoComplete="tel"
-                                        placeholder="08xxxxxxx"
-                                        value={data.phone}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            setData('phone', val);
+                                    <div className="space-y-1.5 sm:col-span-2">
+                                        <Label
+                                            htmlFor="phone"
+                                            className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                                        >
+                                            Nomor Telepon{' '}
+                                            <span className="text-xs font-normal text-muted-foreground/70">
+                                                (Opsional)
+                                            </span>
+                                        </Label>
+                                        <Input
+                                            id="phone"
+                                            type="text"
+                                            inputMode="numeric"
+                                            autoComplete="tel"
+                                            placeholder="08xxxxxxx"
+                                            value={data.phone}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                setData('phone', val);
 
-                                            if (!val) {
-                                                clearErrors('phone');
-                                            } else if (/[^0-9]/.test(val)) {
-                                                setError(
-                                                    'phone',
-                                                    'Nomor telepon hanya boleh berisi angka (0–9).',
-                                                );
-                                            } else {
-                                                clearErrors('phone');
-                                            }
-                                        }}
-                                        aria-invalid={Boolean(errors.phone)}
-                                        className="h-11 w-full rounded-xl border border-border bg-card font-mono text-sm text-foreground placeholder:text-muted-foreground/60"
-                                    />
-                                    <InputError message={errors.phone} />
+                                                if (!val) {
+                                                    clearErrors('phone');
+                                                } else if (/[^0-9]/.test(val)) {
+                                                    setError(
+                                                        'phone',
+                                                        'Nomor telepon hanya boleh berisi angka (0–9).',
+                                                    );
+                                                } else {
+                                                    clearErrors('phone');
+                                                }
+                                            }}
+                                            aria-invalid={Boolean(errors.phone)}
+                                            className="h-11 w-full rounded-xl border border-border bg-card font-mono text-sm text-foreground placeholder:text-muted-foreground/60"
+                                        />
+                                        <InputError message={errors.phone} />
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </section>
                     )}
 

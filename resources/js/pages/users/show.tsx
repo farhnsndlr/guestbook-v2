@@ -110,7 +110,10 @@ export default function UserShow({
                 clearErrors();
                 toast.success('Peran pengguna berhasil diubah.');
 
-                if ((page.props as typeof pageProps).flash?.requires_team_assignment) {
+                if (
+                    (page.props as typeof pageProps).flash
+                        ?.requires_team_assignment
+                ) {
                     setTeamModalOpen(true);
                 }
             },
@@ -187,15 +190,16 @@ export default function UserShow({
                             </Link>
                             <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                                    <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl break-words">
+                                    <h1 className="text-xl font-bold tracking-tight break-words text-foreground sm:text-2xl">
                                         {user.name}
                                     </h1>
                                     <span className="neo-sunken inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-0.5 text-xs font-semibold text-foreground/80">
-                                        {roleLabels[current_role] ?? current_role}
+                                        {roleLabels[current_role] ??
+                                            current_role}
                                     </span>
                                 </div>
                                 <p
-                                    className="text-xs text-muted-foreground sm:text-sm break-words"
+                                    className="text-xs break-words text-muted-foreground sm:text-sm"
                                     title={user.email}
                                 >
                                     {user.email}
@@ -325,8 +329,9 @@ export default function UserShow({
                     )}
                 </section>
 
-                {/* Unit Kerja Pegawai (Hanya untuk peran Staff) */}
-                {current_role === 'Staff' && (
+                {/* Unit Kerja Pegawai (Untuk peran Staff dan Sekretaris Pimpinan) */}
+                {(current_role === 'Staff' ||
+                    current_role === 'Sekretaris Pimpinan') && (
                     <section className="neo-subtle rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">

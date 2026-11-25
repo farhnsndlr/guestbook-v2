@@ -12,7 +12,11 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Pagination } from '@/components/pagination';
-import { Badge } from '@/components/ui/badge';
+import {
+    ServiceInfoField,
+    ServiceStaffChips,
+    ServiceWorkflowBadge,
+} from '@/components/service-badges';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -259,222 +263,207 @@ export default function ServiceOwnershipIndex({
 
                 {/* Grid Cards */}
                 {services.data.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-2 2xl:grid-cols-3">
                         {services.data.map((item) => (
-                            <div
+                            <article
                                 key={item.id}
-                                className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/60 bg-[#f0f2f5] p-4 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] transition-all duration-200 sm:p-5"
+                                className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/60 bg-card p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] transition-all duration-200"
                             >
-                                <div className="min-w-0 space-y-3">
+                                <div className="min-w-0 space-y-4">
+                                    {/* Header: Service Name, Category Badge, Code */}
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-1.5">
+                                            <div className="flex items-start gap-2">
                                                 {item.is_leadership && (
-                                                    <Shield className="h-4 w-4 shrink-0 text-amber-600" />
+                                                    <Shield
+                                                        className="mt-0.5 size-4 shrink-0 text-amber-600"
+                                                        aria-hidden="true"
+                                                    />
                                                 )}
-                                                <h3 className="text-sm font-semibold break-words text-foreground sm:text-base">
+                                                <h3 className="text-base leading-snug font-bold break-words text-foreground sm:text-lg">
                                                     {item.name}
                                                 </h3>
                                             </div>
-                                            <p className="mt-0.5 font-mono text-xs break-all text-muted-foreground">
-                                                Kode: {item.code}{' '}
+                                            <p className="mt-1 font-mono text-xs break-all text-muted-foreground">
+                                                Kode: {item.code}
                                                 {item.queue_prefix
-                                                    ? `· Tiket: [A/W]${item.queue_prefix}-xx`
+                                                    ? ` · Tiket: [A/W]${item.queue_prefix}-xx`
                                                     : ''}
                                             </p>
                                         </div>
-                                        <div className="shrink-0">
-                                            {item.is_leadership ? (
-                                                <Badge
-                                                    variant="outline"
-                                                    className="shrink-0 border-amber-300 bg-amber-50 text-[10px] text-amber-800"
-                                                >
-                                                    Pimpinan
-                                                </Badge>
-                                            ) : (
-                                                <Badge
-                                                    variant="outline"
-                                                    className="shrink-0 border-sky-300 bg-sky-50 text-[10px] text-sky-800"
-                                                >
-                                                    Umum
-                                                </Badge>
-                                            )}
-                                        </div>
+
+                                        <ServiceWorkflowBadge
+                                            variant="category"
+                                            isLeadership={item.is_leadership}
+                                        />
                                     </div>
 
-                                    <div className="space-y-2.5 rounded-xl bg-white/40 p-3 text-xs shadow-inner sm:p-3.5">
-                                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
-                                            <span className="shrink-0 text-muted-foreground">
-                                                Unit Penanggung Jawab:
-                                            </span>
+                                    {/* Vertical Label-Value Ownership Details */}
+                                    <div className="space-y-3.5 rounded-xl border border-white/50 bg-white/45 p-4 shadow-inner">
+                                        <ServiceInfoField label="Unit Penanggung Jawab">
                                             {item.owner_team ? (
-                                                <span className="min-w-0 text-left font-medium break-words text-foreground sm:text-right">
-                                                    {item.owner_team.name} (
-                                                    {item.owner_team.code})
-                                                </span>
+                                                <p className="font-semibold break-words text-foreground">
+                                                    {item.owner_team.name}{' '}
+                                                    <span className="font-mono text-xs font-medium text-muted-foreground">
+                                                        ({item.owner_team.code})
+                                                    </span>
+                                                </p>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 text-left font-semibold text-rose-600 sm:text-right">
-                                                    <AlertTriangle className="h-3 w-3 shrink-0" />{' '}
+                                                <span className="inline-flex items-center gap-1.5 font-semibold text-rose-600">
+                                                    <AlertTriangle
+                                                        className="size-4 shrink-0"
+                                                        aria-hidden="true"
+                                                    />
                                                     Belum diatur
                                                 </span>
                                             )}
-                                        </div>
+                                        </ServiceInfoField>
 
-                                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
-                                            <span className="shrink-0 text-muted-foreground">
-                                                Penanggung Jawab Awal (Ketua
-                                                Tim):
-                                            </span>
-                                            {item.owner_team?.leader ? (
-                                                <span className="inline-flex min-w-0 items-center gap-1 text-left font-medium break-words text-foreground sm:text-right">
-                                                    <UserCheck className="size-3 shrink-0 text-emerald-600" />
-                                                    <span className="break-words">
-                                                        {
-                                                            item.owner_team
-                                                                .leader.name
-                                                        }
+                                        <div className="grid grid-cols-1 gap-3 border-t border-border/40 pt-3 sm:grid-cols-2">
+                                            <ServiceInfoField label="Penanggung Jawab Awal">
+                                                {item.owner_team?.leader ? (
+                                                    <span className="inline-flex items-start gap-1.5 font-medium text-foreground">
+                                                        <UserCheck
+                                                            className="mt-0.5 size-4 shrink-0 text-emerald-600"
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span className="break-words">
+                                                            {
+                                                                item.owner_team
+                                                                    .leader.name
+                                                            }
+                                                        </span>
                                                     </span>
+                                                ) : (
+                                                    <span className="text-xs text-amber-700 italic">
+                                                        Belum ada ketua tim
+                                                    </span>
+                                                )}
+                                            </ServiceInfoField>
+
+                                            <ServiceInfoField label="Jumlah Pegawai Unit Owner">
+                                                <span className="font-semibold text-foreground">
+                                                    {item.owner_team
+                                                        ? `${item.owner_team.staff_count} orang`
+                                                        : '0 orang'}
                                                 </span>
-                                            ) : (
-                                                <span className="text-left text-xs text-amber-700 italic sm:text-right">
-                                                    Belum ada ketua tim
-                                                </span>
-                                            )}
+                                            </ServiceInfoField>
                                         </div>
 
-                                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
-                                            <span className="shrink-0 text-muted-foreground">
-                                                Jumlah Pegawai Unit Owner:
-                                            </span>
-                                            <span className="text-left font-medium text-foreground sm:text-right">
-                                                {item.owner_team
-                                                    ? `${item.owner_team.staff_count} orang`
-                                                    : '0 orang'}
-                                            </span>
-                                        </div>
-
-                                        {/* Handler Teams */}
-                                        <div className="space-y-1.5 border-t border-border/40 pt-2">
-                                            <div className="flex items-center justify-between text-[11px]">
-                                                <span className="font-medium text-muted-foreground">
-                                                    Tim Pengampu Layanan (
-                                                    {
-                                                        item.supporting_teams
-                                                            .length
-                                                    }
-                                                    ):
-                                                </span>
-                                            </div>
-                                            <div className="flex flex-wrap gap-1.5">
+                                        <div className="border-t border-border/40 pt-3">
+                                            <ServiceInfoField
+                                                label={`Tim Pengampu Layanan (${item.supporting_teams.length})`}
+                                            >
                                                 {item.supporting_teams.length >
                                                 0 ? (
-                                                    item.supporting_teams.map(
-                                                        (t) => {
-                                                            const isOwner =
-                                                                item.owner_team
-                                                                    ?.id ===
-                                                                t.id;
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {item.supporting_teams.map(
+                                                            (t) => {
+                                                                const isOwner =
+                                                                    item
+                                                                        .owner_team
+                                                                        ?.id ===
+                                                                    t.id;
 
-                                                            return (
-                                                                <span
-                                                                    key={t.id}
-                                                                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium break-words shadow-sm ${
-                                                                        isOwner
-                                                                            ? 'border border-primary/30 bg-primary/10 font-semibold text-primary'
-                                                                            : 'border border-border/50 bg-white/70 text-foreground'
-                                                                    }`}
-                                                                    title={
-                                                                        t.leader
-                                                                            ? `Ketua: ${t.leader.name}`
-                                                                            : undefined
-                                                                    }
-                                                                >
-                                                                    <span className="break-words">
-                                                                        {t.name}
-                                                                    </span>
-                                                                    <span className="font-mono text-[10px] text-muted-foreground">
-                                                                        (
-                                                                        {t.code}
-                                                                        )
-                                                                    </span>
-                                                                    {isOwner && (
-                                                                        <span className="py-0.2 rounded bg-primary/20 px-1 text-[9px] font-bold text-primary">
-                                                                            Owner
+                                                                return (
+                                                                    <span
+                                                                        key={
+                                                                            t.id
+                                                                        }
+                                                                        className={`inline-flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs leading-snug whitespace-normal shadow-2xs ${
+                                                                            isOwner
+                                                                                ? 'border-primary/30 bg-primary/10 font-semibold text-primary'
+                                                                                : 'border-border/60 bg-white/80 font-medium text-foreground'
+                                                                        }`}
+                                                                        title={
+                                                                            t.leader
+                                                                                ? `Ketua: ${t.leader.name}`
+                                                                                : undefined
+                                                                        }
+                                                                    >
+                                                                        <span className="break-words">
+                                                                            {
+                                                                                t.name
+                                                                            }
                                                                         </span>
-                                                                    )}
-                                                                </span>
-                                                            );
-                                                        },
-                                                    )
+                                                                        <span className="font-mono text-[11px] text-muted-foreground">
+                                                                            (
+                                                                            {
+                                                                                t.code
+                                                                            }
+                                                                            )
+                                                                        </span>
+                                                                        {isOwner && (
+                                                                            <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                                                                                Owner
+                                                                            </span>
+                                                                        )}
+                                                                    </span>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </div>
                                                 ) : (
-                                                    <span className="text-[11px] text-rose-600 italic">
+                                                    <span className="text-xs text-rose-600 italic">
                                                         Belum ada tim pengampu
                                                         aktif
                                                     </span>
                                                 )}
-                                            </div>
+                                            </ServiceInfoField>
+                                        </div>
+
+                                        <div className="border-t border-border/40 pt-3">
+                                            <ServiceInfoField label="Pegawai Penanggung Jawab">
+                                                {item.owner_team &&
+                                                item.owner_team.staff.length >
+                                                    0 ? (
+                                                    <ServiceStaffChips
+                                                        staff={
+                                                            item.owner_team
+                                                                .staff
+                                                        }
+                                                        limit={3}
+                                                    />
+                                                ) : item.owner_team &&
+                                                  item.owner_team
+                                                      .staff_count === 0 ? (
+                                                    <p className="inline-flex items-center gap-1.5 text-xs text-amber-700">
+                                                        <AlertTriangle
+                                                            className="size-3.5 shrink-0"
+                                                            aria-hidden="true"
+                                                        />
+                                                        Unit kerja belum
+                                                        memiliki pegawai aktif.
+                                                    </p>
+                                                ) : (
+                                                    <p className="text-xs text-muted-foreground italic">
+                                                        Belum ada pegawai
+                                                        penanggung jawab
+                                                    </p>
+                                                )}
+                                            </ServiceInfoField>
                                         </div>
                                     </div>
-
-                                    {/* Staff snippet */}
-                                    {item.owner_team &&
-                                        item.owner_team.staff.length > 0 && (
-                                            <div className="space-y-1">
-                                                <p className="text-[11px] font-medium text-muted-foreground">
-                                                    Pegawai Penanggung Jawab:
-                                                </p>
-                                                <div className="flex flex-wrap gap-1">
-                                                    {item.owner_team.staff
-                                                        .slice(0, 3)
-                                                        .map((st) => (
-                                                            <span
-                                                                key={st.id}
-                                                                className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md bg-white/70 px-2 py-0.5 text-[11px] font-medium text-foreground shadow-sm"
-                                                            >
-                                                                <Check className="h-3 w-3 shrink-0 text-emerald-600" />
-                                                                <span className="break-words">
-                                                                    {st.name}
-                                                                </span>
-                                                            </span>
-                                                        ))}
-                                                    {item.owner_team.staff
-                                                        .length > 3 && (
-                                                        <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                                                            +
-                                                            {item.owner_team
-                                                                .staff.length -
-                                                                3}{' '}
-                                                            lainnya
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                    {item.owner_team &&
-                                        item.owner_team.staff_count === 0 && (
-                                            <p className="flex items-center gap-1 text-[11px] text-amber-700">
-                                                <AlertTriangle className="h-3 w-3 shrink-0" />
-                                                Unit kerja belum memiliki
-                                                pegawai aktif.
-                                            </p>
-                                        )}
                                 </div>
 
-                                <div className="mt-4 border-t border-muted/30 pt-3">
+                                <div className="mt-4 border-t border-border/50 pt-4">
                                     <Button
+                                        type="button"
                                         variant="outline"
-                                        size="sm"
-                                        className="min-h-9 w-full justify-center shadow-sm"
+                                        className="h-auto min-h-10 w-full justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-xs font-semibold whitespace-normal shadow-sm sm:text-sm"
                                         onClick={() => openManageModal(item)}
                                     >
-                                        <Users className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-                                        <span className="text-center break-words">
-                                            Kelola Penanggung Jawab & Pengampu
+                                        <Users
+                                            className="size-4 shrink-0 text-primary"
+                                            aria-hidden="true"
+                                        />
+                                        <span className="leading-snug">
+                                            Kelola Penanggung Jawab &amp;
+                                            Pengampu
                                         </span>
                                     </Button>
                                 </div>
-                            </div>
+                            </article>
                         ))}
                     </div>
                 ) : (

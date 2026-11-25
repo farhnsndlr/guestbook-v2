@@ -84,6 +84,8 @@ test('service with owner team displays owner team and staff preview', function (
         ->where('services.data.0.owner_team.code', 'KOMP')
         ->where('services.data.0.owner_team.staff_count', 1)
         ->has('services.data.0.owner_team.staff', 1)
+        ->has('services.data.0.supporting_teams', 1)
+        ->where('services.data.0.supporting_teams.0.code', 'KOMP')
     );
 });
 

@@ -23,6 +23,11 @@ export type Service = {
     is_active: boolean;
     is_leadership?: boolean;
     owner_team?: ServiceOwnerTeam | null;
+    supporting_teams?: Array<{
+        id: string;
+        code: string;
+        name: string;
+    }>;
     active_teams?: Array<{
         id: string;
         code: string;

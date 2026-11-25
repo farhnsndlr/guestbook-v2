@@ -19,6 +19,12 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
 import { Pagination } from '@/components/pagination';
+import {
+    ServiceInfoField,
+    ServiceStaffChips,
+    ServiceStatusBadge,
+    ServiceWorkflowBadge,
+} from '@/components/service-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,6 +43,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import type {
     PaginatedData,
@@ -252,27 +263,43 @@ export default function ServiceIndex({
                 )}
 
                 {/* Filter and Search Bar */}
-                <div className="flex flex-col gap-3 rounded-2xl bg-[#f0f2f5] p-4 shadow-[inset_2px_2px_5px_rgb(190_199_210/0.45),inset_-2px_-2px_5px_rgb(255_255_255/0.7)] sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-[inset_2px_2px_5px_rgb(190_199_210/0.45),inset_-2px_-2px_5px_rgb(255_255_255/0.7)] lg:flex-row lg:items-center">
                     <form
                         onSubmit={handleSearchSubmit}
-                        className="relative w-full flex-1"
+                        className="flex min-w-0 flex-1 items-center gap-2"
                     >
-                        <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            type="search"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari nama, kode layanan, atau deskripsi..."
-                            className="h-10 w-full pl-10 text-sm"
-                        />
+                        <div className="relative min-w-0 flex-1">
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                type="search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                aria-label="Cari nama, kode layanan, atau deskripsi"
+                                placeholder="Cari nama, kode layanan, atau deskripsi..."
+                                className="h-10 w-full pl-10 text-sm"
+                            />
+                        </div>
+                        <Button
+                            type="submit"
+                            variant="secondary"
+                            className="h-10 shrink-0 rounded-xl px-4 text-xs font-semibold sm:text-sm"
+                        >
+                            Cari
+                        </Button>
                     </form>
 
-                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                    <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:w-auto lg:shrink-0 lg:items-center">
                         <Select
                             value={statusFilter}
                             onValueChange={handleStatusChange}
                         >
-                            <SelectTrigger className="h-10 w-full text-xs sm:w-[140px]">
+                            <SelectTrigger
+                                aria-label="Filter status layanan"
+                                className="h-10 w-full text-xs sm:text-sm lg:w-[155px]"
+                            >
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -288,7 +315,10 @@ export default function ServiceIndex({
                             value={`${sortBy}:${sortDirection}`}
                             onValueChange={handleSortChange}
                         >
-                            <SelectTrigger className="h-10 w-full text-xs sm:w-[170px]">
+                            <SelectTrigger
+                                aria-label="Urutkan layanan"
+                                className="h-10 w-full text-xs sm:text-sm lg:w-[180px]"
+                            >
                                 <SelectValue placeholder="Urutan" />
                             </SelectTrigger>
                             <SelectContent>
@@ -311,7 +341,7 @@ export default function ServiceIndex({
 
                 {/* Service Card Grid */}
                 {services.data.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-2 xl:grid-cols-3">
                         {services.data.map((service) => {
                             const isLeadership = Boolean(
                                 service.is_leadership ||
@@ -319,246 +349,300 @@ export default function ServiceIndex({
                                     'leadership_correspondence',
                             );
                             const hasOwner = Boolean(service.owner_team);
+                            const supportingTeams =
+                                service.supporting_teams ??
+                                (service.owner_team
+                                    ? [
+                                          {
+                                              id: service.owner_team.id,
+                                              code: service.owner_team.code,
+                                              name: service.owner_team.name,
+                                          },
+                                      ]
+                                    : []);
 
                             return (
-                                <div
+                                <article
                                     key={service.id}
-                                    className="flex flex-col justify-between rounded-2xl border border-white/60 bg-[#f0f2f5] p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] transition-all duration-200"
+                                    className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/60 bg-card p-5 shadow-[4px_4px_10px_rgb(190_199_210/0.5),-4px_-4px_10px_rgb(255_255_255/0.8)] transition-all duration-200"
                                 >
-                                    <div className="space-y-4">
-                                        {/* Header & Badges */}
+                                    <div className="min-w-0 space-y-4">
+                                        {/* 1–4. Header: Nama Layanan, Kode, Status */}
                                         <div className="flex items-start justify-between gap-3">
-                                            <div className="min-w-0">
-                                                <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                                                    {service.code}
-                                                </p>
-                                                <h3 className="mt-0.5 line-clamp-1 text-base font-semibold text-foreground">
+                                            <div className="min-w-0 flex-1">
+                                                <h3 className="text-base leading-snug font-bold break-words text-foreground sm:text-lg">
                                                     {service.name}
                                                 </h3>
+                                                <p className="mt-1 font-mono text-xs tracking-wider break-all text-muted-foreground uppercase">
+                                                    {service.code}
+                                                </p>
                                             </div>
 
-                                            <Badge
-                                                variant="outline"
-                                                className={`shrink-0 text-[10px] font-medium ${
-                                                    service.is_active
-                                                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                                                        : 'border-rose-300 bg-rose-50 text-rose-800'
-                                                }`}
-                                            >
-                                                <span
-                                                    className={`mr-1 size-1.5 rounded-full ${
-                                                        service.is_active
-                                                            ? 'bg-emerald-500'
-                                                            : 'bg-rose-500'
-                                                    }`}
-                                                />
-                                                {service.is_active
-                                                    ? 'Aktif'
-                                                    : 'Non-aktif'}
-                                            </Badge>
+                                            <ServiceStatusBadge
+                                                isActive={service.is_active}
+                                            />
                                         </div>
 
+                                        {/* 3. Deskripsi */}
                                         {service.description && (
-                                            <p className="line-clamp-2 text-xs text-muted-foreground">
+                                            <p className="line-clamp-2 text-sm leading-relaxed break-words text-muted-foreground">
                                                 {service.description}
                                             </p>
                                         )}
 
-                                        {/* Information Badges */}
-                                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                                            {isLeadership ? (
-                                                <span className="inline-flex items-center gap-1 rounded-md border border-purple-200 bg-purple-50 px-2 py-0.5 font-medium text-purple-700">
-                                                    <Shield className="size-3" />
-                                                    Leadership Correspondence
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 font-medium text-sky-700">
-                                                    General Workflow
-                                                </span>
-                                            )}
+                                        {/* 5. Metadata: Workflow, Prefix, Estimasi Waktu */}
+                                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/50 bg-white/45 p-3 text-xs">
+                                            <ServiceWorkflowBadge
+                                                isLeadership={isLeadership}
+                                            />
 
                                             {service.queue_prefix ? (
-                                                <span className="inline-flex items-center gap-1 rounded-md border bg-white/70 px-2 py-0.5 font-mono text-foreground shadow-2xs">
-                                                    <Hash className="size-3 text-muted-foreground" />
+                                                <span className="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-white/80 px-2.5 py-1 font-mono font-medium text-foreground shadow-2xs">
+                                                    <Hash
+                                                        className="size-3.5 text-muted-foreground"
+                                                        aria-hidden="true"
+                                                    />
                                                     Prefix:{' '}
                                                     {service.queue_prefix}
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 rounded-md border bg-muted/60 px-2 py-0.5 font-mono text-muted-foreground">
-                                                    No Prefix
+                                                <span className="inline-flex items-center gap-1 rounded-lg border border-border/50 bg-muted/70 px-2.5 py-1 font-mono text-muted-foreground">
+                                                    Tanpa Prefix
                                                 </span>
                                             )}
 
-                                            {service.default_duration_minutes && (
-                                                <span className="inline-flex items-center gap-1 rounded-md border bg-white/70 px-2 py-0.5 text-muted-foreground shadow-2xs">
-                                                    <Clock className="size-3" />
-                                                    {
-                                                        service.default_duration_minutes
-                                                    }
-                                                    m
-                                                </span>
-                                            )}
+                                            <span className="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-white/80 px-2.5 py-1 font-medium text-muted-foreground shadow-2xs">
+                                                <Clock
+                                                    className="size-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                                {service.default_duration_minutes
+                                                    ? `${service.default_duration_minutes} menit`
+                                                    : '30 menit (Standar)'}
+                                            </span>
                                         </div>
 
-                                        {/* Ownership Section */}
-                                        <div className="space-y-1.5 rounded-xl bg-white/40 p-3 text-xs shadow-inner">
-                                            <div className="flex items-center justify-between">
+                                        {/* 6. Ownership & Handler Teams Section */}
+                                        <div className="space-y-3 rounded-xl border border-white/50 bg-white/45 p-3.5 shadow-inner">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                                                     Unit Penanggung Jawab
                                                 </span>
                                                 {hasOwner ? (
-                                                    <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
-                                                        Penanggung jawab
-                                                        tersedia
+                                                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                                                        Tersedia
                                                     </span>
                                                 ) : (
-                                                    <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
-                                                        Belum memiliki unit
+                                                    <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                                                        Belum diatur
                                                     </span>
                                                 )}
                                             </div>
 
                                             {hasOwner && service.owner_team ? (
-                                                <div className="mt-1 space-y-1">
-                                                    <p className="font-semibold text-foreground">
-                                                        [
-                                                        {
-                                                            service.owner_team
-                                                                .code
-                                                        }
-                                                        ]{' '}
-                                                        {
-                                                            service.owner_team
-                                                                .name
-                                                        }
-                                                    </p>
-                                                    <p className="text-[11px] text-muted-foreground">
-                                                        {
-                                                            service.owner_team
-                                                                .staff_count
-                                                        }{' '}
-                                                        pegawai aktif terpetakan
-                                                    </p>
-                                                    {service.owner_team.staff &&
-                                                        service.owner_team.staff
-                                                            .length > 0 && (
-                                                            <div className="flex flex-wrap gap-1 pt-1">
-                                                                {service.owner_team.staff
-                                                                    .slice(0, 2)
-                                                                    .map(
-                                                                        (
-                                                                            st,
-                                                                        ) => (
-                                                                            <span
-                                                                                key={
-                                                                                    st.id
-                                                                                }
-                                                                                className="inline-flex items-center rounded border bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-foreground"
-                                                                            >
-                                                                                ✓{' '}
-                                                                                {
-                                                                                    st.name
-                                                                                }
-                                                                            </span>
-                                                                        ),
-                                                                    )}
-                                                                {service
+                                                <div className="space-y-3">
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm leading-snug font-semibold break-words text-foreground">
+                                                            {
+                                                                service
+                                                                    .owner_team
+                                                                    .name
+                                                            }
+                                                            <span className="ml-1.5 font-mono text-xs font-medium text-muted-foreground">
+                                                                (
+                                                                {
+                                                                    service
+                                                                        .owner_team
+                                                                        .code
+                                                                }
+                                                                )
+                                                            </span>
+                                                        </p>
+                                                    </div>
+
+                                                    <ServiceInfoField
+                                                        label={`Pegawai Penanggung Jawab (${service.owner_team.staff_count})`}
+                                                    >
+                                                        <ServiceStaffChips
+                                                            staff={
+                                                                service
                                                                     .owner_team
                                                                     .staff
-                                                                    .length >
-                                                                    2 && (
-                                                                    <span className="self-center text-[10px] text-muted-foreground">
-                                                                        +
-                                                                        {service
-                                                                            .owner_team
-                                                                            .staff
-                                                                            .length -
-                                                                            2}{' '}
-                                                                        lainnya
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        )}
+                                                            }
+                                                            limit={2}
+                                                        />
+                                                    </ServiceInfoField>
                                                 </div>
                                             ) : (
-                                                <div className="mt-1 flex items-center justify-between text-muted-foreground">
+                                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                                                     <span>
                                                         Belum memiliki unit
                                                         pengelola
                                                     </span>
                                                     <Link
                                                         href={`/service-ownership?search=${service.code}`}
-                                                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary hover:underline"
+                                                        className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                                                     >
-                                                        Konfigurasi{' '}
-                                                        <ArrowRight className="size-3" />
+                                                        Konfigurasi
+                                                        <ArrowRight
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
                                                     </Link>
                                                 </div>
                                             )}
+
+                                            <div className="border-t border-border/40 pt-2.5">
+                                                <ServiceInfoField
+                                                    label={`Tim Pengampu (${supportingTeams.length})`}
+                                                >
+                                                    {supportingTeams.length >
+                                                    0 ? (
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {supportingTeams.map(
+                                                                (team) => {
+                                                                    const isOwner =
+                                                                        service
+                                                                            .owner_team
+                                                                            ?.id ===
+                                                                        team.id;
+
+                                                                    return (
+                                                                        <span
+                                                                            key={
+                                                                                team.id
+                                                                            }
+                                                                            className={`inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-lg border px-2 py-1 text-xs leading-snug whitespace-normal ${
+                                                                                isOwner
+                                                                                    ? 'border-primary/30 bg-primary/10 font-semibold text-primary'
+                                                                                    : 'border-border/60 bg-white/80 font-medium text-foreground'
+                                                                            }`}
+                                                                        >
+                                                                            <span className="break-words">
+                                                                                {
+                                                                                    team.name
+                                                                                }
+                                                                            </span>
+                                                                            <span className="font-mono text-[11px] text-muted-foreground">
+                                                                                (
+                                                                                {
+                                                                                    team.code
+                                                                                }
+
+                                                                                )
+                                                                            </span>
+                                                                        </span>
+                                                                    );
+                                                                },
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <p className="text-xs text-muted-foreground italic">
+                                                            Belum ada tim
+                                                            pengampu aktif
+                                                        </p>
+                                                    )}
+                                                </ServiceInfoField>
+                                            </div>
                                         </div>
                                     </div>
 
                                     {/* Actions Bottom Bar */}
-                                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-muted/30 pt-3">
+                                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/50 pt-4">
                                         <Button
                                             variant="outline"
                                             size="sm"
                                             asChild
-                                            className="h-8 flex-1 justify-center text-xs shadow-sm"
+                                            className="h-9 min-w-[140px] flex-1 justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold shadow-sm"
                                         >
                                             <Link
                                                 href={`/service-ownership?search=${service.code}`}
                                             >
-                                                <Users className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                                                Penanggung Jawab
+                                                <Users
+                                                    className="size-4 shrink-0 text-primary"
+                                                    aria-hidden="true"
+                                                />
+                                                <span>Penanggung Jawab</span>
                                             </Link>
                                         </Button>
 
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="h-8 px-2.5 text-xs shadow-sm"
-                                            onClick={() =>
-                                                openDetailModal(service)
-                                            }
-                                        >
-                                            <Eye className="h-3.5 w-3.5" />
-                                            <span className="sr-only">
-                                                Kelola Detail
-                                            </span>
-                                        </Button>
+                                        <div className="flex shrink-0 items-center gap-1.5">
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="icon"
+                                                        className="size-9 rounded-xl shadow-sm"
+                                                        aria-label={`Detail layanan ${service.name}`}
+                                                        onClick={() =>
+                                                            openDetailModal(
+                                                                service,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Eye
+                                                            className="size-4"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    Detail Layanan
+                                                </TooltipContent>
+                                            </Tooltip>
 
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            asChild
-                                            className="h-8 px-2.5 text-xs shadow-sm"
-                                        >
-                                            <Link
-                                                href={`/services/${service.id}/edit`}
-                                            >
-                                                <Pencil className="h-3.5 w-3.5" />
-                                                <span className="sr-only">
-                                                    Ubah
-                                                </span>
-                                            </Link>
-                                        </Button>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="icon"
+                                                        asChild
+                                                        className="size-9 rounded-xl shadow-sm"
+                                                    >
+                                                        <Link
+                                                            href={`/services/${service.id}/edit`}
+                                                            aria-label={`Edit layanan ${service.name}`}
+                                                        >
+                                                            <Pencil
+                                                                className="size-4"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </Link>
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    Edit Layanan
+                                                </TooltipContent>
+                                            </Tooltip>
 
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-8 px-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                                            onClick={() =>
-                                                handleDeleteClick(service)
-                                            }
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                            <span className="sr-only">
-                                                Hapus
-                                            </span>
-                                        </Button>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="icon"
+                                                        className="size-9 rounded-xl border-rose-200/80 text-rose-600 shadow-sm hover:bg-rose-50 hover:text-rose-700"
+                                                        aria-label={`Hapus layanan ${service.name}`}
+                                                        onClick={() =>
+                                                            handleDeleteClick(
+                                                                service,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Trash2
+                                                            className="size-4"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    Hapus Layanan
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        </div>
                                     </div>
-                                </div>
+                                </article>
                             );
                         })}
                     </div>

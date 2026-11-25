@@ -51,6 +51,11 @@ class ServiceController extends Controller
                         'email' => $staff->email,
                     ])->values()->all(),
                 ] : null,
+                'supporting_teams' => $service->activeTeams->map(fn ($team) => [
+                    'id' => $team->id,
+                    'code' => $team->code,
+                    'name' => $team->name,
+                ])->values()->all(),
                 'created_at' => $service->created_at?->toISOString(),
             ];
         });

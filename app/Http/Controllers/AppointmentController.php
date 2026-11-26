@@ -313,6 +313,8 @@ class AppointmentController extends Controller
             $appointment->setAttribute('calendar_summary', $appointment->calendarSummary());
         }
 
+        $isSecretaryPortal = $user && $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)
+            && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $canViewVisitor = ! $isRegisteredVisitor
@@ -405,7 +407,7 @@ class AppointmentController extends Controller
                 ])->values()
                 : [],
             'visitorDetailUrl' => $visitorDetailUrl,
-            'layout_variant' => $isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'),
+            'layout_variant' => $isSecretaryPortal ? 'secretary' : ($isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
         ]);
     }
 

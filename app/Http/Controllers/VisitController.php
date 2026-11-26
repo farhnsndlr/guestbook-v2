@@ -233,6 +233,8 @@ class VisitController extends Controller
         }
 
         $feedbackSubmitted = $visit->feedback()->exists();
+        $isSecretaryPortal = $user && $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)
+            && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $isStaffPortal = $user && $user->hasRole(RoleName::STAFF->value)
             && ! $user->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
         $canViewVisitor = ! $isVisitorPortal
@@ -301,7 +303,7 @@ class VisitController extends Controller
                 'assigned_by' => $visit->assignedBy?->only(['id', 'name']),
             ],
             'visitorDetailUrl' => $visitorDetailUrl,
-            'layout_variant' => $isVisitorPortal ? 'visitor' : ($isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin')),
+            'layout_variant' => $isVisitorPortal ? 'visitor' : ($isSecretaryPortal ? 'secretary' : ($isStaffPortal ? 'staff' : ($user?->hasRole(RoleName::FRONT_OFFICE->value) ? 'front_office' : 'admin'))),
         ]);
     }
 

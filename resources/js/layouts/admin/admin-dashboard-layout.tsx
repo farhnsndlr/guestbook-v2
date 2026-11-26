@@ -130,6 +130,7 @@ export default function AdminDashboardLayout({
             user?: {
                 name?: string;
                 email?: string;
+                roles?: string[];
                 permissions?: string[];
             };
             can?: {
@@ -165,21 +166,29 @@ export default function AdminDashboardLayout({
     const [logoutModalOpen, setLogoutModalOpen] = useState(false);
     const { post: logoutPost, processing: logoutProcessing } = useForm();
 
+    const userRoles = auth.user?.roles ?? [];
+    const effectiveVariant: Props['variant'] =
+        variant === 'admin' &&
+        userRoles.length === 1 &&
+        userRoles[0] === 'Sekretaris Pimpinan'
+            ? 'secretary'
+            : variant;
+
     const primaryNavigation =
-        variant === 'staff'
+        effectiveVariant === 'staff'
             ? staffPrimaryNavigation
-            : variant === 'front_office'
+            : effectiveVariant === 'front_office'
               ? frontOfficePrimaryNavigation
-              : variant === 'secretary'
+              : effectiveVariant === 'secretary'
                 ? secretaryPrimaryNavigation
                 : adminPrimaryNavigation;
-    const branding = brand(variant);
+    const branding = brand(effectiveVariant);
     const canViewCorrespondence =
         auth.user?.permissions?.includes('leadership-correspondence.view') ??
         false;
     const operationalNavigation = [
         ...primaryNavigation.slice(1),
-        ...(variant !== 'secretary' && canViewCorrespondence
+        ...(effectiveVariant !== 'secretary' && canViewCorrespondence
             ? [
                   {
                       href: '/leadership-correspondences',
@@ -188,7 +197,7 @@ export default function AdminDashboardLayout({
                   },
               ]
             : []),
-        ...(variant === 'staff' && auth.can?.viewAssignedVisitors
+        ...(effectiveVariant === 'staff' && auth.can?.viewAssignedVisitors
             ? [
                   {
                       href: '/pegawai/pengunjung',
@@ -208,7 +217,7 @@ export default function AdminDashboardLayout({
             : []),
     ];
     const managementNavigation: NavigationItem[] =
-        variant === 'secretary'
+        effectiveVariant === 'secretary'
             ? []
             : [
                   ...(auth.can?.manageUsers
@@ -329,7 +338,7 @@ export default function AdminDashboardLayout({
             >
                 <Link
                     href={
-                        variant === 'secretary'
+                        effectiveVariant === 'secretary'
                             ? '/secretary/dashboard'
                             : dashboard()
                     }
@@ -501,7 +510,7 @@ export default function AdminDashboardLayout({
             <header className="neo-raised fixed inset-x-0 top-0 z-30 flex h-16 min-w-0 items-center gap-2 border-b border-border bg-card/90 px-3 backdrop-blur sm:gap-3 sm:px-4 md:hidden">
                 <Link
                     href={
-                        variant === 'secretary'
+                        effectiveVariant === 'secretary'
                             ? '/secretary/dashboard'
                             : dashboard()
                     }

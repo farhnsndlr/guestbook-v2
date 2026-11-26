@@ -279,7 +279,6 @@ class MeetingAssignmentService
         $meeting->loadMissing(['visitor', 'service', 'team']);
         $activity = $meeting instanceof Visit ? 'kunjungan' : 'janji temu';
         $service = $meeting->service?->name ?? '-';
-        $url = route($meeting instanceof Visit ? 'visits.show' : 'appointments.show', $meeting);
         $reference = $this->meetingReference($meeting);
         $visitorName = $meeting->visitor?->name ?? 'Pengunjung';
         $dateTime = $this->meetingDateTime($meeting);
@@ -301,7 +300,7 @@ class MeetingAssignmentService
                 NotificationService::TYPE_MEETING_UNASSIGNED,
                 'Penugasan Pertemuan Diubah',
                 "Penugasan {$activity} untuk layanan {$service} telah {$change}.",
-                $url,
+                $this->notificationUrlForRecipient($meeting, $previous),
                 'Buka di Aplikasi',
                 $previousDetails,
             );
@@ -322,11 +321,40 @@ class MeetingAssignmentService
                 NotificationService::TYPE_MEETING_ASSIGNED,
                 'Pertemuan Ditugaskan kepada Anda',
                 "Anda ditugaskan menangani {$activity} untuk layanan {$service}.",
-                $url,
+                $this->notificationUrlForRecipient($meeting, $new),
                 'Buka di Aplikasi',
                 $newDetails,
             );
         }
+    }
+
+    private function notificationUrlForRecipient(Visit|Appointment $meeting, Staff $recipient): string
+    {
+        $defaultUrl = route($meeting instanceof Visit ? 'visits.show' : 'appointments.show', $meeting);
+        $recipientUser = $recipient->relationLoaded('user') ? $recipient->user : $recipient->user()->first();
+
+        if (! $recipientUser instanceof User) {
+            return $defaultUrl;
+        }
+
+        $isSecretaryRecipient = $recipientUser->hasRole(RoleName::LEADERSHIP_SECRETARY->value)
+            && ! $recipientUser->hasAnyRole([
+                RoleName::ADMINISTRATOR->value,
+                RoleName::FRONT_OFFICE->value,
+            ]);
+
+        if (! $isSecretaryRecipient) {
+            return $defaultUrl;
+        }
+
+        $meeting->loadMissing('leadershipCorrespondence');
+        $correspondence = $meeting->leadershipCorrespondence;
+
+        if ($correspondence === null || ! $recipientUser->can('view', $correspondence)) {
+            return $defaultUrl;
+        }
+
+        return route('leadership-correspondences.show', $correspondence);
     }
 
     private function meetingReference(Visit|Appointment $meeting): string

@@ -74,7 +74,8 @@ type Props = {
     };
     assignment: Assignment | null;
     visitorDetailUrl: string | null;
-    layout_variant: 'admin' | 'staff' | 'front_office' | 'visitor';
+    layout_variant:
+        'admin' | 'staff' | 'front_office' | 'secretary' | 'visitor';
 };
 
 const inputCls =
@@ -307,7 +308,7 @@ export default function VisitShow({
             {...(!isVisitorPortal
                 ? {
                       variant: layout_variant as
-                          'admin' | 'staff' | 'front_office',
+                          'admin' | 'staff' | 'front_office' | 'secretary',
                   }
                 : {})}
         >

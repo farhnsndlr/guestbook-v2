@@ -89,7 +89,7 @@ type Props = {
     >['assignmentHistories'];
     visitorDetailUrl: string | null;
     disposition_staff: Array<{ id: string; name: string }>;
-    layout_variant: 'admin' | 'staff' | 'front_office';
+    layout_variant: 'admin' | 'staff' | 'front_office' | 'secretary';
 };
 
 function StatusBadge({ status }: { status: string }) {

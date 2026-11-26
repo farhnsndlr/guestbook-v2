@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\RoleName;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
+use App\Models\AppointmentGoogleCalendarMapping;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
@@ -125,17 +126,20 @@ class MeetingAssignmentService
             return;
         }
 
+        $hasActiveAssignment = $meeting->staff_id !== null && $meeting->assigned_at !== null;
+        $hasExistingMapping = AppointmentGoogleCalendarMapping::where('appointment_id', $meeting->id)->exists();
+
         $shouldSync = $meeting->status === 'Approved'
             || ($meeting->isLeadershipCorrespondenceService()
                 && in_array($meeting->status, ['Pending', 'Approved'], true)
-                && $meeting->staff_id !== null
-                && $meeting->assigned_at !== null);
+                && ($hasActiveAssignment || $hasExistingMapping));
 
         if (! $shouldSync) {
             return;
         }
 
         $meeting->ensureCalendarSnapshot();
+        $meeting->refreshLeadershipAttendeeSnapshot();
 
         app(GoogleCalendarOutboxService::class)->queueUpsert(
             $meeting->fresh(['service', 'staff.user', 'visitor.user', 'leadershipCorrespondence'])

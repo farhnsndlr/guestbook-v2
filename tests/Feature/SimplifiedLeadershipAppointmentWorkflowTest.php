@@ -168,19 +168,25 @@ test('visitor creating leadership appointment auto-maps active sekpri pic, stays
         ->sole();
     expect($assignedNotif->data['url'])->toBe(route('leadership-correspondences.show', $correspondence));
 
-    // Google Calendar outbox created immediately on Pending with empty attendees (no visitor, no sekpri)
+    // Google Calendar outbox created immediately on Pending with visitor + assigned SEKPRI PIC attendees
     $outbox = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)
         ->where('operation', GoogleCalendarOutboxOperation::Upsert)
         ->sole();
     expect($outbox->status)->toBe(GoogleCalendarOutboxStatus::Pending)
-        ->and($outbox->payload['attendees'])->toBe([]);
+        ->and(collect($outbox->payload['attendees'])->pluck('email')->all())->toEqualCanonicalizing([
+            $this->visitor->email,
+            $this->sekpriUser->email,
+        ]);
 
     // Process outbox via Gateway mock -> creates event while still Pending
     $eventId = GoogleCalendarEventId::generate($appointment->id);
     $gateway = Mockery::mock(GoogleCalendarGateway::class);
     $gateway->shouldReceive('getEvent')->with($eventId)->once()
         ->andReturn(GoogleCalendarGatewayResult::notFound('not_found', 'Not found'));
-    $gateway->shouldReceive('createEvent')->with($eventId, Mockery::on(fn ($p) => $p['attendees'] === []))->once()
+    $gateway->shouldReceive('createEvent')->with($eventId, Mockery::on(fn ($p) => collect($p['attendees'])->pluck('email')->all() === [
+        $this->visitor->email,
+        $this->sekpriUser->email,
+    ]))->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'status' => 'confirmed']));
 
     $worker = new GoogleCalendarOutboxWorker($gateway);
@@ -323,7 +329,10 @@ test('optional director email updates same calendar event without sending email 
     $gateway = Mockery::mock(GoogleCalendarGateway::class);
     $gateway->shouldReceive('getEvent')->with($eventId)->once()
         ->andReturn(GoogleCalendarGatewayResult::notFound('not_found', 'Not found'));
-    $gateway->shouldReceive('createEvent')->with($eventId, Mockery::on(fn ($p) => $p['attendees'] === []))->once()
+    $gateway->shouldReceive('createEvent')->with($eventId, Mockery::on(fn ($p) => collect($p['attendees'])->pluck('email')->all() === [
+        $this->visitor->email,
+        $this->sekpriUser->email,
+    ]))->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'status' => 'confirmed']));
 
     $worker = new GoogleCalendarOutboxWorker($gateway);
@@ -345,13 +354,17 @@ test('optional director email updates same calendar event without sending email 
     $gateway->shouldReceive('getEvent')->with($eventId)->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'etag' => '"v1"', 'status' => 'confirmed']));
     $gateway->shouldReceive('patchEvent')
-        ->with($eventId, Mockery::on(fn ($p) => collect($p['attendees'])->pluck('email')->all() === ['direktur.daya@kemdiktisaintek.go.id']), '"v1"')
+        ->with($eventId, Mockery::on(fn ($p) => collect($p['attendees'])->pluck('email')->all() === [
+            $this->visitor->email,
+            $this->sekpriUser->email,
+            'direktur.daya@kemdiktisaintek.go.id',
+        ]), '"v1"')
         ->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'status' => 'confirmed']));
 
     expect($worker->process($worker->claimNextEligible()))->toBeTrue();
 
-    // SEKPRI skips / clears director_email to null -> patches same event back to empty attendees cleanly
+    // SEKPRI skips / clears director_email to null -> patches same event back cleanly keeping visitor + sekpri
     $this->actingAs($this->sekpriUser)
         ->patch(route('appointments.leadership-correspondence.director-email', [
             'appointment' => $appointment,
@@ -365,7 +378,10 @@ test('optional director email updates same calendar event without sending email 
     $gateway->shouldReceive('getEvent')->with($eventId)->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'etag' => '"v2"', 'status' => 'confirmed']));
     $gateway->shouldReceive('patchEvent')
-        ->with($eventId, Mockery::on(fn ($p) => $p['attendees'] === []), '"v2"')
+        ->with($eventId, Mockery::on(fn ($p) => collect($p['attendees'])->pluck('email')->all() === [
+            $this->visitor->email,
+            $this->sekpriUser->email,
+        ]), '"v2"')
         ->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'status' => 'confirmed']));
 

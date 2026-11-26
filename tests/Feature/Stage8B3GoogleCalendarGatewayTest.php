@@ -175,7 +175,7 @@ test('payload builder rejects incomplete snapshots and allows correspondence app
     ]);
     expect(fn () => $builder->build($incompleteAppointment))->toThrow(InvalidArgumentException::class);
 
-    // Complete leadership correspondence without optional director_email builds safely with empty attendees
+    // Complete leadership correspondence includes visitor snapshot email even when director_email and PIC are unset
     $correspondenceService = Service::factory()->create([
         'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
     ]);
@@ -187,7 +187,7 @@ test('payload builder rejects incomplete snapshots and allows correspondence app
         'calendar_snapshotted_at' => now(),
     ]);
     $payload = $builder->build($correspondenceAppointment);
-    expect($payload['attendees'])->toBe([]);
+    expect($payload['attendees'])->toBe([['email' => 'visitor@example.com']]);
 });
 
 test('gateway rejects operations when integration is disabled, unconfigured, or disconnected', function () {

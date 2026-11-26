@@ -31,7 +31,7 @@ class GoogleCalendarReconciliationService
         Log::info('Google Calendar reconciliation started', ['started_at' => $report->startedAt]);
 
         AppointmentGoogleCalendarMapping::query()
-            ->with(['appointment.service', 'appointment.visitor.user'])
+            ->with(['appointment.service', 'appointment.visitor.user', 'appointment.staff.user', 'appointment.leadershipCorrespondence'])
             ->chunkById($chunkSize, function ($mappings) use ($report) {
                 foreach ($mappings as $mapping) {
                     $report->checkedCount++;
@@ -176,7 +176,10 @@ class GoogleCalendarReconciliationService
             }
 
             $locked->ensureCalendarSnapshot();
-            $item = $this->outboxService->queueUpsert($locked);
+            $locked->refreshLeadershipAttendeeSnapshot();
+            $item = $this->outboxService->queueUpsert(
+                $locked->fresh(['service', 'visitor.user', 'staff.user', 'leadershipCorrespondence'])
+            );
             if ($item) {
                 $report->outboxScheduledCount++;
                 $mapping->update([

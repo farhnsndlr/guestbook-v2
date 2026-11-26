@@ -222,6 +222,24 @@ class Appointment extends Model
         return true;
     }
 
+    /**
+     * Keep Leadership Correspondence visitor attendee snapshot up to date before calendar sync.
+     */
+    public function refreshLeadershipAttendeeSnapshot(): void
+    {
+        if (! $this->isLeadershipCorrespondenceService()) {
+            return;
+        }
+
+        $this->loadMissing(['visitor.user:id,email']);
+        $resolvedEmail = $this->visitor?->contact_email;
+        $attendeeEmail = filter_var($resolvedEmail, FILTER_VALIDATE_EMAIL) !== false ? $resolvedEmail : null;
+
+        if ($attendeeEmail !== null && $this->getRawOriginal('calendar_attendee_email') !== $attendeeEmail) {
+            $this->update(['calendar_attendee_email' => $attendeeEmail]);
+        }
+    }
+
     /** @return array{ready: bool, summary: string, missing_reasons: list<string>, starts_at: string|null, ends_at: string|null, duration_minutes: int|null, location: string|null} */
     public function calendarSummary(): array
     {

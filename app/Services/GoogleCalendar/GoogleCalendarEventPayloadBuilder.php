@@ -39,46 +39,45 @@ class GoogleCalendarEventPayloadBuilder
             "Detail janji temu (perlu masuk akun): {$detailUrl}",
         ];
 
-        // Calendar attendees: assigned PIC or destination director only.
+        // Calendar attendees: regular services invite assigned PIC only (GC-6.3);
+        // Korespondensi Pimpinan invites valid visitor, active assigned SEKPRI PIC, and optional director.
         $attendees = [];
         $registeredEmails = [];
-
-        // ponytail: GC-6.3 temporarily disables visitor invitations by operator decision; restore this block when approved.
-        // Visitor email validation and snapshots remain in the approval workflow.
-        // $attendeeEmail = (string) $appointment->getRawOriginal('calendar_attendee_email');
-        // $cleanVisitorEmail = filter_var(trim($attendeeEmail), FILTER_VALIDATE_EMAIL);
-        // if ($cleanVisitorEmail !== false) {
-        //     $lower = strtolower($cleanVisitorEmail);
-        //     $attendees[] = ['email' => $cleanVisitorEmail];
-        //     $registeredEmails[$lower] = true;
-        // }
 
         $appointment->loadMissing('service');
         $isLeadership = $appointment->service?->isLeadershipCorrespondence() ?? false;
 
         if ($isLeadership) {
-            $directorEmail = $appointment->resolveDirectorEmail();
-            if ($directorEmail !== null) {
-                $lowerDirector = strtolower($directorEmail);
-                if (! isset($registeredEmails[$lowerDirector])) {
-                    $attendees[] = ['email' => $directorEmail];
-                    $registeredEmails[$lowerDirector] = true;
+            $appointment->loadMissing(['visitor.user:id,email', 'leadershipCorrespondence']);
+
+            $visitorEmail = $appointment->getRawOriginal('calendar_attendee_email')
+                ?: $appointment->visitor?->contact_email;
+            $this->addUniqueAttendee($attendees, $registeredEmails, is_string($visitorEmail) ? $visitorEmail : null);
+
+            if (filled($appointment->staff_id) && $appointment->assigned_at !== null) {
+                $activeStaff = $appointment->staff()->with('user:id,email')->first();
+                if ($activeStaff && $activeStaff->is_active) {
+                    $this->addUniqueAttendee($attendees, $registeredEmails, $activeStaff->resolveEmail());
                 }
             }
+
+            $this->addUniqueAttendee($attendees, $registeredEmails, $appointment->resolveDirectorEmail());
         } else {
+            // ponytail: GC-6.3 temporarily disables visitor invitations by operator decision; restore this block when approved.
+            // Visitor email validation and snapshots remain in the approval workflow.
+            // $attendeeEmail = (string) $appointment->getRawOriginal('calendar_attendee_email');
+            // $cleanVisitorEmail = filter_var(trim($attendeeEmail), FILTER_VALIDATE_EMAIL);
+            // if ($cleanVisitorEmail !== false) {
+            //     $lower = strtolower($cleanVisitorEmail);
+            //     $attendees[] = ['email' => $cleanVisitorEmail];
+            //     $registeredEmails[$lower] = true;
+            // }
             $staff = $appointment->relationLoaded('staff')
                 ? $appointment->staff
                 : $appointment->staff()->with('user:id,email')->first();
 
             if ($staff) {
-                $staffEmail = $staff->resolveEmail();
-                if ($staffEmail !== null) {
-                    $lowerStaff = strtolower($staffEmail);
-                    if (! isset($registeredEmails[$lowerStaff])) {
-                        $attendees[] = ['email' => $staffEmail];
-                        $registeredEmails[$lowerStaff] = true;
-                    }
-                }
+                $this->addUniqueAttendee($attendees, $registeredEmails, $staff->resolveEmail());
             }
         }
 
@@ -106,5 +105,31 @@ class GoogleCalendarEventPayloadBuilder
         }
 
         return $payload;
+    }
+
+    /**
+     * Add a validated email address once (case-insensitively) to the attendee list.
+     *
+     * @param  list<array{email: string}>  $attendees
+     * @param  array<string, true>  $registeredEmails
+     */
+    private function addUniqueAttendee(array &$attendees, array &$registeredEmails, ?string $email): void
+    {
+        if (! filled($email)) {
+            return;
+        }
+
+        $clean = filter_var(trim($email), FILTER_VALIDATE_EMAIL);
+        if ($clean === false) {
+            return;
+        }
+
+        $lower = strtolower($clean);
+        if (isset($registeredEmails[$lower])) {
+            return;
+        }
+
+        $attendees[] = ['email' => $clean];
+        $registeredEmails[$lower] = true;
     }
 }

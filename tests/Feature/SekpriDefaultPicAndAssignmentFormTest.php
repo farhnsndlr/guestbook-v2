@@ -223,11 +223,17 @@ test('reassignment rejects missing reason, rejects ineligible candidates, succee
     $correspondence = $appointment->leadershipCorrespondence;
     $eventId = GoogleCalendarEventId::generate($appointment->id);
 
-    // Process initial calendar event on Pending
+    // Process initial calendar event on Pending -> includes Visitor + initial Leader PIC (Anis)
     $gateway = Mockery::mock(GoogleCalendarGateway::class);
     $gateway->shouldReceive('getEvent')->with($eventId)->once()
         ->andReturn(GoogleCalendarGatewayResult::notFound('not_found', 'Not found'));
-    $gateway->shouldReceive('createEvent')->with($eventId, Mockery::type('array'))->once()
+    $gateway->shouldReceive('createEvent')
+        ->with($eventId, Mockery::on(function ($payload) use ($leader): bool {
+            $emails = collect($payload['attendees'])->pluck('email')->all();
+
+            return $emails === [$this->visitor->email, $leader['user']->email];
+        }))
+        ->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'status' => 'confirmed']));
     $worker = new GoogleCalendarOutboxWorker($gateway);
     expect($worker->process($worker->claimNextEligible()))->toBeTrue();
@@ -311,11 +317,25 @@ test('reassignment rejects missing reason, rejects ineligible candidates, succee
 
     $gateway->shouldReceive('getEvent')->with($eventId)->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'etag' => '"v1"', 'status' => 'confirmed']));
-    $gateway->shouldReceive('patchEvent')->with($eventId, Mockery::type('array'), '"v1"')->once()
+    $gateway->shouldReceive('patchEvent')
+        ->with($eventId, Mockery::on(function ($payload) use ($eligibleAlt, $leader): bool {
+            $emails = collect($payload['attendees'])->pluck('email')->all();
+
+            return in_array($this->visitor->email, $emails, true)
+                && in_array($eligibleAlt['user']->email, $emails, true)
+                && ! in_array($leader['user']->email, $emails, true);
+        }), '"v1"')
+        ->once()
         ->andReturn(GoogleCalendarGatewayResult::success(['id' => $eventId, 'status' => 'confirmed']));
     expect($worker->process($worker->claimNextEligible()))->toBeTrue();
 
     expect(AppointmentGoogleCalendarMapping::where('appointment_id', $appointment->id)->count())->toBe(1)
         ->and(AppointmentGoogleCalendarMapping::where('appointment_id', $appointment->id)->sole()->google_event_id)->toBe($eventId)
         ->and(AppointmentGoogleCalendarMapping::where('appointment_id', $appointment->id)->sole()->sync_status)->toBe(GoogleCalendarSyncStatus::Synced);
+
+    // 5. Idempotency check: Verification (Pending -> Approved) does not queue new upsert or re-send calendar invite
+    $outboxCountBeforeVerify = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)->count();
+    $this->actingAs($eligibleAlt['user'])->post(route('appointments.approve', $appointment))->assertRedirect();
+    expect(GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)->count())->toBe($outboxCountBeforeVerify)
+        ->and($worker->claimNextEligible())->toBeNull();
 });

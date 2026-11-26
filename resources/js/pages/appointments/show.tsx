@@ -63,6 +63,10 @@ import type { Appointment, AppointmentLog } from '@/types';
 
 type Props = {
     appointment: Appointment;
+    is_leadership_correspondence?: boolean;
+    correspondence_id?: string | null;
+    director_email?: string | null;
+    can_update_director_email?: boolean;
     milestones: AppointmentLog[];
     transitions: {
         can_approve: boolean;
@@ -198,6 +202,8 @@ function formatLogDate(iso: string) {
 
 export default function AppointmentShow({
     appointment,
+    is_leadership_correspondence = false,
+    director_email = null,
     milestones,
     transitions,
     can,
@@ -216,6 +222,9 @@ export default function AppointmentShow({
     const [showRescheduleForm, setShowRescheduleForm] = useState(false);
 
     const [approveModalOpen, setApproveModalOpen] = useState(false);
+    const [optionalDirectorEmail, setOptionalDirectorEmail] = useState(
+        director_email ?? '',
+    );
     const [isApproving, setIsApproving] = useState(false);
     const [startModalOpen, setStartModalOpen] = useState(false);
     const [isStarting, setIsStarting] = useState(false);
@@ -253,7 +262,9 @@ export default function AppointmentShow({
         setIsApproving(true);
         router.post(
             `/appointments/${appointment.id}/approve`,
-            {},
+            is_leadership_correspondence
+                ? { director_email: optionalDirectorEmail.trim() || null }
+                : {},
             {
                 onSuccess: () => {
                     setApproveModalOpen(false);
@@ -1253,13 +1264,44 @@ export default function AppointmentShow({
 
             <ConfirmationDialog
                 open={approveModalOpen}
-                onOpenChange={setApproveModalOpen}
+                onOpenChange={(open) => {
+                    setApproveModalOpen(open);
+
+                    if (open) {
+                        setOptionalDirectorEmail(director_email ?? '');
+                    }
+                }}
                 title="Setujui Janji Temu?"
                 description={`Apakah Anda yakin ingin menyetujui janji temu ini?\n\nPengunjung: ${appointment.visitor?.name}\nLayanan: ${appointment.service?.name}\nJadwal: ${new Date(appointment.scheduled_at).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
                 confirmText={isApproving ? 'Memproses...' : 'Setujui'}
                 loading={isApproving}
                 onConfirm={handleApprove}
-            />
+            >
+                {is_leadership_correspondence && (
+                    <div className="grid gap-1.5 text-left">
+                        <Label
+                            htmlFor="appt-approve-director-email"
+                            className="text-xs font-semibold text-muted-foreground"
+                        >
+                            Email Direktur Tujuan (Opsional)
+                        </Label>
+                        <Input
+                            id="appt-approve-director-email"
+                            type="email"
+                            placeholder="contoh: direktur.sumberdaya@kemdiktisaintek.go.id"
+                            value={optionalDirectorEmail}
+                            onChange={(e) =>
+                                setOptionalDirectorEmail(e.target.value)
+                            }
+                            disabled={isApproving}
+                        />
+                        <p className="text-[11px] text-muted-foreground">
+                            Opsional — Hanya untuk undangan attendee Google
+                            Calendar. Kosongkan jika ingin dilewati.
+                        </p>
+                    </div>
+                )}
+            </ConfirmationDialog>
 
             <ConfirmationDialog
                 open={startModalOpen}

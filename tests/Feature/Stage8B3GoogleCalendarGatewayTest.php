@@ -165,7 +165,7 @@ test('payload builder strictly follows allowlist and denies sensitive fields', f
         ->and($rawPayloadString)->not->toContain('secret-feedback-token-12345');
 });
 
-test('payload builder rejects incomplete snapshots and ineligible correspondence appointments', function () {
+test('payload builder rejects incomplete snapshots and allows correspondence appointments without director email', function () {
     $service = Service::factory()->create();
     $builder = app(GoogleCalendarEventPayloadBuilder::class);
 
@@ -175,7 +175,7 @@ test('payload builder rejects incomplete snapshots and ineligible correspondence
     ]);
     expect(fn () => $builder->build($incompleteAppointment))->toThrow(InvalidArgumentException::class);
 
-    // Ineligible leadership correspondence
+    // Complete leadership correspondence without optional director_email builds safely with empty attendees
     $correspondenceService = Service::factory()->create([
         'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
     ]);
@@ -186,7 +186,8 @@ test('payload builder rejects incomplete snapshots and ineligible correspondence
         'calendar_attendee_email' => 'visitor@example.com',
         'calendar_snapshotted_at' => now(),
     ]);
-    expect(fn () => $builder->build($correspondenceAppointment))->toThrow(InvalidArgumentException::class);
+    $payload = $builder->build($correspondenceAppointment);
+    expect($payload['attendees'])->toBe([]);
 });
 
 test('gateway rejects operations when integration is disabled, unconfigured, or disconnected', function () {

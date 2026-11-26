@@ -158,6 +158,46 @@ class AssignmentValidationService
     }
 
     /**
+     * Resolve an eligible active SEKPRI team and staff PIC for automatic Leadership Correspondence assignment.
+     *
+     * @return array{team: Team, staff: Staff}
+     *
+     * @throws InvalidArgumentException
+     */
+    public function resolveDefaultSekpriAssignment(Service $service, ?string $preferredStaffId = null): array
+    {
+        if (! $service->is_active || $service->trashed()) {
+            throw new InvalidArgumentException("Layanan [{$service->name}] tidak aktif.");
+        }
+
+        if (! $service->isLeadershipCorrespondence()) {
+            throw new InvalidArgumentException("Layanan [{$service->name}] bukan layanan Korespondensi Pimpinan.");
+        }
+
+        if (filled($preferredStaffId)) {
+            $preferredStaff = Staff::query()->with(['user:id,email', 'activeTeams'])->find($preferredStaffId);
+            if (! $preferredStaff) {
+                throw new InvalidArgumentException('Petugas SEKPRI yang dipilih tidak ditemukan.');
+            }
+
+            $team = $this->eligibleTeam($service, $preferredStaff);
+
+            return ['team' => $team, 'staff' => $preferredStaff];
+        }
+
+        $candidates = $this->candidates($service);
+        $selectedStaff = $this->defaultCandidate($service, $candidates) ?? $candidates->first();
+
+        if (! $selectedStaff instanceof Staff) {
+            throw new InvalidArgumentException('Layanan Korespondensi Pimpinan belum memiliki petugas Sekretariat Pimpinan (SEKPRI) aktif yang memenuhi syarat untuk ditugaskan.');
+        }
+
+        $team = $this->eligibleTeam($service, $selectedStaff);
+
+        return ['team' => $team, 'staff' => $selectedStaff];
+    }
+
+    /**
      * Assert a service has at least one active owner team.
      *
      * @throws InvalidArgumentException

@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\RoleName;
+use App\Enums\VisitStatus;
 use App\Mail\NotificationMail;
 use App\Models\Appointment;
+use App\Models\AppointmentGoogleCalendarMapping;
 use App\Models\AppointmentLog;
 use App\Models\Staff;
 use App\Models\User;
-use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
+use App\Models\Visit;
 use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
 use DateTimeInterface;
 use Illuminate\Auth\Access\Response;
@@ -85,10 +88,18 @@ class AppointmentWorkflowService
             $this->assignments->guardCompleteAssignment($lockedAppointment);
 
             $previous = $lockedAppointment->status;
+            $completedAt = now();
             $lockedAppointment->update([
                 'status' => 'Completed',
-                'completed_at' => now(),
+                'completed_at' => $completedAt,
             ]);
+            Visit::query()
+                ->where('appointment_id', $lockedAppointment->id)
+                ->where('visit_status', '!=', VisitStatus::COMPLETED->value)
+                ->update([
+                    'visit_status' => VisitStatus::COMPLETED->value,
+                    'completed_at' => $completedAt,
+                ]);
             $lockedAppointment->ensureFeedbackToken();
 
             $this->log($lockedAppointment, $previous, 'Completed', $remarks, $actor);
@@ -175,34 +186,56 @@ class AppointmentWorkflowService
     /**
      * Approve a pending appointment.
      */
-    public function approve(Appointment $appointment, ?string $remarks = null, mixed $actor = null): void
-    {
-        DB::transaction(function () use ($appointment, $remarks, $actor) {
+    public function approve(
+        Appointment $appointment,
+        ?string $remarks = null,
+        mixed $actor = null,
+        ?string $directorEmail = null,
+        bool $hasDirectorEmail = false,
+    ): void {
+        $normalizedDirectorEmail = null;
+        if ($hasDirectorEmail) {
+            $normalizedDirectorEmail = filled($directorEmail) ? trim(strtolower($directorEmail)) : null;
+            if ($normalizedDirectorEmail !== null && filter_var($normalizedDirectorEmail, FILTER_VALIDATE_EMAIL) === false) {
+                throw new \InvalidArgumentException('Format email Direktur tidak valid.');
+            }
+        }
+
+        DB::transaction(function () use ($appointment, $remarks, $actor, $hasDirectorEmail, $normalizedDirectorEmail) {
             $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
             $this->guardTransition($appointment, 'Approved');
             $this->assignments->guardCompleteAssignment($appointment);
             $this->guardAssignmentLetter($appointment);
             $previous = $appointment->status;
-            $appointment->load(['service:id,workflow_type,default_duration_minutes', 'visitor.user:id,email']);
-            $eligible = $appointment->isCalendarEligible();
-            $duration = $eligible ? $appointment->service?->default_duration_minutes : null;
-            $resolvedEmail = $eligible ? $appointment->visitor?->contact_email : null;
-            $attendeeEmail = filter_var($resolvedEmail, FILTER_VALIDATE_EMAIL) !== false ? $resolvedEmail : null;
-            $scheduledAt = Carbon::parse($appointment->getRawOriginal('scheduled_at'), 'UTC');
+            $appointment->load(['service:id,workflow_type,default_duration_minutes', 'visitor.user:id,email', 'leadershipCorrespondence']);
+
+            if ($hasDirectorEmail && $appointment->isLeadershipCorrespondenceService() && $appointment->leadershipCorrespondence !== null) {
+                $correspondence = $appointment->leadershipCorrespondence;
+                if ($correspondence->director_email !== $normalizedDirectorEmail) {
+                    $correspondence->update(['director_email' => $normalizedDirectorEmail]);
+                    $correspondence->logs()->create([
+                        'event' => 'director_email_updated',
+                        'from_status' => $correspondence->status->value,
+                        'to_status' => $correspondence->status->value,
+                        'actor_id' => $actor instanceof User ? $actor->id : null,
+                        'reason' => $normalizedDirectorEmail ? "Email Direktur diatur ke {$normalizedDirectorEmail}" : 'Email Direktur dikosongkan',
+                    ]);
+                }
+            }
 
             $appointment->update([
                 'status' => 'Approved',
-                'calendar_duration_minutes' => $duration,
-                'calendar_ends_at' => $duration !== null ? $scheduledAt->copy()->addMinutes($duration) : null,
-                'calendar_location' => $eligible ? GoogleCalendarEventPayloadBuilder::DEFAULT_LOCATION : null,
-                'calendar_attendee_email' => $attendeeEmail,
-                'calendar_snapshotted_at' => $eligible ? now() : null,
             ]);
+
+            $appointment->ensureCalendarSnapshot();
+
             if (empty($appointment->ticket_number) && $appointment->ticket_lifecycle_version !== null) {
                 $this->visitQueueService->issueTicketForAppointment($appointment);
             }
 
-            $this->calendarOutboxService->queueUpsert($appointment->fresh(['service', 'visitor.user']));
+            $this->calendarOutboxService->queueUpsert(
+                $appointment->fresh(['service', 'visitor.user', 'staff.user', 'leadershipCorrespondence'])
+            );
 
             $this->log($appointment, $previous, 'Approved', $remarks, $actor);
         });
@@ -222,6 +255,11 @@ class AppointmentWorkflowService
                 'rejection_reason' => $reason,
             ]);
 
+            if ($appointment->isLeadershipCorrespondenceService()
+                || AppointmentGoogleCalendarMapping::where('appointment_id', $appointment->id)->exists()) {
+                $this->calendarOutboxService->queueCancel($appointment);
+            }
+
             $this->log($appointment, $previous, 'Rejected', $reason, $actor);
         });
     }
@@ -240,6 +278,13 @@ class AppointmentWorkflowService
             $this->calendarOutboxService->queueCancel($appointment);
 
             $this->log($appointment, $previous, 'Cancelled', $remarks, $actor);
+
+            $this->notifyAssignedSecretaryOperationalUpdate(
+                $appointment,
+                $actor,
+                'Janji Temu Dibatalkan',
+                'Janji temu Korespondensi Pimpinan telah dibatalkan.',
+            );
         });
     }
 
@@ -278,10 +323,87 @@ class AppointmentWorkflowService
                 'staff_reminder_sent_at' => null,
             ]);
 
+            if ($appointment->isLeadershipCorrespondenceService() && $this->assignments->hasCompleteAssignment($appointment)) {
+                $appointment->ensureCalendarSnapshot();
+                $this->calendarOutboxService->queueUpsert(
+                    $appointment->fresh(['service', 'visitor.user', 'staff.user', 'leadershipCorrespondence'])
+                );
+            }
+
             $this->log($appointment, 'Rescheduled', 'Pending',
                 $remarks ? "Dijadwal ulang dari {$previousScheduled}. {$remarks}" : "Dijadwal ulang dari {$previousScheduled}.",
                 $actor,
             );
+
+            $formattedNew = $jakartaScheduledAt->translatedFormat('l, d F Y, H:i').' WIB';
+            $this->notifyAssignedSecretaryOperationalUpdate(
+                $appointment,
+                $actor,
+                'Jadwal Janji Temu Diperbarui',
+                "Jadwal janji temu Korespondensi Pimpinan diperbarui ke {$formattedNew}.",
+            );
+        });
+    }
+
+    private function notifyAssignedSecretaryOperationalUpdate(
+        Appointment $appointment,
+        mixed $actor,
+        string $title,
+        string $message,
+    ): void {
+        if (! $appointment->isLeadershipCorrespondenceService()) {
+            return;
+        }
+
+        $appointment->loadMissing(['staff.user', 'visitor', 'service', 'leadershipCorrespondence']);
+        $staff = $appointment->staff;
+        $correspondence = $appointment->leadershipCorrespondence;
+
+        if (! $staff || ! $correspondence) {
+            return;
+        }
+
+        if ($actor instanceof User && $staff->user_id === $actor->id) {
+            return;
+        }
+
+        $staffUser = $staff->user;
+        $isSecretaryRecipient = $staffUser !== null
+            && $staffUser->hasRole(RoleName::LEADERSHIP_SECRETARY->value)
+            && ! $staffUser->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+
+        if (! $isSecretaryRecipient) {
+            return;
+        }
+
+        $details = [
+            'Pengunjung' => $appointment->visitor?->name ?? 'Pengunjung',
+            'Instansi' => $appointment->visitor?->institution_name ?: 'Umum / Mandiri',
+            'Layanan' => $appointment->service?->name ?? '-',
+            'Jadwal Pertemuan' => $appointment->scheduled_at
+                ? $appointment->scheduled_at->timezone('Asia/Jakarta')->translatedFormat('l, d F Y, H:i').' WIB'
+                : '-',
+        ];
+
+        $url = route('leadership-correspondences.show', $correspondence);
+
+        DB::afterCommit(function () use ($staff, $title, $message, $url, $details): void {
+            try {
+                $this->notificationService->notifyStaff(
+                    $staff,
+                    NotificationService::TYPE_APPOINTMENT_CREATED,
+                    $title,
+                    $message,
+                    $url,
+                    'Lihat Detail Janji Temu',
+                    $details,
+                );
+            } catch (\Throwable $e) {
+                Log::warning('secretary operational notification failed', [
+                    'staff_id' => $staff->id,
+                    'exception' => $e::class,
+                ]);
+            }
         });
     }
 

@@ -138,12 +138,22 @@ class NotificationService
             'Keperluan' => $visit->notes ?: '-',
         ];
 
+        $staff->loadMissing('user');
+        $staffUser = $staff->user;
+        $isSecretaryRecipient = $staffUser !== null
+            && $staffUser->hasRole(RoleName::LEADERSHIP_SECRETARY->value)
+            && ! $staffUser->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+        $visit->loadMissing('leadershipCorrespondence');
+        $url = ($isSecretaryRecipient && $visit->leadershipCorrespondence !== null && $staffUser->can('view', $visit->leadershipCorrespondence))
+            ? route('leadership-correspondences.show', $visit->leadershipCorrespondence)
+            : route('visits.show', $visit);
+
         return $this->notifyStaff(
             $staff,
             self::TYPE_VISIT_CREATED,
             'Kunjungan Baru untuk Anda',
             "{$visitor?->name} telah membuat kunjungan langsung dan menunggu proses pelayanan.",
-            route('visits.show', $visit),
+            $url,
             'Lihat Detail Kunjungan',
             $details,
         );

@@ -82,7 +82,7 @@ function attachLeadershipLetter(Appointment $appointment): void
     ]);
 }
 
-test('leadership correspondence without director email is calendar ineligible and produces no outbox item', function () {
+test('leadership correspondence without director email is still calendar eligible and creates outbox with empty attendees', function () {
     $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create([
         'status' => 'Pending',
         'staff_id' => $this->staffSekpri->id,
@@ -91,16 +91,22 @@ test('leadership correspondence without director email is calendar ineligible an
         'scheduled_at' => Carbon::now()->addDays(2),
     ]);
 
-    expect($appointment->isCalendarEligible())->toBeFalse()
-        ->and($appointment->isCalendarReady())->toBeFalse()
+    expect($appointment->isCalendarEligible())->toBeTrue()
         ->and($appointment->resolveDirectorEmail())->toBeNull();
 
     attachLeadershipLetter($appointment);
     $this->workflow->approve($appointment);
 
-    expect($appointment->fresh()->isCalendarEligible())->toBeFalse()
-        ->and($appointment->fresh()->calendar_snapshotted_at)->toBeNull()
-        ->and(GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)->count())->toBe(0);
+    expect($appointment->fresh()->isCalendarEligible())->toBeTrue()
+        ->and($appointment->fresh()->isCalendarReady())->toBeTrue()
+        ->and($appointment->fresh()->calendar_snapshotted_at)->not->toBeNull();
+
+    $outbox = GoogleCalendarOutboxItem::where('appointment_id', $appointment->id)
+        ->where('operation', GoogleCalendarOutboxOperation::Upsert)
+        ->sole();
+
+    expect($outbox->payload['attendees'])->toBe([])
+        ->and($outbox->payload['location'])->toBe('Gedung D Lantai 5, Jalan Jenderal Sudirman Pintu Satu, Senayan, Jakarta Pusat 10270');
 });
 
 test('secretary can set director email via verify or approve and update endpoints', function () {

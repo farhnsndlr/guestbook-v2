@@ -50,6 +50,9 @@ class LeadershipCorrespondenceController extends Controller
             'visit.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size',
             'appointment.visitor',
             'appointment.service',
+            'appointment.team',
+            'appointment.staff',
+            'appointment.assignedBy:id,name',
             'appointment.resultRecorder:id,name',
             'appointment.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size',
             'logs.actor:id,name',
@@ -57,6 +60,9 @@ class LeadershipCorrespondenceController extends Controller
 
         $appointment = $leadershipCorrespondence->appointment;
         $appointmentCapabilities = [
+            'can_verify' => false,
+            'can_reject' => false,
+            'can_reschedule' => false,
             'can_start' => false,
             'can_complete' => false,
             'can_record_result' => false,
@@ -65,8 +71,16 @@ class LeadershipCorrespondenceController extends Controller
         if ($appointment !== null) {
             $user = auth()->user();
             $assignmentValid = app(MeetingAssignmentService::class)->hasCompleteAssignment($appointment);
+            $canReviewAppointment = $user?->can('review', $appointment) ?? false;
 
             $appointmentCapabilities = [
+                'can_verify' => $canReviewAppointment
+                    && $appointment->status === 'Pending'
+                    && $assignmentValid,
+                'can_reject' => $canReviewAppointment
+                    && $appointment->status === 'Pending',
+                'can_reschedule' => ($user?->can('reschedule', $appointment) ?? false)
+                    && $appointment->status === 'Pending',
                 'can_start' => ($user?->can('start', $appointment) ?? false)
                     && $appointment->status === 'Approved'
                     && $appointment->started_at === null
@@ -303,6 +317,8 @@ class LeadershipCorrespondenceController extends Controller
                 'visit.staff:id,name',
                 'appointment.visitor:id,name',
                 'appointment.service:id,name,workflow_type',
+                'appointment.staff:id,name',
+                'appointment.team:id,code,name',
             ])
             ->when(($filters['status'] ?? null) && $filters['status'] !== 'all', fn ($query) => $query->where('status', $filters['status']))
             ->when($filters['start_date'] ?? null, fn ($query, $startDate) => $query->whereDate('submitted_at', '>=', $startDate))

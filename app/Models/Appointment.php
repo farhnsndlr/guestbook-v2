@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\ServiceWorkflowType;
+use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
 use App\Services\LeadershipCorrespondenceService;
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -164,7 +165,7 @@ class Appointment extends Model
         return $filtered !== false ? (string) $filtered : null;
     }
 
-    public function isCalendarEligible(): bool
+    public function isLeadershipCorrespondenceService(): bool
     {
         $workflowType = $this->relationLoaded('service')
             ? $this->service?->workflow_type
@@ -172,21 +173,53 @@ class Appointment extends Model
 
         $type = ServiceWorkflowType::tryFrom($workflowType instanceof ServiceWorkflowType ? $workflowType->value : (string) $workflowType);
 
-        if ($type === ServiceWorkflowType::LeadershipCorrespondence) {
-            return $this->resolveDirectorEmail() !== null;
-        }
+        return $type === ServiceWorkflowType::LeadershipCorrespondence;
+    }
 
+    public function isCalendarEligible(): bool
+    {
         return true;
     }
 
     public function isCalendarReady(): bool
     {
+        $hasRequiredAttendeeSnapshot = $this->isLeadershipCorrespondenceService()
+            || filled($this->calendar_attendee_email);
+
         return $this->isCalendarEligible()
             && $this->calendar_snapshotted_at !== null
             && $this->calendar_duration_minutes !== null
             && $this->calendar_ends_at !== null
             && filled($this->calendar_location)
-            && filled($this->calendar_attendee_email);
+            && $hasRequiredAttendeeSnapshot;
+    }
+
+    /**
+     * Populate immutable calendar snapshot fields when not yet recorded.
+     */
+    public function ensureCalendarSnapshot(): bool
+    {
+        if ($this->calendar_snapshotted_at !== null || ! $this->isCalendarEligible()) {
+            return false;
+        }
+
+        $this->loadMissing(['service', 'visitor.user']);
+        $isLeadership = $this->isLeadershipCorrespondenceService();
+        $duration = $this->service?->default_duration_minutes ?? ($isLeadership ? 60 : null);
+        $resolvedEmail = $this->visitor?->contact_email;
+        $attendeeEmail = filter_var($resolvedEmail, FILTER_VALIDATE_EMAIL) !== false ? $resolvedEmail : null;
+        $rawScheduledAt = $this->getRawOriginal('scheduled_at') ?? $this->scheduled_at;
+        $scheduledAt = Carbon::parse($rawScheduledAt, 'UTC');
+
+        $this->update([
+            'calendar_duration_minutes' => $duration,
+            'calendar_ends_at' => $duration !== null ? $scheduledAt->copy()->addMinutes($duration) : null,
+            'calendar_location' => GoogleCalendarEventPayloadBuilder::DEFAULT_LOCATION,
+            'calendar_attendee_email' => $attendeeEmail,
+            'calendar_snapshotted_at' => now(),
+        ]);
+
+        return true;
     }
 
     /** @return array{ready: bool, summary: string, missing_reasons: list<string>, starts_at: string|null, ends_at: string|null, duration_minutes: int|null, location: string|null} */
@@ -206,7 +239,7 @@ class Appointment extends Model
                 $missingReasons[] = 'Lokasi kalender belum tersedia.';
             }
 
-            if (blank($this->calendar_attendee_email)) {
+            if (! $this->isLeadershipCorrespondenceService() && blank($this->calendar_attendee_email)) {
                 $missingReasons[] = 'Email peserta belum tersedia atau tidak valid.';
             }
         }

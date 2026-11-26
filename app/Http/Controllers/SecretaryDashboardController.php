@@ -48,16 +48,19 @@ class SecretaryDashboardController extends Controller
                 'visit.staff:id,name',
                 'appointment.visitor:id,name,institution_name',
                 'appointment.service:id,name',
+                'appointment.staff:id,name',
+                'appointment.team:id,code,name',
             ])
             ->where(function ($query) use ($secretaryStaffId): void {
                 $query->where(function ($appointmentQuery): void {
-                    $appointmentQuery->whereNotNull('appointment_id')
-                        ->whereIn('status', [
-                            LeadershipCorrespondenceStatus::Submitted->value,
-                            LeadershipCorrespondenceStatus::UnderSecretaryReview->value,
-                            LeadershipCorrespondenceStatus::UnderReview->value,
-                            LeadershipCorrespondenceStatus::Responded->value,
+                    $appointmentQuery->whereHas('appointment', function ($q): void {
+                        $q->whereIn('status', [
+                            AppointmentStatus::PENDING->value,
+                            AppointmentStatus::APPROVED->value,
+                            AppointmentStatus::IN_PROGRESS->value,
+                            AppointmentStatus::RESCHEDULED->value,
                         ]);
+                    });
                 })->orWhereHas('visit', function ($visitQuery) use ($secretaryStaffId): void {
                     $visitQuery->whereIn('visit_status', [
                         VisitStatus::VERIFIED->value,
@@ -89,6 +92,8 @@ class SecretaryDashboardController extends Controller
                 'visit.staff:id,name',
                 'appointment.visitor:id,name,institution_name',
                 'appointment.service:id,name',
+                'appointment.staff:id,name',
+                'appointment.team:id,code,name',
             ])
             ->latest('submitted_at')
             ->take(8)
@@ -238,13 +243,31 @@ class SecretaryDashboardController extends Controller
 
         $total = $allInPeriod->count();
 
-        $pendingReview = $allInPeriod->filter(fn ($c) => in_array($c->status, [
-            LeadershipCorrespondenceStatus::Submitted,
-            LeadershipCorrespondenceStatus::UnderSecretaryReview,
-            LeadershipCorrespondenceStatus::UnderReview,
-        ]))->count();
+        $pendingReview = $allInPeriod->filter(function ($c): bool {
+            if ($c->appointment !== null && in_array($c->appointment->status, [
+                AppointmentStatus::APPROVED->value,
+                AppointmentStatus::IN_PROGRESS->value,
+                AppointmentStatus::COMPLETED->value,
+                AppointmentStatus::REJECTED->value,
+                AppointmentStatus::CANCELLED->value,
+                AppointmentStatus::NO_SHOW->value,
+            ], true)) {
+                return false;
+            }
 
-        $verified = $allInPeriod->where('status', LeadershipCorrespondenceStatus::Verified)->count();
+            return in_array($c->status, [
+                LeadershipCorrespondenceStatus::Submitted,
+                LeadershipCorrespondenceStatus::UnderSecretaryReview,
+                LeadershipCorrespondenceStatus::UnderReview,
+            ]);
+        })->count();
+
+        $verified = $allInPeriod->filter(fn ($c): bool => $c->status === LeadershipCorrespondenceStatus::Verified
+            || ($c->appointment !== null && in_array($c->appointment->status, [
+                AppointmentStatus::APPROVED->value,
+                AppointmentStatus::IN_PROGRESS->value,
+            ], true))
+        )->count();
 
         $waitingLeadership = $allInPeriod->filter(fn ($c) => in_array($c->status, [
             LeadershipCorrespondenceStatus::Approved,
@@ -253,8 +276,13 @@ class SecretaryDashboardController extends Controller
 
         $responded = $allInPeriod->where('status', LeadershipCorrespondenceStatus::Responded)->count();
         $needsRevision = $allInPeriod->where('status', LeadershipCorrespondenceStatus::NeedsRevision)->count();
-        $rejected = $allInPeriod->where('status', LeadershipCorrespondenceStatus::Rejected)->count();
-        $completed = $allInPeriod->where('status', LeadershipCorrespondenceStatus::Completed)->count();
+        $rejected = $allInPeriod->filter(fn ($c): bool => $c->status === LeadershipCorrespondenceStatus::Rejected
+            || $c->appointment?->status === AppointmentStatus::REJECTED->value
+        )->count();
+        $completed = $allInPeriod->filter(fn ($c): bool => $c->status === LeadershipCorrespondenceStatus::Completed
+            || $c->appointment?->status === AppointmentStatus::COMPLETED->value
+            || $c->visit?->visit_status === VisitStatus::COMPLETED->value
+        )->count();
 
         $cancelledOrRejectedFilter = fn ($c): bool => in_array($c->status, [
             LeadershipCorrespondenceStatus::Rejected,

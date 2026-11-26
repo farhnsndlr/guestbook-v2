@@ -16,6 +16,7 @@ import { CorrespondenceStatusBadge } from '@/components/leadership-correspondenc
 import { LeadershipServiceStatusCard } from '@/components/leadership-service-status-card';
 import type { LeadershipServiceAvailabilityData } from '@/components/leadership-service-status-card';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { cn } from '@/lib/utils';
 import { visitStatusConfig } from '@/lib/visit-status';
 import type { CorrespondenceStatus } from '@/types/leadership-correspondence';
@@ -55,6 +56,7 @@ type CorrespondenceItem = {
         service: { name: string };
     };
     appointment?: {
+        status?: string | null;
         visitor: { name: string; institution_name?: string };
         service: { name: string };
     };
@@ -431,7 +433,11 @@ export default function SecretaryDashboard({
                                                                 'Tamu Pimpinan'}
                                                         </span>
                                                         <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
-                                                            {item.status}
+                                                            {
+                                                                appointmentStatusConfig(
+                                                                    item.status,
+                                                                ).label
+                                                            }
                                                         </span>
                                                     </div>
                                                     <p className="truncate text-[11px] text-muted-foreground">
@@ -529,6 +535,40 @@ export default function SecretaryDashboard({
                                                                                 item
                                                                                     .visit
                                                                                     .visit_status,
+                                                                            )
+                                                                                .label
+                                                                        }
+                                                                    </span>
+                                                                </span>
+                                                            ) : item.appointment
+                                                                  ?.status ? (
+                                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-medium">
+                                                                    <span
+                                                                        className={cn(
+                                                                            'size-1.5 rounded-full',
+                                                                            appointmentStatusConfig(
+                                                                                item
+                                                                                    .appointment
+                                                                                    .status,
+                                                                            )
+                                                                                .dotColor,
+                                                                        )}
+                                                                    />
+                                                                    <span
+                                                                        className={
+                                                                            appointmentStatusConfig(
+                                                                                item
+                                                                                    .appointment
+                                                                                    .status,
+                                                                            )
+                                                                                .textColor
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            appointmentStatusConfig(
+                                                                                item
+                                                                                    .appointment
+                                                                                    .status,
                                                                             )
                                                                                 .label
                                                                         }
@@ -746,6 +786,37 @@ export default function SecretaryDashboard({
                                                                         item
                                                                             .visit
                                                                             .visit_status,
+                                                                    ).label
+                                                                }
+                                                            </span>
+                                                        </span>
+                                                    ) : item.appointment
+                                                          ?.status ? (
+                                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium">
+                                                            <span
+                                                                className={cn(
+                                                                    'size-1.5 rounded-full',
+                                                                    appointmentStatusConfig(
+                                                                        item
+                                                                            .appointment
+                                                                            .status,
+                                                                    ).dotColor,
+                                                                )}
+                                                            />
+                                                            <span
+                                                                className={
+                                                                    appointmentStatusConfig(
+                                                                        item
+                                                                            .appointment
+                                                                            .status,
+                                                                    ).textColor
+                                                                }
+                                                            >
+                                                                {
+                                                                    appointmentStatusConfig(
+                                                                        item
+                                                                            .appointment
+                                                                            .status,
                                                                     ).label
                                                                 }
                                                             </span>

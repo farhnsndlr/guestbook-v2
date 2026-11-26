@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     Calendar,
@@ -9,12 +9,12 @@ import {
     Mail,
     Play,
     User,
+    XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { AssignmentLetterPreview } from '@/components/assignment-letter-preview';
 import { ConfirmationDialog } from '@/components/confirmation-dialog';
-import { CorrespondenceStatusBadge } from '@/components/leadership-correspondence/status-badge';
 import { ServiceResultSection } from '@/components/service-result-section';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,12 +30,10 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { cn } from '@/lib/utils';
 import { visitStatusConfig, visitStatusLabel } from '@/lib/visit-status';
-import type {
-    CorrespondenceCapabilities,
-    LeadershipCorrespondence,
-} from '@/types/leadership-correspondence';
+import type { LeadershipCorrespondence } from '@/types/leadership-correspondence';
 
 type VisitCapabilities = {
     can_verify?: boolean;
@@ -64,8 +62,15 @@ type VisitMilestone = {
 
 type Props = {
     correspondence: LeadershipCorrespondence;
-    can?: CorrespondenceCapabilities;
+    can?: {
+        verify?: boolean;
+        approve?: boolean;
+        reject?: boolean;
+    };
     appointment_capabilities?: {
+        can_verify?: boolean;
+        can_reject?: boolean;
+        can_reschedule?: boolean;
         can_start: boolean;
         can_complete: boolean;
         can_record_result: boolean;
@@ -76,72 +81,6 @@ type Props = {
     visit_milestones?: VisitMilestone[];
     is_walk_in_visit?: boolean;
     layout_variant?: 'admin' | 'staff' | 'front_office' | 'secretary';
-};
-type Action =
-    | 'verify'
-    | 'approve'
-    | 'reject'
-    | 'request-revision'
-    | 'forward'
-    | 'response'
-    | 'complete';
-
-const actions: Record<
-    Action,
-    {
-        label: string;
-        title: string;
-        statuses: LeadershipCorrespondence['status'][];
-        capability: keyof CorrespondenceCapabilities;
-    }
-> = {
-    verify: {
-        label: 'Verifikasi',
-        title: 'Verifikasi Korespondensi',
-        statuses: [
-            'Submitted',
-            'Under Secretary Review',
-            'Needs Revision',
-            'Under Review',
-        ],
-        capability: 'verify',
-    },
-    approve: {
-        label: 'Setujui',
-        title: 'Setujui Korespondensi',
-        statuses: ['Verified'],
-        capability: 'approve',
-    },
-    reject: {
-        label: 'Tolak',
-        title: 'Tolak Korespondensi',
-        statuses: ['Under Secretary Review', 'Under Review'],
-        capability: 'reject',
-    },
-    'request-revision': {
-        label: 'Minta Revisi',
-        title: 'Minta Revisi',
-        statuses: ['Under Secretary Review', 'Under Review'],
-        capability: 'requestRevision',
-    },
-    forward: {
-        label: 'Teruskan ke Pimpinan',
-        title: 'Teruskan ke Pimpinan',
-        statuses: ['Approved'],
-        capability: 'forwardToLeadership',
-    },
-    response: {
-        label: 'Catat Tanggapan',
-        title: 'Catat Tanggapan Pimpinan',
-        statuses: ['Forwarded to Leadership'],
-        capability: 'recordResponse',
-    },
-    complete: {
-        label: 'Selesaikan',
-        title: 'Selesaikan Korespondensi',
-        statuses: ['Responded'],
-        capability: 'complete',
-    },
 };
 
 const eventLabels: Record<string, string> = {
@@ -154,6 +93,7 @@ const eventLabels: Record<string, string> = {
     response_recorded: 'Tanggapan dicatat',
     completed: 'Selesai',
     cancelled: 'Dibatalkan',
+    director_email_updated: 'Email Direktur Diperbarui',
 };
 
 export default function LeadershipCorrespondenceShow({
@@ -167,6 +107,14 @@ export default function LeadershipCorrespondenceShow({
     is_walk_in_visit,
     layout_variant = 'staff',
 }: Props) {
+    const [verifyModalOpen, setVerifyModalOpen] = useState(false);
+    const [rejectModalOpen, setRejectModalOpen] = useState(false);
+    const [verifyDirectorEmail, setVerifyDirectorEmail] = useState(
+        correspondence.director_email ?? '',
+    );
+    const [rejectReason, setRejectReason] = useState('');
+    const [isVerifying, setIsVerifying] = useState(false);
+    const [isRejecting, setIsRejecting] = useState(false);
     const [startModalOpen, setStartModalOpen] = useState(false);
     const [completeModalOpen, setCompleteModalOpen] = useState(false);
     const [isStarting, setIsStarting] = useState(false);
@@ -178,87 +126,120 @@ export default function LeadershipCorrespondenceShow({
     const [isStartingVisit, setIsStartingVisit] = useState(false);
     const [isCompletingVisit, setIsCompletingVisit] = useState(false);
     const [visitRemarks, setVisitRemarks] = useState('');
-    const permissions =
-        (
-            usePage().props.auth as
-                { user?: { permissions?: string[] } } | undefined
-        )?.user?.permissions ?? [];
-    const fallbackCan: CorrespondenceCapabilities = {
-        verify: permissions.includes('leadership-correspondence.verify'),
-        approve: permissions.includes('leadership-correspondence.approve'),
-        reject: permissions.includes('leadership-correspondence.reject'),
-        requestRevision: permissions.includes(
-            'leadership-correspondence.reject',
-        ),
-        forwardToLeadership: permissions.includes(
-            'leadership-correspondence.forward',
-        ),
-        recordResponse: permissions.includes(
-            'leadership-correspondence.complete',
-        ),
-        complete: permissions.includes('leadership-correspondence.complete'),
-    };
-    const capabilities = can ?? fallbackCan;
     const subjectType = correspondence.visit ? 'visits' : 'appointments';
     const subject = correspondence.visit ?? correspondence.appointment;
-    const [action, setAction] = useState<Action | null>(null);
     const [directorModalOpen, setDirectorModalOpen] = useState(false);
-    const form = useForm({
-        reason: '',
-        public_notes: '',
-        public_response: '',
-        internal_response: '',
-        director_email: correspondence.director_email ?? '',
-    });
     const directorForm = useForm({
         director_email: correspondence.director_email ?? '',
     });
-    const availableActions = (
-        Object.entries(actions) as [Action, (typeof actions)[Action]][]
-    ).filter(
-        ([, config]) =>
-            config.statuses.includes(correspondence.status) &&
-            capabilities[config.capability],
-    );
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const isDirectorEmailValid =
-        action === 'approve' && correspondence.appointment
-            ? Boolean(form.data.director_email.trim()) &&
-              emailRegex.test(form.data.director_email.trim())
-            : true;
-    const valid =
-        action === 'response'
-            ? Boolean(
-                  form.data.public_response.trim() ||
-                  form.data.internal_response.trim(),
-              )
-            : action === 'approve' && correspondence.appointment
-              ? isDirectorEmailValid
-              : !['reject', 'request-revision'].includes(action ?? '') ||
-                Boolean(form.data.reason.trim());
-    const submit = () =>
-        action &&
-        form.patch(
-            `/${subjectType}/${subject?.id}/leadership-correspondence/${correspondence.id}/${action}`,
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setAction(null);
-                    form.reset();
-                },
-            },
-        );
+    const canManageDirectorEmail = Boolean(
+        correspondence.appointment &&
+        (appointment_capabilities?.can_verify || can?.verify || can?.approve),
+    );
+    const isDirectorInputValid =
+        !directorForm.data.director_email.trim() ||
+        emailRegex.test(directorForm.data.director_email.trim());
 
     const handleUpdateDirectorEmail = (e: React.FormEvent) => {
         e.preventDefault();
+        directorForm.transform((data) => ({
+            director_email: data.director_email.trim() || null,
+        }));
         directorForm.patch(
             `/${subjectType}/${subject?.id}/leadership-correspondence/${correspondence.id}/director-email`,
             {
                 preserveScroll: true,
                 onSuccess: () => {
                     setDirectorModalOpen(false);
-                    toast.success('Email Direktur tujuan berhasil diperbarui.');
+                    toast.success('Pengaturan email Direktur diperbarui.');
                 },
+            },
+        );
+    };
+
+    const handleClearAndSkipDirectorEmail = () => {
+        directorForm.setData('director_email', '');
+        directorForm.transform(() => ({ director_email: null }));
+        directorForm.patch(
+            `/${subjectType}/${subject?.id}/leadership-correspondence/${correspondence.id}/director-email`,
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setDirectorModalOpen(false);
+                    toast.success('Email Direktur dilewati / dikosongkan.');
+                },
+            },
+        );
+    };
+
+    const handleVerifyAppointment = (skipDirectorEmail = false) => {
+        if (!correspondence.appointment || isVerifying) {
+            return;
+        }
+
+        const trimmed = skipDirectorEmail ? '' : verifyDirectorEmail.trim();
+
+        if (trimmed && !emailRegex.test(trimmed)) {
+            toast.error('Format email Direktur tidak valid.');
+
+            return;
+        }
+
+        setIsVerifying(true);
+        router.post(
+            `/appointments/${correspondence.appointment.id}/approve`,
+            { director_email: trimmed || null },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setVerifyModalOpen(false);
+                    toast.success('Janji temu berhasil diverifikasi.');
+                },
+                onError: (errs) => {
+                    const firstError = Object.values(errs)[0];
+                    toast.error(
+                        typeof firstError === 'string' && firstError
+                            ? firstError
+                            : 'Gagal memverifikasi janji temu.',
+                    );
+                },
+                onFinish: () => setIsVerifying(false),
+            },
+        );
+    };
+
+    const handleRejectAppointment = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (
+            !correspondence.appointment ||
+            isRejecting ||
+            !rejectReason.trim()
+        ) {
+            return;
+        }
+
+        setIsRejecting(true);
+        router.post(
+            `/appointments/${correspondence.appointment.id}/reject`,
+            { reason: rejectReason.trim() },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setRejectModalOpen(false);
+                    setRejectReason('');
+                    toast.success('Janji temu ditolak.');
+                },
+                onError: (errs) => {
+                    const firstError = Object.values(errs)[0];
+                    toast.error(
+                        typeof firstError === 'string' && firstError
+                            ? firstError
+                            : 'Gagal menolak janji temu.',
+                    );
+                },
+                onFinish: () => setIsRejecting(false),
             },
         );
     };
@@ -408,6 +389,10 @@ export default function LeadershipCorrespondenceShow({
         ? visitStatusConfig(correspondence.visit.visit_status)
         : null;
 
+    const appointmentStatusBadge = correspondence.appointment?.status
+        ? appointmentStatusConfig(correspondence.appointment.status)
+        : null;
+
     return (
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Korespondensi - ${subject?.visitor.name ?? '—'}`} />
@@ -442,24 +427,11 @@ export default function LeadershipCorrespondenceShow({
                             </h1>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
-                            {!isWalkInVisit && (
-                                <>
-                                    <div className="flex flex-col items-start gap-1 sm:items-end">
-                                        <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                            Status Administrasi Surat
-                                        </span>
-                                        <CorrespondenceStatusBadge
-                                            status={correspondence.status}
-                                        />
-                                    </div>
-                                    <div className="hidden h-8 w-px bg-border sm:block" />
-                                </>
-                            )}
                             <div className="flex flex-col items-start gap-1 sm:items-end">
                                 <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     {correspondence.visit
                                         ? 'Status Pelaksanaan Kunjungan'
-                                        : 'Status Pelaksanaan Janji Temu'}
+                                        : 'Status Janji Temu'}
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
                                     <span
@@ -468,7 +440,8 @@ export default function LeadershipCorrespondenceShow({
                                             correspondence.visit &&
                                                 visitStatusBadge
                                                 ? visitStatusBadge.dotColor
-                                                : 'bg-blue-500',
+                                                : (appointmentStatusBadge?.dotColor ??
+                                                      'bg-blue-500'),
                                         )}
                                     />
                                     <span
@@ -476,13 +449,14 @@ export default function LeadershipCorrespondenceShow({
                                             correspondence.visit &&
                                             visitStatusBadge
                                                 ? visitStatusBadge.textColor
-                                                : undefined
+                                                : appointmentStatusBadge?.textColor
                                         }
                                     >
                                         {correspondence.visit
                                             ? visitStatusBadge?.label ||
                                               'Belum ada status'
-                                            : correspondence.appointment
+                                            : appointmentStatusBadge?.label ||
+                                              correspondence.appointment
                                                   ?.status ||
                                               'Belum ada status'}
                                     </span>
@@ -534,20 +508,34 @@ export default function LeadershipCorrespondenceShow({
                                 </div>
                             )}
                         </Section>
-                        {!isWalkInVisit && (
+                        {!isWalkInVisit && correspondence.appointment && (
                             <Section
-                                title="Keputusan dan Tanggapan"
+                                title="Penanggung Jawab & Undangan Kalender"
                                 icon={Mail}
                             >
                                 <dl className="grid gap-4 sm:grid-cols-2">
+                                    <Info
+                                        label="Unit Penanggung Jawab"
+                                        value={
+                                            correspondence.appointment.team
+                                                ? `[${correspondence.appointment.team.code}] ${correspondence.appointment.team.name}`
+                                                : 'Sekretariat Pimpinan (SEKPRI)'
+                                        }
+                                    />
+                                    <Info
+                                        label="PIC SEKPRI"
+                                        value={
+                                            correspondence.appointment.staff
+                                                ?.name || 'Belum ditugaskan'
+                                        }
+                                    />
                                     <div className="rounded-lg border border-border/70 bg-muted/30 p-3 sm:col-span-2">
                                         <div className="flex items-center justify-between gap-2">
                                             <dt className="text-xs font-semibold text-muted-foreground">
-                                                Email Direktur Tujuan (Google
-                                                Calendar)
+                                                Email Direktur Tujuan (Opsional
+                                                — Google Calendar)
                                             </dt>
-                                            {(capabilities.verify ||
-                                                capabilities.approve) && (
+                                            {canManageDirectorEmail && (
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
@@ -566,7 +554,7 @@ export default function LeadershipCorrespondenceShow({
                                                 >
                                                     {correspondence.director_email
                                                         ? 'Ubah Email'
-                                                        : 'Atur Email'}
+                                                        : 'Atur Email (Opsional)'}
                                                 </Button>
                                             )}
                                         </div>
@@ -580,30 +568,52 @@ export default function LeadershipCorrespondenceShow({
                                                 </span>
                                             ) : (
                                                 <span className="text-xs text-muted-foreground italic">
-                                                    Belum ditentukan{' '}
-                                                    {correspondence.appointment
-                                                        ? '(wajib diisi agar agenda tersinkron ke Google Calendar)'
-                                                        : ''}
+                                                    Tidak diatur (opsional —
+                                                    agenda tetap disinkronkan ke
+                                                    Google Calendar)
                                                 </span>
                                             )}
                                         </dd>
                                     </div>
-                                    <Info
-                                        label="Pesan / catatan publik"
-                                        value={correspondence.public_notes}
-                                    />
-                                    <Info
-                                        label="Respons resmi untuk pengunjung"
-                                        value={correspondence.public_response}
-                                    />
-                                    <Info
-                                        label="Respons internal pimpinan"
-                                        value={correspondence.internal_response}
-                                    />
-                                    <Info
-                                        label="Alasan keputusan"
-                                        value={correspondence.decision_reason}
-                                    />
+                                    {(correspondence.public_notes ||
+                                        correspondence.public_response ||
+                                        correspondence.internal_response ||
+                                        correspondence.decision_reason) && (
+                                        <>
+                                            {correspondence.public_notes && (
+                                                <Info
+                                                    label="Pesan / catatan publik"
+                                                    value={
+                                                        correspondence.public_notes
+                                                    }
+                                                />
+                                            )}
+                                            {correspondence.public_response && (
+                                                <Info
+                                                    label="Respons resmi untuk pengunjung"
+                                                    value={
+                                                        correspondence.public_response
+                                                    }
+                                                />
+                                            )}
+                                            {correspondence.internal_response && (
+                                                <Info
+                                                    label="Respons internal pimpinan"
+                                                    value={
+                                                        correspondence.internal_response
+                                                    }
+                                                />
+                                            )}
+                                            {correspondence.decision_reason && (
+                                                <Info
+                                                    label="Alasan keputusan"
+                                                    value={
+                                                        correspondence.decision_reason
+                                                    }
+                                                />
+                                            )}
+                                        </>
+                                    )}
                                 </dl>
                             </Section>
                         )}
@@ -937,13 +947,31 @@ export default function LeadershipCorrespondenceShow({
                                 </Section>
                             ) : null)}
                         {correspondence.appointment &&
-                            (appointment_capabilities?.can_start ||
-                                appointment_capabilities?.can_complete) && (
+                            (appointment_capabilities?.can_verify ||
+                            appointment_capabilities?.can_reject ||
+                            appointment_capabilities?.can_start ||
+                            appointment_capabilities?.can_complete ? (
                                 <Section
-                                    title="Aksi Pertemuan Janji Temu"
+                                    title="Aksi Operasional Janji Temu"
                                     icon={Calendar}
                                 >
                                     <div className="grid gap-2">
+                                        {appointment_capabilities.can_verify && (
+                                            <Button
+                                                type="button"
+                                                className="w-full gap-2"
+                                                onClick={() => {
+                                                    setVerifyDirectorEmail(
+                                                        correspondence.director_email ??
+                                                            '',
+                                                    );
+                                                    setVerifyModalOpen(true);
+                                                }}
+                                            >
+                                                <CheckCircle className="size-4" />
+                                                Verifikasi Data
+                                            </Button>
+                                        )}
                                         {appointment_capabilities.can_start && (
                                             <Button
                                                 type="button"
@@ -969,30 +997,35 @@ export default function LeadershipCorrespondenceShow({
                                                 Selesaikan Pertemuan
                                             </Button>
                                         )}
+                                        {appointment_capabilities.can_reject && (
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                className="w-full gap-2"
+                                                onClick={() => {
+                                                    setRejectReason('');
+                                                    setRejectModalOpen(true);
+                                                }}
+                                            >
+                                                <XCircle className="size-4" />
+                                                Tolak Pengajuan
+                                            </Button>
+                                        )}
                                     </div>
                                 </Section>
-                            )}
-                        {!isWalkInVisit && availableActions.length > 0 && (
-                            <Section title="Tindakan" icon={Mail}>
-                                <div className="grid gap-2">
-                                    {availableActions.map(([key, config]) => (
-                                        <Button
-                                            key={key}
-                                            variant={
-                                                key === 'reject'
-                                                    ? 'destructive'
-                                                    : key === 'request-revision'
-                                                      ? 'outline'
-                                                      : 'default'
-                                            }
-                                            onClick={() => setAction(key)}
-                                        >
-                                            {config.label}
-                                        </Button>
-                                    ))}
-                                </div>
-                            </Section>
-                        )}
+                            ) : correspondence.appointment.status ===
+                              'Pending' ? (
+                                <Section
+                                    title="Status Verifikasi Janji Temu"
+                                    icon={Clock}
+                                >
+                                    <p className="text-xs leading-relaxed text-muted-foreground">
+                                        {correspondence.appointment.staff
+                                            ? `Pengajuan ini ditugaskan ke ${correspondence.appointment.staff.name}. Hanya PIC SEKPRI yang ditugaskan yang dapat memverifikasi dan memproses pertemuan.`
+                                            : 'Menunggu penetapan PIC SEKPRI sebelum dapat diverifikasi.'}
+                                    </p>
+                                </Section>
+                            ) : null)}
                         {isWalkInVisit ? (
                             <Section
                                 title="Riwayat Status Kunjungan"
@@ -1091,149 +1124,123 @@ export default function LeadershipCorrespondenceShow({
                 </div>
             </div>
             <Dialog
-                open={action !== null}
+                open={verifyModalOpen}
                 onOpenChange={(open) =>
-                    !open && !form.processing && setAction(null)
+                    !isVerifying && setVerifyModalOpen(open)
                 }
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>
-                            {action && actions[action].title}
-                        </DialogTitle>
+                        <DialogTitle>Verifikasi Data Janji Temu</DialogTitle>
                         <DialogDescription>
-                            Pastikan tindakan dan informasi sudah benar.
+                            Pastikan berkas dan jadwal janji temu sudah sesuai
+                            sebelum disetujui. Email Direktur bersifat opsional
+                            dan dapat dilewati.
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4">
-                        {action &&
-                            ['reject', 'request-revision'].includes(action) && (
-                                <>
-                                    <Label htmlFor="reason">Alasan *</Label>
-                                    <Textarea
-                                        id="reason"
-                                        maxLength={2000}
-                                        value={form.data.reason}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'reason',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <Error text={form.errors.reason} />
-                                </>
-                            )}
-                        {action &&
-                            ['verify', 'approve', 'forward'].includes(action) &&
-                            correspondence.appointment && (
-                                <>
-                                    <Label htmlFor="director_email">
-                                        Email Direktur Tujuan{' '}
-                                        {action === 'approve'
-                                            ? '*'
-                                            : '(Opsional)'}
-                                    </Label>
-                                    <p className="text-xs text-muted-foreground">
-                                        {action === 'approve'
-                                            ? 'Wajib diisi agar agenda pertemuan disinkronkan ke Google Calendar dan mengundang Direktur.'
-                                            : 'Email Direktur yang akan diundang ke event Google Calendar.'}
-                                    </p>
-                                    <Input
-                                        id="director_email"
-                                        type="email"
-                                        placeholder="contoh: direktur.sumberdaya@kemdiktisaintek.go.id"
-                                        value={form.data.director_email}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'director_email',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <Error text={form.errors.director_email} />
-                                </>
-                            )}
-                        {action === 'request-revision' && (
-                            <>
-                                <Label htmlFor="public_notes">
-                                    Pesan publik
-                                </Label>
-                                <Textarea
-                                    id="public_notes"
-                                    maxLength={5000}
-                                    value={form.data.public_notes}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'public_notes',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <Error text={form.errors.public_notes} />
-                            </>
-                        )}
-                        {action === 'response' && (
-                            <>
-                                <Label htmlFor="public_response">
-                                    Respons resmi untuk pengunjung
-                                </Label>
-                                <p className="text-xs text-muted-foreground">
-                                    Ditampilkan kepada pemohon melalui riwayat.
-                                </p>
-                                <Textarea
-                                    id="public_response"
-                                    maxLength={10000}
-                                    value={form.data.public_response}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'public_response',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <Error text={form.errors.public_response} />
-
-                                <Label htmlFor="internal_response">
-                                    Respons internal pimpinan
-                                </Label>
-                                <p className="text-xs text-muted-foreground">
-                                    Hanya dapat dibaca oleh Sekretaris Pimpinan.
-                                </p>
-                                <Textarea
-                                    id="internal_response"
-                                    maxLength={10000}
-                                    value={form.data.internal_response}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'internal_response',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <Error text={form.errors.internal_response} />
-                            </>
-                        )}
+                    <div className="space-y-3">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="verify_director_email">
+                                Email Direktur Tujuan (Opsional)
+                            </Label>
+                            <Input
+                                id="verify_director_email"
+                                type="email"
+                                placeholder="contoh: direktur.sumberdaya@kemdiktisaintek.go.id"
+                                value={verifyDirectorEmail}
+                                onChange={(event) =>
+                                    setVerifyDirectorEmail(event.target.value)
+                                }
+                                disabled={isVerifying}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Opsional — Hanya ditambahkan sebagai attendee
+                                pada event Google Calendar. Biarkan kosong atau
+                                klik Lewati jika tidak diperlukan.
+                            </p>
+                        </div>
                     </div>
-                    <DialogFooter>
+                    <DialogFooter className="flex-wrap gap-2">
                         <Button
+                            type="button"
                             variant="outline"
-                            disabled={form.processing}
-                            onClick={() => setAction(null)}
+                            disabled={isVerifying}
+                            onClick={() => setVerifyModalOpen(false)}
                         >
                             Batal
                         </Button>
                         <Button
-                            variant={
-                                action === 'reject' ? 'destructive' : 'default'
-                            }
-                            disabled={form.processing || !valid}
-                            onClick={submit}
+                            type="button"
+                            variant="outline"
+                            disabled={isVerifying}
+                            onClick={() => handleVerifyAppointment(true)}
                         >
-                            {form.processing && <Spinner />}
-                            {action && actions[action].label}
+                            Lewati Email & Verifikasi
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={isVerifying}
+                            onClick={() => handleVerifyAppointment(false)}
+                        >
+                            {isVerifying && <Spinner />}
+                            Verifikasi Data
                         </Button>
                     </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={rejectModalOpen}
+                onOpenChange={(open) =>
+                    !isRejecting && setRejectModalOpen(open)
+                }
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Tolak Pengajuan Janji Temu</DialogTitle>
+                        <DialogDescription>
+                            Tuliskan alasan penolakan pengajuan janji temu ini.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        onSubmit={handleRejectAppointment}
+                        className="space-y-4"
+                    >
+                        <div className="grid gap-2">
+                            <Label htmlFor="reject_reason">
+                                Alasan Penolakan *
+                            </Label>
+                            <Textarea
+                                id="reject_reason"
+                                maxLength={2000}
+                                value={rejectReason}
+                                onChange={(event) =>
+                                    setRejectReason(event.target.value)
+                                }
+                                placeholder="Masukkan alasan penolakan..."
+                                disabled={isRejecting}
+                                required
+                            />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={isRejecting}
+                                onClick={() => setRejectModalOpen(false)}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="destructive"
+                                disabled={isRejecting || !rejectReason.trim()}
+                            >
+                                {isRejecting && <Spinner />}
+                                Tolak Pengajuan
+                            </Button>
+                        </DialogFooter>
+                    </form>
                 </DialogContent>
             </Dialog>
             <ConfirmationDialog
@@ -1357,10 +1364,15 @@ export default function LeadershipCorrespondenceShow({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Atur Email Direktur Tujuan</DialogTitle>
+                        <DialogTitle>
+                            Atur Email Direktur Tujuan (Opsional)
+                        </DialogTitle>
                         <DialogDescription>
-                            Email ini akan menerima undangan event resmi di
-                            Google Calendar saat pertemuan disetujui.
+                            Email ini bersifat opsional dan hanya digunakan
+                            untuk menambahkan Direktur sebagai undangan di event
+                            Google Calendar. Jika dilewati atau dikosongkan,
+                            agenda tetap disinkronkan ke Google Calendar tanpa
+                            mengirim email dari aplikasi.
                         </DialogDescription>
                     </DialogHeader>
                     <form
@@ -1369,7 +1381,7 @@ export default function LeadershipCorrespondenceShow({
                     >
                         <div>
                             <Label htmlFor="edit_director_email">
-                                Email Direktur *
+                                Email Direktur (Opsional)
                             </Label>
                             <Input
                                 id="edit_director_email"
@@ -1382,11 +1394,10 @@ export default function LeadershipCorrespondenceShow({
                                         e.target.value,
                                     )
                                 }
-                                required
                             />
                             <Error text={directorForm.errors.director_email} />
                         </div>
-                        <DialogFooter>
+                        <DialogFooter className="flex-wrap gap-2">
                             <Button
                                 type="button"
                                 variant="outline"
@@ -1396,13 +1407,18 @@ export default function LeadershipCorrespondenceShow({
                                 Batal
                             </Button>
                             <Button
+                                type="button"
+                                variant="outline"
+                                disabled={directorForm.processing}
+                                onClick={handleClearAndSkipDirectorEmail}
+                            >
+                                Lewati / Kosongkan
+                            </Button>
+                            <Button
                                 type="submit"
                                 disabled={
                                     directorForm.processing ||
-                                    !directorForm.data.director_email.trim() ||
-                                    !emailRegex.test(
-                                        directorForm.data.director_email.trim(),
-                                    )
+                                    !isDirectorInputValid
                                 }
                             >
                                 {directorForm.processing && <Spinner />}

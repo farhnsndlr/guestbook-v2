@@ -48,6 +48,25 @@ class AppointmentPolicy
     }
 
     /**
+     * Only the SEKPRI staff member officially assigned as PIC may operate on a Leadership Correspondence appointment.
+     */
+    protected function isAssignedLeadershipSecretary(User $user, Appointment $appointment): bool
+    {
+        if (! $this->isLeadershipSecretaryForAppointment($user, $appointment)) {
+            return false;
+        }
+
+        $staff = $user->relationLoaded('staff') ? $user->staff : $user->staff()->first();
+        if (! $staff || $appointment->staff_id !== $staff->id || $appointment->assigned_at === null) {
+            return false;
+        }
+
+        $team = $appointment->relationLoaded('team') ? $appointment->team : $appointment->team()->first();
+
+        return $team !== null && $team->code === 'SEKPRI';
+    }
+
+    /**
      * Determine whether the user can view any models.
      */
     public function viewAny(User $user): bool
@@ -188,6 +207,15 @@ class AppointmentPolicy
             return false;
         }
 
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)) {
+            return $this->isAssignedLeadershipSecretary($user, $appointment)
+                && $user->hasAnyPermission([
+                    PermissionName::LeadershipCorrespondenceVerify->value,
+                    PermissionName::LeadershipCorrespondenceApprove->value,
+                    PermissionName::LeadershipCorrespondenceReject->value,
+                ]);
+        }
+
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_REVIEW->value);
     }
 
@@ -204,6 +232,14 @@ class AppointmentPolicy
         // Front Office cannot reschedule appointments
         if ($user->hasRole(RoleName::FRONT_OFFICE->value)) {
             return false;
+        }
+
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)) {
+            return $this->isAssignedLeadershipSecretary($user, $appointment)
+                && $user->hasAnyPermission([
+                    PermissionName::LeadershipCorrespondenceVerify->value,
+                    PermissionName::LeadershipCorrespondenceApprove->value,
+                ]);
         }
 
         return $user->hasPermissionTo(PermissionName::APPOINTMENTS_RESCHEDULE->value);
@@ -223,9 +259,9 @@ class AppointmentPolicy
             return false;
         }
 
-        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)
-            && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value)) {
-            return true;
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)) {
+            return $this->isAssignedLeadershipSecretary($user, $appointment)
+                && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value);
         }
 
         return $user->hasRole(RoleName::ADMINISTRATOR->value)
@@ -245,9 +281,9 @@ class AppointmentPolicy
             return $this->isStaffOwner($user, $appointment);
         }
 
-        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)
-            && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value)) {
-            return true;
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)) {
+            return $this->isAssignedLeadershipSecretary($user, $appointment)
+                && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value);
         }
 
         return $user->hasRole(RoleName::ADMINISTRATOR->value)
@@ -282,9 +318,9 @@ class AppointmentPolicy
             return $this->isStaffOwner($user, $appointment);
         }
 
-        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)
-            && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value)) {
-            return true;
+        if ($this->isLeadershipSecretaryForAppointment($user, $appointment)) {
+            return $this->isAssignedLeadershipSecretary($user, $appointment)
+                && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value);
         }
 
         return $user->hasRole(RoleName::ADMINISTRATOR->value)

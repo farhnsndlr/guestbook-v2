@@ -86,15 +86,19 @@ class StoreAppointmentRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isRegisteredVisitor = $this->user()?->hasRole('Registered Visitor') ?? false;
+        $serviceId = $this->input('service_id');
+        $isLeadershipService = $serviceId ? (Service::find($serviceId)?->isLeadershipCorrespondence() ?? false) : false;
+
         return [
             'visitor_id' => [
-                $this->user()?->hasRole('Registered Visitor') ? 'nullable' : 'required',
+                $isRegisteredVisitor ? 'nullable' : 'required',
                 'string',
                 'exists:visitors,id',
             ],
-            'staff_id' => $this->user()?->hasRole('Registered Visitor')
+            'staff_id' => $isRegisteredVisitor
                 ? ['prohibited']
-                : ['required', 'string', 'exists:staff,id'],
+                : [$isLeadershipService ? 'nullable' : 'required', 'string', 'exists:staff,id'],
             'pegawai_id' => ['prohibited'],
             'team_id' => ['prohibited'],
             'service_id' => [

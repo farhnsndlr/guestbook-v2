@@ -11,10 +11,8 @@ use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
 use App\Models\User;
 use App\Models\Visit;
-use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
 use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
 use Illuminate\Notifications\Notification as LaravelNotification;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +24,10 @@ class LeadershipCorrespondenceService
 {
     public function createFor(Visit|Appointment $subject): ?LeadershipCorrespondence
     {
+        if ($subject instanceof Visit && $subject->appointment_id !== null) {
+            return null;
+        }
+
         if (! $subject->service()->where(function ($query) {
             $query->where('workflow_type', ServiceWorkflowType::LeadershipCorrespondence->value)
                 ->orWhere('code', 'KORESPONDENSI-PIMPINAN')
@@ -150,28 +152,20 @@ class LeadershipCorrespondenceService
             return;
         }
 
-        // Only sync if appointment is Approved
-        if ($appointment->status !== 'Approved') {
+        $shouldSync = $appointment->status === 'Approved'
+            || ($appointment->isLeadershipCorrespondenceService()
+                && $appointment->status === 'Pending'
+                && filled($appointment->staff_id)
+                && $appointment->assigned_at !== null);
+
+        if (! $shouldSync) {
             return;
         }
 
         $outboxService = app(GoogleCalendarOutboxService::class);
 
         if ($appointment->isCalendarEligible()) {
-            if ($appointment->calendar_snapshotted_at === null) {
-                $duration = $appointment->service?->default_duration_minutes ?? 60;
-                $resolvedVisitorEmail = $appointment->visitor?->contact_email;
-                $attendeeEmail = filter_var($resolvedVisitorEmail, FILTER_VALIDATE_EMAIL) !== false ? $resolvedVisitorEmail : null;
-                $scheduledAt = Carbon::parse($appointment->getRawOriginal('scheduled_at'), 'UTC');
-
-                $appointment->update([
-                    'calendar_duration_minutes' => $duration,
-                    'calendar_ends_at' => $scheduledAt->copy()->addMinutes($duration),
-                    'calendar_location' => GoogleCalendarEventPayloadBuilder::DEFAULT_LOCATION,
-                    'calendar_attendee_email' => $attendeeEmail,
-                    'calendar_snapshotted_at' => now(),
-                ]);
-            }
+            $appointment->ensureCalendarSnapshot();
 
             $outboxService->queueUpsert($appointment->fresh(['service', 'visitor.user', 'staff.user', 'leadershipCorrespondence']));
         } else {

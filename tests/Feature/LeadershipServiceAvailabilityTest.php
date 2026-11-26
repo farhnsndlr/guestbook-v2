@@ -3,6 +3,7 @@
 use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\Team;
 use App\Models\TeamAttendance;
 use App\Models\User;
@@ -184,6 +185,19 @@ test('visitor ditolak ketika layanan tutup', function () {
 
 test('visitor dapat membuat permohonan ketika layanan aktif', function () {
     Storage::fake('assignment-letters');
+    $sekpriTeam = Team::where('code', 'SEKPRI')->sole();
+    $sekpriStaff = Staff::factory()->create([
+        'user_id' => $this->secretary->id,
+        'email' => $this->secretary->email,
+        'is_active' => true,
+    ]);
+    $sekpriTeam->staff()->attach($sekpriStaff->id, [
+        'id' => (string) Str::uuid(),
+        'is_active' => true,
+        'is_leader' => true,
+        'joined_at' => now(),
+    ]);
+
     $today = now('Asia/Jakarta')->toDateString();
 
     $this->availabilityService->open($this->secretary, $today);

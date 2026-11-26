@@ -14,6 +14,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { appointmentStatusConfig } from '@/lib/appointment-status';
 import { cn } from '@/lib/utils';
 import { visitStatusConfig } from '@/lib/visit-status';
 import type {
@@ -239,6 +240,30 @@ export default function LeadershipCorrespondenceIndex({
                                                 }
                                             </span>
                                         </span>
+                                    ) : item.appointment?.status ? (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
+                                            <span
+                                                className={cn(
+                                                    'size-1.5 rounded-full',
+                                                    appointmentStatusConfig(
+                                                        item.appointment.status,
+                                                    ).dotColor,
+                                                )}
+                                            />
+                                            <span
+                                                className={
+                                                    appointmentStatusConfig(
+                                                        item.appointment.status,
+                                                    ).textColor
+                                                }
+                                            >
+                                                {
+                                                    appointmentStatusConfig(
+                                                        item.appointment.status,
+                                                    ).label
+                                                }
+                                            </span>
+                                        </span>
                                     ) : (
                                         <CorrespondenceStatusBadge
                                             status={item.status}
@@ -321,6 +346,33 @@ export default function LeadershipCorrespondenceIndex({
                                                             visitStatusConfig(
                                                                 item.visit
                                                                     .visit_status,
+                                                            ).label
+                                                        }
+                                                    </span>
+                                                </span>
+                                            ) : item.appointment?.status ? (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
+                                                    <span
+                                                        className={cn(
+                                                            'size-1.5 rounded-full',
+                                                            appointmentStatusConfig(
+                                                                item.appointment
+                                                                    .status,
+                                                            ).dotColor,
+                                                        )}
+                                                    />
+                                                    <span
+                                                        className={
+                                                            appointmentStatusConfig(
+                                                                item.appointment
+                                                                    .status,
+                                                            ).textColor
+                                                        }
+                                                    >
+                                                        {
+                                                            appointmentStatusConfig(
+                                                                item.appointment
+                                                                    .status,
                                                             ).label
                                                         }
                                                     </span>

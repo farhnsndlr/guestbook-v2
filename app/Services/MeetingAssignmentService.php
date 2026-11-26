@@ -78,10 +78,8 @@ class MeetingAssignmentService
                 app(ServiceTicketIssuer::class)->issue($meeting);
             }
 
-            if ($meeting instanceof Appointment && $meeting->status === 'Approved' && $meeting->isCalendarEligible()) {
-                app(GoogleCalendarOutboxService::class)->queueUpsert(
-                    $meeting->fresh(['service', 'staff.user', 'visitor.user'])
-                );
+            if ($meeting instanceof Appointment) {
+                $this->syncAppointmentCalendarOnAssignment($meeting);
             }
 
             DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, $staff, $actor, $isReassignment ? 'reassigned' : 'assigned', $reason, $team));
@@ -113,14 +111,35 @@ class MeetingAssignmentService
             ]);
             $meeting->update(['team_id' => null, 'staff_id' => null, 'assigned_by' => null, 'assigned_at' => null]);
 
-            if ($meeting instanceof Appointment && $meeting->status === 'Approved' && $meeting->isCalendarEligible()) {
-                app(GoogleCalendarOutboxService::class)->queueUpsert(
-                    $meeting->fresh(['service', 'staff.user', 'visitor.user'])
-                );
+            if ($meeting instanceof Appointment) {
+                $this->syncAppointmentCalendarOnAssignment($meeting);
             }
 
             DB::afterCommit(fn () => $this->notifyChange($meeting, $previousStaff, null, $actor, 'unassigned', $reason, null));
         }, 3);
+    }
+
+    private function syncAppointmentCalendarOnAssignment(Appointment $meeting): void
+    {
+        if (! $meeting->isCalendarEligible()) {
+            return;
+        }
+
+        $shouldSync = $meeting->status === 'Approved'
+            || ($meeting->isLeadershipCorrespondenceService()
+                && in_array($meeting->status, ['Pending', 'Approved'], true)
+                && $meeting->staff_id !== null
+                && $meeting->assigned_at !== null);
+
+        if (! $shouldSync) {
+            return;
+        }
+
+        $meeting->ensureCalendarSnapshot();
+
+        app(GoogleCalendarOutboxService::class)->queueUpsert(
+            $meeting->fresh(['service', 'staff.user', 'visitor.user', 'leadershipCorrespondence'])
+        );
     }
 
     public function hasCompleteAssignment(Visit|Appointment $meeting): bool

@@ -123,7 +123,7 @@ test('approval succeeds but remains locally blocked when snapshot requirements a
         );
 });
 
-test('leadership correspondence appointments remain calendar ineligible without changing correspondence workflow', function () {
+test('leadership correspondence appointments are calendar eligible even without director email while keeping correspondence relation intact', function () {
     $service = Service::factory()->create([
         'workflow_type' => ServiceWorkflowType::LeadershipCorrespondence,
         'default_duration_minutes' => 30,
@@ -137,9 +137,9 @@ test('leadership correspondence appointments remain calendar ineligible without 
     app(AppointmentWorkflowService::class)->approve($appointment);
 
     $appointment->refresh()->load('service');
-    expect($appointment->isCalendarEligible())->toBeFalse()
-        ->and($appointment->isCalendarReady())->toBeFalse()
-        ->and($appointment->calendar_snapshotted_at)->toBeNull()
+    expect($appointment->isCalendarEligible())->toBeTrue()
+        ->and($appointment->isCalendarReady())->toBeTrue()
+        ->and($appointment->calendar_snapshotted_at)->not->toBeNull()
         ->and($appointment->leadershipCorrespondence)->not->toBeNull();
 });
 
@@ -191,7 +191,10 @@ test('correspondence approval alone does not create appointment snapshot', funct
 
     expect($appointment->leadershipCorrespondence)->not->toBeNull()
         ->and($appointment->calendar_snapshotted_at)->toBeNull()
-        ->and($appointment->calendarSummary()['missing_reasons'])->toBe(['Kelayakan kalender belum terselesaikan.']);
+        ->and($appointment->calendarSummary()['missing_reasons'])->toBe([
+            'Durasi rencana janji temu belum tersedia.',
+            'Lokasi kalender belum tersedia.',
+        ]);
 });
 
 test('legacy records remain readable without a snapshot', function () {

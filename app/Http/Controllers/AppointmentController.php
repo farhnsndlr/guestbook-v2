@@ -152,11 +152,13 @@ class AppointmentController extends Controller
             // assignment letter commit (or roll back) together. A storage
             // failure never leaves an orphan appointment without its letter.
             DB::transaction(function () use ($request, &$appointment) {
-                $appointment = $this->appointmentService->create($request->validated());
+                $appointment = $this->appointmentService->create($request->validated(), $request->user());
                 $this->letterService->upload($appointment, $request->file('letter'));
             });
 
-            $this->notifyAssignedStaff($appointment);
+            if (! $appointment->isLeadershipCorrespondenceService()) {
+                $this->notifyAssignedStaff($appointment);
+            }
             $this->notificationService->notifyNewAppointment($appointment);
         } catch (\InvalidArgumentException $e) {
             return redirect()
@@ -191,12 +193,22 @@ class AppointmentController extends Controller
             'Jadwal Pertemuan' => "{$dateFormatted}, {$timeFormatted}",
         ];
 
+        $staff->loadMissing('user');
+        $staffUser = $staff->user;
+        $appointment->loadMissing('leadershipCorrespondence');
+        $isSecretaryRecipient = $staffUser !== null
+            && $staffUser->hasRole(RoleName::LEADERSHIP_SECRETARY->value)
+            && ! $staffUser->hasAnyRole([RoleName::ADMINISTRATOR->value, RoleName::FRONT_OFFICE->value]);
+        $url = ($isSecretaryRecipient && $appointment->leadershipCorrespondence !== null && $staffUser->can('view', $appointment->leadershipCorrespondence))
+            ? route('leadership-correspondences.show', $appointment->leadershipCorrespondence)
+            : route('appointments.show', $appointment);
+
         $this->notificationService->notifyStaff(
             $staff,
             NotificationService::TYPE_APPOINTMENT_CREATED,
             'Janji Temu Baru',
             "{$visitor?->name} telah mengajukan janji temu baru untuk layanan {$appointment->service?->name}. Silakan periksa detail dan konfirmasi jadwal melalui portal.",
-            route('appointments.show', $appointment),
+            $url,
             'Tinjau Janji Temu',
             $details,
         );
@@ -377,8 +389,19 @@ class AppointmentController extends Controller
             ? 'appointments/visitor/show'
             : 'appointments/show';
 
+        $isLeadershipCorrespondence = $appointment->isLeadershipCorrespondenceService();
+        $correspondenceRecord = $isLeadershipCorrespondence
+            ? ($appointment->relationLoaded('leadershipCorrespondence') ? $appointment->leadershipCorrespondence : $appointment->leadershipCorrespondence()->first())
+            : null;
+
         return Inertia::render($page, [
             'appointment' => $visitorAppointment ?? $appointment,
+            'is_leadership_correspondence' => $isLeadershipCorrespondence,
+            'correspondence_id' => $correspondenceRecord?->id,
+            'director_email' => $isSecretaryPortal ? $correspondenceRecord?->director_email : ($user?->hasRole(RoleName::ADMINISTRATOR->value) ? $correspondenceRecord?->director_email : null),
+            'can_update_director_email' => ! $isRegisteredVisitor
+                && $correspondenceRecord !== null
+                && ($user?->can('updateDirectorEmail', $correspondenceRecord) ?? false),
             'milestones' => $isRegisteredVisitor ? [] : $this->meetingMilestoneService->forAppointment($appointment),
             'disposition_staff' => ($transitions['can_dispose'] && $appointment->service !== null && $user?->staff !== null)
                 ? $appointment->service->staff()->active()->whereKeyNot($user->staff->id)->orderBy('name')->get(['staff.id', 'staff.name'])
@@ -542,9 +565,21 @@ class AppointmentController extends Controller
     {
         $this->authorize('review', $appointment);
 
+        $validated = $request->validate([
+            'director_email' => ['sometimes', 'nullable', 'string', 'email:rfc,filter', 'max:255'],
+        ]);
+
         try {
-            $this->workflowService->approve($appointment, actor: $request->user());
+            $this->workflowService->approve(
+                $appointment,
+                actor: $request->user(),
+                directorEmail: $validated['director_email'] ?? null,
+                hasDirectorEmail: $request->has('director_email'),
+            );
             $this->notificationService->markRelatedRead($request->user(), route('appointments.show', $appointment));
+            if ($appointment->leadershipCorrespondence !== null) {
+                $this->notificationService->markRelatedRead($request->user(), route('leadership-correspondences.show', $appointment->leadershipCorrespondence));
+            }
         } catch (\InvalidArgumentException|\OverflowException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

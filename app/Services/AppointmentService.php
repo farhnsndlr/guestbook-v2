@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
+use App\Models\Visitor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -16,9 +17,11 @@ class AppointmentService
         private MeetingAssignmentService $assignments,
         private ?ServiceBreakService $breakService = null,
         private ?AppointmentAvailabilityService $availabilityService = null,
+        private ?AssignmentValidationService $assignmentValidation = null,
     ) {
         $this->breakService ??= app(ServiceBreakService::class);
         $this->availabilityService ??= app(AppointmentAvailabilityService::class);
+        $this->assignmentValidation ??= app(AssignmentValidationService::class);
     }
 
     /**
@@ -101,7 +104,7 @@ class AppointmentService
      *
      * @throws \InvalidArgumentException
      */
-    public function create(array $data): Appointment
+    public function create(array $data, ?User $actor = null): Appointment
     {
         $this->breakService->assertNotBreakTime($data['scheduled_at']);
 
@@ -110,18 +113,25 @@ class AppointmentService
             throw new \InvalidArgumentException($scheduleCheck['reason'] ?? 'Jadwal pertemuan tidak valid.');
         }
 
-        if ($this->availabilityService->hasConflict($data['visitor_id'], $data['scheduled_at'], $data['staff_id'] ?? null)) {
+        $service = Service::findOrFail($data['service_id']);
+        $isLeadership = $service->isLeadershipCorrespondence();
+        $sekpriAssignment = $isLeadership
+            ? $this->assignmentValidation->resolveDefaultSekpriAssignment($service, $data['staff_id'] ?? null)
+            : null;
+        $targetStaffId = $sekpriAssignment !== null ? $sekpriAssignment['staff']->id : ($data['staff_id'] ?? null);
+
+        if ($this->availabilityService->hasConflict($data['visitor_id'], $data['scheduled_at'], $targetStaffId)) {
             throw new \InvalidArgumentException('Waktu pertemuan yang dipilih bertabrakan dengan jadwal janji temu lain.');
         }
 
-        if (! empty($data['staff_id'])) {
+        if (! $isLeadership && ! empty($data['staff_id'])) {
             $this->validateStaffAssignment($data['staff_id'], $data['service_id']);
         }
 
-        return DB::transaction(function () use ($data) {
-            return Appointment::create([
+        return DB::transaction(function () use ($data, $actor, $isLeadership, $sekpriAssignment) {
+            $appointment = Appointment::create([
                 'visitor_id' => $data['visitor_id'],
-                'staff_id' => $data['staff_id'] ?? null,
+                'staff_id' => $isLeadership ? null : ($data['staff_id'] ?? null),
                 'service_id' => $data['service_id'],
                 'scheduled_at' => $data['scheduled_at'],
                 'original_scheduled_at' => $data['scheduled_at'],
@@ -130,6 +140,27 @@ class AppointmentService
                 'status' => 'Pending',
                 'ticket_lifecycle_version' => 1,
             ]);
+
+            if ($isLeadership && $sekpriAssignment !== null) {
+                $assignActor = $actor
+                    ?? auth()->user()
+                    ?? Visitor::query()->with('user')->find($data['visitor_id'])?->user
+                    ?? $sekpriAssignment['staff']->user;
+
+                if (! $assignActor instanceof User) {
+                    throw new \InvalidArgumentException('Aktor penugasan otomatis SEKPRI tidak tersedia.');
+                }
+
+                $this->assignments->assign(
+                    $appointment,
+                    $sekpriAssignment['team'],
+                    $sekpriAssignment['staff'],
+                    $assignActor,
+                    null,
+                );
+            }
+
+            return $appointment->fresh(['service', 'team', 'staff.user', 'visitor.user', 'leadershipCorrespondence']);
         });
     }
 

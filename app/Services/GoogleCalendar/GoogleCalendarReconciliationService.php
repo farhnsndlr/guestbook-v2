@@ -115,7 +115,7 @@ class GoogleCalendarReconciliationService
         $eventExists = $providerResult->status === GoogleCalendarGatewayStatus::Success;
         $isCancelledOnGoogle = $eventExists && (($providerResult->data['status'] ?? '') === 'cancelled');
 
-        $isAppointmentActive = $appointment->status === 'Approved';
+        $isAppointmentActive = $this->isCalendarActiveState($appointment);
         $isAppointmentCancelled = in_array($appointment->status, ['Cancelled', 'Rejected'], true);
 
         // Case A: Local Approved, but Google missing or marked cancelled
@@ -151,6 +151,18 @@ class GoogleCalendarReconciliationService
         return 'consistent';
     }
 
+    private function isCalendarActiveState(Appointment $appointment): bool
+    {
+        if ($appointment->status === 'Approved') {
+            return true;
+        }
+
+        return $appointment->status === 'Pending'
+            && $appointment->isLeadershipCorrespondenceService()
+            && filled($appointment->staff_id)
+            && $appointment->assigned_at !== null;
+    }
+
     protected function recoverMissingApprovedEvent(
         Appointment $appointment,
         AppointmentGoogleCalendarMapping $mapping,
@@ -159,10 +171,11 @@ class GoogleCalendarReconciliationService
         return DB::transaction(function () use ($appointment, $mapping, $report) {
             // Lock appointment and ensure state hasn't changed
             $locked = Appointment::query()->lockForUpdate()->find($appointment->id);
-            if (! $locked || $locked->status !== 'Approved' || ! $locked->isCalendarEligible()) {
+            if (! $locked || ! $this->isCalendarActiveState($locked) || ! $locked->isCalendarEligible()) {
                 return 'skipped';
             }
 
+            $locked->ensureCalendarSnapshot();
             $item = $this->outboxService->queueUpsert($locked);
             if ($item) {
                 $report->outboxScheduledCount++;

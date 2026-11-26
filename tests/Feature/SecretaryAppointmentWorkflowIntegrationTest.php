@@ -275,7 +275,7 @@ test('secretary with only view permission cannot start complete or record result
     ])->assertForbidden();
 });
 
-test('starting appointment without complete assignment fails with error', function () {
+test('starting appointment without complete assignment is denied for unassigned secretary and fails cleanly for admin', function () {
     $appointment = Appointment::factory()->create([
         'service_id' => $this->service->id,
         'team_id' => null,
@@ -285,7 +285,12 @@ test('starting appointment without complete assignment fails with error', functi
         'status' => 'Approved',
     ]);
 
-    $response = $this->actingAs($this->secretary)->post(route('appointments.start', $appointment));
+    $this->actingAs($this->secretary)
+        ->post(route('appointments.start', $appointment))
+        ->assertForbidden();
+
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
+    $response = $this->actingAs($admin)->post(route('appointments.start', $appointment));
     $response->assertSessionHas('error');
     expect($appointment->fresh()->status)->toBe('Approved');
 });

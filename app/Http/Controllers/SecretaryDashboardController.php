@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\LeadershipCorrespondenceStatus;
 use App\Enums\PermissionName;
 use App\Enums\ServiceWorkflowType;
+use App\Enums\VisitSource;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
@@ -35,6 +36,9 @@ class SecretaryDashboardController extends Controller
 
         $availabilityService = app(LeadershipServiceAvailabilityService::class);
         $todayAvailability = $availabilityService->getForDate($now->toDateString());
+        $secretaryStaffId = $request->user()?->relationLoaded('staff')
+            ? $request->user()?->staff?->id
+            : $request->user()?->staff()->value('id');
 
         // Action required: permohonan yang membutuhkan tindakan sekretaris
         $actionRequired = LeadershipCorrespondence::query()
@@ -45,7 +49,7 @@ class SecretaryDashboardController extends Controller
                 'appointment.visitor:id,name,institution_name',
                 'appointment.service:id,name',
             ])
-            ->where(function ($query): void {
+            ->where(function ($query) use ($secretaryStaffId): void {
                 $query->where(function ($appointmentQuery): void {
                     $appointmentQuery->whereNotNull('appointment_id')
                         ->whereIn('status', [
@@ -54,13 +58,23 @@ class SecretaryDashboardController extends Controller
                             LeadershipCorrespondenceStatus::UnderReview->value,
                             LeadershipCorrespondenceStatus::Responded->value,
                         ]);
-                })->orWhereHas('visit', function ($visitQuery): void {
+                })->orWhereHas('visit', function ($visitQuery) use ($secretaryStaffId): void {
                     $visitQuery->whereIn('visit_status', [
                         VisitStatus::VERIFIED->value,
                         VisitStatus::CHECKED_IN->value,
                         VisitStatus::WAITING->value,
                         VisitStatus::IN_SERVICE->value,
-                    ]);
+                    ])->when($secretaryStaffId !== null, function ($assignedQuery) use ($secretaryStaffId): void {
+                        $assignedQuery->orWhere(function ($createdAssignedQuery) use ($secretaryStaffId): void {
+                            $createdAssignedQuery->where('visit_status', VisitStatus::CREATED->value)
+                                ->where('visit_source', VisitSource::WALK_IN->value)
+                                ->whereNull('appointment_id')
+                                ->where('staff_id', $secretaryStaffId)
+                                ->whereNotNull('assigned_by')
+                                ->whereNotNull('assigned_at')
+                                ->whereHas('team', fn ($teamQuery) => $teamQuery->where('code', 'SEKPRI'));
+                        });
+                    });
                 });
             })
             ->latest('submitted_at')

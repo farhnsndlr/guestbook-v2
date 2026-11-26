@@ -4,8 +4,10 @@ namespace App\Policies;
 
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
+use App\Enums\VisitSource;
 use App\Models\User;
 use App\Models\Visit;
+use App\Services\MeetingAssignmentService;
 
 class VisitPolicy
 {
@@ -61,6 +63,23 @@ class VisitPolicy
             && $visit->team->code === 'SEKPRI';
     }
 
+    protected function isAssignedSekpriForWalkInVerification(User $user, Visit $visit): bool
+    {
+        if (! $this->isLeadershipSecretaryForVisit($user, $visit)) {
+            return false;
+        }
+
+        if (! $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceVerify->value)) {
+            return false;
+        }
+
+        return $visit->visit_source === VisitSource::WALK_IN->value
+            && $visit->appointment_id === null
+            && $visit->assigned_by !== null
+            && $visit->assigned_at !== null
+            && app(MeetingAssignmentService::class)->hasCompleteAssignment($visit);
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->hasPermissionTo(PermissionName::VISITORS_VIEW->value);
@@ -94,12 +113,16 @@ class VisitPolicy
      * Reception-stage verification.
      *
      * Front Office and Administrator perform reception globally;
-     * Staff are isolated to their own assigned visits.
+     * Staff and assigned SEKPRI PICs are isolated to their own assigned visits.
      */
     public function reception(User $user, Visit $visit): bool
     {
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $visit);
+        }
+
+        if ($this->isAssignedSekpriForWalkInVerification($user, $visit)) {
+            return true;
         }
 
         return $user->hasRole(RoleName::ADMINISTRATOR->value)

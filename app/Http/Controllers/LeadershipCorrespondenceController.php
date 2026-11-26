@@ -80,6 +80,7 @@ class LeadershipCorrespondenceController extends Controller
 
         $visit = $leadershipCorrespondence->visit;
         $visitCapabilities = [
+            'can_verify' => false,
             'can_start_service' => false,
             'can_complete' => false,
             'can_record_result' => false,
@@ -98,6 +99,9 @@ class LeadershipCorrespondenceController extends Controller
             }
 
             $visitCapabilities = [
+                'can_verify' => ($user?->can('reception', $visit) ?? false)
+                    && $assignmentValid
+                    && $visit->visit_status === 'Created',
                 'can_start_service' => ($user?->can('service', $visit) ?? false)
                     && $assignmentValid
                     && ! $teamUnavailable

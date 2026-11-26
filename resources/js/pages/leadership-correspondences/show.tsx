@@ -38,6 +38,7 @@ import type {
 } from '@/types/leadership-correspondence';
 
 type VisitCapabilities = {
+    can_verify?: boolean;
     can_start_service: boolean;
     can_complete: boolean;
     can_record_result: boolean;
@@ -170,8 +171,10 @@ export default function LeadershipCorrespondenceShow({
     const [completeModalOpen, setCompleteModalOpen] = useState(false);
     const [isStarting, setIsStarting] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
+    const [visitVerifyModalOpen, setVisitVerifyModalOpen] = useState(false);
     const [visitStartModalOpen, setVisitStartModalOpen] = useState(false);
     const [visitCompleteModalOpen, setVisitCompleteModalOpen] = useState(false);
+    const [isVerifyingVisit, setIsVerifyingVisit] = useState(false);
     const [isStartingVisit, setIsStartingVisit] = useState(false);
     const [isCompletingVisit, setIsCompletingVisit] = useState(false);
     const [visitRemarks, setVisitRemarks] = useState('');
@@ -302,6 +305,35 @@ export default function LeadershipCorrespondenceShow({
                 onError: () =>
                     toast.error('Gagal menyelesaikan pertemuan janji temu.'),
                 onFinish: () => setIsCompleting(false),
+            },
+        );
+    };
+
+    const handleVerifyVisit = () => {
+        if (!correspondence.visit || isVerifyingVisit) {
+            return;
+        }
+
+        setIsVerifyingVisit(true);
+        router.post(
+            `/visits/${correspondence.visit.id}/verify`,
+            { remarks: visitRemarks.trim() || null },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setVisitVerifyModalOpen(false);
+                    setVisitRemarks('');
+                    toast.success('Kunjungan langsung berhasil diverifikasi.');
+                },
+                onError: (errs) => {
+                    const firstError = Object.values(errs)[0];
+                    toast.error(
+                        typeof firstError === 'string' && firstError
+                            ? firstError
+                            : 'Gagal memverifikasi kunjungan.',
+                    );
+                },
+                onFinish: () => setIsVerifyingVisit(false),
             },
         );
     };
@@ -820,18 +852,40 @@ export default function LeadershipCorrespondenceShow({
                     </div>
                     <aside className="min-w-0 space-y-4">
                         {correspondence.visit &&
-                            (visit_capabilities?.can_start_service ||
+                            (visit_capabilities?.can_verify ||
+                            visit_capabilities?.can_start_service ||
                             visit_capabilities?.can_complete ? (
                                 <Section
                                     title="Aksi Pelayanan Kunjungan"
                                     icon={Calendar}
                                 >
                                     <div className="grid gap-2">
+                                        {visit_capabilities.can_verify && (
+                                            <Button
+                                                type="button"
+                                                className="w-full gap-2"
+                                                disabled={
+                                                    isVerifyingVisit ||
+                                                    isStartingVisit ||
+                                                    isCompletingVisit
+                                                }
+                                                onClick={() => {
+                                                    setVisitRemarks('');
+                                                    setVisitVerifyModalOpen(
+                                                        true,
+                                                    );
+                                                }}
+                                            >
+                                                <CheckCircle className="size-4" />
+                                                Verifikasi Data
+                                            </Button>
+                                        )}
                                         {visit_capabilities.can_start_service && (
                                             <Button
                                                 type="button"
                                                 className="w-full gap-2"
                                                 disabled={
+                                                    isVerifyingVisit ||
                                                     isStartingVisit ||
                                                     isCompletingVisit
                                                 }
@@ -852,6 +906,7 @@ export default function LeadershipCorrespondenceShow({
                                                 className="w-full gap-2"
                                                 variant="secondary"
                                                 disabled={
+                                                    isVerifyingVisit ||
                                                     isStartingVisit ||
                                                     isCompletingVisit
                                                 }
@@ -875,9 +930,9 @@ export default function LeadershipCorrespondenceShow({
                                     icon={Clock}
                                 >
                                     <p className="text-xs leading-relaxed text-muted-foreground">
-                                        Kunjungan masih menunggu verifikasi data
-                                        dan penugasan PIC oleh Admin/Front
-                                        Office sebelum pelayanan dapat dimulai.
+                                        {visit_assignment?.staff_id
+                                            ? 'Kunjungan masih menunggu verifikasi data oleh PIC yang ditugaskan atau Admin/Front Office sebelum pelayanan dapat dimulai.'
+                                            : 'Kunjungan masih menunggu penugasan PIC oleh Admin/Front Office sebelum dapat diverifikasi dan dilayani.'}
                                     </p>
                                 </Section>
                             ) : null)}
@@ -1202,6 +1257,37 @@ export default function LeadershipCorrespondenceShow({
                 loading={isCompleting}
                 onConfirm={handleCompleteAppointment}
             />
+
+            <ConfirmationDialog
+                open={visitVerifyModalOpen}
+                onOpenChange={(open) =>
+                    !isVerifyingVisit && setVisitVerifyModalOpen(open)
+                }
+                title="Verifikasi Data Kunjungan?"
+                description={`Apakah Anda yakin ingin memverifikasi kunjungan langsung dari ${correspondence.visit?.visitor.name ?? 'pengunjung'}?`}
+                confirmText={
+                    isVerifyingVisit ? 'Memverifikasi...' : 'Verifikasi Data'
+                }
+                loading={isVerifyingVisit}
+                onConfirm={handleVerifyVisit}
+            >
+                <div className="grid gap-2">
+                    <Label
+                        htmlFor="visit-verify-remarks"
+                        className="text-xs font-semibold text-muted-foreground"
+                    >
+                        Catatan (Opsional)
+                    </Label>
+                    <Textarea
+                        id="visit-verify-remarks"
+                        rows={2}
+                        placeholder="Tambahkan catatan verifikasi..."
+                        value={visitRemarks}
+                        onChange={(e) => setVisitRemarks(e.target.value)}
+                        disabled={isVerifyingVisit}
+                    />
+                </div>
+            </ConfirmationDialog>
 
             <ConfirmationDialog
                 open={visitStartModalOpen}

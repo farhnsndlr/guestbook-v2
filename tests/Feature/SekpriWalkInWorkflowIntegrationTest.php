@@ -149,6 +149,7 @@ test('walk-in leadership correspondence follows unified VisitWorkflowService end
             ->where('can.forwardToLeadership', false)
             ->where('can.recordResponse', false)
             ->where('can.complete', false)
+            ->where('visit_capabilities.can_verify', false)
             ->where('visit_capabilities.can_start_service', false)
             ->where('visit_capabilities.can_complete', false)
             ->where('visit_capabilities.can_record_result', false)
@@ -173,7 +174,7 @@ test('walk-in leadership correspondence follows unified VisitWorkflowService end
     expect(fn () => app(LeadershipCorrespondenceService::class)->verify($correspondence, $this->sekpriUser))
         ->toThrow(AuthorizationException::class);
 
-    // SEKPRI cannot verify data (only Admin/FO)
+    // Unassigned SEKPRI cannot verify data before PIC assignment
     $this->actingAs($this->sekpriUser)
         ->post(route('visits.verify', $visit))
         ->assertForbidden();
@@ -212,6 +213,7 @@ test('walk-in leadership correspondence follows unified VisitWorkflowService end
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('correspondence.visit.visit_status', 'Verified')
+            ->where('visit_capabilities.can_verify', false)
             ->where('visit_capabilities.can_start_service', true)
             ->where('visit_capabilities.can_complete', false)
             ->where('visit_capabilities.can_record_result', false)

@@ -12,6 +12,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => app(RbacService::class)->syncRolesAndPermissions());
 
+afterEach(fn () => CarbonImmutable::setTestNow());
+
 test('history accepts immutable custom range for visits and appointments', function () {
     CarbonImmutable::setTestNow('2026-09-10 12:00:00 Asia/Jakarta');
     $user = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);

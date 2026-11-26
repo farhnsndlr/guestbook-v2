@@ -14,7 +14,9 @@ use App\Services\RbacService;
 use App\Services\ServiceAvailabilityService;
 use App\Services\VisitWorkflowService;
 use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -30,6 +32,7 @@ beforeEach(function () {
 });
 
 test('visit assignment requires presence on operational date but appointment does not', function (bool $queueDate) {
+    $this->travelTo(Carbon::parse('2026-09-10 01:00:00', 'Asia/Jakarta'));
     $visit = Visit::factory()->create(['service_id' => $this->service, 'staff_id' => null,
         'queue_date' => $queueDate ? '2026-09-10' : null, 'arrived_at' => '2026-09-09 18:00:00']);
     $assignments = app(MeetingAssignmentService::class);
@@ -59,6 +62,7 @@ test('absence blocks service start but does not stop service already in progress
 });
 
 test('public submit rechecks availability under ordered team locks before writing', function () {
+    Storage::fake('assignment-letters');
     $this->travelTo(Carbon::parse('2026-09-10 10:00:00', 'Asia/Jakarta'));
     $attendance = TeamAttendance::factory()->create(['team_id' => $this->team, 'attendance_date' => '2026-09-10', 'status' => 'present']);
     $this->get(route('guestbook.create'))->assertInertia(fn (Assert $page) => $page->has('services', 1));
@@ -71,9 +75,11 @@ test('public submit rechecks availability under ordered team locks before writin
     });
     app()->instance(ServiceAvailabilityService::class, $availability);
     $this->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Pengunjung', 'jenis_kelamin' => 'L', 'alamat' => 'Jakarta',
         'jenis_identitas' => 'NIK', 'nomor_identitas' => '3171000000000001', 'telepon' => '081200000001',
         'email' => 'guest@example.test', 'instansi' => 'Instansi', 'jabatan' => 'Tamu', 'layanan_id' => $this->service->id,
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ])->assertSessionHas('error', 'Layanan kunjungan langsung saat ini tidak tersedia.');
     expect(Visit::count())->toBe(0);
     expect(Visitor::count())->toBe(0);

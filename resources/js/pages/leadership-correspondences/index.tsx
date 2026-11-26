@@ -1,4 +1,4 @@
-﻿import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Download, Eye, RotateCcw, Search } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
@@ -14,6 +14,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { cn } from '@/lib/utils';
+import { visitStatusConfig } from '@/lib/visit-status';
 import type {
     CorrespondencePage,
     CorrespondenceStatus,
@@ -45,11 +47,8 @@ export default function LeadershipCorrespondenceIndex({
 }: Props) {
     const page = usePage();
     const permissions =
-        (
-            page.props.auth as
-                | { user?: { permissions?: string[] } }
-                | undefined
-        )?.user?.permissions ?? [];
+        (page.props.auth as { user?: { permissions?: string[] } } | undefined)
+            ?.user?.permissions ?? [];
     const mayExport =
         canExport ?? permissions.includes('leadership-correspondence.export');
     const errors = page.props.errors as Record<string, string> | undefined;
@@ -70,7 +69,8 @@ export default function LeadershipCorrespondenceIndex({
 
         return Object.fromEntries(
             Object.entries(raw).filter(
-                ([, value]) => value !== undefined && value !== '' && value !== 'all',
+                ([, value]) =>
+                    value !== undefined && value !== '' && value !== 'all',
             ),
         );
     };
@@ -89,7 +89,9 @@ export default function LeadershipCorrespondenceIndex({
     };
 
     const query = buildQuery();
-    const hasActiveDateFilter = Boolean(startDate || endDate || filters.start_date || filters.end_date);
+    const hasActiveDateFilter = Boolean(
+        startDate || endDate || filters.start_date || filters.end_date,
+    );
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
@@ -128,7 +130,9 @@ export default function LeadershipCorrespondenceIndex({
                             <Input
                                 aria-label="Cari nama pengunjung"
                                 value={search}
-                                onChange={(event) => setSearch(event.target.value)}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
                                 placeholder="Cari nama pengunjung..."
                                 className="h-10 pl-9"
                             />
@@ -138,7 +142,9 @@ export default function LeadershipCorrespondenceIndex({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">Semua Status</SelectItem>
+                                <SelectItem value="all">
+                                    Semua Status
+                                </SelectItem>
                                 {correspondenceStatuses.map((value) => (
                                     <SelectItem key={value} value={value}>
                                         {value}
@@ -154,7 +160,9 @@ export default function LeadershipCorrespondenceIndex({
                                 type="date"
                                 value={startDate}
                                 max={endDate || undefined}
-                                onChange={(event) => setStartDate(event.target.value)}
+                                onChange={(event) =>
+                                    setStartDate(event.target.value)
+                                }
                                 placeholder="Tanggal mulai"
                                 className="h-10"
                             />
@@ -168,7 +176,9 @@ export default function LeadershipCorrespondenceIndex({
                                 type="date"
                                 value={endDate}
                                 min={startDate || undefined}
-                                onChange={(event) => setEndDate(event.target.value)}
+                                onChange={(event) =>
+                                    setEndDate(event.target.value)
+                                }
                                 placeholder="Tanggal akhir"
                                 className="h-10"
                             />
@@ -176,7 +186,9 @@ export default function LeadershipCorrespondenceIndex({
                                 <InputError message={errors.end_date} />
                             )}
                         </div>
-                        <Button type="submit" className="h-10">Terapkan</Button>
+                        <Button type="submit" className="h-10">
+                            Terapkan
+                        </Button>
                         {hasActiveDateFilter && (
                             <Button
                                 type="button"
@@ -203,9 +215,35 @@ export default function LeadershipCorrespondenceIndex({
                                             {item.id.slice(0, 8).toUpperCase()}
                                         </p>
                                     </div>
-                                    <CorrespondenceStatusBadge
-                                        status={item.status}
-                                    />
+                                    {item.visit?.visit_status ? (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
+                                            <span
+                                                className={cn(
+                                                    'size-1.5 rounded-full',
+                                                    visitStatusConfig(
+                                                        item.visit.visit_status,
+                                                    ).dotColor,
+                                                )}
+                                            />
+                                            <span
+                                                className={
+                                                    visitStatusConfig(
+                                                        item.visit.visit_status,
+                                                    ).textColor
+                                                }
+                                            >
+                                                {
+                                                    visitStatusConfig(
+                                                        item.visit.visit_status,
+                                                    ).label
+                                                }
+                                            </span>
+                                        </span>
+                                    ) : (
+                                        <CorrespondenceStatusBadge
+                                            status={item.status}
+                                        />
+                                    )}
                                 </div>
                                 <p className="line-clamp-2 text-sm">
                                     {subject(item)?.purpose ??
@@ -260,11 +298,40 @@ export default function LeadershipCorrespondenceIndex({
                                             ).toLocaleDateString('id-ID')}
                                         </td>
                                         <td className="p-4">
-                                            <CorrespondenceStatusBadge
-                                                status={
-                                                    item.status as CorrespondenceStatus
-                                                }
-                                            />
+                                            {item.visit?.visit_status ? (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
+                                                    <span
+                                                        className={cn(
+                                                            'size-1.5 rounded-full',
+                                                            visitStatusConfig(
+                                                                item.visit
+                                                                    .visit_status,
+                                                            ).dotColor,
+                                                        )}
+                                                    />
+                                                    <span
+                                                        className={
+                                                            visitStatusConfig(
+                                                                item.visit
+                                                                    .visit_status,
+                                                            ).textColor
+                                                        }
+                                                    >
+                                                        {
+                                                            visitStatusConfig(
+                                                                item.visit
+                                                                    .visit_status,
+                                                            ).label
+                                                        }
+                                                    </span>
+                                                </span>
+                                            ) : (
+                                                <CorrespondenceStatusBadge
+                                                    status={
+                                                        item.status as CorrespondenceStatus
+                                                    }
+                                                />
+                                            )}
                                         </td>
                                         <td className="p-4 text-right">
                                             <Button

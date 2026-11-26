@@ -135,6 +135,7 @@ it('returns visual rankings without evaluation table payload', function () {
 it('handles no activity and feedback with compact empty payload', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    $baselineServicesCount = Service::count();
     Service::factory()->count(11)->create();
 
     $this->actingAs($admin)->get(route('service-monitoring.index', ['start_date' => '2026-09-01', 'end_date' => '2026-09-30']))
@@ -143,14 +144,14 @@ it('handles no activity and feedback with compact empty payload', function () {
             ->where('summary.average_rating', null)
             ->has('activityServices', 0)
             ->has('ratedServices', 0)
-            ->where('unratedServicesCount', 11)
+            ->where('unratedServicesCount', $baselineServicesCount + 11)
             ->where('mostPopularService', null)
             ->where('lowestRatedService', null)
             ->has('insights', 1)
             ->where('trend.grouping', 'day')
             ->has('trend.items', 30)
             ->has('services.data', 5)
-            ->where('services.total', 11),
+            ->where('services.total', $baselineServicesCount + 11),
         );
 });
 
@@ -218,6 +219,7 @@ it('exports all matching services using date service and search filters without 
 it('exports more than one page of matching services', function () {
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
+    $baselineServicesCount = Service::count();
     Service::factory()->count(11)->create();
 
     $response = $this->actingAs($admin)->get(route('service-monitoring.export', [
@@ -226,7 +228,7 @@ it('exports more than one page of matching services', function () {
     ]));
     $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getSheetByName('Aktivitas Layanan');
 
-    expect($sheet?->getHighestDataRow())->toBe(12);
+    expect($sheet?->getHighestDataRow())->toBe(1 + $baselineServicesCount + 11);
 });
 
 it('exports four filtered sheets without personal visitor data', function () {

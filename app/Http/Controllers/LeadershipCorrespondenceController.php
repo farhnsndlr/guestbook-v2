@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\VisitSource;
 use App\Exports\ArraySheet;
 use App\Http\Requests\LeadershipCorrespondence\IndexLeadershipCorrespondenceRequest;
 use App\Http\Requests\LeadershipCorrespondence\LeadershipCorrespondenceActionRequest;
@@ -9,6 +10,8 @@ use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
 use App\Services\LeadershipCorrespondenceService;
 use App\Services\MeetingAssignmentService;
+use App\Services\MeetingMilestoneService;
+use App\Services\ServiceAvailabilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -39,6 +42,11 @@ class LeadershipCorrespondenceController extends Controller
         $leadershipCorrespondence->load([
             'visit.visitor',
             'visit.service',
+            'visit.team',
+            'visit.staff',
+            'visit.assignedBy:id,name',
+            'visit.resultRecorder:id,name',
+            'visit.logs.actor:id,name',
             'visit.assignmentLetter:id,assignable_id,assignable_type,file_name,file_size',
             'appointment.visitor',
             'appointment.service',
@@ -70,6 +78,47 @@ class LeadershipCorrespondenceController extends Controller
             ];
         }
 
+        $visit = $leadershipCorrespondence->visit;
+        $visitCapabilities = [
+            'can_start_service' => false,
+            'can_complete' => false,
+            'can_record_result' => false,
+        ];
+        $visitAssignment = null;
+        $visitAvailabilityWarning = null;
+
+        if ($visit !== null) {
+            $user = auth()->user();
+            $assignmentValid = app(MeetingAssignmentService::class)->hasCompleteAssignment($visit);
+            $teamUnavailable = $visit->team_id !== null
+                && ($visit->team === null || ! app(ServiceAvailabilityService::class)->isTeamAvailableForVisit($visit->team, $visit));
+
+            if ($teamUnavailable) {
+                $visitAvailabilityWarning = 'Tim tidak tersedia pada tanggal kunjungan.';
+            }
+
+            $visitCapabilities = [
+                'can_start_service' => ($user?->can('service', $visit) ?? false)
+                    && $assignmentValid
+                    && ! $teamUnavailable
+                    && in_array($visit->visit_status, ['Verified', 'Checked-in', 'Waiting'], true)
+                    && $visit->started_at === null,
+                'can_complete' => ($user?->can('service', $visit) ?? false)
+                    && $assignmentValid
+                    && $visit->visit_status === 'In Service',
+                'can_record_result' => $user?->can('recordResult', $visit) ?? false,
+            ];
+
+            $visitAssignment = [
+                'team_id' => $visit->team_id,
+                'staff_id' => $visit->staff_id,
+                'assigned_at' => $visit->assigned_at,
+                'team' => $visit->team?->only(['id', 'code', 'name']),
+                'staff' => $visit->staff?->only(['id', 'name']),
+                'assigned_by' => $visit->assignedBy?->only(['id', 'name']),
+            ];
+        }
+
         return Inertia::render('leadership-correspondences/show', [
             'correspondence' => $leadershipCorrespondence,
             'can' => [
@@ -82,6 +131,11 @@ class LeadershipCorrespondenceController extends Controller
                 'complete' => auth()->user()?->can('complete', $leadershipCorrespondence) ?? false,
             ],
             'appointment_capabilities' => $appointmentCapabilities,
+            'visit_capabilities' => $visitCapabilities,
+            'visit_assignment' => $visitAssignment,
+            'visit_availability_warning' => $visitAvailabilityWarning,
+            'visit_milestones' => $visit !== null ? app(MeetingMilestoneService::class)->forVisit($visit) : [],
+            'is_walk_in_visit' => $visit !== null && $visit->visit_source === VisitSource::WALK_IN->value,
             'layout_variant' => 'secretary',
         ]);
     }
@@ -239,7 +293,13 @@ class LeadershipCorrespondenceController extends Controller
     private function query(array $filters)
     {
         return LeadershipCorrespondence::query()
-            ->with(['visit.visitor:id,name', 'visit.service:id,name,workflow_type', 'appointment.visitor:id,name', 'appointment.service:id,name,workflow_type'])
+            ->with([
+                'visit.visitor:id,name',
+                'visit.service:id,name,workflow_type',
+                'visit.staff:id,name',
+                'appointment.visitor:id,name',
+                'appointment.service:id,name,workflow_type',
+            ])
             ->when(($filters['status'] ?? null) && $filters['status'] !== 'all', fn ($query) => $query->where('status', $filters['status']))
             ->when($filters['start_date'] ?? null, fn ($query, $startDate) => $query->whereDate('submitted_at', '>=', $startDate))
             ->when($filters['end_date'] ?? null, fn ($query, $endDate) => $query->whereDate('submitted_at', '<=', $endDate))

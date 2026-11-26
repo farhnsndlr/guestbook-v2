@@ -30,10 +30,36 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
+import { cn } from '@/lib/utils';
+import { visitStatusConfig, visitStatusLabel } from '@/lib/visit-status';
 import type {
     CorrespondenceCapabilities,
     LeadershipCorrespondence,
 } from '@/types/leadership-correspondence';
+
+type VisitCapabilities = {
+    can_start_service: boolean;
+    can_complete: boolean;
+    can_record_result: boolean;
+};
+
+type VisitAssignment = {
+    team_id?: string | null;
+    staff_id?: string | null;
+    assigned_at?: string | null;
+    team?: { id: string; code: string; name: string } | null;
+    staff?: { id: string; name: string } | null;
+    assigned_by?: { id: string; name: string } | null;
+};
+
+type VisitMilestone = {
+    id: string | number;
+    previous_status?: string | null;
+    new_status: string;
+    remarks?: string | null;
+    actor?: { name: string } | null;
+    created_at?: string | null;
+};
 
 type Props = {
     correspondence: LeadershipCorrespondence;
@@ -43,6 +69,11 @@ type Props = {
         can_complete: boolean;
         can_record_result: boolean;
     };
+    visit_capabilities?: VisitCapabilities;
+    visit_assignment?: VisitAssignment | null;
+    visit_availability_warning?: string | null;
+    visit_milestones?: VisitMilestone[];
+    is_walk_in_visit?: boolean;
     layout_variant?: 'admin' | 'staff' | 'front_office' | 'secretary';
 };
 type Action =
@@ -128,12 +159,22 @@ export default function LeadershipCorrespondenceShow({
     correspondence,
     can,
     appointment_capabilities,
+    visit_capabilities,
+    visit_assignment,
+    visit_availability_warning,
+    visit_milestones = [],
+    is_walk_in_visit,
     layout_variant = 'staff',
 }: Props) {
     const [startModalOpen, setStartModalOpen] = useState(false);
     const [completeModalOpen, setCompleteModalOpen] = useState(false);
     const [isStarting, setIsStarting] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
+    const [visitStartModalOpen, setVisitStartModalOpen] = useState(false);
+    const [visitCompleteModalOpen, setVisitCompleteModalOpen] = useState(false);
+    const [isStartingVisit, setIsStartingVisit] = useState(false);
+    const [isCompletingVisit, setIsCompletingVisit] = useState(false);
+    const [visitRemarks, setVisitRemarks] = useState('');
     const permissions =
         (
             usePage().props.auth as
@@ -264,12 +305,89 @@ export default function LeadershipCorrespondenceShow({
             },
         );
     };
+
+    const handleStartVisit = () => {
+        if (!correspondence.visit || isStartingVisit) {
+            return;
+        }
+
+        setIsStartingVisit(true);
+        router.post(
+            `/visits/${correspondence.visit.id}/start-service`,
+            { remarks: visitRemarks.trim() || null },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setVisitStartModalOpen(false);
+                    setVisitRemarks('');
+                    toast.success('Pelayanan kunjungan langsung dimulai.');
+                },
+                onError: (errs) => {
+                    const firstError = Object.values(errs)[0];
+                    toast.error(
+                        typeof firstError === 'string' && firstError
+                            ? firstError
+                            : 'Gagal memulai pelayanan kunjungan.',
+                    );
+                },
+                onFinish: () => setIsStartingVisit(false),
+            },
+        );
+    };
+
+    const handleCompleteVisit = () => {
+        if (!correspondence.visit || isCompletingVisit) {
+            return;
+        }
+
+        setIsCompletingVisit(true);
+        router.post(
+            `/visits/${correspondence.visit.id}/complete`,
+            { remarks: visitRemarks.trim() || null },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setVisitCompleteModalOpen(false);
+                    setVisitRemarks('');
+                    toast.success('Pelayanan kunjungan langsung selesai.');
+                },
+                onError: (errs) => {
+                    const firstError = Object.values(errs)[0];
+                    toast.error(
+                        typeof firstError === 'string' && firstError
+                            ? firstError
+                            : 'Gagal menyelesaikan pelayanan kunjungan.',
+                    );
+                },
+                onFinish: () => setIsCompletingVisit(false),
+            },
+        );
+    };
+
     const assignmentLetter = subject?.assignment_letter;
+    const isWalkInVisit =
+        is_walk_in_visit ??
+        Boolean(
+            correspondence.visit &&
+            !correspondence.appointment &&
+            correspondence.visit.visit_source === 'Walk-in',
+        );
+    const visitStatusBadge = correspondence.visit?.visit_status
+        ? visitStatusConfig(correspondence.visit.visit_status)
+        : null;
 
     return (
         <AdminDashboardLayout variant={layout_variant}>
             <Head title={`Korespondensi - ${subject?.visitor.name ?? '—'}`} />
             <div className="flex min-w-0 flex-1 flex-col gap-4 p-3 sm:p-4 md:p-6">
+                {visit_availability_warning && (
+                    <p
+                        role="alert"
+                        className="neo-subtle rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200"
+                    >
+                        {visit_availability_warning}
+                    </p>
+                )}
                 <section className="neo-subtle rounded-xl border border-border bg-card p-4">
                     <div className="flex flex-wrap items-center gap-3">
                         <Button asChild size="icon" variant="outline">
@@ -292,15 +410,19 @@ export default function LeadershipCorrespondenceShow({
                             </h1>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
-                            <div className="flex flex-col items-start gap-1 sm:items-end">
-                                <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                    Status Administrasi Surat
-                                </span>
-                                <CorrespondenceStatusBadge
-                                    status={correspondence.status}
-                                />
-                            </div>
-                            <div className="hidden h-8 w-px bg-border sm:block" />
+                            {!isWalkInVisit && (
+                                <>
+                                    <div className="flex flex-col items-start gap-1 sm:items-end">
+                                        <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                                            Status Administrasi Surat
+                                        </span>
+                                        <CorrespondenceStatusBadge
+                                            status={correspondence.status}
+                                        />
+                                    </div>
+                                    <div className="hidden h-8 w-px bg-border sm:block" />
+                                </>
+                            )}
                             <div className="flex flex-col items-start gap-1 sm:items-end">
                                 <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                                     {correspondence.visit
@@ -308,12 +430,30 @@ export default function LeadershipCorrespondenceShow({
                                         : 'Status Pelaksanaan Janji Temu'}
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium">
-                                    <span className="size-1.5 rounded-full bg-blue-500" />
-                                    {correspondence.visit
-                                        ? correspondence.visit.visit_status ||
-                                          'Belum ada status'
-                                        : correspondence.appointment?.status ||
-                                          'Belum ada status'}
+                                    <span
+                                        className={cn(
+                                            'size-1.5 rounded-full',
+                                            correspondence.visit &&
+                                                visitStatusBadge
+                                                ? visitStatusBadge.dotColor
+                                                : 'bg-blue-500',
+                                        )}
+                                    />
+                                    <span
+                                        className={
+                                            correspondence.visit &&
+                                            visitStatusBadge
+                                                ? visitStatusBadge.textColor
+                                                : undefined
+                                        }
+                                    >
+                                        {correspondence.visit
+                                            ? visitStatusBadge?.label ||
+                                              'Belum ada status'
+                                            : correspondence.appointment
+                                                  ?.status ||
+                                              'Belum ada status'}
+                                    </span>
                                 </span>
                             </div>
                         </div>
@@ -362,70 +502,79 @@ export default function LeadershipCorrespondenceShow({
                                 </div>
                             )}
                         </Section>
-                        <Section title="Keputusan dan Tanggapan" icon={Mail}>
-                            <dl className="grid gap-4 sm:grid-cols-2">
-                                <div className="rounded-lg border border-border/70 bg-muted/30 p-3 sm:col-span-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <dt className="text-xs font-semibold text-muted-foreground">
-                                            Email Direktur Tujuan (Google
-                                            Calendar)
-                                        </dt>
-                                        {(capabilities.verify ||
-                                            capabilities.approve) && (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                className="h-7 text-xs text-primary"
-                                                onClick={() => {
-                                                    directorForm.setData(
-                                                        'director_email',
-                                                        correspondence.director_email ??
-                                                            '',
-                                                    );
-                                                    setDirectorModalOpen(true);
-                                                }}
-                                            >
-                                                {correspondence.director_email
-                                                    ? 'Ubah Email'
-                                                    : 'Atur Email'}
-                                            </Button>
-                                        )}
+                        {!isWalkInVisit && (
+                            <Section
+                                title="Keputusan dan Tanggapan"
+                                icon={Mail}
+                            >
+                                <dl className="grid gap-4 sm:grid-cols-2">
+                                    <div className="rounded-lg border border-border/70 bg-muted/30 p-3 sm:col-span-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <dt className="text-xs font-semibold text-muted-foreground">
+                                                Email Direktur Tujuan (Google
+                                                Calendar)
+                                            </dt>
+                                            {(capabilities.verify ||
+                                                capabilities.approve) && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-7 text-xs text-primary"
+                                                    onClick={() => {
+                                                        directorForm.setData(
+                                                            'director_email',
+                                                            correspondence.director_email ??
+                                                                '',
+                                                        );
+                                                        setDirectorModalOpen(
+                                                            true,
+                                                        );
+                                                    }}
+                                                >
+                                                    {correspondence.director_email
+                                                        ? 'Ubah Email'
+                                                        : 'Atur Email'}
+                                                </Button>
+                                            )}
+                                        </div>
+                                        <dd className="mt-1 text-sm font-medium">
+                                            {correspondence.director_email ? (
+                                                <span className="inline-flex items-center gap-1.5 text-foreground">
+                                                    <Mail className="size-3.5 text-muted-foreground" />
+                                                    {
+                                                        correspondence.director_email
+                                                    }
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground italic">
+                                                    Belum ditentukan{' '}
+                                                    {correspondence.appointment
+                                                        ? '(wajib diisi agar agenda tersinkron ke Google Calendar)'
+                                                        : ''}
+                                                </span>
+                                            )}
+                                        </dd>
                                     </div>
-                                    <dd className="mt-1 text-sm font-medium">
-                                        {correspondence.director_email ? (
-                                            <span className="inline-flex items-center gap-1.5 text-foreground">
-                                                <Mail className="size-3.5 text-muted-foreground" />
-                                                {correspondence.director_email}
-                                            </span>
-                                        ) : (
-                                            <span className="text-xs text-muted-foreground italic">
-                                                Belum ditentukan{' '}
-                                                {correspondence.appointment
-                                                    ? '(wajib diisi agar agenda tersinkron ke Google Calendar)'
-                                                    : ''}
-                                            </span>
-                                        )}
-                                    </dd>
-                                </div>
-                                <Info
-                                    label="Pesan / catatan publik"
-                                    value={correspondence.public_notes}
-                                />
-                                <Info
-                                    label="Respons resmi untuk pengunjung"
-                                    value={correspondence.public_response}
-                                />
-                                <Info
-                                    label="Respons internal pimpinan"
-                                    value={correspondence.internal_response}
-                                />
-                                <Info
-                                    label="Alasan keputusan"
-                                    value={correspondence.decision_reason}
-                                />
-                            </dl>
-                        </Section>
+                                    <Info
+                                        label="Pesan / catatan publik"
+                                        value={correspondence.public_notes}
+                                    />
+                                    <Info
+                                        label="Respons resmi untuk pengunjung"
+                                        value={correspondence.public_response}
+                                    />
+                                    <Info
+                                        label="Respons internal pimpinan"
+                                        value={correspondence.internal_response}
+                                    />
+                                    <Info
+                                        label="Alasan keputusan"
+                                        value={correspondence.decision_reason}
+                                    />
+                                </dl>
+                            </Section>
+                        )}
                         {correspondence.appointment && (
                             <>
                                 <Section
@@ -545,79 +694,193 @@ export default function LeadershipCorrespondenceShow({
                             </>
                         )}
                         {correspondence.visit && (
-                            <Section
-                                title="Realisasi Pelaksanaan Kunjungan"
-                                icon={Calendar}
-                            >
-                                <dl className="grid gap-4 sm:grid-cols-2">
-                                    <Info
-                                        label="Status Kunjungan Operasional"
-                                        value={
-                                            correspondence.visit.visit_status ||
-                                            'Belum ada status'
-                                        }
+                            <>
+                                <Section
+                                    title="Realisasi Pelaksanaan Kunjungan"
+                                    icon={Calendar}
+                                >
+                                    <dl className="grid gap-4 sm:grid-cols-2">
+                                        <Info
+                                            label="Status Kunjungan Operasional"
+                                            value={
+                                                visitStatusBadge?.label ||
+                                                correspondence.visit
+                                                    .visit_status ||
+                                                'Belum ada status'
+                                            }
+                                        />
+                                        <Info
+                                            label="Nomor Tiket"
+                                            value={
+                                                correspondence.visit
+                                                    .ticket_number ||
+                                                'Belum diterbitkan'
+                                            }
+                                        />
+                                        <Info
+                                            label="Unit Penanggung Jawab"
+                                            value={
+                                                visit_assignment?.team
+                                                    ? `[${visit_assignment.team.code}] ${visit_assignment.team.name}`
+                                                    : correspondence.visit.team
+                                                      ? `[${correspondence.visit.team.code}] ${correspondence.visit.team.name}`
+                                                      : 'Belum ditugaskan'
+                                            }
+                                        />
+                                        <Info
+                                            label="Pegawai Penanggung Jawab (PIC)"
+                                            value={
+                                                visit_assignment?.staff?.name ||
+                                                correspondence.visit.staff
+                                                    ?.name ||
+                                                'Belum ditugaskan'
+                                            }
+                                        />
+                                        <Info
+                                            label="Waktu Kedatangan"
+                                            value={
+                                                correspondence.visit.arrived_at
+                                                    ? new Date(
+                                                          correspondence.visit
+                                                              .arrived_at,
+                                                      ).toLocaleString('id-ID')
+                                                    : '—'
+                                            }
+                                        />
+                                        <Info
+                                            label="Waktu Mulai"
+                                            value={
+                                                correspondence.visit.started_at
+                                                    ? new Date(
+                                                          correspondence.visit
+                                                              .started_at,
+                                                      ).toLocaleString('id-ID')
+                                                    : 'Belum dimulai'
+                                            }
+                                        />
+                                        <Info
+                                            label="Waktu Selesai"
+                                            value={
+                                                correspondence.visit
+                                                    .completed_at
+                                                    ? new Date(
+                                                          correspondence.visit
+                                                              .completed_at,
+                                                      ).toLocaleString('id-ID')
+                                                    : 'Belum selesai'
+                                            }
+                                        />
+                                        <Info
+                                            label="Status Tindak Lanjut"
+                                            value={
+                                                correspondence.visit
+                                                    .follow_up_status ||
+                                                'Belum ada tindak lanjut'
+                                            }
+                                        />
+                                    </dl>
+                                </Section>
+
+                                {(correspondence.visit.visit_status ===
+                                    'Completed' ||
+                                    Boolean(
+                                        visit_capabilities?.can_record_result,
+                                    ) ||
+                                    Boolean(
+                                        correspondence.visit.result_recorded_at,
+                                    )) && (
+                                    <ServiceResultSection
+                                        key={`${correspondence.visit.id}-${correspondence.visit.result_recorded_at ?? 'empty'}`}
+                                        record={{
+                                            meeting_result:
+                                                correspondence.visit
+                                                    .meeting_result ?? null,
+                                            follow_up:
+                                                correspondence.visit
+                                                    .follow_up ?? null,
+                                            follow_up_status:
+                                                correspondence.visit
+                                                    .follow_up_status ??
+                                                'Tidak Ada',
+                                            result_recorded_at:
+                                                correspondence.visit
+                                                    .result_recorded_at ?? null,
+                                            result_recorder:
+                                                correspondence.visit
+                                                    .result_recorder ?? null,
+                                        }}
+                                        canRecord={Boolean(
+                                            visit_capabilities?.can_record_result,
+                                        )}
+                                        url={`/visits/${correspondence.visit.id}/service-result`}
                                     />
-                                    <Info
-                                        label="Waktu Kedatangan"
-                                        value={
-                                            correspondence.visit.arrived_at
-                                                ? new Date(
-                                                      correspondence.visit
-                                                          .arrived_at,
-                                                  ).toLocaleString('id-ID')
-                                                : '—'
-                                        }
-                                    />
-                                    <Info
-                                        label="Waktu Mulai"
-                                        value={
-                                            correspondence.visit.started_at
-                                                ? new Date(
-                                                      correspondence.visit
-                                                          .started_at,
-                                                  ).toLocaleString('id-ID')
-                                                : 'Belum dimulai'
-                                        }
-                                    />
-                                    <Info
-                                        label="Waktu Selesai"
-                                        value={
-                                            correspondence.visit.completed_at
-                                                ? new Date(
-                                                      correspondence.visit
-                                                          .completed_at,
-                                                  ).toLocaleString('id-ID')
-                                                : 'Belum selesai'
-                                        }
-                                    />
-                                    <Info
-                                        label="Hasil Pertemuan (Notulensi)"
-                                        value={
-                                            correspondence.visit
-                                                .meeting_result ||
-                                            'Belum dicatat'
-                                        }
-                                    />
-                                    <Info
-                                        label="Rencana Tindak Lanjut"
-                                        value={
-                                            correspondence.visit.follow_up ||
-                                            'Belum dicatat'
-                                        }
-                                    />
-                                    <Info
-                                        label="Status Tindak Lanjut"
-                                        value={
-                                            correspondence.visit
-                                                .follow_up_status ||
-                                            'Belum ada tindak lanjut'
-                                        }
-                                    />
-                                </dl>
-                            </Section>
+                                )}
+                            </>
                         )}
                     </div>
                     <aside className="min-w-0 space-y-4">
+                        {correspondence.visit &&
+                            (visit_capabilities?.can_start_service ||
+                            visit_capabilities?.can_complete ? (
+                                <Section
+                                    title="Aksi Pelayanan Kunjungan"
+                                    icon={Calendar}
+                                >
+                                    <div className="grid gap-2">
+                                        {visit_capabilities.can_start_service && (
+                                            <Button
+                                                type="button"
+                                                className="w-full gap-2"
+                                                disabled={
+                                                    isStartingVisit ||
+                                                    isCompletingVisit
+                                                }
+                                                onClick={() => {
+                                                    setVisitRemarks('');
+                                                    setVisitStartModalOpen(
+                                                        true,
+                                                    );
+                                                }}
+                                            >
+                                                <Play className="size-4" />
+                                                Mulai Melayani
+                                            </Button>
+                                        )}
+                                        {visit_capabilities.can_complete && (
+                                            <Button
+                                                type="button"
+                                                className="w-full gap-2"
+                                                variant="secondary"
+                                                disabled={
+                                                    isStartingVisit ||
+                                                    isCompletingVisit
+                                                }
+                                                onClick={() => {
+                                                    setVisitRemarks('');
+                                                    setVisitCompleteModalOpen(
+                                                        true,
+                                                    );
+                                                }}
+                                            >
+                                                <CheckCircle className="size-4" />
+                                                Selesaikan Pelayanan
+                                            </Button>
+                                        )}
+                                    </div>
+                                </Section>
+                            ) : correspondence.visit.visit_status ===
+                              'Created' ? (
+                                <Section
+                                    title="Status Operasional Kunjungan"
+                                    icon={Clock}
+                                >
+                                    <p className="text-xs leading-relaxed text-muted-foreground">
+                                        Kunjungan masih menunggu verifikasi data
+                                        dan penugasan PIC oleh Admin/Front
+                                        Office sebelum pelayanan dapat dimulai.
+                                    </p>
+                                </Section>
+                            ) : null)}
                         {correspondence.appointment &&
                             (appointment_capabilities?.can_start ||
                                 appointment_capabilities?.can_complete) && (
@@ -654,7 +917,7 @@ export default function LeadershipCorrespondenceShow({
                                     </div>
                                 </Section>
                             )}
-                        {availableActions.length > 0 && (
+                        {!isWalkInVisit && availableActions.length > 0 && (
                             <Section title="Tindakan" icon={Mail}>
                                 <div className="grid gap-2">
                                     {availableActions.map(([key, config]) => (
@@ -675,42 +938,100 @@ export default function LeadershipCorrespondenceShow({
                                 </div>
                             </Section>
                         )}
-                        <Section title="Riwayat Proses" icon={Clock}>
-                            <ol className="space-y-4">
-                                {correspondence.logs?.map((log) => (
-                                    <li
-                                        key={log.id}
-                                        className="relative border-l border-border pl-4"
-                                    >
-                                        <span className="absolute top-1 -left-1 size-2 rounded-full bg-primary" />
-                                        <p className="text-sm font-semibold">
-                                            {eventLabels[log.event] ??
-                                                log.event}
-                                        </p>
-                                        {log.actor && (
+                        {isWalkInVisit ? (
+                            <Section
+                                title="Riwayat Status Kunjungan"
+                                icon={Clock}
+                            >
+                                <ol className="space-y-4">
+                                    {visit_milestones.map((log) => {
+                                        const cfg = visitStatusConfig(
+                                            log.new_status,
+                                        );
+
+                                        return (
+                                            <li
+                                                key={log.id}
+                                                className="relative border-l border-border pl-4"
+                                            >
+                                                <span
+                                                    className={cn(
+                                                        'absolute top-1.5 -left-1 size-2 rounded-full',
+                                                        cfg.dotColor,
+                                                    )}
+                                                />
+                                                <p className="text-sm font-semibold">
+                                                    {visitStatusLabel(
+                                                        log.new_status,
+                                                    )}
+                                                </p>
+                                                {log.actor && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {log.actor.name}
+                                                    </p>
+                                                )}
+                                                {log.created_at && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {new Date(
+                                                            log.created_at,
+                                                        ).toLocaleString(
+                                                            'id-ID',
+                                                        )}
+                                                    </p>
+                                                )}
+                                                {log.remarks && (
+                                                    <p className="mt-1 text-xs whitespace-pre-wrap text-muted-foreground">
+                                                        {log.remarks}
+                                                    </p>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                    {visit_milestones.length === 0 && (
+                                        <li className="text-sm text-muted-foreground">
+                                            Belum ada riwayat status kunjungan.
+                                        </li>
+                                    )}
+                                </ol>
+                            </Section>
+                        ) : (
+                            <Section title="Riwayat Proses" icon={Clock}>
+                                <ol className="space-y-4">
+                                    {correspondence.logs?.map((log) => (
+                                        <li
+                                            key={log.id}
+                                            className="relative border-l border-border pl-4"
+                                        >
+                                            <span className="absolute top-1 -left-1 size-2 rounded-full bg-primary" />
+                                            <p className="text-sm font-semibold">
+                                                {eventLabels[log.event] ??
+                                                    log.event}
+                                            </p>
+                                            {log.actor && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {log.actor.name}
+                                                </p>
+                                            )}
                                             <p className="text-xs text-muted-foreground">
-                                                {log.actor.name}
+                                                {new Date(
+                                                    log.created_at,
+                                                ).toLocaleString('id-ID')}
                                             </p>
-                                        )}
-                                        <p className="text-xs text-muted-foreground">
-                                            {new Date(
-                                                log.created_at,
-                                            ).toLocaleString('id-ID')}
-                                        </p>
-                                        {log.reason && (
-                                            <p className="mt-1 text-sm whitespace-pre-wrap">
-                                                {log.reason}
-                                            </p>
-                                        )}
-                                    </li>
-                                ))}
-                                {!correspondence.logs?.length && (
-                                    <li className="text-sm text-muted-foreground">
-                                        Belum ada riwayat.
-                                    </li>
-                                )}
-                            </ol>
-                        </Section>
+                                            {log.reason && (
+                                                <p className="mt-1 text-sm whitespace-pre-wrap">
+                                                    {log.reason}
+                                                </p>
+                                            )}
+                                        </li>
+                                    ))}
+                                    {!correspondence.logs?.length && (
+                                        <li className="text-sm text-muted-foreground">
+                                            Belum ada riwayat.
+                                        </li>
+                                    )}
+                                </ol>
+                            </Section>
+                        )}
                     </aside>
                 </div>
             </div>
@@ -881,6 +1202,68 @@ export default function LeadershipCorrespondenceShow({
                 loading={isCompleting}
                 onConfirm={handleCompleteAppointment}
             />
+
+            <ConfirmationDialog
+                open={visitStartModalOpen}
+                onOpenChange={(open) =>
+                    !isStartingVisit && setVisitStartModalOpen(open)
+                }
+                title="Mulai Melayani Pengunjung?"
+                description={`Apakah Anda yakin ingin mulai melayani kunjungan langsung untuk ${correspondence.visit?.visitor.name ?? 'pengunjung'}?`}
+                confirmText={
+                    isStartingVisit ? 'Memproses...' : 'Mulai Melayani'
+                }
+                loading={isStartingVisit}
+                onConfirm={handleStartVisit}
+            >
+                <div className="grid gap-2">
+                    <Label
+                        htmlFor="visit-start-remarks"
+                        className="text-xs font-semibold text-muted-foreground"
+                    >
+                        Catatan (Opsional)
+                    </Label>
+                    <Textarea
+                        id="visit-start-remarks"
+                        rows={2}
+                        placeholder="Tambahkan catatan pelayanan..."
+                        value={visitRemarks}
+                        onChange={(e) => setVisitRemarks(e.target.value)}
+                        disabled={isStartingVisit}
+                    />
+                </div>
+            </ConfirmationDialog>
+
+            <ConfirmationDialog
+                open={visitCompleteModalOpen}
+                onOpenChange={(open) =>
+                    !isCompletingVisit && setVisitCompleteModalOpen(open)
+                }
+                title="Selesaikan Pelayanan Kunjungan?"
+                description={`Apakah Anda yakin ingin menyelesaikan pelayanan kunjungan langsung untuk ${correspondence.visit?.visitor.name ?? 'pengunjung'}? Status kunjungan akan diperbarui menjadi Selesai.`}
+                confirmText={
+                    isCompletingVisit ? 'Memproses...' : 'Selesaikan Pelayanan'
+                }
+                loading={isCompletingVisit}
+                onConfirm={handleCompleteVisit}
+            >
+                <div className="grid gap-2">
+                    <Label
+                        htmlFor="visit-complete-remarks"
+                        className="text-xs font-semibold text-muted-foreground"
+                    >
+                        Catatan (Opsional)
+                    </Label>
+                    <Textarea
+                        id="visit-complete-remarks"
+                        rows={2}
+                        placeholder="Tambahkan catatan penyelesaian..."
+                        value={visitRemarks}
+                        onChange={(e) => setVisitRemarks(e.target.value)}
+                        disabled={isCompletingVisit}
+                    />
+                </div>
+            </ConfirmationDialog>
 
             <Dialog
                 open={directorModalOpen}

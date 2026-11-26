@@ -643,6 +643,7 @@ test('kunjungan langsung publik hanya memberitahu Front Office sebelum assignmen
     $targetStaff->update(['user_id' => $targetUser->id]);
 
     $this->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Citra Lestari',
         'jenis_kelamin' => 'P',
         'alamat' => 'Jl. Kebon Jeruk No. 5',

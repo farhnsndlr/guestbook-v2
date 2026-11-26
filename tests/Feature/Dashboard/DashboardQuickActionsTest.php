@@ -4,12 +4,15 @@ use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Carbon\Carbon;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -181,18 +184,34 @@ test('staff cannot quick-action visit belonging to another staff', function () {
 });
 
 test('successful quick action changes state and marks related notification read', function () {
+    Storage::fake('assignment-letters');
+
     $user = User::factory()->create();
     $user->assignRole(RoleName::STAFF->value);
 
     $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
     $staff = quickStaff($service, $user);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staff->id, 'is_active' => true]);
     $visitor = Visitor::factory()->create();
 
     $appointment = Appointment::factory()->create([
         'visitor_id' => $visitor->id,
+        'team_id' => $team->id,
         'staff_id' => $staff->id,
+        'assigned_by' => $user->id,
+        'assigned_at' => now(),
         'service_id' => $service->id,
         'status' => 'Pending',
+    ]);
+
+    $path = "assignment-letters/quick-{$appointment->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $appointment->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
     ]);
 
     $notification = DatabaseNotification::forceCreate([

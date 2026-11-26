@@ -4,10 +4,14 @@ use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -16,16 +20,33 @@ beforeEach(function () {
 
 function capabilitySetup(): array
 {
+    Storage::fake('assignment-letters');
+
+    $assigner = User::factory()->create();
     $visitor = Visitor::factory()->create();
     $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staff->id, 'is_active' => true]);
     $staff->services()->attach($service->id);
 
     $appointment = Appointment::factory()->create([
         'visitor_id' => $visitor->id,
+        'team_id' => $team->id,
         'staff_id' => $staff->id,
+        'assigned_by' => $assigner->id,
+        'assigned_at' => now(),
         'service_id' => $service->id,
         'status' => 'Pending',
+    ]);
+
+    $path = "assignment-letters/appt-{$appointment->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $appointment->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
     ]);
 
     return [$appointment, $staff, $visitor];

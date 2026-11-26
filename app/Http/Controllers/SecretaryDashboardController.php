@@ -41,15 +41,28 @@ class SecretaryDashboardController extends Controller
             ->with([
                 'visit.visitor:id,name,institution_name',
                 'visit.service:id,name',
+                'visit.staff:id,name',
                 'appointment.visitor:id,name,institution_name',
                 'appointment.service:id,name',
             ])
-            ->whereIn('status', [
-                LeadershipCorrespondenceStatus::Submitted->value,
-                LeadershipCorrespondenceStatus::UnderSecretaryReview->value,
-                LeadershipCorrespondenceStatus::UnderReview->value,
-                LeadershipCorrespondenceStatus::Responded->value,
-            ])
+            ->where(function ($query): void {
+                $query->where(function ($appointmentQuery): void {
+                    $appointmentQuery->whereNotNull('appointment_id')
+                        ->whereIn('status', [
+                            LeadershipCorrespondenceStatus::Submitted->value,
+                            LeadershipCorrespondenceStatus::UnderSecretaryReview->value,
+                            LeadershipCorrespondenceStatus::UnderReview->value,
+                            LeadershipCorrespondenceStatus::Responded->value,
+                        ]);
+                })->orWhereHas('visit', function ($visitQuery): void {
+                    $visitQuery->whereIn('visit_status', [
+                        VisitStatus::VERIFIED->value,
+                        VisitStatus::CHECKED_IN->value,
+                        VisitStatus::WAITING->value,
+                        VisitStatus::IN_SERVICE->value,
+                    ]);
+                });
+            })
             ->latest('submitted_at')
             ->take(8)
             ->get();
@@ -59,6 +72,7 @@ class SecretaryDashboardController extends Controller
             ->with([
                 'visit.visitor:id,name,institution_name',
                 'visit.service:id,name',
+                'visit.staff:id,name',
                 'appointment.visitor:id,name,institution_name',
                 'appointment.service:id,name',
             ])

@@ -15,10 +15,14 @@ use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\Team;
+use App\Models\TeamAttendance;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Notifications\PasswordChangedNotification;
+use App\Services\MeetingAssignmentService;
 use App\Services\RbacService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -29,6 +33,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class UserAcceptanceTestingScenariosTest extends TestCase
@@ -63,6 +68,8 @@ class UserAcceptanceTestingScenariosTest extends TestCase
 
     protected Service $serviceKelembagaan;
 
+    protected Team $teamAkreditasi;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -76,6 +83,9 @@ class UserAcceptanceTestingScenariosTest extends TestCase
 
         $this->serviceAkreditasi = Service::factory()->create(['name' => 'Konsultasi Akreditasi', 'is_active' => true]);
         $this->serviceKelembagaan = Service::factory()->create(['name' => 'Layanan Kelembagaan PT', 'is_active' => true]);
+        $this->teamAkreditasi = Team::factory()->create(['is_active' => true]);
+        $this->teamAkreditasi->services()->attach($this->serviceAkreditasi->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+        $this->teamAkreditasi->services()->attach($this->serviceKelembagaan->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
 
         // Default Service Hours (Mon-Thu active 08:00-16:00, Fri-Sun inactive)
         $schedules = [
@@ -131,6 +141,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'is_active' => true,
         ]);
         $this->staff1->services()->attach([$this->serviceAkreditasi->id, $this->serviceKelembagaan->id]);
+        TeamMembership::factory()->create(['team_id' => $this->teamAkreditasi->id, 'staff_id' => $this->staff1->id, 'is_active' => true]);
         StaffAttendance::factory()->create(['staff_id' => $this->staff1->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
         // 4. Akun & Profil Pegawai 2
@@ -148,6 +159,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'is_active' => true,
         ]);
         $this->staff2->services()->attach([$this->serviceAkreditasi->id]);
+        TeamMembership::factory()->create(['team_id' => $this->teamAkreditasi->id, 'staff_id' => $this->staff2->id, 'is_active' => true]);
         StaffAttendance::factory()->create(['staff_id' => $this->staff2->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
 
         // 5. Akun & Profil Pengunjung 1
@@ -208,7 +220,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         $resCreatePos->assertRedirect(route('positions.index'));
         $this->assertDatabaseHas('positions', ['name' => 'Arsiparis Ahli Pertama']);
 
-        // 3. Kelola Pengguna (Staf) dengan Dropdown Jabatan
+        // 3. Kelola Pengguna (Staf) dengan Dropdown Jabatan & Tim
         $newPos = Position::where('name', 'Arsiparis Ahli Pertama')->first();
         $resCreateStaff = $this->post(route('staff.store'), [
             'name' => 'Aris Arsiparis',
@@ -216,6 +228,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'phone' => '081234569999',
             'position_id' => $newPos->id,
             'is_active' => true,
+            'team_ids' => [$this->teamAkreditasi->id],
             'services' => [$this->serviceAkreditasi->id],
         ]);
         $resCreateStaff->assertRedirect(route('staff.index'));
@@ -246,6 +259,13 @@ class UserAcceptanceTestingScenariosTest extends TestCase
 
     public function test_uat_fo_01_operational_flow_and_administrative_restrictions(): void
     {
+        Storage::fake('assignment-letters');
+        TeamAttendance::factory()->create([
+            'team_id' => $this->teamAkreditasi->id,
+            'attendance_date' => now('Asia/Jakarta')->toDateString(),
+            'status' => 'present',
+        ]);
+
         $this->actingAs($this->foUser);
 
         // 1. Dashboard Operasional
@@ -254,11 +274,21 @@ class UserAcceptanceTestingScenariosTest extends TestCase
 
         // 2. Front Office manages walk-in visitor arrival lifecycle
         $visit = Visit::factory()->create([
+            'team_id' => $this->teamAkreditasi->id,
             'staff_id' => $this->staff1->id,
+            'assigned_by' => $this->foUser->id,
+            'assigned_at' => now(),
             'visitor_id' => $this->visitor1->id,
             'service_id' => $this->serviceAkreditasi->id,
             'visit_source' => VisitSource::WALK_IN->value,
             'visit_status' => VisitStatus::CREATED->value,
+        ]);
+        $path = "assignment-letters/uat-fo-{$visit->id}.pdf";
+        Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+        $visit->assignmentLetter()->create([
+            'file_path' => $path,
+            'file_name' => 'surat-tugas.pdf',
+            'file_size' => 512,
         ]);
 
         // Verify arrival
@@ -291,13 +321,25 @@ class UserAcceptanceTestingScenariosTest extends TestCase
 
     public function test_uat_stf_01_staff_approval_rejection_and_isolation(): void
     {
+        Storage::fake('assignment-letters');
+
         // 1. Staff 1 receives appointment from Visitor 1
         $appointmentStaff1 = Appointment::factory()->create([
+            'team_id' => $this->teamAkreditasi->id,
             'staff_id' => $this->staff1->id,
+            'assigned_by' => $this->adminUser->id,
+            'assigned_at' => now(),
             'visitor_id' => $this->visitor1->id,
             'service_id' => $this->serviceAkreditasi->id,
             'status' => AppointmentStatus::PENDING->value,
             'scheduled_at' => Carbon::parse('next Tuesday 09:00:00', 'Asia/Jakarta'),
+        ]);
+        $path1 = "assignment-letters/uat-stf-{$appointmentStaff1->id}.pdf";
+        Storage::disk('assignment-letters')->put($path1, 'dummy pdf content');
+        $appointmentStaff1->assignmentLetter()->create([
+            'file_path' => $path1,
+            'file_name' => 'surat-tugas.pdf',
+            'file_size' => 512,
         ]);
 
         // 2. Staff 2 receives appointment from Visitor 2
@@ -357,7 +399,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         $this->assertEquals(AppointmentStatus::PENDING->value, $appointment->status);
 
         // 2. Internal assignment precedes Staff approval.
-        $appointment->update(['staff_id' => $this->staff1->id]);
+        app(MeetingAssignmentService::class)->assign($appointment, $this->teamAkreditasi, $this->staff1, $this->adminUser);
         $this->actingAs($this->staffUser1);
         $this->post(route('appointments.approve', $appointment))->assertRedirect();
 
@@ -389,11 +431,14 @@ class UserAcceptanceTestingScenariosTest extends TestCase
 
     public function test_uat_vis_02_walk_in_validations_and_service_hours(): void
     {
+        Storage::fake('assignment-letters');
+
         // 1. Walk-in within active schedule (Tuesday 10:00 WIB)
         $this->travelTo(Carbon::parse('next Tuesday 10:00:00', 'Asia/Jakarta'));
         presentServiceTeam($this->serviceAkreditasi);
         StaffAttendance::factory()->create(['staff_id' => $this->staff1->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
         $resValid = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+            'registration_key' => (string) Str::uuid(),
             'nama_lengkap' => 'Budi Utomo, M.Sc',
             'jenis_kelamin' => 'L',
             'alamat' => 'Jl. Salemba Raya No. 4',
@@ -405,6 +450,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'jabatan' => 'Kaprodi Sistem Informasi',
             'layanan_id' => $this->serviceAkreditasi->id,
             'catatan' => 'Konsultasi layanan.',
+            'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
         ]);
         $resValid->assertRedirect(route('guestbook.create'));
         $resValid->assertSessionHas('success');
@@ -413,6 +459,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
         // 2. Walk-in on inactive day (Sunday 10:00 WIB) -> Blocked
         $this->travelTo(Carbon::parse('next Sunday 10:00:00', 'Asia/Jakarta'));
         $resSunday = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+            'registration_key' => (string) Str::uuid(),
             'nama_lengkap' => 'Pengunjung Minggu',
             'jenis_kelamin' => 'L',
             'alamat' => 'Jl. Salemba Raya No. 4',
@@ -424,6 +471,7 @@ class UserAcceptanceTestingScenariosTest extends TestCase
             'jabatan' => 'Kaprodi',
             'layanan_id' => $this->serviceAkreditasi->id,
             'catatan' => 'Konsultasi layanan.',
+            'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
         ]);
         $resSunday->assertRedirect(route('guestbook.create'));
         $resSunday->assertSessionHas('error');

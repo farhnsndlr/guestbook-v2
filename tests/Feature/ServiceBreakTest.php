@@ -8,6 +8,7 @@ use App\Models\Staff;
 use App\Models\StaffAttendance;
 use App\Models\Team;
 use App\Models\TeamAttendance;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Rules\NotDuringBreakTime;
@@ -80,6 +81,7 @@ test('validation rule passes scheduled_at outside break', function () {
 // ── Walk-in rejection during break ──
 
 test('public guestbook walk-in rejected during break time', function () {
+    Storage::fake('assignment-letters');
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(12, 30, 0));
 
     $service = Service::factory()->create(['is_active' => true]);
@@ -91,6 +93,7 @@ test('public guestbook walk-in rejected during break time', function () {
     TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Istirahat',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Break',
@@ -102,6 +105,7 @@ test('public guestbook walk-in rejected during break time', function () {
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
         'catatan' => 'Test break time.',
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -124,6 +128,7 @@ test('public guestbook walk-in allowed outside break time', function () {
     TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
 
     $response = $this->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Normal',
         'jenis_kelamin' => 'P',
         'alamat' => 'Jl. Normal',
@@ -135,6 +140,7 @@ test('public guestbook walk-in allowed outside break time', function () {
         'jabatan' => 'Manager',
         'layanan_id' => $service->id,
         'catatan' => 'Kunjungan biasa.',
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -365,6 +371,7 @@ test('guestbook page isBreak false outside break', function () {
 // ── Priority validation order ──
 
 test('validation priority: closed day before break time', function () {
+    Storage::fake('assignment-letters');
     // Friday 12:30 WIB — day is closed, so break message should NOT be the error
     $this->travelTo(now()->next('Friday')->setTimezone('Asia/Jakarta')->setTime(12, 30, 0));
 
@@ -373,6 +380,7 @@ test('validation priority: closed day before break time', function () {
     $staff->services()->attach($service->id);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Jumat',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Jumat',
@@ -383,6 +391,7 @@ test('validation priority: closed day before break time', function () {
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -394,12 +403,14 @@ test('validation priority: closed day before break time', function () {
 });
 
 test('validation priority: outside hours before break time', function () {
+    Storage::fake('assignment-letters');
     // Monday 07:00 WIB — before open, not break time
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(7, 0, 0));
 
     $service = Service::factory()->create(['is_active' => true]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Pagi',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Pagi',
@@ -410,6 +421,7 @@ test('validation priority: outside hours before break time', function () {
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -435,6 +447,7 @@ test('walk-in allowed at exactly 13:00 WIB (break ended)', function () {
     TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'present']);
 
     $response = $this->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Siang',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Siang',
@@ -446,6 +459,7 @@ test('walk-in allowed at exactly 13:00 WIB (break ended)', function () {
         'jabatan' => 'Direktur',
         'layanan_id' => $service->id,
         'catatan' => 'Tepat setelah istirahat.',
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -496,6 +510,7 @@ test('break info does not leak internal data to public', function () {
 // ── Specific Boundary Verification (Section I) ──
 
 test('public walk-in rejected at 12:00:00 and 12:59:59 boundaries', function (string $time) {
+    Storage::fake('assignment-letters');
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTimeFromTimeString($time));
 
     $service = Service::factory()->create(['is_active' => true]);
@@ -505,6 +520,7 @@ test('public walk-in rejected at 12:00:00 and 12:59:59 boundaries', function (st
     presentServiceTeam($service);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => "Tamu {$time}",
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Batas',
@@ -515,6 +531,7 @@ test('public walk-in rejected at 12:00:00 and 12:59:59 boundaries', function (st
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -534,6 +551,7 @@ test('public walk-in allowed at 11:59:59 boundary', function () {
     presentServiceTeam($service);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Sebelum Istirahat',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Sebelum',
@@ -544,6 +562,7 @@ test('public walk-in allowed at 11:59:59 boundary', function () {
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -657,11 +676,13 @@ test('appointment reschedule to 12:45 is rejected and preserves original schedul
 });
 
 test('validation priority: outside hours (17:00) gives closed message, not break message', function () {
+    Storage::fake('assignment-letters');
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(17, 0, 0));
 
     $service = Service::factory()->create(['is_active' => true]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Sore',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Sore',
@@ -672,6 +693,7 @@ test('validation priority: outside hours (17:00) gives closed message, not break
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -683,6 +705,7 @@ test('validation priority: outside hours (17:00) gives closed message, not break
 });
 
 test('validation priority: within hours but team absent gives unavailable message, not break message', function () {
+    Storage::fake('assignment-letters');
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(10, 0, 0));
 
     $service = Service::factory()->create(['is_active' => true]);
@@ -692,6 +715,7 @@ test('validation priority: within hours but team absent gives unavailable messag
     TeamAttendance::factory()->create(['team_id' => $team, 'attendance_date' => now('Asia/Jakarta')->toDateString(), 'status' => 'absent']);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Tim Kosong',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Kosong',
@@ -702,6 +726,7 @@ test('validation priority: within hours but team absent gives unavailable messag
         'instansi' => 'Instansi',
         'jabatan' => 'Jabatan',
         'layanan_id' => $service->id,
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -712,12 +737,14 @@ test('validation priority: within hours but team absent gives unavailable messag
 });
 
 test('edge case: manipulative client timestamp does not bypass break validation', function () {
+    Storage::fake('assignment-letters');
     $this->travelTo(now()->next('Monday')->setTimezone('Asia/Jakarta')->setTime(12, 30, 0));
 
     $service = Service::factory()->create(['is_active' => true]);
     presentServiceTeam($service);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Curang',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Curang',
@@ -730,6 +757,7 @@ test('edge case: manipulative client timestamp does not bypass break validation'
         'layanan_id' => $service->id,
         'client_time' => '10:00:00',
         'current_time' => '2026-10-06 10:00:00',
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
@@ -750,19 +778,35 @@ test('edge case: UTC timestamp representing 12:30 WIB is rejected', function () 
 });
 
 test('edge case: legacy appointment at 12:30 WIB can still be viewed and approved', function () {
+    Storage::fake('assignment-letters');
+
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
     $visitor = Visitor::factory()->create();
     $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staff->id, 'is_active' => true]);
     $staff->services()->attach($service->id);
 
     $legacyAppointment = Appointment::factory()->create([
         'visitor_id' => $visitor->id,
+        'team_id' => $team->id,
         'staff_id' => $staff->id,
+        'assigned_by' => $admin->id,
+        'assigned_at' => now(),
         'service_id' => $service->id,
         'status' => 'Pending',
         'scheduled_at' => now()->next(Carbon::WEDNESDAY)->setTime(12, 30),
+    ]);
+
+    $path = "assignment-letters/legacy-break-{$legacyAppointment->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $legacyAppointment->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
     ]);
 
     // Can still view detail

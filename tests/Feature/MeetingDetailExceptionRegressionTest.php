@@ -15,7 +15,9 @@ use Database\Seeders\LeadershipServiceSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -96,14 +98,16 @@ test('visit detail with strict mode active and assigned team returns 200 without
         ->where('assignment.team.id', $team->id)
     );
 
-    // Test as Registered Visitor
+    // Test as Registered Visitor (team/staff internals remain hidden)
     $visitorUser = $this->visitor->user;
     $visitorResponse = $this->actingAs($visitorUser)->get(route('visits.show', $visit));
     $visitorResponse->assertOk();
     $visitorResponse->assertInertia(fn (Assert $page) => $page
         ->component('visits/show')
         ->where('visit.id', $visit->id)
-        ->where('visit.team.id', $team->id)
+        ->where('visit.service.id', $service->id)
+        ->missing('visit.team')
+        ->missing('visit.staff')
     );
 });
 
@@ -226,21 +230,28 @@ test('appointment detail with legacy broken relation reference is not 500', func
         'status' => 'Pending',
     ]);
 
-    // SQLite allows PRAGMA foreign_keys change outside of active transaction
-    DB::commit();
-    DB::statement('PRAGMA foreign_keys = OFF');
-    DB::table('appointments')->where('id', $appointment->id)->update([
-        'team_id' => (string) Str::uuid(),
-        'staff_id' => (string) Str::uuid(),
-        'assigned_at' => now(),
-    ]);
-    DB::statement('PRAGMA foreign_keys = ON');
-    DB::beginTransaction();
+    try {
+        // SQLite allows PRAGMA foreign_keys change outside of active transaction.
+        // Force RefreshDatabase to rebuild the in-memory DB afterward so nothing leaks.
+        DB::commit();
+        DB::statement('PRAGMA foreign_keys = OFF');
+        DB::table('appointments')->where('id', $appointment->id)->update([
+            'team_id' => (string) Str::uuid(),
+            'staff_id' => (string) Str::uuid(),
+            'assigned_at' => now(),
+        ]);
+        DB::statement('PRAGMA foreign_keys = ON');
 
-    $response = $this->actingAs($this->admin)->get(route('appointments.show', $appointment));
+        $response = $this->actingAs($this->admin)->get(route('appointments.show', $appointment));
 
-    expect($response->status())->not->toBe(500);
-    $response->assertOk();
+        expect($response->status())->not->toBe(500);
+        $response->assertOk();
+    } finally {
+        DB::statement('PRAGMA foreign_keys = ON');
+        DB::disconnect();
+        RefreshDatabaseState::$migrated = false;
+        RefreshDatabaseState::$inMemoryConnections = [];
+    }
 });
 
 test('appointment detail unauthorized returns 403', function () {
@@ -271,11 +282,16 @@ test('completed leadership correspondence does not change visit status and UI di
     $secretary = User::factory()->create()->assignRole(RoleName::LEADERSHIP_SECRETARY);
     $service = Service::where('code', 'KORESPONDENSI-PIMPINAN')->sole();
 
-    $visit = Visit::factory()->for($service)->create([
+    $appointment = Appointment::factory()->for($service)->create([
+        'status' => 'Approved',
+    ]);
+    $linkedVisit = Visit::factory()->for($service)->create([
+        'appointment_id' => $appointment->id,
+        'visit_source' => 'Appointment',
         'visit_status' => 'Created',
     ]);
 
-    $correspondence = $visit->leadershipCorrespondence;
+    $correspondence = $appointment->leadershipCorrespondence;
     expect($correspondence)->not->toBeNull();
 
     $workflow = app(LeadershipCorrespondenceService::class);
@@ -287,20 +303,39 @@ test('completed leadership correspondence does not change visit status and UI di
     $workflow->complete($correspondence, $secretary);
 
     $freshCorrespondence = $correspondence->fresh();
-    $freshVisit = $visit->fresh();
 
-    // Assert status correspondence is Completed while visit status remains Created
+    // Assert appointment correspondence is Completed while visit & appointment statuses remain decoupled
     expect($freshCorrespondence->status)->toBe(LeadershipCorrespondenceStatus::Completed)
-        ->and($freshVisit->visit_status)->toBe('Created');
+        ->and($linkedVisit->fresh()->visit_status)->toBe('Created')
+        ->and($appointment->fresh()->status)->toBe('Approved');
 
-    // UI show renders correspondence completed and visit status independently
-    $response = $this->actingAs($secretary)->get("/leadership-correspondences/{$correspondence->id}");
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page
-        ->component('leadership-correspondences/show')
-        ->where('correspondence.status', 'Completed')
-        ->where('correspondence.visit.visit_status', 'Created')
-    );
+    // UI show renders appointment correspondence completed independently
+    $this->actingAs($secretary)->get("/leadership-correspondences/{$correspondence->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('leadership-correspondences/show')
+            ->where('correspondence.status', 'Completed')
+            ->where('is_walk_in_visit', false)
+        );
+
+    // Walk-in visit keeps its correspondence administrative lifecycle blocked and status decoupled
+    $walkInVisit = Visit::factory()->for($service)->create([
+        'visit_source' => 'Walk-in',
+        'visit_status' => 'Created',
+    ]);
+    $walkInCorrespondence = $walkInVisit->leadershipCorrespondence;
+    expect(fn () => $workflow->verify($walkInCorrespondence, $secretary))
+        ->toThrow(AuthorizationException::class);
+    expect($walkInVisit->fresh()->visit_status)->toBe('Created');
+
+    $this->actingAs($secretary)->get("/leadership-correspondences/{$walkInCorrespondence->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('leadership-correspondences/show')
+            ->where('correspondence.status', 'Submitted')
+            ->where('correspondence.visit.visit_status', 'Created')
+            ->where('is_walk_in_visit', true)
+        );
 });
 
 /*

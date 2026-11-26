@@ -3,11 +3,17 @@
 use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Position;
+use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
+use App\Models\TeamAttendance;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visit;
 use App\Services\RbacService;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -86,14 +92,41 @@ test('front office can view all appointments across all staff but cannot approve
 });
 
 test('front office has universal access to visits and can run full operational workflow', function () {
+    Storage::fake('assignment-letters');
+
     $fo = User::factory()->create();
     $fo->assignRole(RoleName::FRONT_OFFICE->value);
 
-    $staff1 = Staff::factory()->create();
-    $staff2 = Staff::factory()->create();
+    $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    TeamAttendance::factory()->create([
+        'team_id' => $team->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $staff1 = Staff::factory()->create(['is_active' => true]);
+    $staff2 = Staff::factory()->create(['is_active' => true]);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staff1->id, 'is_active' => true]);
 
     $visit1 = Visit::factory()->create([
-        'created_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff1->id, 'visit_status' => 'Created']);
+        'created_at' => today('Asia/Jakarta')->setHour(10),
+        'service_id' => $service->id,
+        'team_id' => $team->id,
+        'staff_id' => $staff1->id,
+        'assigned_by' => $fo->id,
+        'assigned_at' => now(),
+        'visit_status' => 'Created',
+    ]);
+    $path = "assignment-letters/fo-visit-{$visit1->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $visit1->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
+    ]);
+
     $visit2 = Visit::factory()->create([
         'created_at' => today('Asia/Jakarta')->setHour(10), 'staff_id' => $staff2->id, 'visit_status' => 'Created']);
 

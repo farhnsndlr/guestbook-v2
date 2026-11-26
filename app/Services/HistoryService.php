@@ -151,7 +151,13 @@ class HistoryService
         $attributes = (array) $row;
         if ($showPublicCorrespondence) {
             unset($attributes['staff_name']);
-            $attributes['correspondence_status'] = $this->publicCorrespondenceStatus($attributes['correspondence_status'] ?? null);
+            $attributes['correspondence_status'] = $row->type === 'appointment'
+                ? $this->publicCorrespondenceStatus($attributes['correspondence_status'] ?? null)
+                : null;
+            if ($row->type !== 'appointment') {
+                $attributes['correspondence_notes'] = null;
+                $attributes['correspondence_response'] = null;
+            }
         } else {
             unset($attributes['correspondence_status'], $attributes['correspondence_notes'], $attributes['correspondence_response']);
         }

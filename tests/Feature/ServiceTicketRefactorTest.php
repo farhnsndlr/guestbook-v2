@@ -1,11 +1,9 @@
 <?php
 
 use App\Enums\RoleName;
-use App\Enums\StaffAttendanceStatus;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
-use App\Models\StaffAttendance;
 use App\Models\Team;
 use App\Models\TeamAttendance;
 use App\Models\User;
@@ -18,9 +16,11 @@ use App\Services\RbacService;
 use App\Services\VisitQueueService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -40,6 +40,7 @@ beforeEach(function () {
 
     $this->serviceIt = Service::factory()->create([
         'name' => 'Konsultasi IT',
+        'queue_prefix' => 'IT',
         'is_active' => true,
     ]);
     $this->serviceIt->teams()->attach($this->teamIt->id, [
@@ -47,34 +48,56 @@ beforeEach(function () {
         'is_active' => true,
     ]);
 
+    $this->staffIt = Staff::factory()->create([
+        'user_id' => User::factory()->create()->id,
+        'is_active' => true,
+    ]);
+    $this->teamIt->staff()->attach($this->staffIt->id, [
+        'id' => (string) Str::uuid(),
+        'is_active' => true,
+        'joined_at' => now(),
+    ]);
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamIt->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $this->actor = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
     $this->visitor = Visitor::factory()->create();
 });
 
 test('walk-in generates format A-KODE_TIM-2DIGIT with zero-padding', function () {
-    $service = app(VisitQueueService::class);
+    $queueService = app(VisitQueueService::class);
+    $assignmentService = app(MeetingAssignmentService::class);
     $time = CarbonImmutable::parse('2026-10-13 09:00:00', 'Asia/Jakarta');
-    $visit1 = $service->create([
+
+    $visit1 = $queueService->create([
         'visitor_id' => $this->visitor->id,
         'service_id' => $this->serviceIt->id,
-        'team_id' => $this->teamIt->id,
         'visit_source' => 'Walk-in',
         'visit_status' => 'Created',
     ], $time);
+    expect($visit1->ticket_number)->toBeNull();
 
-    expect($visit1->ticket_number)->toBe('A-TI-01')
-        ->and($visit1->queueLabel())->toBe('A-TI-01')
+    $assignmentService->assign($visit1, $this->teamIt, $this->staffIt, $this->actor);
+    $visit1->refresh();
+
+    expect($visit1->ticket_number)->toBe('WIT-01')
+        ->and($visit1->queueLabel())->toBe('WIT-01')
         ->and($visit1->queue_number)->toBe(1);
 
-    $visit2 = $service->create([
+    $visit2 = $queueService->create([
         'visitor_id' => $this->visitor->id,
         'service_id' => $this->serviceIt->id,
-        'team_id' => $this->teamIt->id,
         'visit_source' => 'Walk-in',
         'visit_status' => 'Created',
     ], $time);
+    $assignmentService->assign($visit2, $this->teamIt, $this->staffIt, $this->actor);
+    $visit2->refresh();
 
-    expect($visit2->ticket_number)->toBe('A-TI-02')
-        ->and($visit2->queueLabel())->toBe('A-TI-02')
+    expect($visit2->ticket_number)->toBe('WIT-02')
+        ->and($visit2->queueLabel())->toBe('WIT-02')
         ->and($visit2->queue_number)->toBe(2);
 });
 
@@ -83,86 +106,127 @@ test('appointment generates format B-KODE_TIM-2DIGIT with zero-padding', functio
         'visitor_id' => $this->visitor->id,
         'service_id' => $this->serviceIt->id,
         'team_id' => $this->teamIt->id,
+        'staff_id' => $this->staffIt->id,
+        'assigned_by' => $this->actor->id,
+        'assigned_at' => now(),
         'scheduled_at' => '2026-10-13 10:00:00',
         'status' => 'Pending',
+        'ticket_lifecycle_version' => 1,
     ]);
 
     $queueService = app(VisitQueueService::class);
     $ticketNumber = $queueService->issueTicketForAppointment($appointment);
 
-    expect($ticketNumber)->toBe('B-TI-01')
-        ->and($appointment->fresh()->ticket_number)->toBe('B-TI-01');
+    expect($ticketNumber)->toBe('AIT-01')
+        ->and($appointment->fresh()->ticket_number)->toBe('AIT-01');
 
     $visit = $queueService->createForAppointment($appointment->fresh());
-    expect($visit->ticket_number)->toBe('B-TI-01')
-        ->and($visit->queueLabel())->toBe('B-TI-01');
+    expect($visit->ticket_number)->toBe('AIT-01')
+        ->and($visit->queueLabel())->toBe('AIT-01');
 });
 
 test('counter is scoped per queue_date, queue_type, and team_code', function () {
-    $service = app(VisitQueueService::class);
+    $queueService = app(VisitQueueService::class);
+    $assignmentService = app(MeetingAssignmentService::class);
     $time = CarbonImmutable::parse('2026-10-13 09:00:00', 'Asia/Jakarta');
 
-    $visitTi = $service->create([
-        'visitor_id' => $this->visitor->id,
-        'service_id' => $this->serviceIt->id,
-        'team_id' => $this->teamIt->id,
-        'visit_source' => 'Walk-in',
-        'visit_status' => 'Created',
-    ], $time);
-
-    $visitSdm = $service->create([
-        'visitor_id' => $this->visitor->id,
-        'service_id' => $this->serviceIt->id,
+    $serviceHrd = Service::factory()->create([
+        'name' => 'Konsultasi SDM',
+        'queue_prefix' => 'SM',
+        'is_active' => true,
+    ]);
+    $serviceHrd->teams()->attach($this->teamHrd->id, [
+        'id' => (string) Str::uuid(),
+        'is_active' => true,
+    ]);
+    $staffHrd = Staff::factory()->create(['user_id' => User::factory()->create()->id, 'is_active' => true]);
+    $this->teamHrd->staff()->attach($staffHrd->id, [
+        'id' => (string) Str::uuid(),
+        'is_active' => true,
+        'joined_at' => now(),
+    ]);
+    TeamAttendance::factory()->create([
         'team_id' => $this->teamHrd->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $visitTi = $queueService->create([
+        'visitor_id' => $this->visitor->id,
+        'service_id' => $this->serviceIt->id,
         'visit_source' => 'Walk-in',
         'visit_status' => 'Created',
     ], $time);
+    $assignmentService->assign($visitTi, $this->teamIt, $this->staffIt, $this->actor);
 
-    expect($visitTi->ticket_number)->toBe('A-TI-01')
-        ->and($visitSdm->ticket_number)->toBe('A-SDM-01');
+    $visitSdm = $queueService->create([
+        'visitor_id' => $this->visitor->id,
+        'service_id' => $serviceHrd->id,
+        'visit_source' => 'Walk-in',
+        'visit_status' => 'Created',
+    ], $time);
+    $assignmentService->assign($visitSdm, $this->teamHrd, $staffHrd, $this->actor);
 
-    // Appointment on same day for TI also starts at 01
+    expect($visitTi->fresh()->ticket_number)->toBe('WIT-01')
+        ->and($visitSdm->fresh()->ticket_number)->toBe('WSM-01');
+
+    // Appointment on same day for IT also starts at 01
     $appointment = Appointment::factory()->create([
         'visitor_id' => $this->visitor->id,
         'service_id' => $this->serviceIt->id,
         'team_id' => $this->teamIt->id,
+        'staff_id' => $this->staffIt->id,
+        'assigned_by' => $this->actor->id,
+        'assigned_at' => now(),
         'scheduled_at' => '2026-10-13 14:00:00',
         'status' => 'Pending',
+        'ticket_lifecycle_version' => 1,
     ]);
-    $appointmentTicket = $service->issueTicketForAppointment($appointment);
-    expect($appointmentTicket)->toBe('B-TI-01');
+    $appointmentTicket = $queueService->issueTicketForAppointment($appointment);
+    expect($appointmentTicket)->toBe('AIT-01');
 });
 
 test('throws overflow exception when ticket sequence exceeds 99', function () {
-    $service = app(VisitQueueService::class);
+    $queueService = app(VisitQueueService::class);
     $time = CarbonImmutable::parse('2026-10-13 09:00:00', 'Asia/Jakarta');
 
-    DB::table('visit_queue_counters')->insert([
-        'queue_date' => '2026-10-13',
+    expect(fn () => $queueService->next($time, 'walk_in', $this->teamIt))
+        ->toThrow(LogicException::class, 'Team allocator retired. Use official assignment and ServiceTicketIssuer.');
+
+    DB::table('service_queue_counters')->insert([
+        'queue_date' => now('Asia/Jakarta')->toDateString(),
         'queue_type' => 'walk_in',
-        'team_code' => 'TI',
+        'service_id' => $this->serviceIt->id,
         'last_number' => 99,
     ]);
 
-    expect(fn () => $service->next($time, 'walk_in', $this->teamIt))
-        ->toThrow(OverflowException::class, 'Kapasitas nomor tiket untuk tim TI pada tanggal 2026-10-13 telah mencapai batas maksimum (99).');
-});
-
-test('ticket number remains stable when reassigned to another team', function () {
-    $service = app(VisitQueueService::class);
-    $time = CarbonImmutable::parse('2026-10-13 09:00:00', 'Asia/Jakarta');
-
-    $visit = $service->create([
+    $visit = $queueService->create([
         'visitor_id' => $this->visitor->id,
         'service_id' => $this->serviceIt->id,
-        'team_id' => $this->teamIt->id,
         'visit_source' => 'Walk-in',
         'visit_status' => 'Created',
     ], $time);
 
-    expect($visit->ticket_number)->toBe('A-TI-01');
+    expect(fn () => app(MeetingAssignmentService::class)->assign($visit, $this->teamIt, $this->staffIt, $this->actor))
+        ->toThrow(ValidationException::class, 'Kapasitas nomor antrean layanan pada tanggal ini telah mencapai batas maksimum (99).');
+});
 
-    $staffHrd = Staff::factory()->create();
+test('ticket number remains stable when reassigned to another team', function () {
+    $queueService = app(VisitQueueService::class);
+    $assignmentService = app(MeetingAssignmentService::class);
+    $time = CarbonImmutable::parse('2026-10-13 09:00:00', 'Asia/Jakarta');
+
+    $visit = $queueService->create([
+        'visitor_id' => $this->visitor->id,
+        'service_id' => $this->serviceIt->id,
+        'visit_source' => 'Walk-in',
+        'visit_status' => 'Created',
+    ], $time);
+    $assignmentService->assign($visit, $this->teamIt, $this->staffIt, $this->actor);
+
+    expect($visit->fresh()->ticket_number)->toBe('WIT-01');
+
+    $staffHrd = Staff::factory()->create(['user_id' => User::factory()->create()->id, 'is_active' => true]);
     $this->teamHrd->staff()->attach($staffHrd, [
         'id' => (string) Str::uuid(),
         'is_active' => true,
@@ -178,43 +242,45 @@ test('ticket number remains stable when reassigned to another team', function ()
         'status' => 'present',
     ]);
 
-    $actor = User::factory()->create();
-    $actor->assignRole(RoleName::ADMINISTRATOR->value);
-
-    $assignmentService = app(MeetingAssignmentService::class);
-    $assignmentService->assign($visit, $this->teamHrd, $staffHrd, $actor, 'Peralihan urusan');
+    $assignmentService->assign($visit->fresh(), $this->teamHrd, $staffHrd, $this->actor, 'Peralihan urusan');
 
     $visit->refresh();
     expect($visit->team_id)->toBe($this->teamHrd->id)
-        ->and($visit->ticket_number)->toBe('A-TI-01')
-        ->and($visit->queueLabel())->toBe('A-TI-01');
+        ->and($visit->ticket_number)->toBe('WIT-01')
+        ->and($visit->queueLabel())->toBe('WIT-01');
 });
 
 test('approval workflow issues ticket number for appointment', function () {
-    $staff = Staff::factory()->create();
-    $this->teamIt->staff()->attach($staff, [
-        'id' => (string) Str::uuid(),
-        'is_active' => true,
-        'joined_at' => now(),
-    ]);
+    Storage::fake('assignment-letters');
+
     $appointment = Appointment::factory()->create([
         'visitor_id' => $this->visitor->id,
         'service_id' => $this->serviceIt->id,
         'team_id' => $this->teamIt->id,
-        'staff_id' => $staff->id,
+        'staff_id' => $this->staffIt->id,
+        'assigned_by' => $this->actor->id,
         'assigned_at' => now(),
         'scheduled_at' => '2026-10-13 11:00:00',
         'status' => 'Pending',
+        'ticket_lifecycle_version' => 1,
+    ]);
+
+    $path = "assignment-letters/appt-ticket-{$appointment->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $appointment->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
     ]);
 
     expect($appointment->ticket_number)->toBeNull();
 
     $workflowService = app(AppointmentWorkflowService::class);
-    $workflowService->approve($appointment, 'Disetujui');
+    $workflowService->approve($appointment, 'Disetujui', $this->actor);
 
     $appointment->refresh();
     expect($appointment->status)->toBe('Approved')
-        ->and($appointment->ticket_number)->toBe('B-TI-01');
+        ->and($appointment->ticket_number)->toBe('AIT-01');
 });
 
 test('history service formats ticket number reference correctly', function () {
@@ -224,19 +290,18 @@ test('history service formats ticket number reference correctly', function () {
     $visit = $queueService->create([
         'visitor_id' => $this->visitor->id,
         'service_id' => $this->serviceIt->id,
-        'team_id' => $this->teamIt->id,
         'visit_source' => 'Walk-in',
-        'visit_status' => 'Completed',
+        'visit_status' => 'Created',
     ], $time);
+    app(MeetingAssignmentService::class)->assign($visit, $this->teamIt, $this->staffIt, $this->actor);
+    $visit->update(['visit_status' => 'Completed']);
 
-    $user = User::factory()->create();
-    $user->assignRole(RoleName::ADMINISTRATOR->value);
     $historyService = app(HistoryService::class);
-    $result = $historyService->paginate($user, ['type' => 'visit']);
+    $result = $historyService->paginate($this->actor, ['type' => 'visit']);
 
     $firstItem = collect($result->items())->firstWhere('id', $visit->id);
     expect($firstItem)->not->toBeNull()
-        ->and($firstItem['reference'])->toBe('A-TI-01');
+        ->and($firstItem['reference'])->toBe('WIT-01');
 });
 
 test('queue controller index provides ticket number in queue items', function () {
@@ -246,21 +311,20 @@ test('queue controller index provides ticket number in queue items', function ()
     $visit = $queueService->create([
         'visitor_id' => $this->visitor->id,
         'service_id' => $this->serviceIt->id,
-        'team_id' => $this->teamIt->id,
         'visit_source' => 'Walk-in',
         'visit_status' => 'Created',
     ], $time);
+    app(MeetingAssignmentService::class)->assign($visit, $this->teamIt, $this->staffIt, $this->actor);
 
-    $user = User::factory()->create();
-    $user->assignRole(RoleName::ADMINISTRATOR->value);
-
-    $response = $this->actingAs($user)->get(route('queues.index', ['date' => '2026-10-13']));
+    $response = $this->actingAs($this->actor)->get(route('queues.index', [
+        'date' => now('Asia/Jakarta')->toDateString(),
+    ]));
     $response->assertOk();
 
     $response->assertInertia(fn ($page) => $page
         ->component('queues/index')
         ->has('queues.data', 1)
-        ->where('queues.data.0.number', 'A-TI-01')
+        ->where('queues.data.0.number', 'WIT-01')
     );
 });
 
@@ -273,20 +337,9 @@ test('guestbook controller store sets ticket_number in flash session', function 
         'attendance_date' => now('Asia/Jakarta')->toDateString(),
         'status' => 'present',
     ]);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $this->teamIt->staff()->attach($staff, [
-        'id' => (string) Str::uuid(),
-        'is_active' => true,
-        'joined_at' => now(),
-    ]);
-    $staff->services()->attach($this->serviceIt->id);
-    StaffAttendance::factory()->create([
-        'staff_id' => $staff->id,
-        'attendance_date' => now('Asia/Jakarta')->toDateString(),
-        'status' => StaffAttendanceStatus::Present,
-    ]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Budi Santoso',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Merdeka No. 10 Jakarta',
@@ -298,12 +351,15 @@ test('guestbook controller store sets ticket_number in flash session', function 
         'jabatan' => 'Staff IT',
         'layanan_id' => $this->serviceIt->id,
         'catatan' => 'Konsultasi perangkat keras',
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
     $guestbookVisit = session('guestbookVisit');
     expect($guestbookVisit)->toBeArray()
-        ->and($guestbookVisit['ticket_number'])->toBe('A-TI-01');
+        ->and($guestbookVisit['registration_status'])->toBe('waiting_pic')
+        ->and($guestbookVisit['ticket_number'])->toBeNull()
+        ->and($guestbookVisit['registration_reference'])->not->toBeNull();
 });
 
 test('guestbook handles overflow exception with user error and rolls back transaction', function () {
@@ -315,27 +371,16 @@ test('guestbook handles overflow exception with user error and rolls back transa
         'attendance_date' => now('Asia/Jakarta')->toDateString(),
         'status' => 'present',
     ]);
-    $staff = Staff::factory()->create(['is_active' => true]);
-    $this->teamIt->staff()->attach($staff, [
-        'id' => (string) Str::uuid(),
-        'is_active' => true,
-        'joined_at' => now(),
-    ]);
-    $staff->services()->attach($this->serviceIt->id);
-    StaffAttendance::factory()->create([
-        'staff_id' => $staff->id,
-        'attendance_date' => now('Asia/Jakarta')->toDateString(),
-        'status' => StaffAttendanceStatus::Present,
-    ]);
 
-    DB::table('visit_queue_counters')->insert([
+    DB::table('service_queue_counters')->insert([
         'queue_date' => now('Asia/Jakarta')->toDateString(),
         'queue_type' => 'walk_in',
-        'team_code' => 'TI',
+        'service_id' => $this->serviceIt->id,
         'last_number' => 99,
     ]);
 
     $response = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Budi Santoso',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Merdeka No. 10 Jakarta',
@@ -347,31 +392,77 @@ test('guestbook handles overflow exception with user error and rolls back transa
         'jabatan' => 'Staff IT',
         'layanan_id' => $this->serviceIt->id,
         'catatan' => 'Konsultasi perangkat keras',
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
     $response->assertRedirect(route('guestbook.create'));
-    $response->assertSessionHas('error');
-    expect(session('error'))->toContain('telah mencapai batas maksimum (99)')
-        ->and(Visit::count())->toBe(0);
+    $visit = Visit::sole();
+
+    $assignResponse = $this->actingAs($this->actor)
+        ->from(route('visits.show', $visit))
+        ->put(route('visits.assignment.update', $visit), [
+            'team_id' => $this->teamIt->id,
+            'staff_id' => $this->staffIt->id,
+        ]);
+
+    $assignResponse->assertRedirect(route('visits.show', $visit))
+        ->assertSessionHasErrors('staff_id');
+    expect($visit->fresh()->ticket_number)->toBeNull()
+        ->and(DB::table('service_ticket_issuances')->count())->toBe(0);
 });
 
 test('atomic numbering preserves isolation without duplicates under interleaved calls', function () {
-    $service = app(VisitQueueService::class);
+    $queueService = app(VisitQueueService::class);
+    $assignmentService = app(MeetingAssignmentService::class);
     $time = CarbonImmutable::parse('2026-10-13 09:00:00', 'Asia/Jakarta');
 
-    $resultsTi = [];
+    $serviceHrd = Service::factory()->create([
+        'name' => 'Konsultasi SDM',
+        'queue_prefix' => 'SM',
+        'is_active' => true,
+    ]);
+    $serviceHrd->teams()->attach($this->teamHrd->id, [
+        'id' => (string) Str::uuid(),
+        'is_active' => true,
+    ]);
+    $staffHrd = Staff::factory()->create(['user_id' => User::factory()->create()->id, 'is_active' => true]);
+    $this->teamHrd->staff()->attach($staffHrd->id, [
+        'id' => (string) Str::uuid(),
+        'is_active' => true,
+        'joined_at' => now(),
+    ]);
+    TeamAttendance::factory()->create([
+        'team_id' => $this->teamHrd->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
+
+    $resultsIt = [];
     $resultsSdm = [];
 
     for ($i = 0; $i < 5; $i++) {
-        $ti = $service->next($time, 'walk_in', $this->teamIt);
-        $sdm = $service->next($time, 'walk_in', $this->teamHrd);
+        $visitIt = $queueService->create([
+            'visitor_id' => $this->visitor->id,
+            'service_id' => $this->serviceIt->id,
+            'visit_source' => 'Walk-in',
+            'visit_status' => 'Created',
+        ], $time);
+        $assignmentService->assign($visitIt, $this->teamIt, $this->staffIt, $this->actor);
 
-        $resultsTi[] = $ti['ticket_number'];
-        $resultsSdm[] = $sdm['ticket_number'];
+        $visitSdm = $queueService->create([
+            'visitor_id' => $this->visitor->id,
+            'service_id' => $serviceHrd->id,
+            'visit_source' => 'Walk-in',
+            'visit_status' => 'Created',
+        ], $time);
+        $assignmentService->assign($visitSdm, $this->teamHrd, $staffHrd, $this->actor);
+
+        $resultsIt[] = $visitIt->fresh()->ticket_number;
+        $resultsSdm[] = $visitSdm->fresh()->ticket_number;
     }
 
-    expect($resultsTi)->toBe(['A-TI-01', 'A-TI-02', 'A-TI-03', 'A-TI-04', 'A-TI-05'])
-        ->and($resultsSdm)->toBe(['A-SDM-01', 'A-SDM-02', 'A-SDM-03', 'A-SDM-04', 'A-SDM-05'])
-        ->and(array_unique($resultsTi))->toHaveCount(5)
+    expect($resultsIt)->toBe(['WIT-01', 'WIT-02', 'WIT-03', 'WIT-04', 'WIT-05'])
+        ->and($resultsSdm)->toBe(['WSM-01', 'WSM-02', 'WSM-03', 'WSM-04', 'WSM-05'])
+        ->and(array_unique($resultsIt))->toHaveCount(5)
         ->and(array_unique($resultsSdm))->toHaveCount(5);
 });

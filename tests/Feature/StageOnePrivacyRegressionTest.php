@@ -10,6 +10,9 @@ use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
 use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -48,12 +51,14 @@ function assertStageOneResponseDoesNotLeakStaff($response, Staff $staff): void
         ->not->toContain($staff->name)
         ->not->toContain($staff->email)
         ->not->toContain($staff->id)
-        ->not->toMatch('/"staff(?:_id|_name)?"\s*:/i')
+        ->not->toMatch('/"staff_(?:id|name)"\s*:/i')
+        ->not->toMatch('/"staff"\s*:\s*(?!\[\s*\])/i')
         ->not->toMatch('/"pegawai(?:_id)?"\s*:/i')
         ->not->toMatch('/"team_id"\s*:/i');
 }
 
 test('public guestbook response and success flash do not leak staff identity', function () {
+    Storage::fake('assignment-letters');
     [, , $service, $staff] = stageOneVisitorFixture();
     presentServiceTeam($service);
 
@@ -62,6 +67,7 @@ test('public guestbook response and success flash do not leak staff identity', f
     $form->assertInertia(fn (Assert $page) => $page->missing('staff'));
 
     $response = $this->post(route('guestbook.store'), [
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Pengunjung Privasi',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jakarta',
@@ -72,6 +78,7 @@ test('public guestbook response and success flash do not leak staff identity', f
         'instansi' => 'Instansi Privasi',
         'jabatan' => 'Penguji',
         'layanan_id' => $service->id,
+        'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ])->assertSessionHasNoErrors()->assertSessionHas('success');
 
     expect(Visit::sole()->staff_id)->toBeNull();
@@ -153,12 +160,12 @@ test('visitor service change clears assignment while same service preserves it',
     ]);
 
     $this->actingAs($user)->put(route('appointments.update', $appointment), [
-        'service_id' => $service->id, 'scheduled_at' => now()->addDays(8)->format('Y-m-d\TH:i'),
+        'service_id' => $service->id, 'scheduled_at' => now('Asia/Jakarta')->addDays(8)->format('Y-m-d\TH:i'),
     ])->assertSessionHasNoErrors();
     expect($appointment->fresh()->staff_id)->toBe($staff->id);
 
     $this->actingAs($user)->put(route('appointments.update', $appointment), [
-        'service_id' => $otherService->id, 'scheduled_at' => now()->addDays(9)->format('Y-m-d\TH:i'),
+        'service_id' => $otherService->id, 'scheduled_at' => now('Asia/Jakarta')->addDays(9)->format('Y-m-d\TH:i'),
     ])->assertSessionHasNoErrors();
     expect($appointment->fresh()->service_id)->toBe($otherService->id)
         ->and($appointment->fresh()->staff_id)->toBeNull();

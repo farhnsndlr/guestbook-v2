@@ -2,7 +2,6 @@
 
 namespace App\Services\GoogleCalendar;
 
-use App\Enums\ServiceWorkflowType;
 use App\Models\Appointment;
 use InvalidArgumentException;
 
@@ -54,9 +53,8 @@ class GoogleCalendarEventPayloadBuilder
         //     $registeredEmails[$lower] = true;
         // }
 
-        $isLeadership = $appointment->relationLoaded('service')
-            ? $appointment->service?->isLeadershipCorrespondence()
-            : ($appointment->service()->value('workflow_type') === ServiceWorkflowType::LeadershipCorrespondence->value);
+        $appointment->loadMissing('service');
+        $isLeadership = $appointment->service?->isLeadershipCorrespondence() ?? false;
 
         if ($isLeadership) {
             $directorEmail = $appointment->resolveDirectorEmail();

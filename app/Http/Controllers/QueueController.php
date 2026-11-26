@@ -50,10 +50,6 @@ class QueueController extends Controller
             ->leftJoin('staff', 'staff.id', '=', 'appointments.staff_id')
             ->whereNull('appointments.deleted_at')
             ->whereDate('appointments.scheduled_at', $date)
-            ->whereNotExists(fn (Builder $query) => $query->selectRaw('1')
-                ->from('visits')
-                ->whereColumn('visits.appointment_id', 'appointments.id')
-                ->whereNull('visits.deleted_at'))
             ->selectRaw("appointments.id, 'appointment' as record_type, 'appointment' as queue_type, NULL as queue_number, appointments.ticket_number, visitors.name as visitor_name, services.name as service_name, staff.name as staff_name, appointments.scheduled_at as operational_at, appointments.status as status, appointments.staff_id");
 
         foreach ([$visits, $appointments] as $query) {

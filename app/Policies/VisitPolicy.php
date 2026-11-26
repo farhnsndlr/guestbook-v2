@@ -33,6 +33,34 @@ class VisitPolicy
         return $staff !== null && $staff->id === $visit->staff_id;
     }
 
+    protected function isLeadershipSecretaryForVisit(User $user, Visit $visit): bool
+    {
+        if (! $user->hasRole(RoleName::LEADERSHIP_SECRETARY->value)) {
+            return false;
+        }
+
+        if (! $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceView->value)) {
+            return false;
+        }
+
+        $visit->loadMissing(['service', 'team']);
+        $isLeadershipVisit = $visit->leadershipCorrespondence()->exists()
+            || ($visit->service !== null && $visit->service->isLeadershipCorrespondence());
+
+        if (! $isLeadershipVisit) {
+            return false;
+        }
+
+        $staffId = $user->relationLoaded('staff')
+            ? $user->staff?->id
+            : $user->staff()->value('id');
+
+        return $staffId !== null
+            && $visit->staff_id === $staffId
+            && $visit->team !== null
+            && $visit->team->code === 'SEKPRI';
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->hasPermissionTo(PermissionName::VISITORS_VIEW->value);
@@ -47,6 +75,10 @@ class VisitPolicy
         // Staff are isolated to their own assigned visits
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $visit);
+        }
+
+        if ($this->isLeadershipSecretaryForVisit($user, $visit)) {
+            return true;
         }
 
         return $user->hasPermissionTo(PermissionName::VISITORS_VIEW->value);
@@ -112,6 +144,11 @@ class VisitPolicy
     {
         if ($this->isStaffPortalUser($user)) {
             return $this->isStaffOwner($user, $visit);
+        }
+
+        if ($this->isLeadershipSecretaryForVisit($user, $visit)
+            && $user->hasPermissionTo(PermissionName::LeadershipCorrespondenceComplete->value)) {
+            return true;
         }
 
         return $user->hasRole(RoleName::ADMINISTRATOR->value)

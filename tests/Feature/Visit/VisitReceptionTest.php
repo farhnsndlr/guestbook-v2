@@ -3,6 +3,9 @@
 use App\Enums\RoleName;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
+use App\Models\TeamAttendance;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -10,6 +13,7 @@ use App\Services\RbacService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -18,17 +22,39 @@ beforeEach(function () {
 
 function foVisitSetup(string $status = 'Created'): array
 {
+    Storage::fake('assignment-letters');
+
+    $assigner = User::factory()->create();
     $visitor = Visitor::factory()->create();
     $service = Service::factory()->create(['is_active' => true, 'code' => 'RECEPTION', 'queue_prefix' => 'VR']);
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staff->id, 'is_active' => true]);
     $staff->services()->attach($service->id);
+    TeamAttendance::factory()->create([
+        'team_id' => $team->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
 
     $visit = Visit::factory()->create([
         'visitor_id' => $visitor->id,
+        'team_id' => $team->id,
         'staff_id' => $staff->id,
+        'assigned_by' => $assigner->id,
+        'assigned_at' => now(),
         'service_id' => $service->id,
         'visit_source' => 'Walk-in',
         'visit_status' => $status,
+    ]);
+
+    $path = "assignment-letters/visit-{$visit->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $visit->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
     ]);
 
     return [$visit, $staff, $visitor];
@@ -77,9 +103,8 @@ test('front office cannot edit a visit', function () {
     ])->assertForbidden();
 });
 
-test('front office cannot upload an assignment letter', function () {
+test('front office cannot replace an existing assignment letter', function () {
     [$visit] = foVisitSetup('Created');
-    Storage::fake('assignment-letters');
 
     $this->actingAs(foUser())->post(route('visits.letter.upload', $visit), [
         'letter' => UploadedFile::fake()->create('surat.pdf', 512, 'application/pdf'),

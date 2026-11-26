@@ -9,8 +9,10 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\AppointmentService;
 use App\Services\AppointmentWorkflowService;
+use App\Services\MeetingAssignmentService;
 use App\Services\RbacService;
 use App\Services\TeamManagementService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -34,10 +36,10 @@ function scheduleFixture(): array
     $original = Carbon::parse('2026-09-10 10:00:00');
     $appointment = app(AppointmentService::class)->create([
         'visitor_id' => $visitor->id,
-        'staff_id' => $staff->id,
         'service_id' => $service->id,
         'scheduled_at' => $original->format('Y-m-d H:i:s'),
     ]);
+    app(MeetingAssignmentService::class)->assign($appointment, $team, $staff, $staffUser);
 
     Storage::fake('assignment-letters');
     $path = 'letters/test.pdf';
@@ -48,7 +50,7 @@ function scheduleFixture(): array
         'file_size' => 100,
     ]);
 
-    return [$appointment, $staffUser, $staff, $visitorUser, $original];
+    return [$appointment->fresh(), $staffUser, $staff, $visitorUser, $original, $team];
 }
 
 test('new and historical appointments expose correct schedule baseline state', function () {
@@ -98,15 +100,19 @@ test('visitor receives minimal changed schedule presentation after approval and 
         ->missing('appointment.logs'));
 });
 
-test('disposition does not alter schedule baseline and recipient can reschedule it', function () {
-    [$appointment, $staffUser, , , $original] = scheduleFixture();
+test('official assignment change does not alter schedule baseline and recipient can reschedule it', function () {
+    [$appointment, $staffUser, , , $original, $team] = scheduleFixture();
     $recipientUser = User::factory()->create();
     $recipientUser->assignRole(RoleName::STAFF->value);
     $recipient = Staff::factory()->create(['user_id' => $recipientUser->id]);
     $recipient->services()->attach($appointment->service_id);
+    app(TeamManagementService::class)->addMember($team, $recipient);
     $workflow = app(AppointmentWorkflowService::class);
 
-    $workflow->dispose($appointment, $recipient, null, $staffUser);
+    expect(fn () => $workflow->dispose($appointment, $recipient, null, $staffUser))
+        ->toThrow(AuthorizationException::class);
+
+    app(MeetingAssignmentService::class)->assign($appointment->fresh(), $team, $recipient, $staffUser, 'Penugasan ulang PIC');
     expect($appointment->fresh()->original_scheduled_at->equalTo($original))->toBeTrue()
         ->and($appointment->fresh()->scheduled_at->equalTo($original))->toBeTrue();
 

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\LeadershipCorrespondenceStatus;
 use App\Enums\RoleName;
 use App\Enums\ServiceWorkflowType;
+use App\Enums\VisitSource;
 use App\Mail\LeadershipCorrespondenceStatusMail;
 use App\Models\Appointment;
 use App\Models\LeadershipCorrespondence;
@@ -275,9 +276,16 @@ class LeadershipCorrespondenceService
 
     private function notifyOwner(LeadershipCorrespondence $correspondence): void
     {
+        $correspondence->loadMissing(['visit', 'appointment']);
+        $subject = $correspondence->subject();
+
+        if ($subject instanceof Visit && $subject->visit_source === VisitSource::WALK_IN->value) {
+            return;
+        }
+
         $title = 'Status korespondensi pimpinan diperbarui';
         $url = route('history.index');
-        $visitor = $correspondence->subject()->visitor()->with('user')->first();
+        $visitor = $subject->visitor()->with('user')->first();
 
         try {
             $visitor?->user?->notify($this->notification('leadership.updated', $title, $url));

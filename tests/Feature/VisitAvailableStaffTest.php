@@ -31,7 +31,7 @@ test('visit form filters present teams by selected date and service using latest
     $this->team->update(['name' => 'Nama Terbaru']);
     $this->actingAs($this->admin)->get(route('visits.create', ['visit_date' => '2026-09-09', 'service_id' => $this->service->id]))
         ->assertOk()->assertInertia(fn (Assert $page) => $page->component('visits/create')
-        ->missing('staff')->has('teams', 1)->where('teams.0.id', $this->team->id)->where('teams.0.name', 'Nama Terbaru'));
+        ->has('staff', 0)->has('teams', 1)->where('teams.0.id', $this->team->id)->where('teams.0.name', 'Nama Terbaru'));
     foreach ([['visit_date' => '2026-09-10'], ['visit_date' => '2026-09-09', 'service_id' => Service::factory()->create()->id]] as $filters) {
         $this->get(route('visits.create', $filters))->assertInertia(fn (Assert $page) => $page->has('teams', 0));
     }
@@ -51,6 +51,6 @@ test('backend accepts available service unassigned and rejects unavailable date'
 test('visit form returns available teams when service is not selected or empty', function () {
     foreach ([null, ''] as $serviceId) {
         $this->actingAs($this->admin)->get(route('visits.create', ['service_id' => $serviceId, 'visit_date' => '2026-09-09']))
-            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('visits/create')->missing('staff')->has('teams', 1)->where('serviceId', null));
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('visits/create')->has('staff', 0)->has('teams', 1)->where('serviceId', null));
     }
 });

@@ -5,10 +5,15 @@ use App\Models\Appointment;
 use App\Models\Feedback;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
+use App\Models\TeamAttendance;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
 use App\Services\RbacService;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -273,15 +278,31 @@ test('unlinked staff gets empty appointment and visit indexes', function () {
 });
 
 test('staff can view and mutate own appointment', function () {
+    Storage::fake('assignment-letters');
+
     [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
+    $service = $staffA->services->first();
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staffA->id, 'is_active' => true]);
 
     $appointmentA = Appointment::factory()->create([
         'scheduled_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
+        'team_id' => $team->id,
         'staff_id' => $staffA->id,
-        'service_id' => $staffA->services->first()->id,
+        'assigned_by' => $userA->id,
+        'assigned_at' => now(),
+        'service_id' => $service->id,
         'status' => 'Pending',
+    ]);
+    $path = "assignment-letters/iso-appt-{$appointmentA->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $appointmentA->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
     ]);
 
     $this->actingAs($userA)->get(route('appointments.show', $appointmentA))->assertOk();
@@ -428,16 +449,37 @@ test('front office retains global visit list', function () {
 });
 
 test('staff can view and mutate own visit', function () {
+    Storage::fake('assignment-letters');
+
     [$staffA] = isolationSetup();
     $userA = isolationStaffUser($staffA);
+    $service = $staffA->services->first();
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staffA->id, 'is_active' => true]);
+    TeamAttendance::factory()->create([
+        'team_id' => $team->id,
+        'attendance_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => 'present',
+    ]);
 
     $visitA = Visit::factory()->create([
         'created_at' => today('Asia/Jakarta')->setHour(10),
         'visitor_id' => Visitor::factory()->create()->id,
+        'team_id' => $team->id,
         'staff_id' => $staffA->id,
-        'service_id' => $staffA->services->first()->id,
+        'assigned_by' => $userA->id,
+        'assigned_at' => now(),
+        'service_id' => $service->id,
         'visit_source' => 'Walk-in',
         'visit_status' => 'Created',
+    ]);
+    $path = "assignment-letters/iso-visit-{$visitA->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $visitA->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
     ]);
 
     $this->actingAs($userA)->get(route('visits.show', $visitA))->assertOk();
@@ -457,9 +499,27 @@ test('staff user without linked profile cannot access any appointment or visit',
 });
 
 test('administrator retains global appointment and visit access', function () {
-    [, , $appointmentB, $visitB] = isolationSetup();
+    Storage::fake('assignment-letters');
+
+    [, $staffB, $appointmentB, $visitB] = isolationSetup();
     $admin = User::factory()->create();
     $admin->assignRole(RoleName::ADMINISTRATOR->value);
+
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($appointmentB->service_id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staffB->id, 'is_active' => true]);
+    $appointmentB->update([
+        'team_id' => $team->id,
+        'assigned_by' => $admin->id,
+        'assigned_at' => now(),
+    ]);
+    $path = "assignment-letters/iso-admin-{$appointmentB->id}.pdf";
+    Storage::disk('assignment-letters')->put($path, 'dummy pdf content');
+    $appointmentB->assignmentLetter()->create([
+        'file_path' => $path,
+        'file_name' => 'surat-tugas.pdf',
+        'file_size' => 512,
+    ]);
 
     $this->actingAs($admin)->get(route('visitors.index'))->assertOk();
     $this->actingAs($admin)->get(route('visitors.show', $appointmentB->visitor_id))->assertOk();

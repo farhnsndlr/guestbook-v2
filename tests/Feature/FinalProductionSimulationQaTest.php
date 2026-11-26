@@ -7,10 +7,12 @@ use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\Team;
+use App\Models\TeamAttendance;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
 use App\Services\LeadershipServiceAvailabilityService;
+use App\Services\MeetingAssignmentService;
 use App\Services\PublicGuestbookService;
 use App\Services\RbacService;
 use App\Services\ServiceOwnershipService;
@@ -19,6 +21,7 @@ use Database\Seeders\ProductionSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -127,6 +130,7 @@ test('SCENARIO 3 — WALK IN VISITOR', function () {
     // Visitor submits buku tamu
     $guestbookService = app(PublicGuestbookService::class);
     $visit = $guestbookService->registerWalkIn([
+        'registration_key' => (string) Str::uuid(),
         'nama_lengkap' => 'Tamu Pimpinan',
         'jenis_kelamin' => 'L',
         'alamat' => 'Jl. Merdeka No. 1',
@@ -141,7 +145,22 @@ test('SCENARIO 3 — WALK IN VISITOR', function () {
     ], null, $nowWib);
 
     expect($visit->service_id)->toBe($kp->id)
-        ->and($visit->team_id)->toBe($sekpri->id)
+        ->and($visit->team_id)->toBeNull()
+        ->and($visit->ticket_number)->toBeNull();
+
+    $sekpriUser = User::factory()->create()->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+    $sekpriStaff = Staff::factory()->create(['user_id' => $sekpriUser->id, 'is_active' => true]);
+    $sekpri->memberships()->create(['staff_id' => $sekpriStaff->id, 'is_active' => true, 'joined_at' => $nowWib]);
+    TeamAttendance::factory()->create([
+        'team_id' => $sekpri->id,
+        'attendance_date' => '2026-04-06',
+        'status' => 'present',
+    ]);
+
+    app(MeetingAssignmentService::class)->assign($visit, $sekpri, $sekpriStaff, $admin);
+    $visit->refresh();
+
+    expect($visit->team_id)->toBe($sekpri->id)
         ->and($visit->ticket_number)->toMatch('/^WS-\d+$/');
 });
 
@@ -222,11 +241,14 @@ test('SCENARIO 5 — GOOGLE CALENDAR', function () {
     $kompetensiTeam->activeStaff()->attach($staff->id, ['id' => (string) Str::uuid(), 'is_active' => true, 'joined_at' => now()]);
     $staff->services()->attach($uk->id);
 
+    $admin = User::first();
     $appointment = Appointment::factory()->create([
         'visitor_id' => $visitor->id,
         'service_id' => $uk->id,
         'team_id' => $kompetensiTeam->id,
         'staff_id' => $staff->id,
+        'assigned_by' => $admin->id,
+        'assigned_at' => now(),
         'scheduled_at' => '2026-04-07 10:00:00',
         'original_scheduled_at' => '2026-04-07 10:00:00',
         'status' => 'Pending',
@@ -240,7 +262,6 @@ test('SCENARIO 5 — GOOGLE CALENDAR', function () {
         'file_size' => 100,
     ]);
 
-    $admin = User::first();
     $this->actingAs($admin)->post(route('appointments.approve', $appointment));
 
     $appointment->refresh();
@@ -251,13 +272,13 @@ test('SCENARIO 5 — GOOGLE CALENDAR', function () {
     expect($outbox)->not->toBeNull()
         ->and($outbox->operation->value)->toBe('upsert');
 
-    // Build payload and verify attendees
+    // Build payload and verify attendees (GC-6.3 invites PIC staff only, not visitor)
     $payloadBuilder = app(GoogleCalendarEventPayloadBuilder::class);
     $payload = $payloadBuilder->build($appointment);
 
     $attendeeEmails = collect($payload['attendees'])->pluck('email')->all();
-    expect($attendeeEmails)->toContain('visitor.calendar@gmail.com')
-        ->and($attendeeEmails)->toContain('pic.staff@ditdaya.kemdiktisaintek.go.id');
+    expect($attendeeEmails)->toContain('pic.staff@ditdaya.kemdiktisaintek.go.id')
+        ->and($attendeeEmails)->not->toContain('visitor.calendar@gmail.com');
 });
 
 test('SCENARIO 6 — REASSIGNMENT', function () {

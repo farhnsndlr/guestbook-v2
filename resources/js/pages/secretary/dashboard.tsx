@@ -17,6 +17,7 @@ import { LeadershipServiceStatusCard } from '@/components/leadership-service-sta
 import type { LeadershipServiceAvailabilityData } from '@/components/leadership-service-status-card';
 import AdminDashboardLayout from '@/layouts/admin/admin-dashboard-layout';
 import { cn } from '@/lib/utils';
+import { visitStatusConfig } from '@/lib/visit-status';
 import type { CorrespondenceStatus } from '@/types/leadership-correspondence';
 
 type Meeting = {
@@ -44,13 +45,12 @@ type RecentActivity = {
     created_at: string;
 };
 
-
-
 type CorrespondenceItem = {
     id: string;
     status: CorrespondenceStatus;
     submitted_at: string;
     visit?: {
+        visit_status?: string | null;
         visitor: { name: string; institution_name?: string };
         service: { name: string };
     };
@@ -88,7 +88,11 @@ function formatIndonesianDate(dateStr: string): string {
         return dateStr;
     }
 
-    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const d = new Date(
+        Number(parts[0]),
+        Number(parts[1]) - 1,
+        Number(parts[2]),
+    );
 
     return d.toLocaleDateString('id-ID', {
         weekday: 'long',
@@ -114,8 +118,12 @@ export default function SecretaryDashboard({
         return dayKey(now.getFullYear(), now.getMonth(), now.getDate());
     }, []);
 
-    const [selectedDate, setSelectedDate] = useState<string>(activeDate || todayStr);
-    const [agendaTab, setAgendaTab] = useState<'meetings' | 'action' | 'activities'>('meetings');
+    const [selectedDate, setSelectedDate] = useState<string>(
+        activeDate || todayStr,
+    );
+    const [agendaTab, setAgendaTab] = useState<
+        'meetings' | 'action' | 'activities'
+    >('meetings');
 
     // Calendar state
     const initialCursor = useMemo(() => {
@@ -210,7 +218,11 @@ export default function SecretaryDashboard({
                 </header>
 
                 {/* C. Card Layanan Korespondensi Pimpinan */}
-                <LeadershipServiceStatusCard availability={leadership_service ?? leadershipServiceAvailability} />
+                <LeadershipServiceStatusCard
+                    availability={
+                        leadership_service ?? leadershipServiceAvailability
+                    }
+                />
 
                 {/* Grid 2 Kolom: Kalender & Agenda Harian (Desktop) */}
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -220,7 +232,10 @@ export default function SecretaryDashboard({
                             <div className="mb-3 flex items-center justify-between gap-2">
                                 <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                     <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                        <CalendarCheck2 className="size-4" aria-hidden="true" />
+                                        <CalendarCheck2
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
                                     </span>
                                     <span>Kalender Agenda</span>
                                 </h2>
@@ -233,7 +248,7 @@ export default function SecretaryDashboard({
                                     >
                                         <ChevronLeft className="size-4" />
                                     </button>
-                                    <span className="min-w-24 text-center text-xs font-semibold capitalize text-foreground">
+                                    <span className="min-w-24 text-center text-xs font-semibold text-foreground capitalize">
                                         {monthLabel}
                                     </span>
                                     <button
@@ -257,31 +272,46 @@ export default function SecretaryDashboard({
                             {/* Calendar Grid */}
                             <div className="grid grid-cols-7 gap-1 text-center text-[11px]">
                                 {WEEKDAYS.map((w) => (
-                                    <span key={w} className="py-1 font-semibold text-muted-foreground">
+                                    <span
+                                        key={w}
+                                        className="py-1 font-semibold text-muted-foreground"
+                                    >
                                         {w}
                                     </span>
                                 ))}
                                 {cells.map((cell, idx) => {
                                     if (!cell) {
-                                        return <div key={`empty-${idx}`} className="h-8" />;
+                                        return (
+                                            <div
+                                                key={`empty-${idx}`}
+                                                className="h-8"
+                                            />
+                                        );
                                     }
 
-                                    const isSelected = cell.key === selectedDate;
+                                    const isSelected =
+                                        cell.key === selectedDate;
                                     const isToday = cell.key === todayStr;
-                                    const hasEvents = meetingDatesSet.has(cell.key);
+                                    const hasEvents = meetingDatesSet.has(
+                                        cell.key,
+                                    );
 
                                     return (
                                         <button
                                             key={cell.key}
                                             type="button"
-                                            onClick={() => setSelectedDate(cell.key)}
+                                            onClick={() =>
+                                                setSelectedDate(cell.key)
+                                            }
                                             className={cn(
                                                 'relative flex h-8 flex-col items-center justify-center rounded-lg font-medium transition-colors',
                                                 isSelected &&
-                                                    'bg-primary text-primary-foreground font-bold shadow-sm',
-                                                !isSelected && isToday &&
+                                                    'bg-primary font-bold text-primary-foreground shadow-sm',
+                                                !isSelected &&
+                                                    isToday &&
                                                     'border border-primary/40 font-bold text-primary',
-                                                !isSelected && !isToday &&
+                                                !isSelected &&
+                                                    !isToday &&
                                                     'text-foreground hover:bg-card',
                                             )}
                                         >
@@ -290,7 +320,9 @@ export default function SecretaryDashboard({
                                                 <span
                                                     className={cn(
                                                         'absolute bottom-1 size-1 rounded-full',
-                                                        isSelected ? 'bg-primary-foreground' : 'bg-primary',
+                                                        isSelected
+                                                            ? 'bg-primary-foreground'
+                                                            : 'bg-primary',
                                                     )}
                                                 />
                                             )}
@@ -316,7 +348,8 @@ export default function SecretaryDashboard({
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
                                 <div>
                                     <h2 className="text-sm font-semibold text-foreground">
-                                        Agenda: {formatIndonesianDate(selectedDate)}
+                                        Agenda:{' '}
+                                        {formatIndonesianDate(selectedDate)}
                                     </h2>
                                     <p className="text-[11px] text-muted-foreground">
                                         Jadwal pertemuan dan telaah permohonan
@@ -334,7 +367,8 @@ export default function SecretaryDashboard({
                                                 : 'text-muted-foreground hover:text-foreground',
                                         )}
                                     >
-                                        Pertemuan ({selectedDateMeetings.length})
+                                        Pertemuan ({selectedDateMeetings.length}
+                                        )
                                     </button>
                                     <button
                                         type="button"
@@ -346,11 +380,14 @@ export default function SecretaryDashboard({
                                                 : 'text-muted-foreground hover:text-foreground',
                                         )}
                                     >
-                                        Perlu Perhatian ({actionRequired.length})
+                                        Perlu Perhatian ({actionRequired.length}
+                                        )
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setAgendaTab('activities')}
+                                        onClick={() =>
+                                            setAgendaTab('activities')
+                                        }
                                         className={cn(
                                             'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                                             agendaTab === 'activities'
@@ -364,16 +401,18 @@ export default function SecretaryDashboard({
                             </div>
 
                             {/* Content based on tab */}
-                            <div className="mt-3 flex-1 overflow-y-auto max-h-[360px] space-y-2.5 pr-1">
-                                {agendaTab === 'meetings' && (
-                                    selectedDateMeetings.length === 0 ? (
+                            <div className="mt-3 max-h-[360px] flex-1 space-y-2.5 overflow-y-auto pr-1">
+                                {agendaTab === 'meetings' &&
+                                    (selectedDateMeetings.length === 0 ? (
                                         <div className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-background p-6 text-center">
-                                            <CalendarDays className="h-6 w-6 text-muted-foreground/40 mb-1" />
+                                            <CalendarDays className="mb-1 h-6 w-6 text-muted-foreground/40" />
                                             <p className="text-xs font-medium text-foreground">
                                                 Tidak Ada Jadwal Pertemuan
                                             </p>
-                                            <p className="text-[11px] text-muted-foreground mt-0.5">
-                                                Belum ada agenda pertemuan pimpinan yang terjadwal pada tanggal ini.
+                                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                                Belum ada agenda pertemuan
+                                                pimpinan yang terjadwal pada
+                                                tanggal ini.
                                             </p>
                                         </div>
                                     ) : (
@@ -387,16 +426,21 @@ export default function SecretaryDashboard({
                                                         <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold text-primary tabular-nums">
                                                             {item.time || 'WIB'}
                                                         </span>
-                                                        <span className="text-xs font-semibold truncate text-foreground">
-                                                            {item.visitor_name || 'Tamu Pimpinan'}
+                                                        <span className="truncate text-xs font-semibold text-foreground">
+                                                            {item.visitor_name ||
+                                                                'Tamu Pimpinan'}
                                                         </span>
                                                         <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
                                                             {item.status}
                                                         </span>
                                                     </div>
-                                                    <p className="text-[11px] text-muted-foreground truncate">
-                                                        {item.institution ? `${item.institution} • ` : ''}
-                                                        {item.purpose || item.service_name || 'Audiensi Pimpinan'}
+                                                    <p className="truncate text-[11px] text-muted-foreground">
+                                                        {item.institution
+                                                            ? `${item.institution} • `
+                                                            : ''}
+                                                        {item.purpose ||
+                                                            item.service_name ||
+                                                            'Audiensi Pimpinan'}
                                                     </p>
                                                 </div>
 
@@ -405,7 +449,9 @@ export default function SecretaryDashboard({
                                                         href={`/leadership-correspondences/${item.correspondence_id}`}
                                                         className="neo-raised inline-flex min-h-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-primary hover:bg-card/80"
                                                     >
-                                                        <span>Lihat Berkas</span>
+                                                        <span>
+                                                            Lihat Berkas
+                                                        </span>
                                                         <ArrowRight className="h-3 w-3" />
                                                     </Link>
                                                 ) : (
@@ -413,29 +459,33 @@ export default function SecretaryDashboard({
                                                         href={`/appointments/${item.id}`}
                                                         className="neo-raised inline-flex min-h-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-primary hover:bg-card/80"
                                                     >
-                                                        <span>Detail Janji</span>
+                                                        <span>
+                                                            Detail Janji
+                                                        </span>
                                                         <ArrowRight className="h-3 w-3" />
                                                     </Link>
                                                 )}
                                             </article>
                                         ))
-                                    )
-                                )}
+                                    ))}
 
-                                {agendaTab === 'action' && (
-                                    actionRequired.length === 0 ? (
+                                {agendaTab === 'action' &&
+                                    (actionRequired.length === 0 ? (
                                         <div className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-background p-6 text-center">
-                                            <CheckCircle2 className="h-6 w-6 text-emerald-500/50 mb-1" />
+                                            <CheckCircle2 className="mb-1 h-6 w-6 text-emerald-500/50" />
                                             <p className="text-xs font-medium text-foreground">
                                                 Semua Berkas Tertangani
                                             </p>
-                                            <p className="text-[11px] text-muted-foreground mt-0.5">
-                                                Tidak ada permohonan yang memerlukan telaah darurat saat ini.
+                                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                                Tidak ada permohonan yang
+                                                memerlukan telaah darurat saat
+                                                ini.
                                             </p>
                                         </div>
                                     ) : (
                                         actionRequired.map((item) => {
-                                            const subject = item.appointment ?? item.visit;
+                                            const subject =
+                                                item.appointment ?? item.visit;
 
                                             return (
                                                 <article
@@ -444,14 +494,62 @@ export default function SecretaryDashboard({
                                                 >
                                                     <div className="min-w-0 flex-1 space-y-0.5">
                                                         <div className="flex items-center gap-2">
-                                                            <span className="text-xs font-semibold truncate text-foreground">
-                                                                {subject?.visitor?.name || 'Pemohon'}
+                                                            <span className="truncate text-xs font-semibold text-foreground">
+                                                                {subject
+                                                                    ?.visitor
+                                                                    ?.name ||
+                                                                    'Pemohon'}
                                                             </span>
-                                                            <CorrespondenceStatusBadge status={item.status} />
+                                                            {item.visit
+                                                                ?.visit_status ? (
+                                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-medium">
+                                                                    <span
+                                                                        className={cn(
+                                                                            'size-1.5 rounded-full',
+                                                                            visitStatusConfig(
+                                                                                item
+                                                                                    .visit
+                                                                                    .visit_status,
+                                                                            )
+                                                                                .dotColor,
+                                                                        )}
+                                                                    />
+                                                                    <span
+                                                                        className={
+                                                                            visitStatusConfig(
+                                                                                item
+                                                                                    .visit
+                                                                                    .visit_status,
+                                                                            )
+                                                                                .textColor
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            visitStatusConfig(
+                                                                                item
+                                                                                    .visit
+                                                                                    .visit_status,
+                                                                            )
+                                                                                .label
+                                                                        }
+                                                                    </span>
+                                                                </span>
+                                                            ) : (
+                                                                <CorrespondenceStatusBadge
+                                                                    status={
+                                                                        item.status
+                                                                    }
+                                                                />
+                                                            )}
                                                         </div>
-                                                        <p className="text-[11px] text-muted-foreground truncate">
-                                                            {subject?.visitor?.institution_name ? `${subject.visitor.institution_name} • ` : ''}
-                                                            {subject?.service?.name || 'Layanan Pimpinan'}
+                                                        <p className="truncate text-[11px] text-muted-foreground">
+                                                            {subject?.visitor
+                                                                ?.institution_name
+                                                                ? `${subject.visitor.institution_name} • `
+                                                                : ''}
+                                                            {subject?.service
+                                                                ?.name ||
+                                                                'Layanan Pimpinan'}
                                                         </p>
                                                     </div>
 
@@ -465,18 +563,19 @@ export default function SecretaryDashboard({
                                                 </article>
                                             );
                                         })
-                                    )
-                                )}
+                                    ))}
 
-                                {agendaTab === 'activities' && (
-                                    recentActivities.length === 0 ? (
+                                {agendaTab === 'activities' &&
+                                    (recentActivities.length === 0 ? (
                                         <div className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-background p-6 text-center">
-                                            <Activity className="h-6 w-6 text-muted-foreground/40 mb-1" />
+                                            <Activity className="mb-1 h-6 w-6 text-muted-foreground/40" />
                                             <p className="text-xs font-medium text-foreground">
                                                 Belum Ada Aktivitas
                                             </p>
-                                            <p className="text-[11px] text-muted-foreground mt-0.5">
-                                                Log aktivitas telaah korespondensi akan muncul di sini.
+                                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                                Log aktivitas telaah
+                                                korespondensi akan muncul di
+                                                sini.
                                             </p>
                                         </div>
                                     ) : (
@@ -487,12 +586,19 @@ export default function SecretaryDashboard({
                                             >
                                                 <div className="min-w-0 flex-1 space-y-0.5">
                                                     <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                                                        <span className="font-semibold">{act.actor_name}</span>
-                                                        <span className="text-muted-foreground">• {act.event}</span>
+                                                        <span className="font-semibold">
+                                                            {act.actor_name}
+                                                        </span>
+                                                        <span className="text-muted-foreground">
+                                                            • {act.event}
+                                                        </span>
                                                     </div>
-                                                    <p className="text-[11px] text-muted-foreground truncate">
-                                                        Berkas: {act.visitor_name}
-                                                        {act.to_status ? ` (Status: ${act.to_status})` : ''}
+                                                    <p className="truncate text-[11px] text-muted-foreground">
+                                                        Berkas:{' '}
+                                                        {act.visitor_name}
+                                                        {act.to_status
+                                                            ? ` (Status: ${act.to_status})`
+                                                            : ''}
                                                     </p>
                                                 </div>
                                                 <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
@@ -500,8 +606,7 @@ export default function SecretaryDashboard({
                                                 </span>
                                             </article>
                                         ))
-                                    )
-                                )}
+                                    ))}
                             </div>
                         </section>
                     </div>
@@ -530,12 +635,13 @@ export default function SecretaryDashboard({
 
                     {latest.length === 0 ? (
                         <div className="neo-sunken flex flex-col items-center justify-center rounded-xl border border-border bg-background p-6 text-center">
-                            <FileText className="h-6 w-6 text-muted-foreground/40 mb-1" />
+                            <FileText className="mb-1 h-6 w-6 text-muted-foreground/40" />
                             <p className="text-xs font-medium text-foreground">
                                 Belum Ada Permohonan
                             </p>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
-                                Permohonan korespondensi pimpinan yang masuk akan ditampilkan di sini.
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                Permohonan korespondensi pimpinan yang masuk
+                                akan ditampilkan di sini.
                             </p>
                         </div>
                     ) : (
@@ -543,21 +649,39 @@ export default function SecretaryDashboard({
                             <table className="w-full text-left text-xs">
                                 <thead>
                                     <tr className="border-b border-border/60 text-muted-foreground">
-                                        <th className="py-2 pr-3 font-medium">Pemohon</th>
-                                        <th className="py-2 px-3 font-medium">Layanan</th>
-                                        <th className="py-2 px-3 font-medium">Tanggal</th>
-                                        <th className="py-2 px-3 font-medium">Status</th>
-                                        <th className="py-2 pl-3 text-right font-medium">Aksi</th>
+                                        <th className="py-2 pr-3 font-medium">
+                                            Pemohon
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            Layanan
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            Tanggal
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            Status
+                                        </th>
+                                        <th className="py-2 pl-3 text-right font-medium">
+                                            Aksi
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border/40">
                                     {latest.map((item) => {
-                                        const subject = item.appointment ?? item.visit;
-                                        const visitorName = subject?.visitor?.name ?? 'Pengunjung';
-                                        const institution = subject?.visitor?.institution_name;
-                                        const serviceName = subject?.service?.name ?? 'Korespondensi Pimpinan';
+                                        const subject =
+                                            item.appointment ?? item.visit;
+                                        const visitorName =
+                                            subject?.visitor?.name ??
+                                            'Pengunjung';
+                                        const institution =
+                                            subject?.visitor?.institution_name;
+                                        const serviceName =
+                                            subject?.service?.name ??
+                                            'Korespondensi Pimpinan';
                                         const dateStr = item.submitted_at
-                                            ? new Date(item.submitted_at).toLocaleDateString('id-ID', {
+                                            ? new Date(
+                                                  item.submitted_at,
+                                              ).toLocaleDateString('id-ID', {
                                                   day: 'numeric',
                                                   month: 'short',
                                                   year: 'numeric',
@@ -565,30 +689,72 @@ export default function SecretaryDashboard({
                                             : '-';
 
                                         return (
-                                            <tr key={item.id} className="hover:bg-muted/30 transition-colors">
+                                            <tr
+                                                key={item.id}
+                                                className="transition-colors hover:bg-muted/30"
+                                            >
                                                 <td className="py-2.5 pr-3 font-medium text-foreground">
                                                     <div className="flex items-center gap-2">
                                                         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                                             <User className="size-3.5" />
                                                         </span>
                                                         <div className="min-w-0">
-                                                            <div className="truncate font-semibold">{visitorName}</div>
+                                                            <div className="truncate font-semibold">
+                                                                {visitorName}
+                                                            </div>
                                                             {institution && (
-                                                                <div className="text-[11px] text-muted-foreground truncate">
-                                                                    {institution}
+                                                                <div className="truncate text-[11px] text-muted-foreground">
+                                                                    {
+                                                                        institution
+                                                                    }
                                                                 </div>
                                                             )}
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="py-2.5 px-3 text-muted-foreground">
+                                                <td className="px-3 py-2.5 text-muted-foreground">
                                                     {serviceName}
                                                 </td>
-                                                <td className="py-2.5 px-3 whitespace-nowrap text-muted-foreground tabular-nums">
+                                                <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
                                                     {dateStr}
                                                 </td>
-                                                <td className="py-2.5 px-3 whitespace-nowrap">
-                                                    <CorrespondenceStatusBadge status={item.status} />
+                                                <td className="px-3 py-2.5 whitespace-nowrap">
+                                                    {item.visit
+                                                        ?.visit_status ? (
+                                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium">
+                                                            <span
+                                                                className={cn(
+                                                                    'size-1.5 rounded-full',
+                                                                    visitStatusConfig(
+                                                                        item
+                                                                            .visit
+                                                                            .visit_status,
+                                                                    ).dotColor,
+                                                                )}
+                                                            />
+                                                            <span
+                                                                className={
+                                                                    visitStatusConfig(
+                                                                        item
+                                                                            .visit
+                                                                            .visit_status,
+                                                                    ).textColor
+                                                                }
+                                                            >
+                                                                {
+                                                                    visitStatusConfig(
+                                                                        item
+                                                                            .visit
+                                                                            .visit_status,
+                                                                    ).label
+                                                                }
+                                                            </span>
+                                                        </span>
+                                                    ) : (
+                                                        <CorrespondenceStatusBadge
+                                                            status={item.status}
+                                                        />
+                                                    )}
                                                 </td>
                                                 <td className="py-2.5 pl-3 text-right whitespace-nowrap">
                                                     <Link

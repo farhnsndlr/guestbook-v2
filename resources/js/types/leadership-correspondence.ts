@@ -1,4 +1,4 @@
-﻿import type { PaginationLink } from '@/types';
+import type { PaginationLink } from '@/types';
 
 export const correspondenceStatuses = [
     'Submitted',
@@ -21,6 +21,11 @@ type CorrespondenceSubject = {
     id: string;
     status?: string | null;
     visit_status?: string | null;
+    visit_source?: string | null;
+    ticket_number?: string | null;
+    queue_number?: number | null;
+    team?: { id: string; code: string; name: string } | null;
+    staff?: { id: string; name: string } | null;
     scheduled_at?: string | null;
     arrived_at?: string | null;
     started_at?: string | null;
@@ -39,7 +44,7 @@ type CorrespondenceSubject = {
         phone?: string | null;
         institution_name?: string | null;
     };
-    service: { name: string };
+    service: { name: string; code?: string | null };
     assignment_letter?: {
         file_name: string;
         file_size: number;

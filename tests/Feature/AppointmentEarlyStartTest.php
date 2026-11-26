@@ -4,11 +4,15 @@ use App\Enums\RoleName;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\Team;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\MeetingMilestoneService;
 use App\Services\RbacService;
+use App\Services\TeamManagementService;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -22,19 +26,25 @@ afterEach(function () {
 function earlyStartFixture(string $status = 'Approved'): array
 {
     $service = Service::factory()->create(['is_active' => true]);
+    $team = Team::factory()->create(['is_active' => true]);
+    $team->services()->attach($service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
     $staff = Staff::factory()->create(['is_active' => true]);
+    TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $staff->id, 'is_active' => true]);
     $staff->services()->attach($service);
     $user = User::factory()->create()->assignRole(RoleName::STAFF->value);
     $staff->update(['user_id' => $user->id]);
     $appointment = Appointment::factory()->create([
         'visitor_id' => Visitor::factory(),
+        'team_id' => $team->id,
         'staff_id' => $staff->id,
+        'assigned_by' => $user->id,
+        'assigned_at' => now(),
         'service_id' => $service->id,
         'scheduled_at' => now()->addMinutes(15),
         'status' => $status,
     ]);
 
-    return [$appointment, $staff, $user];
+    return [$appointment, $staff, $user, $team];
 }
 
 test('appointment starts before at or after schedule using server time without changing schedule', function (int $offset) {
@@ -90,11 +100,12 @@ test('invalid lifecycle statuses cannot start', function (string $status) {
 })->with(['Pending', 'Rejected', 'Cancelled', 'Completed']);
 
 test('inactive or unrelated staff target cannot start', function (bool $inactive) {
-    [$appointment, $staff, $user] = earlyStartFixture();
+    [$appointment, $staff, $user, $team] = earlyStartFixture();
 
     if ($inactive) {
         $staff->update(['is_active' => false]);
     } else {
+        app(TeamManagementService::class)->deactivateMember($team, $staff);
         $staff->services()->detach($appointment->service_id);
     }
 

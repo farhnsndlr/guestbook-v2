@@ -14,9 +14,13 @@ use App\Models\Service;
 use App\Models\ServiceHour;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Models\Team;
+use App\Models\TeamAttendance;
+use App\Models\TeamMembership;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\Visitor;
+use App\Services\MeetingAssignmentService;
 use App\Services\RbacService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -24,6 +28,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ComprehensiveSystemVerificationTest extends TestCase
@@ -313,9 +318,19 @@ class ComprehensiveSystemVerificationTest extends TestCase
 
     public function test_complete_appointment_lifecycle_with_validation_and_visit_transition(): void
     {
+        Storage::fake('assignment-letters');
+
         // Travel to Tuesday 08:30 WIB
         $this->travelTo(Carbon::parse('next Tuesday 08:30:00', 'Asia/Jakarta'));
         StaffAttendance::factory()->create(['staff_id' => $this->staffA->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
+        $team = Team::factory()->create(['is_active' => true]);
+        $team->services()->attach($this->service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
+        TeamMembership::factory()->create(['team_id' => $team->id, 'staff_id' => $this->staffA->id, 'is_active' => true]);
+        TeamAttendance::factory()->create([
+            'team_id' => $team->id,
+            'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(),
+            'status' => 'present',
+        ]);
 
         // 1. Visitor submits appointment on Wednesday 09:00 WIB
         $this->actingAs($this->visitorUserA);
@@ -333,8 +348,8 @@ class ComprehensiveSystemVerificationTest extends TestCase
         $this->assertNotNull($appointment);
         $this->assertEquals(AppointmentStatus::PENDING->value, $appointment->status);
 
-        // 2. Internal assignment precedes approval.
-        $appointment->update(['staff_id' => $this->staffA->id]);
+        // 2. Internal assignment precedes Staff approval.
+        app(MeetingAssignmentService::class)->assign($appointment, $team, $this->staffA, $this->admin);
         $this->actingAs($this->staffUserA);
         $this->post(route('appointments.approve', $appointment->id))->assertRedirect();
         $appointment->refresh();
@@ -343,11 +358,21 @@ class ComprehensiveSystemVerificationTest extends TestCase
         // 3. Create Visit for Approved Appointment and process lifecycle
         $visit = Visit::factory()->create([
             'appointment_id' => $appointment->id,
+            'team_id' => $team->id,
             'staff_id' => $this->staffA->id,
+            'assigned_by' => $this->admin->id,
+            'assigned_at' => now(),
             'visitor_id' => $this->visitorA->id,
             'service_id' => $this->service->id,
             'visit_source' => 'Appointment',
             'visit_status' => 'Created',
+        ]);
+        $visitPath = "assignment-letters/csv-visit-{$visit->id}.pdf";
+        Storage::disk('assignment-letters')->put($visitPath, 'dummy pdf content');
+        $visit->assignmentLetter()->create([
+            'file_path' => $visitPath,
+            'file_name' => 'surat-tugas.pdf',
+            'file_size' => 500,
         ]);
 
         $this->actingAs($this->frontOffice);
@@ -441,9 +466,12 @@ class ComprehensiveSystemVerificationTest extends TestCase
 
     public function test_walk_in_respects_dynamic_service_hours(): void
     {
+        Storage::fake('assignment-letters');
+
         // 1. Friday is inactive by default -> Rejected
         $this->travelTo(Carbon::parse('next Friday 10:00:00', 'Asia/Jakarta'));
         $resFriday = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+            'registration_key' => (string) Str::uuid(),
             'nama_lengkap' => 'Pengunjung Jumat',
             'jenis_kelamin' => 'L',
             'alamat' => 'Jl. Sudirman No. 1',
@@ -455,6 +483,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
             'catatan' => 'Konsultasi layanan.',
+            'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
         ]);
         $resFriday->assertRedirect(route('guestbook.create'));
         $resFriday->assertSessionHas('error');
@@ -462,6 +491,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         // 2. Monday outside operational hours (07:30 WIB) -> Rejected
         $this->travelTo(Carbon::parse('next Monday 07:30:00', 'Asia/Jakarta'));
         $resEarly = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+            'registration_key' => (string) Str::uuid(),
             'nama_lengkap' => 'Pengunjung Pagi',
             'jenis_kelamin' => 'L',
             'alamat' => 'Jl. Sudirman No. 1',
@@ -473,6 +503,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
             'catatan' => 'Konsultasi layanan.',
+            'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
         ]);
         $resEarly->assertRedirect(route('guestbook.create'));
         $resEarly->assertSessionHas('error');
@@ -482,6 +513,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
         StaffAttendance::factory()->create(['staff_id' => $this->staffA->id, 'attendance_date' => now()->setTimezone('Asia/Jakarta')->toDateString(), 'status' => StaffAttendanceStatus::Present]);
         presentServiceTeam($this->service);
         $resValid = $this->from(route('guestbook.create'))->post(route('guestbook.store'), [
+            'registration_key' => (string) Str::uuid(),
             'nama_lengkap' => 'Pengunjung Sah',
             'jenis_kelamin' => 'L',
             'alamat' => 'Jl. Sudirman No. 1',
@@ -493,6 +525,7 @@ class ComprehensiveSystemVerificationTest extends TestCase
             'jabatan' => 'Staff',
             'layanan_id' => $this->service->id,
             'catatan' => 'Konsultasi layanan.',
+            'surat_tugas' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
         ]);
         $resValid->assertRedirect(route('guestbook.create'));
         $resValid->assertSessionHas('success');

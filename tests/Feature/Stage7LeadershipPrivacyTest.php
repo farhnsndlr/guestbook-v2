@@ -80,10 +80,12 @@ test('stage seven owner notification happens after committed transition and expo
 test('stage seven notification transport failure never rolls back creation or transition', function () {
     Notification::partialMock()->shouldReceive('send')->andThrow(new RuntimeException('mail transport failed'));
     $visit = Visit::factory()->for($this->visitor)->for($this->service)->create();
-    expect($visit->leadershipCorrespondence)->not->toBeNull();
+    $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create();
+    expect($visit->leadershipCorrespondence)->not->toBeNull()
+        ->and($appointment->leadershipCorrespondence)->not->toBeNull();
 
-    app(LeadershipCorrespondenceService::class)->verify($visit->leadershipCorrespondence, $this->secretary);
-    expect($visit->leadershipCorrespondence->fresh()->status)->toBe(LeadershipCorrespondenceStatus::UnderSecretaryReview);
+    app(LeadershipCorrespondenceService::class)->verify($appointment->leadershipCorrespondence, $this->secretary);
+    expect($appointment->leadershipCorrespondence->fresh()->status)->toBe(LeadershipCorrespondenceStatus::UnderSecretaryReview);
 });
 
 test('stage seven required owner statuses send safe email and database notification', function () {
@@ -110,34 +112,44 @@ test('stage seven required owner statuses send safe email and database notificat
     expect($this->visitorUser->notifications()->where('type', 'leadership.updated')->count())->toBe(8);
 });
 
-test('stage seven rejected status sends safe owner email', function () {
+test('stage seven rejected status sends safe owner email for appointment and blocks walk-in correspondence rejection', function () {
     Mail::fake();
-    $visit = Visit::factory()->for($this->visitor)->for($this->service)->create();
+    $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create();
     $workflow = app(LeadershipCorrespondenceService::class);
-    $workflow->verify($visit->leadershipCorrespondence, $this->secretary);
-    $workflow->reject($visit->leadershipCorrespondence->fresh(), $this->secretary, 'INTERNAL-STAGE7-SECRET');
+    $workflow->verify($appointment->leadershipCorrespondence, $this->secretary);
+    $workflow->reject($appointment->leadershipCorrespondence->fresh(), $this->secretary, 'INTERNAL-STAGE7-SECRET');
 
     Mail::assertSent(LeadershipCorrespondenceStatusMail::class, function (LeadershipCorrespondenceStatusMail $mail): bool {
         stage7AssertNoSecrets($mail->render());
 
         return str_contains($mail->body, 'Rejected');
     });
+
+    // Walk-in correspondence rejects administrative reject endpoint without sending email
+    $visit = Visit::factory()->for($this->visitor)->for($this->service)->create();
+    $this->actingAs($this->secretary)
+        ->patch(route('visits.leadership-correspondence.reject', [$visit, $visit->leadershipCorrespondence]), [
+            'reason' => 'Ditolak',
+        ])
+        ->assertForbidden();
+    Mail::assertSentTimes(LeadershipCorrespondenceStatusMail::class, 2);
 });
 
-test('stage seven visitor appointment and visit show expose only public correspondence fields', function () {
+test('stage seven visitor appointment exposes only public correspondence fields and walk-in visit hides internal fields', function () {
     $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create();
     $visit = Visit::factory()->for($this->visitor)->for($this->service)->create();
-    foreach ([$appointment->leadershipCorrespondence, $visit->leadershipCorrespondence] as $correspondence) {
-        app(LeadershipCorrespondenceService::class)->verify($correspondence, $this->secretary);
-        app(LeadershipCorrespondenceService::class)->requestRevision($correspondence->fresh(), $this->secretary, 'INTERNAL-STAGE7-SECRET', 'Catatan aman');
-    }
 
-    foreach ([route('appointments.show', $appointment), route('visits.show', $visit)] as $url) {
-        $response = $this->actingAs($this->visitorUser)->get($url)->assertOk();
-        $props = json_encode($response->viewData('page')['props'], JSON_THROW_ON_ERROR);
-        expect($props)->toContain('Catatan aman')->toContain('Needs Revision');
-        stage7AssertNoSecrets($props);
-    }
+    app(LeadershipCorrespondenceService::class)->verify($appointment->leadershipCorrespondence, $this->secretary);
+    app(LeadershipCorrespondenceService::class)->requestRevision($appointment->leadershipCorrespondence->fresh(), $this->secretary, 'INTERNAL-STAGE7-SECRET', 'Catatan aman');
+
+    $apptResponse = $this->actingAs($this->visitorUser)->get(route('appointments.show', $appointment))->assertOk();
+    $apptProps = json_encode($apptResponse->viewData('page')['props'], JSON_THROW_ON_ERROR);
+    expect($apptProps)->toContain('Catatan aman')->toContain('Needs Revision');
+    stage7AssertNoSecrets($apptProps);
+
+    $visitResponse = $this->actingAs($this->visitorUser)->get(route('visits.show', $visit))->assertOk();
+    $visitProps = json_encode($visitResponse->viewData('page')['props'], JSON_THROW_ON_ERROR);
+    stage7AssertNoSecrets($visitProps);
 });
 
 test('stage seven visitor surfaces hide actor team staff and internal secret fixture', function () {
@@ -307,19 +319,26 @@ test('stage seven model leaves invalid parent IDs to foreign key enforcement', f
 });
 
 test('stage seven direct secretary endpoints enforce private read access and validated transition contract', function () {
-    $correspondence = Visit::factory()->for($this->visitor)->for($this->service)->create()->leadershipCorrespondence;
+    $visitCorrespondence = Visit::factory()->for($this->visitor)->for($this->service)->create()->leadershipCorrespondence;
+    $appointment = Appointment::factory()->for($this->visitor)->for($this->service)->create();
+    $appointmentCorrespondence = $appointment->leadershipCorrespondence;
     $admin = User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::ADMINISTRATOR);
     $frontOffice = User::factory()->create(['email_verified_at' => now()])->assignRole(RoleName::FRONT_OFFICE);
 
     foreach ([$admin, $frontOffice] as $user) {
         $this->actingAs($user)->get(route('leadership-correspondences.index'))->assertForbidden();
-        $this->actingAs($user)->get(route('leadership-correspondences.show', $correspondence))->assertForbidden();
+        $this->actingAs($user)->get(route('leadership-correspondences.show', $visitCorrespondence))->assertForbidden();
         $this->actingAs($user)->get(route('leadership-correspondences.export'))->assertForbidden();
     }
 
-    $this->actingAs($admin)->patch(route('visits.leadership-correspondence.verify', [$correspondence->visit, $correspondence]))->assertForbidden();
-    $this->actingAs($this->secretary)->patch(route('visits.leadership-correspondence.reject', [$correspondence->visit, $correspondence]))
+    $this->actingAs($admin)->patch(route('visits.leadership-correspondence.verify', [$visitCorrespondence->visit, $visitCorrespondence]))->assertForbidden();
+    // Walk-in administrative endpoints return 403 Forbidden even for SEKPRI
+    $this->actingAs($this->secretary)->patch(route('visits.leadership-correspondence.verify', [$visitCorrespondence->visit, $visitCorrespondence]))->assertForbidden();
+    $this->actingAs($this->secretary)->patch(route('visits.leadership-correspondence.reject', [$visitCorrespondence->visit, $visitCorrespondence]), ['reason' => 'Alasan'])->assertForbidden();
+
+    // Appointment correspondence validates transition contract for SEKPRI
+    $this->actingAs($this->secretary)->patch(route('appointments.leadership-correspondence.reject', [$appointment, $appointmentCorrespondence]))
         ->assertSessionHasErrors('reason');
-    $this->actingAs($this->secretary)->patch(route('visits.leadership-correspondence.verify', [$correspondence->visit, $correspondence]))
+    $this->actingAs($this->secretary)->patch(route('appointments.leadership-correspondence.verify', [$appointment, $appointmentCorrespondence]))
         ->assertRedirect();
 });

@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Services\GoogleCalendar\GoogleCalendarEventPayloadBuilder;
 use App\Services\GoogleCalendar\GoogleCalendarOutboxService;
+use App\Services\LeadershipServiceAvailabilityService;
 use App\Services\MeetingAssignmentService;
 use App\Services\RbacService;
 use App\Services\VisitQueueService;
@@ -292,9 +293,10 @@ test('google calendar event payload contains both visitor and staff attendees wi
     $builder = app(GoogleCalendarEventPayloadBuilder::class);
     $payload = $builder->build($appointment);
 
-    expect($payload['attendees'])->toHaveCount(2)
+    // GC-6.3 invites the assigned PIC staff only (visitor invitations disabled).
+    expect($payload['attendees'])->toHaveCount(1)
         ->and(collect($payload['attendees'])->pluck('email')->all())
-        ->toContain('visitor@community.test', 'pic.staff@ditdaya.test');
+        ->toBe(['pic.staff@ditdaya.test']);
 });
 
 test('google calendar event payload handles invalid or missing staff email gracefully', function () {
@@ -331,8 +333,8 @@ test('google calendar event payload handles invalid or missing staff email grace
     $builder = app(GoogleCalendarEventPayloadBuilder::class);
     $payload = $builder->build($appointment);
 
-    expect($payload['attendees'])->toHaveCount(1)
-        ->and($payload['attendees'][0]['email'])->toBe('valid.visitor@example.com');
+    // Invalid staff email is ignored without throwing and visitor is excluded under GC-6.3.
+    expect($payload['attendees'])->toBe([]);
 });
 
 test('google calendar outbox service syncs appointment without staff', function () {
@@ -365,8 +367,7 @@ test('google calendar outbox service syncs appointment without staff', function 
 
     expect($item)->not->toBeNull()
         ->and($item->status)->toBe(GoogleCalendarOutboxStatus::Pending)
-        ->and($item->payload['attendees'])->toHaveCount(1)
-        ->and($item->payload['attendees'][0]['email'])->toBe('solo.visitor@example.com');
+        ->and($item->payload['attendees'])->toBe([]);
 });
 
 test('reassigning staff on approved appointment creates new upsert outbox item', function () {
@@ -445,16 +446,32 @@ test('leadership service resolves SEKPRI team for queue numbers', function () {
     ]);
     $service->teams()->syncWithoutDetaching([$sekpri->id => ['id' => (string) Str::uuid(), 'is_active' => true]]);
 
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
+    $secUser = User::factory()->create()->assignRole(RoleName::LEADERSHIP_SECRETARY->value);
+    $secStaff = Staff::factory()->create(['user_id' => $secUser->id, 'is_active' => true]);
+    $sekpri->memberships()->create(['staff_id' => $secStaff->id, 'is_active' => true, 'is_leader' => false, 'joined_at' => now()]);
+    $sekpri->attendances()->firstOrCreate(
+        ['attendance_date' => now('Asia/Jakarta')->toDateString()],
+        ['status' => 'present', 'recorded_by' => $admin->id, 'recorded_at' => now()]
+    );
+    app(LeadershipServiceAvailabilityService::class)->open($admin);
+
     $visitor = Visitor::factory()->create();
     $queueService = app(VisitQueueService::class);
+    $assignmentService = app(MeetingAssignmentService::class);
 
-    // 1. Walk-in visit ticket generation: WS-xx
+    // 1. Walk-in visit registration starts unassigned; official SEKPRI assignment issues WS-xx
     $visit = $queueService->create([
         'visitor_id' => $visitor->id,
         'service_id' => $service->id,
         'visit_source' => VisitSource::WALK_IN->value,
         'visit_status' => VisitStatus::CREATED->value,
     ]);
+    expect($visit->team_id)->toBeNull()
+        ->and($visit->ticket_number)->toBeNull();
+
+    $assignmentService->assign($visit, $sekpri, $secStaff, $admin, 'Penugasan SEKPRI');
+    $visit->refresh();
 
     expect($visit->team_id)->toBe($sekpri->id)
         ->and($visit->ticket_number)->toStartWith('WS-');
@@ -465,15 +482,16 @@ test('leadership service resolves SEKPRI team for queue numbers', function () {
         'service_id' => $service->id,
         'scheduled_at' => now()->addDays(2),
         'status' => 'Pending',
+        'ticket_lifecycle_version' => 1,
     ]);
-
-    $ticketNumber = $queueService->issueTicketForAppointment($appointment);
+    $assignmentService->assign($appointment, $sekpri, $secStaff, $admin, 'Penugasan SEKPRI');
+    $ticketNumber = $queueService->issueTicketForAppointment($appointment->fresh());
 
     expect($appointment->fresh()->team_id)->toBe($sekpri->id)
         ->and($ticketNumber)->toStartWith('AS-');
 });
 
-test('service without team mapping throws LogicException when resolving queue team', function () {
+test('service without team mapping throws exception when assigning or resolving queue team', function () {
     $orphanService = Service::factory()->create([
         'name' => 'Layanan Tanpa Tim',
         'is_active' => true,
@@ -481,22 +499,36 @@ test('service without team mapping throws LogicException when resolving queue te
 
     $visitor = Visitor::factory()->create();
     $queueService = app(VisitQueueService::class);
-
-    expect(fn () => $queueService->create([
+    $visit = $queueService->create([
         'visitor_id' => $visitor->id,
         'service_id' => $orphanService->id,
         'visit_source' => VisitSource::WALK_IN->value,
         'visit_status' => VisitStatus::CREATED->value,
-    ]))->toThrow(LogicException::class, 'Layanan [Layanan Tanpa Tim] belum memiliki penugasan Unit Kerja/Tim Kerja aktif.');
+    ]);
+
+    expect($visit->team_id)->toBeNull()
+        ->and($visit->ticket_number)->toBeNull();
+
+    $otherTeam = Team::factory()->create(['is_active' => true]);
+    $staff = Staff::factory()->create(['is_active' => true]);
+    $otherTeam->memberships()->create(['staff_id' => $staff->id, 'is_active' => true, 'is_leader' => false, 'joined_at' => now()]);
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
+
+    expect(fn () => app(MeetingAssignmentService::class)->assign($visit, $otherTeam, $staff, $admin, 'Coba assign'))
+        ->toThrow(InvalidArgumentException::class);
 });
 
 test('non leadership service retains its configured team assignment and queue prefix', function () {
     $service = Service::factory()->create([
         'is_active' => true,
-        'queue_prefix' => null,
+        'queue_prefix' => 'NL',
     ]);
     $team = presentServiceTeam($service);
+    $staffUser = User::factory()->create(['email' => 'pic.nonlead@ditdaya.test']);
+    $staff = Staff::factory()->create(['user_id' => $staffUser->id, 'is_active' => true]);
+    $team->memberships()->create(['staff_id' => $staff->id, 'is_active' => true, 'is_leader' => false, 'joined_at' => now()]);
     $visitor = Visitor::factory()->create();
+    $admin = User::factory()->create()->assignRole(RoleName::ADMINISTRATOR->value);
 
     $queueService = app(VisitQueueService::class);
     $visit = $queueService->create([
@@ -506,8 +538,11 @@ test('non leadership service retains its configured team assignment and queue pr
         'visit_status' => VisitStatus::CREATED->value,
     ]);
 
+    app(MeetingAssignmentService::class)->assign($visit, $team, $staff, $admin, 'Penugasan tim layanan');
+    $visit->refresh();
+
     expect($visit->team_id)->toBe($team->id)
-        ->and($visit->ticket_number)->toStartWith("A-{$team->code}-");
+        ->and($visit->ticket_number)->toBe('WNL-01');
 });
 
 test('leadership service assignment requires SEKPRI team and secretary staff', function () {

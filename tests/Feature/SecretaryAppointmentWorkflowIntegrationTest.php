@@ -38,16 +38,26 @@ beforeEach(function () {
         ]
     );
 
-    $this->team = Team::factory()->create(['is_active' => true]);
-    $this->staff = Staff::factory()->create(['is_active' => true]);
+    $this->team = Team::firstOrCreate(
+        ['code' => 'SEKPRI'],
+        [
+            'name' => 'Sekretariat Pimpinan',
+            'is_active' => true,
+        ]
+    );
+    $this->staff = Staff::factory()->create([
+        'user_id' => $this->secretary->id,
+        'is_active' => true,
+    ]);
     TeamMembership::factory()->create([
         'team_id' => $this->team->id,
         'staff_id' => $this->staff->id,
         'is_active' => true,
         'is_leader' => false,
     ]);
-    $this->team->services()->attach($this->service->id, ['id' => (string) Str::uuid(), 'is_active' => true]);
-    $this->service->staff()->attach($this->staff->id);
+    $this->service->forceFill(['owner_team_id' => $this->team->id])->save();
+    $this->team->services()->syncWithoutDetaching([$this->service->id => ['id' => (string) Str::uuid(), 'is_active' => true]]);
+    $this->service->staff()->syncWithoutDetaching([$this->staff->id]);
 
     $this->visitor = Visitor::factory()->create();
 });
@@ -281,10 +291,10 @@ test('starting appointment without complete assignment fails with error', functi
 });
 
 test('when mail transport throws exception, feedback_email_sent_at remains null and appointment stays completed', function () {
-    Log::shouldReceive('error')
+    Log::shouldReceive('warning')
         ->once()
         ->withArgs(function ($message) {
-            return str_contains($message, 'Failed to send appointment feedback email');
+            return str_contains($message, 'appointment feedback email failed');
         });
 
     Mail::shouldReceive('to')
@@ -336,7 +346,7 @@ test('retry after mail transport failure sends email and sets feedback_email_sen
 
     Mail::shouldReceive('to')->andReturn($mockMailer);
 
-    Log::shouldReceive('error')->once();
+    Log::shouldReceive('warning')->once();
 
     $workflowService = app(AppointmentWorkflowService::class);
     $workflowService->complete($appointment, actor: $this->secretary);

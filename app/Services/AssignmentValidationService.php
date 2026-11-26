@@ -9,6 +9,7 @@ use App\Models\Staff;
 use App\Models\Team;
 use App\Models\Visit;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class AssignmentValidationService
@@ -102,7 +103,12 @@ class AssignmentValidationService
     /** @param Collection<int, Staff> $candidates */
     public function defaultCandidate(Service $service, Collection $candidates): ?Staff
     {
-        $owner = $service->activeTeams()->whereKey($service->owner_team_id)->first();
+        $owner = $service->owner_team_id !== null
+            ? $service->activeTeams()->whereKey($service->owner_team_id)->first()
+            : ($service->isLeadershipCorrespondence()
+                ? $service->activeTeams()->where('code', 'SEKPRI')->first()
+                : null);
+
         $leaderId = $owner?->leader()->value('staff.id');
 
         return $leaderId === null ? null : $candidates->firstWhere('id', $leaderId);
@@ -186,7 +192,37 @@ class AssignmentValidationService
         }
 
         $candidates = $this->candidates($service);
-        $selectedStaff = $this->defaultCandidate($service, $candidates) ?? $candidates->first();
+        $selectedStaff = $this->defaultCandidate($service, $candidates);
+
+        if (! $selectedStaff instanceof Staff) {
+            // Deterministic fallback when no eligible SEKPRI leader exists:
+            // prioritize longest-tenured active SEKPRI membership (joined_at ASC, staff.created_at ASC, staff.id ASC)
+            // instead of alphabetical name ordering.
+            $sekpriTeam = $service->activeTeams()->where('code', 'SEKPRI')->first();
+            $orderedFallbackIds = $sekpriTeam !== null
+                ? DB::table('team_memberships')
+                    ->join('staff', 'staff.id', '=', 'team_memberships.staff_id')
+                    ->where('team_memberships.team_id', $sekpriTeam->id)
+                    ->where('team_memberships.is_active', true)
+                    ->orderByRaw('COALESCE(team_memberships.joined_at, team_memberships.created_at) asc')
+                    ->orderBy('staff.created_at')
+                    ->orderBy('staff.id')
+                    ->pluck('team_memberships.staff_id')
+                    ->all()
+                : [];
+
+            foreach ($orderedFallbackIds as $candidateStaffId) {
+                $match = $candidates->firstWhere('id', $candidateStaffId);
+                if ($match instanceof Staff) {
+                    $selectedStaff = $match;
+                    break;
+                }
+            }
+
+            $selectedStaff ??= $candidates
+                ->sortBy([['created_at', 'asc'], ['id', 'asc']])
+                ->first();
+        }
 
         if (! $selectedStaff instanceof Staff) {
             throw new InvalidArgumentException('Layanan Korespondensi Pimpinan belum memiliki petugas Sekretariat Pimpinan (SEKPRI) aktif yang memenuhi syarat untuk ditugaskan.');

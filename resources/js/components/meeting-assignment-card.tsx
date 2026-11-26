@@ -57,6 +57,12 @@ type Candidate = {
     team_code?: string;
 };
 
+type IneligibleCandidate = {
+    name: string;
+    email?: string | null;
+    reason: string;
+};
+
 type Option = {
     id: string;
     code: string;
@@ -67,10 +73,16 @@ type Option = {
 
 type AssignmentOptionsResponse = {
     service?: { id: string; code?: string; name: string } | null;
-    owner_team?: { id: string; code: string; name: string; status?: string } | null;
+    owner_team?: {
+        id: string;
+        code: string;
+        name: string;
+        status?: string;
+    } | null;
     teams: Option[];
     default_staff_id?: string | null;
     candidates?: Candidate[];
+    ineligible_candidates?: IneligibleCandidate[];
     operational_date?: string;
     team_status?: string;
     empty_reason?: string | null;
@@ -94,6 +106,9 @@ export function MeetingAssignmentCard({
     const [unassignOpen, setUnassignOpen] = useState(false);
     const [options, setOptions] = useState<Option[]>([]);
     const [candidates, setCandidates] = useState<Candidate[]>([]);
+    const [ineligibleCandidates, setIneligibleCandidates] = useState<
+        IneligibleCandidate[]
+    >([]);
     const [serviceInfo, setServiceInfo] = useState<{ name: string } | null>(
         null,
     );
@@ -130,10 +145,25 @@ export function MeetingAssignmentCard({
               team_code: team.code,
           }))
         : candidates;
+    const reasonMissingForReassign = reassigning && !reason.trim();
 
     const filteredStaff = availableCandidates.filter((s) =>
         s.name.toLowerCase().includes(staffSearch.toLowerCase().trim()),
     );
+
+    const handleDialogOpenChange = (value: boolean) => {
+        if (processing) {
+            return;
+        }
+
+        setOpen(value);
+
+        if (!value) {
+            setStaffSearch('');
+            setReason('');
+            setErrors({});
+        }
+    };
 
     const openAssignment = async () => {
         if (!canAssign || processing) {
@@ -145,6 +175,7 @@ export function MeetingAssignmentCard({
         setStaffSearch('');
         setReason('');
         setErrors({});
+        setIneligibleCandidates([]);
         setOpen(true);
 
         if (loading) {
@@ -194,12 +225,19 @@ export function MeetingAssignmentCard({
                 setOwnerTeamInfo(structured.owner_team ?? null);
                 setEmptyReason(structured.empty_reason ?? null);
                 setDefaultStaffId(structured.default_staff_id ?? null);
+                setIneligibleCandidates(structured.ineligible_candidates ?? []);
 
                 if (!assignment.staff_id) {
                     setStaffId(structured.default_staff_id ?? '');
                 }
 
-                if (!assignment.team_id) {
+                const existingTeamValid =
+                    Boolean(assignment.team_id) &&
+                    parsedTeams.some(
+                        (option) => option.id === assignment.team_id,
+                    );
+
+                if (!existingTeamValid) {
                     const ownerOption = parsedTeams.find(
                         (option) => option.id === structured.owner_team?.id,
                     );
@@ -226,9 +264,7 @@ export function MeetingAssignmentCard({
         event.preventDefault();
 
         const targetTeamId =
-            teamId ||
-            candidates.find((c) => c.id === staffId)?.team_id ||
-            '';
+            teamId || candidates.find((c) => c.id === staffId)?.team_id || '';
 
         if (
             !canAssign ||
@@ -243,7 +279,11 @@ export function MeetingAssignmentCard({
         setErrors({});
         router.put(
             assignmentUrl,
-            { team_id: targetTeamId || null, staff_id: staffId, reason: reason || null },
+            {
+                team_id: targetTeamId || null,
+                staff_id: staffId,
+                reason: reason || null,
+            },
             {
                 preserveScroll: true,
                 onSuccess: () => {
@@ -403,10 +443,7 @@ export function MeetingAssignmentCard({
                     </div>
                 )}
             </section>
-            <Dialog
-                open={open}
-                onOpenChange={(value) => !processing && setOpen(value)}
-            >
+            <Dialog open={open} onOpenChange={handleDialogOpenChange}>
                 <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle>Penanggung Jawab Pertemuan</DialogTitle>
@@ -512,13 +549,21 @@ export function MeetingAssignmentCard({
                                             Unit Penanggung Jawab
                                         </Label>
                                         <div className="rounded-md border bg-muted/20 px-3 py-2 text-xs font-medium">
-                                            {(options[0] ?? ownerTeamInfo!).code}{' '}
+                                            {
+                                                (options[0] ?? ownerTeamInfo!)
+                                                    .code
+                                            }{' '}
                                             ·{' '}
-                                            {(options[0] ?? ownerTeamInfo!).name}
+                                            {
+                                                (options[0] ?? ownerTeamInfo!)
+                                                    .name
+                                            }
                                             {!options[0] && ownerTeamInfo
-                                                ? ownerTeamInfo.status === 'absent'
+                                                ? ownerTeamInfo.status ===
+                                                  'absent'
                                                     ? ' (Tidak Hadir)'
-                                                    : ownerTeamInfo.status === 'unrecorded'
+                                                    : ownerTeamInfo.status ===
+                                                        'unrecorded'
                                                       ? ' (Belum Dicatat)'
                                                       : ' (Tidak tersedia)'
                                                 : ''}
@@ -531,10 +576,11 @@ export function MeetingAssignmentCard({
                                 {candidates.length === 0 ? (
                                     <div
                                         role="alert"
-                                        className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive space-y-1"
+                                        className="space-y-1 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive"
                                     >
                                         <p className="font-semibold">
-                                            Tidak ada pegawai (PIC) eligible yang tersedia untuk layanan ini.
+                                            Tidak ada pegawai (PIC) eligible
+                                            yang tersedia untuk layanan ini.
                                         </p>
                                         <p className="text-muted-foreground">
                                             {emptyReason ||
@@ -611,7 +657,8 @@ export function MeetingAssignmentCard({
                                                     {staff.name}
                                                     {staff.id === defaultStaffId
                                                         ? ' (Ketua Tim Owner)'
-                                                        : !teamId && staff.team_code
+                                                        : !teamId &&
+                                                            staff.team_code
                                                           ? ` (${staff.team_code})`
                                                           : ''}
                                                 </SelectItem>
@@ -627,6 +674,31 @@ export function MeetingAssignmentCard({
                                     message={errors.staff_id}
                                     role="alert"
                                 />
+                                {ineligibleCandidates.length > 0 && (
+                                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-900 dark:text-amber-200">
+                                        <p className="font-semibold">
+                                            Kandidat SEKPRI yang belum memenuhi
+                                            syarat:
+                                        </p>
+                                        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                                            {ineligibleCandidates.map(
+                                                (item, idx) => (
+                                                    <li
+                                                        key={`${item.name}-${idx}`}
+                                                    >
+                                                        <span className="font-medium">
+                                                            {item.name}
+                                                            {item.email
+                                                                ? ` (${item.email})`
+                                                                : ''}
+                                                        </span>
+                                                        : {item.reason}
+                                                    </li>
+                                                ),
+                                            )}
+                                        </ul>
+                                    </div>
+                                )}
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="assignment-reason">
@@ -642,11 +714,31 @@ export function MeetingAssignmentCard({
                                     disabled={!canAssign || processing}
                                     value={reason}
                                     required={reassigning}
+                                    aria-invalid={reasonMissingForReassign}
+                                    className={
+                                        reasonMissingForReassign
+                                            ? 'border-amber-500 focus-visible:ring-amber-500/30'
+                                            : undefined
+                                    }
+                                    placeholder={
+                                        reassigning
+                                            ? 'Tuliskan alasan perubahan PIC (wajib diisi)...'
+                                            : 'Catatan tambahan penugasan (opsional)...'
+                                    }
                                     maxLength={500}
                                     onChange={(event) =>
                                         setReason(event.target.value)
                                     }
                                 />
+                                {reasonMissingForReassign && (
+                                    <p
+                                        role="status"
+                                        className="text-xs font-medium text-amber-700 dark:text-amber-300"
+                                    >
+                                        Alasan penugasan ulang wajib diisi untuk
+                                        mengaktifkan tombol Simpan.
+                                    </p>
+                                )}
                                 <InputError
                                     message={errors.reason}
                                     role="alert"
@@ -657,17 +749,20 @@ export function MeetingAssignmentCard({
                                     type="button"
                                     variant="outline"
                                     disabled={processing}
-                                    onClick={() => setOpen(false)}
+                                    onClick={() =>
+                                        handleDialogOpenChange(false)
+                                    }
                                 >
                                     Batal
                                 </Button>
                                 <Button
+                                    type="submit"
                                     disabled={
                                         !canAssign ||
                                         processing ||
                                         !teamId ||
                                         !staffId ||
-                                        (reassigning && !reason.trim())
+                                        reasonMissingForReassign
                                     }
                                 >
                                     {processing && <Spinner />}

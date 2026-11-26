@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Team;
+use App\Models\User;
 use App\Models\Visit;
 use App\Services\AssignmentValidationService;
 use App\Services\MeetingAssignmentService;
@@ -185,6 +186,10 @@ class MeetingAssignmentController extends Controller
             }
         }
 
+        $ineligibleCandidates = $isLeadership && $service !== null
+            ? $this->ineligibleLeadershipDiagnostics($service, collect($candidates)->pluck('id')->all())
+            : [];
+
         return [
             'service' => $service ? [
                 'id' => $service->id,
@@ -195,9 +200,96 @@ class MeetingAssignmentController extends Controller
             'default_staff_id' => $defaultStaffId,
             'teams' => $teams,
             'candidates' => $candidates,
+            'ineligible_candidates' => $ineligibleCandidates,
             'operational_date' => $operationalDate,
             'team_status' => $teamStatus,
             'empty_reason' => $emptyReason,
         ];
+    }
+
+    /**
+     * Collect read-only diagnostic reasons why SEKPRI members or Sekretaris Pimpinan accounts
+     * cannot appear as assignable PIC candidates.
+     *
+     * @param  list<string>  $eligibleStaffIds
+     * @return list<array{name: string, email: string|null, reason: string}>
+     */
+    private function ineligibleLeadershipDiagnostics(Service $service, array $eligibleStaffIds): array
+    {
+        $diagnostics = [];
+        $seenKeys = [];
+        $validation = app(AssignmentValidationService::class);
+
+        $sekpriTeam = Team::query()->where('code', 'SEKPRI')->first();
+        if ($sekpriTeam !== null) {
+            $teamStaff = $sekpriTeam->staff()
+                ->withTrashed()
+                ->wherePivot('is_active', true)
+                ->with('user:id,email')
+                ->orderBy('name')
+                ->get();
+
+            foreach ($teamStaff as $staff) {
+                if (in_array($staff->id, $eligibleStaffIds, true)) {
+                    continue;
+                }
+
+                try {
+                    $validation->eligibleTeam($service, $staff);
+                } catch (\InvalidArgumentException $e) {
+                    $key = 'staff:'.$staff->id;
+                    $seenKeys[$key] = true;
+                    $diagnostics[] = [
+                        'name' => $staff->name,
+                        'email' => $staff->user?->email ?? $staff->email,
+                        'reason' => $e->getMessage(),
+                    ];
+                }
+            }
+        }
+
+        $secretaryUsers = User::role(RoleName::LEADERSHIP_SECRETARY->value)
+            ->with(['staff' => fn ($query) => $query->withTrashed()->with('user:id,email')])
+            ->orderBy('name')
+            ->get();
+
+        foreach ($secretaryUsers as $user) {
+            $staff = $user->staff;
+            if ($staff === null) {
+                $key = 'user:'.$user->id;
+                if (! isset($seenKeys[$key])) {
+                    $seenKeys[$key] = true;
+                    $diagnostics[] = [
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'reason' => 'Akun Sekretaris Pimpinan belum tertaut ke profil Pegawai (Staff).',
+                    ];
+                }
+
+                continue;
+            }
+
+            if (in_array($staff->id, $eligibleStaffIds, true)) {
+                continue;
+            }
+
+            $key = 'staff:'.$staff->id;
+            if (isset($seenKeys[$key])) {
+                continue;
+            }
+            $seenKeys[$key] = true;
+
+            try {
+                $validation->eligibleTeam($service, $staff);
+            } catch (\InvalidArgumentException $e) {
+                $diagnostics[] = [
+                    'name' => $staff->name,
+                    'email' => $user->email,
+                    'reason' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $diagnostics;
     }
 }

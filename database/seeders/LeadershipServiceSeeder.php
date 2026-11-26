@@ -22,6 +22,10 @@ class LeadershipServiceSeeder extends Seeder
             ],
         );
 
+        if (! $team->is_active) {
+            $team->update(['is_active' => true]);
+        }
+
         $service = Service::query()
             ->where('code', 'KORESPONDENSI-PIMPINAN')
             ->orWhere('queue_prefix', 'S')
@@ -51,17 +55,25 @@ class LeadershipServiceSeeder extends Seeder
             ]);
         }
 
+        if ($service->owner_team_id !== $team->id) {
+            $service->forceFill(['owner_team_id' => $team->id])->save();
+        }
+
         // Attach Korespondensi Pimpinan to Team SEKPRI
-        $exists = DB::table('team_service')
+        $existingLink = DB::table('team_service')
             ->where('team_id', $team->id)
             ->where('service_id', $service->id)
-            ->exists();
+            ->first();
 
-        if (! $exists) {
+        if (! $existingLink) {
             $service->teams()->attach($team->id, [
                 'id' => (string) Str::uuid(),
                 'is_active' => true,
             ]);
+        } elseif (! $existingLink->is_active) {
+            DB::table('team_service')
+                ->where('id', $existingLink->id)
+                ->update(['is_active' => true, 'updated_at' => now()]);
         }
     }
 }
